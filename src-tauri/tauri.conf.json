@@ -1,0 +1,61 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "BuildPlanner",
+  "version": "0.1.0",
+  "identifier": "fr.moufle.buildplanner",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5175",
+    "beforeDevCommand": "npm run dev -- --host 127.0.0.1 --port 5175",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "BuildPlanner",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 980,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false,
+        "maximized": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": "all",
+    "resources": [
+      "resources/dofus-companion-sync.exe"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "android": {
+      "debugApplicationIdSuffix": ".debug"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFBRTk0Q0Q5MzEwNTJFOUQKUldTZExnVXgyVXpwR2k2RVM5aXBETkh6TncvaXpoZGxRQ09BSFdHRENOSnNzb3FEdXF5L0hxdDIK",
+      "endpoints": [
+        "https://github.com/jdtaccounts-create/BuildPlanner/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "quiet",
+        "installerArgs": [
+          "/currentuser"
+        ]
+      }
+    }
+  }
+}
