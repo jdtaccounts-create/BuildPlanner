@@ -318,6 +318,9 @@ fn shared_json_path(key: &str) -> Result<std::path::PathBuf, String> {
         "characteristics" => ["catalog", "characteristics.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
+        "effects" => ["catalog", "effects.json"]
+            .iter()
+            .collect::<std::path::PathBuf>(),
         "characteristic-icons" => ["catalog", "characteristic-icons.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
@@ -355,6 +358,13 @@ fn shared_characteristic_icon_path(file: &str) -> Result<std::path::PathBuf, Str
     Ok(shared_data_dir()?
         .join("icons")
         .join("characteristics")
+        .join(safe_png_file_name(file)?))
+}
+
+fn shared_effect_icon_path(file: &str) -> Result<std::path::PathBuf, String> {
+    Ok(shared_data_dir()?
+        .join("icons")
+        .join("effects")
         .join(safe_png_file_name(file)?))
 }
 
@@ -512,6 +522,41 @@ fn read_shared_characteristic_icons(files: Vec<String>) -> Result<Vec<CachedAsse
 fn write_shared_characteristic_icon(file: String, bytes: Vec<u8>) -> Result<(), String> {
     let path = shared_characteristic_icon_path(&file)?;
     write_file_safely(&path, &bytes)
+}
+
+#[tauri::command]
+fn list_shared_effect_icons() -> Result<Vec<String>, String> {
+    let dir = shared_data_dir()?.join("icons").join("effects");
+    if !dir.exists() {
+        return Ok(Vec::new());
+    }
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
+        let path = entry.map_err(|error| error.to_string())?.path();
+        if path.extension().and_then(|value| value.to_str()) != Some("png") {
+            continue;
+        }
+        if let Some(name) = path.file_name().and_then(|value| value.to_str()) {
+            files.push(name.to_string());
+        }
+    }
+    Ok(files)
+}
+
+#[tauri::command]
+fn read_shared_effect_icons(files: Vec<String>) -> Result<Vec<CachedAsset>, String> {
+    let mut rows = Vec::new();
+    for file in files {
+        let safe_file = safe_png_file_name(&file)?;
+        let path = shared_effect_icon_path(&safe_file)?;
+        if path.exists() {
+            rows.push(CachedAsset {
+                file: safe_file,
+                bytes: std::fs::read(path).map_err(|error| error.to_string())?,
+            });
+        }
+    }
+    Ok(rows)
 }
 
 #[tauri::command]
@@ -761,6 +806,8 @@ pub fn run() {
             list_shared_characteristic_icons,
             read_shared_characteristic_icons,
             write_shared_characteristic_icon,
+            list_shared_effect_icons,
+            read_shared_effect_icons,
             clear_shared_images,
             prune_shared_images,
             read_shared_sync_lock,

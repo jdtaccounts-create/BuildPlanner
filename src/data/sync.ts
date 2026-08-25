@@ -1,5 +1,5 @@
 import { compactText, normalizeText } from '../domain/catalog'
-import type { CatalogData, CatalogItem, Characteristic, ItemEffect, ItemSet, Recipe } from '../domain/types'
+import type { CatalogData, CatalogItem, Characteristic, ItemEffect, ItemSet, ItemSpecialEffect, Recipe } from '../domain/types'
 import { loadCachedImageIds, loadCharacteristicIconFiles, loadFailedCachedImages, loadSharedJson, pruneCachedImages, saveCachedImage, saveCharacteristicIcon, saveFailedCachedImages, saveSharedJson, saveStoredCatalog, type FailedCachedImage } from './storage'
 import { applyCuratedOverrides } from './curated'
 
@@ -201,13 +201,46 @@ function normalizeItem(raw: any, previous?: CatalogItem): CatalogItem | null {
     item_set_id: Number.isFinite(Number(raw.itemSetId)) ? Number(raw.itemSetId) : null,
     slot_positions: Array.isArray(raw.type?.superType?.positions) ? raw.type.superType.positions.map(Number).filter(Number.isFinite) : [],
     effects: normalizeEffects(raw.effects),
+    description: raw.description?.fr || raw.description || '',
+    important_notice: raw.importantNotice?.fr || raw.importantNotice || '',
+    is_legendary: Boolean(raw.isLegendary),
+    special_effects: normalizeSpecialEffects(raw.specialEffects),
     possible_effects: Array.isArray(raw.possibleEffects) ? raw.possibleEffects : [],
     criterions: raw.criterions || '',
+    weapon: normalizeWeaponInfo(raw),
     quests_that_use: (raw.questsThatUse || []).map(Number),
     quests_that_reward: (raw.questsThatReward || []).map(Number),
     image_url: remoteImage,
     image_path: isRemoteImage(previous?.image_path) ? previous!.image_path : '',
   }
+}
+
+function normalizeWeaponInfo(raw: any): CatalogItem['weapon'] {
+  const isWeapon = (raw.type?.superType?.name?.fr || raw.type?.superType?.name?.en) === 'Arme' || raw.type?.superType?.id === 2
+  if (!isWeapon) return null
+  return {
+    ap_cost: Number(raw.apCost || 0),
+    min_range: Number(raw.minRange || 0),
+    max_range: Number(raw.range || 0),
+    critical_hit_probability: Number(raw.criticalHitProbability || 0),
+    critical_hit_bonus: Number(raw.criticalHitBonus || 0),
+    max_cast_per_turn: Number(raw.maxCastPerTurn || 0),
+    cast_in_line: Boolean(raw.castInLine),
+    cast_in_diagonal: Boolean(raw.castInDiagonal),
+    cast_test_los: Boolean(raw.castTestLos),
+    two_handed: Boolean(raw.twoHanded),
+    raw_zone: String(raw.type?.rawZone || ''),
+  }
+}
+
+function normalizeSpecialEffects(rows: any[]): ItemSpecialEffect[] {
+  return (Array.isArray(rows) ? rows : [])
+    .map((effect) => ({
+      spell_id: Number(effect.spellId ?? effect.spell_id ?? 0),
+      name: effect.name?.fr || effect.name || '',
+      description: effect.description?.fr || effect.description || '',
+    }))
+    .filter((effect) => Boolean(effect.name || effect.description))
 }
 
 function normalizeEffects(rows: any[]): ItemEffect[] {

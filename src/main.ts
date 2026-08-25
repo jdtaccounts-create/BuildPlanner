@@ -4,9 +4,18 @@ import 'quasar/dist/quasar.css'
 import '@quasar/extras/roboto-font/roboto-font.css'
 import '@quasar/extras/material-icons/material-icons.css'
 import './style.css'
+import '@dofus-companion/ui/styles.css'
 import App from './App.vue'
+import SpellZoneLab from './components/SpellZoneLab.vue'
+import { UiCatalogHarness } from '@dofus-companion/ui'
 
-createApp(App)
+const rootComponent = new URLSearchParams(window.location.search).has('ui-catalog')
+  ? UiCatalogHarness
+  : window.location.pathname === '/spellzone-lab'
+    ? SpellZoneLab
+    : App
+
+createApp(rootComponent)
   .use(Quasar, {
     components: {
       QBadge,

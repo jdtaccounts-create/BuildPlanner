@@ -1,0 +1,18 @@
+{
+  "name": "buildplanner-dofus-renderer-poc",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5181",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5181"
+  },
+  "dependencies": {
+    "d3-ts-renderer": "git+https://github.com/PyDofus/d3-ts-renderer.git#d24424114854e8eddcddba0bf349486c052a8f68"
+  },
+  "devDependencies": {
+    "typescript": "~5.6.2",
+    "vite": "^5.4.10"
+  }
+}

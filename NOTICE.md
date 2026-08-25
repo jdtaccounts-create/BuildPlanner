@@ -33,3 +33,6 @@ C:\Users\Moufle\.tauri\updater-keys\buildplanner.key
 ```
 
 Seule la clé publique associée est présente dans la configuration Tauri.
+# Third-party notices
+
+- SpellZone (ISC), Copyright DofusDB contributors: https://github.com/DofusDB/SpellZone

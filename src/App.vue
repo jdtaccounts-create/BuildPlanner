@@ -1,60 +1,442 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcQuasarFieldAdapter, DcSegmentedChoice, DcTooltip, positionDcContextMenu, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import {
+  ALLOCATABLE_CHARACTERISTICS,
   BUILD_SLOTS,
   buildStats,
+  characterBaseHitPoints,
+  characteristicAllocationCost,
+  characteristicAllocationTotal,
+  characteristicPointsForLevel,
+  characteristicThresholdBonus,
   createEmptyBuildState,
   createEquipmentSearchIndex,
   equippedItems,
+  itemEffectKey,
+  itemForgemagieExoticCharacteristicId,
+  itemForgemagieExoticKey,
   itemCompatibleSlots,
   normalizeBuildState,
+  resolveEquipmentSlot,
   searchEquipment,
   selectedSetBonuses,
   slotForKey,
+  type BuildSlot,
   type BuildStat,
 } from './domain/build'
-import type { BuildState, CatalogData, CatalogItem, Characteristic } from './domain/types'
+import { BUILD_TAG_GROUPS, buildDisplayTags, cloneBuildState, createBuildLibraryWorkspace, createSavedBuild, normalizeBuildLibraryWorkspace, renameSavedBuild, sameBuildState, updateSavedBuild, updateSavedBuildTags } from './domain/library'
+import { normalizeText } from './domain/catalog'
+import { createBuildSharePayload, decodeBuildShare, encodeBuildShare, type BuildSharePayload } from './domain/share'
+import type { AllocatableCharacteristic, BuildLibraryWorkspace, BuildState, BuildTagId, CatalogData, CatalogItem, Characteristic, EffectDefinition, ExoticBonus, ItemEffect, ItemSpecialEffect, SavedBuild } from './domain/types'
 import { loadCatalogData } from './data/repository'
+import { loadSpellCatalog } from './data/spellCatalog'
+import DofusCharacterRenderer from './components/DofusCharacterRenderer.vue'
+import LiquidGlassLayer from './components/LiquidGlassLayer.vue'
+import SpellSimulator from './components/SpellSimulator.vue'
 import { checkCatalogStatus, ESTIMATED_IMAGE_BYTES, type SyncEndpoint, type SyncProgressEvent } from './data/sync'
 import {
   acquireSharedSyncLock,
   heartbeatSharedSyncLock,
   loadCachedImagesForIds,
   loadCharacteristicIcons,
+  loadEffectIcons,
+  loadBuildLibraryWorkspace,
   loadPlannerState,
   loadSharedJson,
   readSharedSyncLock,
   releaseSharedSyncLock,
+  saveBuildLibraryWorkspace,
   savePlannerState,
   type SharedSyncLock,
 } from './data/storage'
 
 const data = shallowRef<CatalogData | null>(null)
 const characteristics = ref<Characteristic[]>([])
+const effectDefinitions = ref<EffectDefinition[]>([])
+const triggeredItemSpecialEffects = shallowRef<Map<number, ItemSpecialEffect>>(new Map())
+let triggeredItemSpecialEffectsLoad: Promise<void> | null = null
 const build = ref<BuildState>(createEmptyBuildState())
+const buildWorkspace = shallowRef<BuildLibraryWorkspace>(createBuildLibraryWorkspace())
+const activeBuildId = ref<string | null>(null)
+const buildLibraryOpen = ref(false)
+const spellSimulatorOpen = ref(false)
+const appliedBuildModifiers = ref<AppliedBuildModifier[]>([])
+const librarySearchQuery = ref('')
+const libraryTagFilters = ref<BuildTagId[]>([])
+const libraryBudgetFilters = ref<Partial<Record<LibraryBudgetFilterKey, LibraryBudgetFilterValue>>>({})
+const conditionIssueDialogOpen = ref(false)
+const buildNameDialogOpen = ref(false)
+const buildNameDialogMode = ref<'save' | 'rename'>('save')
+const buildNameDraft = ref('')
+const buildNameDialogTargetId = ref<string | null>(null)
+const inlineBuildName = ref('')
+const searchField = ref<{ focus?: () => void } | null>(null)
+const searchRow = ref<HTMLElement | null>(null)
+const itemSearchFilterPanel = ref<HTMLElement | null>(null)
+const itemSearchFilterFamilyRow = ref<HTMLElement | null>(null)
+const itemSearchFilterControlSize = ref(26)
+const itemSearchFilterPanelHeight = ref(216)
+const unsavedBuildDialogOpen = ref(false)
+const deleteBuildDialogOpen = ref(false)
+const pendingDeleteBuildId = ref<string | null>(null)
+const importBuildDialogOpen = ref(false)
+const pendingImportedBuild = ref<BuildSharePayload | null>(null)
+const pendingImportAfterSave = ref(false)
 const query = ref('')
 const searchOpen = ref(false)
+const searchVisibleLimit = ref(72)
+const itemSearchFiltersOpen = ref(false)
+const selectedItemSearchTypeKeys = ref<string[]>([])
+const itemSearchLevelRange = ref({ min: '0', max: '200' })
+const itemSearchLevelDraft = ref<{ min: string | null; max: string | null }>({ min: null, max: null })
+const itemSearchStatRanges = ref<Record<string, { min: string; max: string }>>({})
 const activeSlotKey = ref<string | null>(null)
+const slotHoverPreview = ref<{ slotKey: string | null; item: CatalogItem; top: number; left: number; centered: boolean } | null>(null)
+const activeItemSetId = ref<number | null>(null)
+const activeItemSetSelection = ref<number[]>([])
+const activeItemSetDialogCard = ref<HTMLElement | null>(null)
+const activeItemSetDialogHeight = ref<number | null>(null)
+const pendingItemSetAddition = ref<PendingItemSetAddition | null>(null)
+const itemSetConflictChoices = ref<Record<string, 'keep' | 'replace'>>({})
+const itemSetConflictDialogCard = ref<HTMLElement | null>(null)
+const itemSetConflictDialogHeight = ref<number | null>(null)
+const pendingEquipmentReplacement = ref<PendingEquipmentReplacement | null>(null)
+const equipmentReplacementDialogCard = ref<HTMLElement | null>(null)
+const equipmentReplacementDialogHeight = ref<number | null>(null)
+let itemSetResolutionLock = false
+const forgemagieMode = ref(false)
+const clearBuildMenuOpen = ref(false)
+const clearBuildMenuAnchor = ref<HTMLElement | null>(null)
+const clearBuildMenuPosition = ref({ top: 0, left: 0, width: 0, height: 0 })
+const allocationQuickActionsOpen = ref(false)
+const allocationQuickActionsAnchor = ref<HTMLElement | null>(null)
+const allocationQuickActionsPosition = ref({ top: 0, left: 0, width: 0, height: 0 })
+const savedBuildMenuOpen = ref(false)
+const savedBuildMenuAnchor = ref<HTMLElement | null>(null)
+const savedBuildMenuBuildId = ref<string | null>(null)
+const savedBuildMenuPosition = ref({ top: 0, left: 0, width: 0, height: 0 })
+type ContextMenuElementRef = HTMLElement | { $el?: HTMLElement } | null
+type ContextMenuPosition = { top: number; left: number; width: number; height: number }
+const clearBuildMenuElement = ref<ContextMenuElementRef>(null)
+const allocationQuickActionsMenuElement = ref<ContextMenuElementRef>(null)
+const savedBuildMenuElement = ref<ContextMenuElementRef>(null)
 const theme = ref<'dark' | 'light'>('dark')
 const loading = ref(true)
 const status = ref('Chargement des données locales...')
 const cachedImageUrls = ref<Map<number, string>>(new Map())
 const cachedStatIconUrls = ref<Map<string, string>>(new Map())
+const cachedEffectIconUrls = ref<Map<string, string>>(new Map())
 const appUpdate = shallowRef<any>(null)
 const showAppUpdatePrompt = ref(false)
 const checkingAppUpdate = ref(false)
 const installingAppUpdate = ref(false)
 const appUpdateProgress = ref('')
+const appTooltip = ref<{ text: string; iconUrl: string; x: number; y: number } | null>(null)
+const appTooltipTarget = ref<HTMLElement | null>(null)
+const characterCanvas = ref<HTMLCanvasElement | null>(null)
+const characterLayout = ref<HTMLElement | null>(null)
+const characterLayoutSnapX = ref(0)
+const slotPickerList = ref<HTMLElement | null>(null)
+const slotPickerHasScroll = ref(false)
+const characteristicPanel = ref<HTMLElement | null>(null)
+const statBoardList = ref<HTMLElement | null>(null)
+const globalForgemagieList = ref<HTMLElement | null>(null)
+const characteristicPanelHasScroll = ref(false)
+const statBoardListHasScroll = ref(false)
+const globalForgemagieColumnCapacity = ref(0)
+const characterLevelDraft = ref<string | null>(null)
+const numericDrafts = ref<Record<string, string>>({})
+const exoticCharacteristicDraft = ref<number | null>(null)
+const exoticValueDraft = ref('')
+const exoticCharacteristicPickerOpen = ref(false)
 let saveStateTimer: number | undefined
+let slotPickerOverflowFrame: number | undefined
+let panelOverflowFrame: number | undefined
+let itemSearchFilterLayoutFrame: number | undefined
+let itemSearchFilterResizeObserver: ResizeObserver | undefined
+let slotHoverPreviewTimer: number | undefined
 
 const quantityFormatter = new Intl.NumberFormat('fr-FR')
 const byteFormatter = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 const FORCE_FULL_SYNC_KEY = 'buildplanner-force-full-sync'
 const FORCE_FULL_SYNC_PARAM = 'forceFullSync'
 const EXTERNAL_SYNC_IDLE_CONFIRM_MS = 3500
+const GLOBAL_SEARCH_BATCH_SIZE = 72
 
-type SyncTaskKey = SyncEndpoint | 'images' | 'statIcons'
+type ItemSearchFilterGroupId = 'equipment' | 'dofus' | 'companion' | 'weapon'
+
+interface ItemSearchFilterGroup {
+  id: ItemSearchFilterGroupId
+  label: string
+}
+
+interface ItemSearchTypeFilter {
+  key: string
+  label: string
+  icon: string
+  representative: CatalogItem
+}
+
+interface ItemSearchStatFilter {
+  key: string
+  label: string
+  iconFile: string
+  effectId?: number
+}
+
+interface ItemSearchActiveStatRange extends ItemSearchStatFilter {
+  min: number | null
+  max: number | null
+}
+
+interface ItemSearchStatFilterGroup {
+  id: 'effects' | 'damages' | 'resistances'
+  label: string
+  columns: string[][]
+}
+
+interface ParsedItemSearchQuery {
+  text: string
+  tags: string[]
+  itemIds: Set<number> | null
+}
+
+const ITEM_SEARCH_FILTER_GROUPS: ItemSearchFilterGroup[] = [
+  { id: 'equipment', label: 'Équipements' },
+  { id: 'dofus', label: 'Dofus / trophées / prysmaradites' },
+  { id: 'companion', label: 'Familier / monture' },
+  { id: 'weapon', label: 'Armes' },
+]
+
+const HIDDEN_ITEM_SEARCH_TYPE_NAMES = new Set([
+  'arme magique',
+  'outil',
+  'pioche',
+])
+
+const ITEM_SEARCH_TYPE_ORDER: Record<ItemSearchFilterGroupId, string[]> = {
+  equipment: ['chapeau', 'cape', 'ceinture', 'bottes', 'amulette', 'anneau', 'bouclier'],
+  dofus: ['dofus', 'prysmaradite', 'trophee'],
+  companion: ['familier', 'montilier', 'dragodinde', 'muldo', 'volkorne'],
+  weapon: ['arc', 'baguette', 'baton', 'dague', 'epee', 'faux', 'hache', 'lance', 'marteau', 'pelle'],
+}
+
+const ITEM_SEARCH_TYPE_REPRESENTATIVES: Record<string, string> = {
+  dragodinde: 'Dragodinde Amande',
+  muldo: 'Muldo Amande',
+  volkorne: 'Volkorne Amande',
+  montilier: 'Kramkram',
+  lance: 'Lance corrompue',
+  pelle: 'Pelle du Professeur Xa',
+  faux: 'Faux Maudite du Saigneur Guerrier',
+  baguette: 'Baguette Hernelle',
+  baton: 'Sceptre du Minotot',
+}
+
+const HIDDEN_ITEM_SEARCH_STAT_KEYS = new Set([
+  'extraScalePercent',
+  'extraScale',
+])
+// These are technical actions rather than equipment effects: adding a
+// temporary spell and Ankarton's internal durability/use counter.
+const HIDDEN_ITEM_EFFECT_IDS = new Set([722, 812])
+
+const ITEM_SEARCH_SPECIAL_STAT_FILTERS: ItemSearchStatFilter[] = [
+  { key: 'effect:795', label: 'Arme de chasse', iconFile: 'armeChasse.png', effectId: 795 },
+]
+
+const ITEM_SEARCH_STAT_FILTER_GROUPS: ItemSearchStatFilterGroup[] = [
+  {
+    id: 'effects',
+    label: 'Effets',
+    columns: [
+      ['actionPoints', 'movementPoints', 'range', 'maxSummonedCreaturesBoost', 'damagePercent', 'criticalHit'],
+      ['vitality', 'wisdom', 'strength', 'intelligence', 'chance', 'agility'],
+      ['apReduction', 'DodgeApLostProbability', 'mpReduction', 'DodgeMpLostProbability', 'healBonus'],
+      ['tackleBlock', 'tackleEvade', 'initiative', 'magicFind', 'weight', 'effect:795'],
+    ],
+  },
+  {
+    id: 'damages',
+    label: 'Dommages',
+    columns: [
+      ['neutralDamageBonus', 'earthDamageBonus', 'fireDamageBonus', 'waterDamageBonus', 'airDamageBonus'],
+      ['allDamageBonus', 'trapDamageBonus', 'trapDamageBonusPercent', 'criticalDamageBonus', 'pushDamageBonus'],
+      ['dealtDamageMultiplierSpells', 'dealtDamageMultiplierWeapon', 'dealtDamageMultiplierDistance', 'dealtDamageMultiplierMelee', 'reflectDamage'],
+    ],
+  },
+  {
+    id: 'resistances',
+    label: 'Résistances',
+    columns: [
+      ['neutralElementReduction', 'earthElementReduction', 'fireElementReduction', 'waterElementReduction', 'airElementReduction'],
+      ['neutralElementResistPercent', 'earthElementResistPercent', 'fireElementResistPercent', 'waterElementResistPercent', 'airElementResistPercent'],
+      ['criticalDamageReduction', 'pushDamageReduction', 'receivedDamageMultiplierDistance', 'receivedDamageMultiplierMelee'],
+    ],
+  },
+]
+
+interface WheelAccelerationState {
+  direction: 1 | -1
+  at: number
+  streak: number
+}
+
+interface ItemSetAdditionAssignment {
+  slotKey: string
+  item: CatalogItem
+  existing: CatalogItem | null
+}
+
+interface PendingItemSetAddition {
+  assignments: ItemSetAdditionAssignment[]
+  skipped: number
+}
+
+interface PendingEquipmentReplacement {
+  item: CatalogItem
+  candidates: Array<{ slot: BuildSlot; existing: CatalogItem }>
+  resumeItemSetAddition: boolean
+}
+
+const wheelAccelerationStates = new WeakMap<EventTarget, WheelAccelerationState>()
+
+const CHARACTER_CLASSES = [
+  { key: 'feca', label: 'Féca', id: 1, symbol: 'symbol_1.png' },
+  { key: 'osamodas', label: 'Osamodas', id: 2, symbol: 'symbol_2.png' },
+  { key: 'enutrof', label: 'Enutrof', id: 3, symbol: 'symbol_3.png' },
+  { key: 'sram', label: 'Sram', id: 4, symbol: 'symbol_4.png' },
+  { key: 'xelor', label: 'Xélor', id: 5, symbol: 'symbol_5.png' },
+  { key: 'ecaflip', label: 'Ecaflip', id: 6, symbol: 'symbol_6.png' },
+  { key: 'eniripsa', label: 'Eniripsa', id: 7, symbol: 'symbol_7.png' },
+  { key: 'iop', label: 'Iop', id: 8, symbol: 'symbol_8.png' },
+  { key: 'cra', label: 'Crâ', id: 9, symbol: 'symbol_9.png' },
+  { key: 'sadida', label: 'Sadida', id: 10, symbol: 'symbol_10.png' },
+  { key: 'sacrieur', label: 'Sacrieur', id: 11, symbol: 'symbol_11.png' },
+  { key: 'pandawa', label: 'Pandawa', id: 12, symbol: 'symbol_12.png' },
+  { key: 'roublard', label: 'Roublard', id: 13, symbol: 'symbol_13.png' },
+  { key: 'zobal', label: 'Zobal', id: 14, symbol: 'symbol_14.png' },
+  { key: 'steamer', label: 'Steamer', id: 15, symbol: 'symbol_15.png' },
+  { key: 'eliotrope', label: 'Eliotrope', id: 16, symbol: 'symbol_16.png' },
+  { key: 'huppermage', label: 'Huppermage', id: 17, symbol: 'symbol_17.png' },
+  { key: 'ouginak', label: 'Ouginak', id: 18, symbol: 'symbol_18.png' },
+  { key: 'forgelance', label: 'Forgelance', id: 20, symbol: 'symbol_20.png' },
+]
+const GENDERS = [
+  { key: 'male' as const, label: 'Homme', accent: 'rgb(26 184 255)' },
+  { key: 'female' as const, label: 'Femme', accent: 'rgb(255 61 186)' },
+]
+const CHARACTER_ORIENTATIONS = [0, 1, 2, 3, 4, 5, 6, 7] as const
+const LEFT_CHARACTER_SLOT_KEYS = ['amulet', 'shield', 'ring1', 'belt', 'boots']
+const RIGHT_CHARACTER_SLOT_KEYS = ['hat', 'weapon', 'ring2', 'cloak', 'pet']
+const DOFUS_SLOT_KEYS = ['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6']
+const SET_ACCENT_KEYS = ['amber', 'violet', 'coral', 'turquoise', 'rose', 'bronze'] as const
+const SET_ACCENT_FALLBACKS: Record<(typeof SET_ACCENT_KEYS)[number], string> = {
+  amber: 'rgb(232 182 72)',
+  violet: 'rgb(173 138 241)',
+  coral: 'rgb(235 135 101)',
+  turquoise: 'rgb(66 189 178)',
+  rose: 'rgb(220 121 173)',
+  bronze: 'rgb(183 131 93)',
+}
+const QUICK_EXOTIC_ACCENTS: Record<ExoticBonus, string> = {
+  actionPoints: 'rgb(58 190 255)',
+  movementPoints: 'rgb(104 216 108)',
+  range: 'rgb(44 190 176)',
+}
+const LEGENDARY_ACCENT_PROFILE: AccentProfile = {
+  source: 'preset-gradient',
+  colors: [
+    { css: 'rgb(43 214 255)' },
+    { css: 'rgb(255 255 255)' },
+    { css: 'rgb(255 88 193)' },
+  ],
+  /* Le renderer historique émettait une lumière blanc optique, distincte du
+     premier pigment cyan qui compose le liseré et les radials. */
+  emitterColor: { css: 'rgb(248 252 255)' },
+}
+
+type BuildClearScope = 'items' | 'stats' | 'forgemagie' | 'all'
+type LibraryBudgetFilterKey = 'exos' | 'premiumDofus' | 'legendary'
+type LibraryBudgetFilterValue = 'included' | 'excluded'
+type PendingBuildAction =
+  | { kind: 'open'; buildId: string }
+  | { kind: 'new' }
+  | { kind: 'duplicate'; buildId: string }
+
+const pendingBuildAction = ref<PendingBuildAction | null>(null)
+const pendingActionAfterSave = ref<PendingBuildAction | null>(null)
+
+const BUILD_CLEAR_ACTIONS: Array<{ scope: BuildClearScope; label: string; icon: string }> = [
+  { scope: 'items', label: 'Équipements', icon: 'inventory_2' },
+  { scope: 'stats', label: 'Caractéristiques', icon: 'tune' },
+  { scope: 'forgemagie', label: 'Forgemagie', icon: 'auto_fix_high' },
+  { scope: 'all', label: 'Tout effacer', icon: 'delete_sweep' },
+]
+
+const BUILD_LIBRARY_TAG_GROUPS = BUILD_TAG_GROUPS.map((group) => group.id === 'elements'
+  ? { ...group, tags: [...group.tags, { id: 'multi' as BuildTagId, label: 'Multi' }] }
+  : group)
+
+const BUILD_LIBRARY_SEARCH_TAGS = BUILD_LIBRARY_TAG_GROUPS
+  .flatMap((group) => group.tags)
+  .map((tag) => ({ ...tag, keyword: normalizeText(tag.label) }))
+  .sort((left, right) => right.keyword.length - left.keyword.length)
+
+const BUILD_LIBRARY_BUDGET_FILTERS: Array<{
+  key: LibraryBudgetFilterKey
+  label: string
+  included: { label: string; iconFile: string }
+  excluded: { label: string; iconFile: string }
+}> = [
+  { key: 'exos', label: 'Exos', included: { label: 'Avec exos', iconFile: 'budget-exos.png' }, excluded: { label: 'Sans exo', iconFile: 'budget-no-exos.png' } },
+  { key: 'premiumDofus', label: 'Ocre ou Vulbis', included: { label: 'Avec Ocre ou Vulbis', iconFile: 'budget-dofus.png' }, excluded: { label: 'Sans Ocre ni Vulbis', iconFile: 'budget-no-dofus.png' } },
+  { key: 'legendary', label: 'Légendaire', included: { label: 'Avec objet légendaire', iconFile: 'budget-legendary.png' }, excluded: { label: 'Sans objet légendaire', iconFile: 'budget-no-legendary.png' } },
+]
+
+type SyncTaskKey = SyncEndpoint | 'effects' | 'images' | 'statIcons'
+
+interface MeshVertex {
+  pos: { x: number; y: number }
+  uv: { x: number; y: number }
+}
+
+interface MeshChunk {
+  startVertexIndex: number
+  startIndexIndex: number
+  indexCount: number
+}
+
+interface MeshPart {
+  name: string
+  skinChunks: MeshChunk[]
+}
+
+interface MeshFrameRecord {
+  node: number
+  flags: number
+  depth: number
+  rawSymbol: number
+  transform: {
+    a: number
+    b: number
+    c: number
+    d: number
+    tx: number
+    ty: number
+  }
+}
+
+interface CharacterMeshData {
+  atlas: string
+  vertices: MeshVertex[]
+  triangles: number[]
+  graphics: MeshPart[]
+  firstFrame?: MeshFrameRecord[]
+}
 
 interface SyncTaskState {
   key: SyncTaskKey
@@ -65,12 +447,78 @@ interface SyncTaskState {
   bytesTotal?: number
 }
 
-const syncTaskOrder: SyncTaskKey[] = ['items', 'recipes', 'itemSets', 'characteristics', 'images', 'statIcons']
+interface OverviewStat {
+  key: string
+  label: string
+  value: number
+  iconFile: string
+  materialIcon?: string
+  maximum?: number
+}
+
+interface AppliedBuildModifier {
+  statKey: string
+  value: number
+  count: number
+  label: string
+  spellName: string
+  className: string
+}
+
+interface GlobalForgemagieBonus {
+  key: string
+  label: string
+  iconFile: string
+  amount: number
+  tone: 'exotic' | 'overmage' | 'undermage'
+}
+
+interface ItemExoticForgemagieRow {
+  characteristic: Characteristic
+  key: string
+  value: number
+}
+
+interface ItemConditionIssue {
+  code: string
+  label: string
+  iconFile: string
+  operator: string
+  expected: number
+  actual: number
+  message: string
+}
+
+interface ItemConditionRow {
+  id: string
+  label: string
+  iconFile: string
+  operator: string
+  expected: number
+  actual: number
+  satisfied: boolean
+  joiner?: 'et' | 'ou'
+}
+
+interface ConditionEvaluationContext {
+  level: number
+  statValues: Map<string, number>
+  characteristicValues: Map<AllocatableCharacteristic, number>
+}
+
+interface EquippedConditionIssue {
+  slot: BuildSlot
+  item: CatalogItem
+  issues: ItemConditionIssue[]
+}
+
+const syncTaskOrder: SyncTaskKey[] = ['items', 'recipes', 'itemSets', 'characteristics', 'effects', 'images', 'statIcons']
 const syncTaskLabels: Record<SyncTaskKey, string> = {
   items: 'Items',
   recipes: 'Recettes',
   itemSets: 'Panoplies',
   characteristics: 'Stats',
+  effects: 'Effets spéciaux',
   images: 'Images',
   statIcons: 'Icônes stats',
 }
@@ -94,23 +542,890 @@ const syncMeasuredSpeed = ref(0)
 const syncTasks = ref<Record<SyncTaskKey, SyncTaskState>>(createSyncTasks())
 let syncSpeedSamples: Array<{ at: number; bytesDone: number }> = []
 let syncHideTimer: number | undefined
+let experimentalCharacterMesh: CharacterMeshData | null = null
+let experimentalCharacterAtlas: HTMLImageElement | null = null
 
 const searchIndex = computed(() => data.value ? createEquipmentSearchIndex(data.value.items) : null)
 const activeSlot = computed(() => activeSlotKey.value ? slotForKey(activeSlotKey.value) : null)
-const searchResults = computed(() => {
+const activeSlotItem = computed(() => activeSlot.value ? slotItems.value[activeSlot.value.key] || null : null)
+const allEquipmentSearchResults = computed(() => searchIndex.value
+  ? searchIndex.value.rows
+    .map((row) => row.item)
+    .sort((a, b) => (b.level || 0) - (a.level || 0) || a.name.localeCompare(b.name, 'fr'))
+  : [])
+const itemSearchTypeFiltersByGroup = computed(() => {
+  const groups = new Map<ItemSearchFilterGroupId, Map<string, ItemSearchTypeFilter>>()
+  ITEM_SEARCH_FILTER_GROUPS.forEach((group) => groups.set(group.id, new Map()))
+
+  allEquipmentSearchResults.value.forEach((item) => {
+    const key = itemSearchTypeKey(item)
+    const label = itemSearchTypeLabel(item)
+    if (HIDDEN_ITEM_SEARCH_TYPE_NAMES.has(normalizeText(label))) return
+    const group = groups.get(itemSearchFilterGroup(item))
+    if (!group) return
+    const current = group.get(key)
+    if (!current || itemSearchRepresentativeScore(item) < itemSearchRepresentativeScore(current.representative)) {
+      group.set(key, { key, label, icon: itemSearchTypeIcon(label), representative: item })
+    }
+  })
+
+  return ITEM_SEARCH_FILTER_GROUPS.map((group) => ({
+    ...group,
+    types: Array.from(groups.get(group.id)?.values() || []).sort((left, right) => compareItemSearchTypeFilters(group.id, left, right)),
+  }))
+})
+const itemSearchTagIndex = computed(() => {
+  const index = new Map<string, Set<number>>()
+  allEquipmentSearchResults.value.forEach((item) => {
+    itemVisibleEffects(item).forEach((effect) => {
+      const characteristic = effectCharacteristic(effect)
+      addItemSearchTag(index, effectDisplayName(effect), item.id)
+      if (characteristic) {
+        addItemSearchTag(index, characteristic.name, item.id)
+        itemSearchAliases(characteristic.keyword).forEach((alias) => addItemSearchTag(index, alias, item.id))
+      }
+    })
+  })
+  return index
+})
+const itemSearchStatFilters = computed<ItemSearchStatFilter[]>(() => {
+  const filters = new Map<string, ItemSearchStatFilter & { effect: ItemEffect }>()
+  allEquipmentSearchResults.value.forEach((item) => {
+    itemVisibleEffects(item).forEach((effect) => {
+      const characteristic = effectCharacteristic(effect)
+      if (!characteristic) return
+      if (HIDDEN_ITEM_SEARCH_STAT_KEYS.has(characteristic.keyword)) return
+      const key = exoticCharacteristicIdentity(characteristic, effect.characteristic)
+      if (filters.has(key)) return
+      filters.set(key, {
+        key,
+        label: effectDisplayName(effect),
+        iconFile: effectIconFile(effect) || characteristic.icon_file || '',
+        effect,
+      })
+    })
+  })
+  const standardFilters = [...filters.values()]
+    .sort((left, right) => compareEffectsByDisplayOrder(left.effect, right.effect))
+    .map(({ effect: _effect, ...filter }) => filter)
+  const specialFilters = ITEM_SEARCH_SPECIAL_STAT_FILTERS.filter((filter) => allEquipmentSearchResults.value.some((item) =>
+    (item.effects || []).some((effect) => effect.effectId === filter.effectId),
+  ))
+  return [...standardFilters, ...specialFilters]
+})
+const itemSearchStatFiltersByGroup = computed(() => {
+  const filtersByKey = new Map(itemSearchStatFilters.value.map((filter) => [filter.key, filter]))
+  return ITEM_SEARCH_STAT_FILTER_GROUPS.map((group) => ({
+    ...group,
+    columns: group.columns
+      .map((column) => column
+        .map((key) => filtersByKey.get(key) || filtersByKey.get(`keyword:${key}`))
+        .filter((filter): filter is ItemSearchStatFilter => Boolean(filter)))
+      .filter((column) => column.length),
+  })).filter((group) => group.columns.length)
+})
+const itemSearchActiveStatRanges = computed<ItemSearchActiveStatRange[]>(() => itemSearchStatFilters.value.flatMap((filter) => {
+  const range = itemSearchStatRanges.value[filter.key]
+  const min = parseItemSearchFilterNumber(range?.min)
+  const max = parseItemSearchFilterNumber(range?.max)
+  return min === null && max === null ? [] : [{ ...filter, min, max }]
+}))
+const itemSearchActiveLevelRange = computed(() => ({
+  min: parseItemSearchFilterNumber(itemSearchLevelRange.value.min),
+  max: parseItemSearchFilterNumber(itemSearchLevelRange.value.max),
+}))
+const parsedItemSearchQuery = computed(() => parseItemSearchQuery(query.value, itemSearchTagIndex.value))
+const hasItemSearchTypeFilters = computed(() => selectedItemSearchTypeKeys.value.length > 0)
+const hasItemSearchLevelFilter = computed(() => itemSearchActiveLevelRange.value.min !== 0 || itemSearchActiveLevelRange.value.max !== characterLevel.value)
+const hasItemSearchStatFilters = computed(() => itemSearchActiveStatRanges.value.length > 0)
+const hasItemSearchFilters = computed(() => hasItemSearchTypeFilters.value || hasItemSearchLevelFilter.value || hasItemSearchStatFilters.value)
+const itemSearchFilterCount = computed(() => selectedItemSearchTypeKeys.value.length
+  + Number(hasItemSearchLevelFilter.value)
+  + itemSearchActiveStatRanges.value.length)
+const indexedSearchResults = computed(() => {
   if (!searchIndex.value) return []
-  const rows = searchEquipment(searchIndex.value, query.value, 80)
+  const parsed = parsedItemSearchQuery.value
+  let candidates: CatalogItem[]
+
+  if (parsed.text) {
+    candidates = searchEquipment(searchIndex.value, parsed.text, 1000)
+  } else if (parsed.itemIds) {
+    candidates = [...parsed.itemIds]
+      .map((id) => data.value?.items[String(id)] || null)
+      .filter((item): item is CatalogItem => Boolean(item))
+      .sort((left, right) => (right.level || 0) - (left.level || 0) || left.name.localeCompare(right.name, 'fr'))
+  } else {
+    candidates = allEquipmentSearchResults.value
+  }
+
+  if (parsed.itemIds && parsed.text) candidates = candidates.filter((item) => parsed.itemIds!.has(item.id))
+  return candidates
+})
+const searchResults = computed(() => {
+  const rows = indexedSearchResults.value.filter(matchesItemSearchFilters)
   return activeSlot.value ? rows.filter((item) => activeSlot.value!.accepts(item)) : rows
 })
-const showSearchResults = computed(() => searchOpen.value && query.value && searchResults.value.length)
+const visibleGlobalSearchResults = computed(() => searchResults.value.slice(0, searchVisibleLimit.value))
+const slotPickerResults = computed(() => {
+  if (!data.value || !activeSlot.value) return []
+  if (query.value.trim() || parsedItemSearchQuery.value.tags.length) return searchResults.value
+  return allEquipmentSearchResults.value
+    .filter(matchesItemSearchFilters)
+    .filter((item) => activeSlot.value!.accepts(item))
+    .sort((a, b) => Number(isTooHighLevel(a)) - Number(isTooHighLevel(b)) || (b.level || 0) - (a.level || 0) || a.name.localeCompare(b.name, 'fr'))
+})
+const visibleSlotPickerResults = computed(() => slotPickerResults.value.slice(0, searchVisibleLimit.value))
+const visibleSearchItems = computed(() => {
+  if (!searchOpen.value) return []
+  return activeSlot.value ? visibleSlotPickerResults.value : visibleGlobalSearchResults.value
+})
+const visibleItemConditionPreviews = computed(() => {
+  const previews = new Map<number, { rows: ItemConditionRow[]; className: string | null }>()
+  visibleSearchItems.value.forEach((item) => {
+    if (!itemConditions(item)) return
+    const context = itemPreviewConditionContext(item)
+    previews.set(item.id, {
+      rows: itemConditionRows(item, context),
+      className: itemConditionIssues(item, context).length ? 'conditions-preview-failed' : 'conditions-preview-satisfied',
+    })
+  })
+  return previews
+})
+const showSlotPicker = computed(() => searchOpen.value && Boolean(activeSlot.value))
+const showGlobalSearchResults = computed(() => searchOpen.value && !activeSlot.value)
+const showEquippedSlotDetails = computed(() => Boolean(activeSlot.value && activeSlotItem.value && !searchOpen.value))
+const equippedSlotDetailsWidth = computed(() => {
+  const item = activeSlotItem.value
+  if (!item) return 340
+  const headerWidth = Math.max(item.name.length * 9 + 140, itemSetName(item).length * 7 + 140)
+  const effectWidth = itemVisibleEffects(item).reduce((widest, effect) => {
+    const labelWidth = effectDisplayName(effect).length * 7.3
+    const amountWidth = effectDisplayAmount(effect).length * 8.1
+    const rangeWidth = effectRangeLabel(effect).length * 6.2
+    return Math.max(widest, labelWidth + amountWidth + rangeWidth + 74)
+  }, 0)
+  return Math.max(440, Math.min(600, Math.ceil(Math.max(headerWidth, effectWidth))))
+})
 const equipped = computed(() => data.value ? equippedItems(data.value, build.value) : [])
+const setBonuses = computed(() => data.value ? selectedSetBonuses(data.value, equipped.value) : [])
+const equippedSetIds = computed(() => [...new Set(equipped.value
+  .map((item) => Number(item.item_set_id))
+  .filter((setId) => Number.isFinite(setId) && setId > 0))]
+  .sort((left, right) => left - right))
+const activeSetIds = computed(() => [...new Set(setBonuses.value
+  .map((bonus) => Number(bonus.itemSet.id))
+  .filter((setId) => Number.isFinite(setId) && setId > 0))]
+  .sort((left, right) => left - right))
+const setAccentBySetId = computed(() => new Map(equippedSetIds.value.map((setId, index) => [
+  setId,
+  SET_ACCENT_KEYS[index % SET_ACCENT_KEYS.length],
+])))
+const singletonSetPaletteCards = computed(() => equippedSetIds.value
+  .filter((setId) => !activeSetIds.value.includes(setId))
+  .map((setId) => ({
+    setId,
+    items: (data.value?.itemSets[String(setId)]?.item_ids || [])
+      .map((itemId) => data.value?.items[String(itemId)] || null)
+      .filter((item): item is CatalogItem => Boolean(item)),
+  })))
+const setBonusCards = computed(() => setBonuses.value.map((bonus) => ({
+  ...bonus,
+  accentClass: setAccentClassForSet(bonus.itemSet.id),
+  items: bonus.itemSet.item_ids
+    .map((itemId) => data.value?.items[String(itemId)] || null)
+    .filter((item): item is CatalogItem => Boolean(item))
+    .map((item) => ({ item, equipped: equipped.value.some((equippedItem) => equippedItem.id === item.id) }))
+    .sort((left, right) => Number(right.equipped) - Number(left.equipped) || left.item.name.localeCompare(right.item.name, 'fr')),
+  effects: bonus.effects
+    .filter((effect) => Number.isFinite(effect.characteristic) && effect.characteristic > 0 && effectValue(effect) !== 0)
+    .sort(compareEffectsByDisplayOrder),
+})))
+/* Les cartes de bonus ne sont jamais alternées arbitrairement. On répartit
+   d'abord les plus hautes afin d'éviter un scroll dans une colonne pendant que
+   l'autre conserve de la place sous le personnage. */
+const setBonusColumns = computed(() => {
+  const columns = [[], []] as [typeof setBonusCards.value, typeof setBonusCards.value]
+  const heights = [0, 0]
+  const estimateHeight = (bonus: typeof setBonusCards.value[number]) => 86 + (bonus.items.length * 10) + (bonus.effects.length * 21)
+  ;[...setBonusCards.value]
+    .sort((left, right) => estimateHeight(right) - estimateHeight(left))
+    .forEach((bonus) => {
+      const target = heights[0] <= heights[1] ? 0 : 1
+      columns[target].push(bonus)
+      heights[target] += estimateHeight(bonus) + 8
+    })
+  return columns
+})
+const leftSetBonusCards = computed(() => setBonusColumns.value[0])
+const rightSetBonusCards = computed(() => setBonusColumns.value[1])
 const slotItems = computed(() => Object.fromEntries(BUILD_SLOTS.map((slot) => {
   const itemId = build.value.slots[slot.key]
   return [slot.key, itemId && data.value ? data.value.items[String(itemId)] || null : null]
 })) as Record<string, CatalogItem | null>)
-const setBonuses = computed(() => data.value ? selectedSetBonuses(data.value, equipped.value) : [])
-const stats = computed<BuildStat[]>(() => data.value ? buildStats(data.value, build.value, characteristics.value) : [])
-const buildLevel = computed(() => equipped.value.reduce((max, item) => Math.max(max, item.level || 0), 0))
+const activeItemSet = computed(() => {
+  const setId = activeItemSetId.value
+  return setId && data.value ? data.value.itemSets[String(setId)] || null : null
+})
+const activeItemSetItems = computed(() => activeItemSet.value?.item_ids
+  .map((itemId) => data.value?.items[String(itemId)] || null)
+  .filter((item): item is CatalogItem => Boolean(item))
+  .filter((item) => itemCompatibleSlots(item).length > 0)
+  .map((item) => ({
+    item,
+    selected: activeItemSetSelection.value.includes(item.id),
+    equipped: equipped.value.some((equippedItem) => equippedItem.id === item.id),
+    compatible: itemCompatibleSlots(item).length > 0,
+  })) || [])
+const activeItemSetSelectedCount = computed(() => activeItemSetItems.value.filter((entry) => entry.selected).length)
+const itemSetAdditionConflicts = computed(() => pendingItemSetAddition.value?.assignments
+  .filter((assignment) => Boolean(assignment.existing)) || [])
+const itemSetConflictChoicesComplete = computed(() => itemSetAdditionConflicts.value
+  .every((assignment) => Boolean(itemSetConflictChoices.value[assignment.slotKey])))
+const activeItemSetBonusTiers = computed(() => (activeItemSet.value?.effects || [])
+  .map((effects, index) => ({
+    count: index + 1,
+    effects: effects
+      .filter((effect) => Number.isFinite(effect.characteristic) && effect.characteristic > 0 && effectValue(effect) !== 0)
+      .sort(compareEffectsByDisplayOrder),
+  }))
+  .filter((tier) => tier.count >= 2 && tier.count <= activeItemSetItems.value.length && tier.effects.length))
+const activeItemSetDialogClass = computed(() => ({
+  'is-compact': activeItemSetItems.value.length <= 4 && activeItemSetBonusTiers.value.length <= 4,
+  'is-wide': activeItemSetItems.value.length > 4 || activeItemSetBonusTiers.value.length > 4,
+  'is-tall': activeItemSetBonusTiers.value.length > 4,
+}))
+const activeItemSetDialogStyle = computed(() => {
+  const itemCount = Math.max(1, activeItemSetItems.value.length)
+  const columns = Math.min(4, itemCount)
+  const longestItemName = Math.max(0, ...activeItemSetItems.value.map(({ item }) => item.name.length))
+  const cardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
+  const headerWidth = Math.max(620, Math.ceil(activeItemSet.value?.name.length || 0) * 11 + 510)
+  // Le dialogue applique les mêmes 14 px d'inset et d'écart que la
+  // Bibliothèque : ses quatre cartes ne reposent plus sur une géométrie à part.
+  const dialogWidth = Math.max(headerWidth, (columns * cardWidth) + ((columns - 1) * 14) + 28)
+  return {
+    '--item-set-piece-columns': String(columns),
+    '--item-set-piece-card-width': `${cardWidth}px`,
+    '--item-set-compact-dialog-width': `${dialogWidth}px`,
+    '--item-set-dialog-height': activeItemSetDialogHeight.value ? `${activeItemSetDialogHeight.value}px` : undefined,
+  }
+})
+const equipmentReplacementDialogStyle = computed(() => {
+  const pending = pendingEquipmentReplacement.value
+  const candidates = pending?.candidates || []
+  const columns = Math.max(1, Math.min(2, candidates.length))
+  const longestItemName = Math.max(0, ...candidates.map(({ existing }) => existing.name.length))
+  const cardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
+  const titleWidth = Math.max(320, Math.min(620, Math.ceil((pending?.item.name.length || 0) * 7.2 + 260)))
+  const dialogWidth = Math.max(titleWidth, (columns * cardWidth) + ((columns - 1) * 14) + 28)
+
+  return {
+    '--equipment-replacement-columns': String(columns),
+    '--equipment-replacement-card-width': `${cardWidth}px`,
+    '--equipment-replacement-dialog-width': `${dialogWidth}px`,
+    '--equipment-replacement-dialog-height': equipmentReplacementDialogHeight.value ? `${equipmentReplacementDialogHeight.value}px` : undefined,
+  }
+})
+const itemSetConflictDialogStyle = computed(() => {
+  const conflicts = itemSetAdditionConflicts.value
+  const longestItemName = Math.max(0, ...conflicts.flatMap(({ existing, item }) => [existing?.name.length || 0, item.name.length]))
+  const cardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
+  const dialogWidth = Math.max(400, (2 * cardWidth) + 14 + 28)
+
+  return {
+    '--item-set-conflict-card-width': `${cardWidth}px`,
+    '--item-set-conflict-dialog-width': `${dialogWidth}px`,
+    '--item-set-conflict-dialog-height': itemSetConflictDialogHeight.value ? `${itemSetConflictDialogHeight.value}px` : undefined,
+  }
+})
+const appliedBuildModifierTotals = computed(() => appliedBuildModifiers.value.reduce((totals, modifier) => {
+  if (!modifier.statKey || !Number.isFinite(modifier.value) || !Number.isFinite(modifier.count)) return totals
+  totals.set(modifier.statKey, (totals.get(modifier.statKey) || 0) + Math.trunc(modifier.value) * Math.max(0, Math.trunc(modifier.count)))
+  return totals
+}, new Map<string, number>()))
+// Keep the unmodified equipment totals alongside the displayed totals.  This
+// lets each stat explain its real sources without counting an applied spell
+// buff twice through a derived stat such as Initiative or Pods.
+const baseStats = computed<BuildStat[]>(() => (
+  data.value ? buildStats(data.value, build.value, characteristics.value) : []
+))
+const baseStatByKeyword = computed(() => new Map(baseStats.value.map((stat) => [stat.keyword, stat])))
+const itemStatSourceValues = computed(() => {
+  const sources = new Map<string, Map<string, number>>()
+  if (!data.value) return sources
+  BUILD_SLOTS.forEach((slot) => {
+    if (!build.value.slots[slot.key]) return
+    const sourceState: BuildState = {
+      ...build.value,
+      slots: Object.fromEntries(BUILD_SLOTS.map((candidate) => [
+        candidate.key,
+        candidate.key === slot.key ? build.value.slots[slot.key] : null,
+      ])),
+      exoticBonuses: {},
+      itemForgemagie: build.value.itemForgemagie?.[slot.key]
+        ? { [slot.key]: build.value.itemForgemagie[slot.key] }
+        : {},
+    }
+    sources.set(slot.key, new Map(buildStats(data.value!, sourceState, characteristics.value)
+      .map((stat) => [stat.keyword, stat.value])))
+  })
+  return sources
+})
+const stats = computed<BuildStat[]>(() => {
+  const rows = baseStats.value.map((stat) => ({ ...stat }))
+  const byKeyword = new Map(rows.map((row) => [row.keyword, row]))
+  appliedBuildModifierTotals.value.forEach((amount, keyword) => {
+    if (!amount) return
+    const existing = byKeyword.get(keyword)
+    if (existing) {
+      existing.value += amount
+      return
+    }
+    const characteristic = characteristics.value.find((entry) => entry.keyword === keyword)
+    // `finalDamagePercent`, for example, is used by the spell calculator but
+    // is not a visible stat of a build. Do not fabricate an extra row for it.
+    if (!characteristic || characteristic.visible === false) return
+    const row: BuildStat = {
+      characteristicId: characteristic.id,
+      keyword,
+      name: characteristic.name,
+      value: amount,
+      order: characteristic.order,
+      iconFile: characteristic.icon_file,
+      categoryId: characteristic.category_id,
+    }
+    rows.push(row)
+    byKeyword.set(keyword, row)
+  })
+  return rows.sort((left, right) => left.order - right.order || left.name.localeCompare(right.name, 'fr'))
+})
+const characterLevel = computed(() => Math.max(1, Math.min(200, Number(build.value.characterLevel || 200))))
+const characterLevelInputValue = computed(() => characterLevelDraft.value ?? String(characterLevel.value))
+const characteristicById = computed(() => new Map(characteristics.value.map((row) => [row.id, row])))
+const characteristicByKeyword = computed(() => new Map(characteristics.value.map((row) => [row.keyword, row])))
+const effectDefinitionById = computed(() => new Map(effectDefinitions.value.map((row) => [row.id, row])))
+const statByKeyword = computed(() => new Map(stats.value.map((stat) => [stat.keyword, stat])))
+const characteristicPointBudget = computed(() => characteristicPointsForLevel(characterLevel.value))
+const characteristicAllocationSpent = computed(() => characteristicAllocationTotal(build.value.characteristicAllocation))
+const characteristicPointsRemaining = computed(() => characteristicPointBudget.value - characteristicAllocationSpent.value)
+const characteristicAllocationRows = computed(() => ALLOCATABLE_CHARACTERISTICS.map((key) => {
+  const characteristic = characteristicByKeyword.value.get(key)
+  const allocation = Math.max(0, Math.trunc(Number(build.value.characteristicAllocation?.[key]) || 0))
+  const scroll = Math.max(0, Math.min(100, Math.trunc(Number(build.value.characteristicScroll?.[key]) || 0)))
+  const equipment = statByKeyword.value.get(key)?.value || 0
+  const receivesPower = key === 'strength' || key === 'intelligence' || key === 'chance' || key === 'agility'
+  const total = allocation + scroll + equipment
+  return {
+    key,
+    label: characteristic?.name || key,
+    // Les six caractéristiques emploient le mapping canonique de l'interface.
+    // Les fichiers bruts du catalogue ne désignent pas toujours le bon symbole
+    // (notamment les variantes élémentaires de résistance).
+    iconFile: STAT_ICON_FILES[key] || characteristic?.icon_file || null,
+    allocation,
+    scroll,
+    equipment,
+    equipmentWithPower: receivesPower ? total + statValue('damagePercent') : null,
+    total,
+  }
+}))
+const highestEquippedItemLevel = computed(() => equipped.value.reduce((highest, item) => Math.max(highest, Number(item.level) || 0), 0))
+const quickExoticBonuses = computed(() => [
+  { key: 'actionPoints' as const, label: 'PA', iconFile: STAT_ICON_FILES.actionPoints },
+  { key: 'movementPoints' as const, label: 'PM', iconFile: STAT_ICON_FILES.movementPoints },
+  { key: 'range' as const, label: 'PO', iconFile: STAT_ICON_FILES.range },
+].map((bonus) => ({ ...bonus, active: Boolean(build.value.exoticBonuses?.[bonus.key]) })))
+const activeItemExoticForgemagieRows = computed<ItemExoticForgemagieRow[]>(() => {
+  if (!activeSlot.value) return []
+  const overrides = build.value.itemForgemagie?.[activeSlot.value.key] || {}
+  return Object.entries(overrides)
+    .map(([key, value]) => {
+      const characteristicId = itemForgemagieExoticCharacteristicId(key)
+      const characteristic = characteristicId === null ? undefined : characteristicById.value.get(characteristicId)
+      if (!characteristic || !Number.isFinite(Number(value))) return null
+      return { characteristic, key, value: Math.trunc(Number(value)) }
+    })
+    .filter((row): row is ItemExoticForgemagieRow => Boolean(row))
+    .sort((left, right) => compareGlobalForgemagieBonuses(
+      { key: left.characteristic.keyword, label: forgemagieCharacteristicLabel(left.characteristic), iconFile: '', amount: left.value, tone: 'exotic' },
+      { key: right.characteristic.keyword, label: forgemagieCharacteristicLabel(right.characteristic), iconFile: '', amount: right.value, tone: 'exotic' },
+    ))
+})
+
+function exoticCharacteristicIdentity(characteristic: Characteristic | undefined, fallbackId?: number): string {
+  // DofusDB exposes vitality and hit points separately although they share the same FM line in-game.
+  if (characteristic?.keyword === 'vitality' || characteristic?.keyword === 'hitPoints') return 'vitality'
+  return characteristic?.keyword ? `keyword:${characteristic.keyword}` : `id:${fallbackId ?? ''}`
+}
+
+const availableItemExoticCharacteristics = computed(() => {
+  const item = activeSlotItem.value
+  if (!item) return []
+  const naturalCharacteristicIds = new Set((item.effects || []).map((effect) => exoticCharacteristicIdentity(
+    characteristicById.value.get(effect.characteristic),
+    effect.characteristic,
+  )))
+  const existingCharacteristicIds = new Set(activeItemExoticForgemagieRows.value.map((row) => exoticCharacteristicIdentity(row.characteristic)))
+  return characteristics.value
+    .filter((characteristic) => characteristic.visible !== false
+      && Boolean(STAT_ICON_FILES[characteristic.keyword])
+      && !naturalCharacteristicIds.has(exoticCharacteristicIdentity(characteristic))
+      && !existingCharacteristicIds.has(exoticCharacteristicIdentity(characteristic)))
+    .sort((left, right) => compareEffectDisplayOrder(left.keyword, left.name, right.keyword, right.name))
+})
+const exoticCharacteristicDraftEntry = computed(() => {
+  if (exoticCharacteristicDraft.value === null) return null
+  const characteristicId = Number(exoticCharacteristicDraft.value)
+  return Number.isInteger(characteristicId) ? characteristicById.value.get(characteristicId) || null : null
+})
+const exoticCharacteristicDraftLabel = computed(() => {
+  const characteristic = exoticCharacteristicDraftEntry.value
+  return characteristic ? forgemagieCharacteristicLabel(characteristic) : 'Ajouter un exo…'
+})
+const itemExoticForgemagieBonuses = computed<GlobalForgemagieBonus[]>(() => {
+  const totals = new Map<string, GlobalForgemagieBonus>()
+  BUILD_SLOTS.forEach((slot) => {
+    const overrides = build.value.itemForgemagie?.[slot.key] || {}
+    Object.entries(overrides).forEach(([key, value]) => {
+      const characteristicId = itemForgemagieExoticCharacteristicId(key)
+      const characteristic = characteristicId === null ? undefined : characteristicById.value.get(characteristicId)
+      const amount = Math.trunc(Number(value))
+      if (!characteristic || !amount) return
+      const existing = totals.get(characteristic.keyword)
+      if (existing) existing.amount += amount
+      else totals.set(characteristic.keyword, {
+        key: characteristic.keyword,
+        label: forgemagieCharacteristicLabel(characteristic),
+        iconFile: STAT_ICON_FILES[characteristic.keyword] || characteristic.icon_file || '',
+        amount,
+        tone: 'exotic',
+      })
+    })
+  })
+  return [...totals.values()]
+})
+const itemOvermageBonuses = computed<GlobalForgemagieBonus[]>(() => {
+  const overmageTotals = new Map<string, GlobalForgemagieBonus>()
+  const undermageTotals = new Map<string, GlobalForgemagieBonus>()
+  BUILD_SLOTS.forEach((slot) => {
+    const item = slotItems.value[slot.key]
+    if (!item) return
+    itemVisibleEffectRows(item).forEach(({ effect, index }) => {
+      const bounds = effect.to === 0 ? [effect.from] : [effect.from, effect.to]
+      const minimum = Math.min(...bounds)
+      const maximum = Math.max(...bounds)
+      const current = itemEffectValue(slot.key, effect, index)
+      const characteristic = characteristicById.value.get(effect.characteristic)
+      const key = characteristic?.keyword || String(effect.characteristic)
+      const target = current > maximum ? overmageTotals : current < minimum ? undermageTotals : null
+      if (!target) return
+      const amount = current > maximum ? current - maximum : current - minimum
+      const existing = target.get(key)
+      if (existing) existing.amount += amount
+      else target.set(key, {
+        key,
+        label: forgemagieEffectLabel(effect) || characteristic?.name || `Stat ${effect.characteristic}`,
+        iconFile: effectIconFile(effect),
+        amount,
+        tone: current > maximum ? 'overmage' : 'undermage',
+      })
+    })
+  })
+  return [...overmageTotals.values(), ...undermageTotals.values()]
+    .sort(compareGlobalForgemagieBonuses)
+})
+const globalForgemagieBonuses = computed<GlobalForgemagieBonus[]>(() => (
+  aggregateGlobalForgemagieBonuses([
+    ...quickExoticBonuses.value
+      .filter((bonus) => bonus.active)
+      .map(({ key, label, iconFile }) => ({ key, label, iconFile, amount: 1, tone: 'exotic' as const })),
+    ...itemExoticForgemagieBonuses.value,
+    ...itemOvermageBonuses.value,
+  ]).sort(compareGlobalForgemagieBonuses)
+))
+const globalForgemagieUsesTwoColumns = computed(() => (
+  globalForgemagieColumnCapacity.value > 0
+  && globalForgemagieBonuses.value.length > globalForgemagieColumnCapacity.value
+))
+const globalForgemagieEntries = computed(() => {
+  const capacity = Math.max(1, globalForgemagieColumnCapacity.value)
+  return globalForgemagieBonuses.value.map((bonus, index) => {
+    if (!globalForgemagieUsesTwoColumns.value) return { bonus, position: undefined }
+    const isFirstColumn = index < capacity
+    return {
+      bonus,
+      position: {
+        gridColumn: isFirstColumn ? 1 : 2,
+        gridRow: isFirstColumn ? index + 1 : index - capacity + 1,
+      },
+    }
+  })
+})
+
+function statValue(...keywords: string[]): number {
+  for (const keyword of keywords) {
+    const stat = statByKeyword.value.get(keyword)
+    if (stat) return stat.value
+  }
+  return 0
+}
+
+function appliedBuffSources(...keywords: string[]): AppliedBuildModifier[] {
+  return appliedBuildModifiers.value.filter((modifier) => keywords.includes(modifier.statKey) && modifier.count > 0)
+}
+
+function appliedBuffLines(...keywords: string[]): string[] {
+  const sources = appliedBuffSources(...keywords)
+  return sources.map((source) => `${tooltipSignedValue(source.value * source.count)} ${source.label} · ${source.spellName} (${source.className})`)
+}
+
+function tooltipStatSuffix(keyword: string): string {
+  return keyword === 'criticalHit'
+    || keyword.endsWith('ElementResistPercent')
+    || keyword.startsWith('dealtDamageMultiplier')
+    || keyword.startsWith('receivedDamageMultiplier')
+    || keyword === 'finalDamagePercent'
+    ? ' %'
+    : ''
+}
+
+function tooltipSignedValue(value: number, keyword = ''): string {
+  return `${value >= 0 ? '+' : '-'} ${formatEffectNumber(Math.abs(value))}${tooltipStatSuffix(keyword)}`
+}
+
+function baseStatValue(keyword: string): number {
+  return baseStatByKeyword.value.get(keyword)?.value || 0
+}
+
+function baseCharacteristicValue(key: AllocatableCharacteristic): number {
+  const allocation = Math.max(0, Math.trunc(Number(build.value.characteristicAllocation?.[key]) || 0))
+  const scroll = Math.max(0, Math.min(100, Math.trunc(Number(build.value.characteristicScroll?.[key]) || 0)))
+  return allocation + scroll + baseStatValue(key)
+}
+
+function itemStatSourceValue(slot: BuildSlot, keyword: string): number {
+  // The values are generated with the exact build calculator once per build
+  // update, rather than reinterpreting the raw effect rows on every hover.
+  return itemStatSourceValues.value.get(slot.key)?.get(keyword) || 0
+}
+
+function itemStatSourceLines(keyword: string): string[] {
+  const lines: string[] = []
+  BUILD_SLOTS.forEach((slot) => {
+    const item = slotItems.value[slot.key]
+    if (!item) return
+    const value = itemStatSourceValue(slot, keyword)
+    if (!value) return
+    const hasForgemagie = (item.effects || []).some((effect, index) => (
+      characteristicById.value.get(effect.characteristic)?.keyword === keyword
+      && itemEffectValue(slot.key, effect, index) !== effectValue(effect)
+    ))
+    const hasExotic = Object.entries(build.value.itemForgemagie?.[slot.key] || {}).some(([key, rawValue]) => {
+      const characteristicId = itemForgemagieExoticCharacteristicId(key)
+      return characteristicId !== null
+        && characteristicById.value.get(characteristicId)?.keyword === keyword
+        && Boolean(Math.trunc(Number(rawValue)))
+    })
+    const sourceKind = hasForgemagie && hasExotic
+      ? ' · forgemagie · exo'
+      : hasForgemagie
+        ? ' · forgemagie'
+        : hasExotic
+          ? ' · exo'
+          : ''
+    lines.push(`${tooltipSignedValue(value, keyword)} · ${item.name}${sourceKind}`)
+  })
+  setBonuses.value.forEach((bonus) => {
+    bonus.effects.forEach((effect) => {
+      const characteristic = characteristicById.value.get(effect.characteristic)
+      if (characteristic?.keyword !== keyword) return
+      const value = effectValue(effect)
+      if (value) lines.push(`${tooltipSignedValue(value, keyword)} · ${bonus.itemSet.name}`)
+    })
+  })
+  if (['actionPoints', 'movementPoints', 'range'].includes(keyword) && build.value.exoticBonuses?.[keyword as ExoticBonus]) {
+    lines.push(`+ 1 · Exo rapide`)
+  }
+  return lines
+}
+
+function tooltipLineValue(line: string): number {
+  const match = line.match(/^([+-])\s*([\d\s\u202f]+)/)
+  if (!match) return 0
+  const amount = Number(match[2].replace(/\D/g, '')) || 0
+  return match[1] === '-' ? -amount : amount
+}
+
+function sortTooltipLines(lines: string[]): string[] {
+  return [...lines].sort((left, right) => Math.abs(tooltipLineValue(right)) - Math.abs(tooltipLineValue(left)) || left.localeCompare(right, 'fr'))
+}
+
+function tooltipLineSetId(line: string): number | null {
+  const setItem = equipped.value.find((item) => (
+    line.includes(`· ${item.name}`)
+    && activeSetIds.value.includes(Number(item.item_set_id))
+  ))
+  if (setItem) return Number(setItem.item_set_id)
+  const setBonus = setBonuses.value.find((bonus) => line.includes(`· ${bonus.itemSet.name}`))
+  return setBonus ? Number(setBonus.itemSet.id) : null
+}
+
+function tooltipLineSetAccent(line: string): string {
+  return tooltipLineSetId(line) ? 'set-accent' : ''
+}
+
+function tooltipLineIsLegendary(line: string): boolean {
+  return equipped.value.some((item) => isLegendaryItem(item) && line.includes(`· ${item.name}`))
+}
+
+function tooltipLineIsHeading(line: string): boolean {
+  return ['Bonus sorts', 'Malus sorts', 'Caractéristiques', 'Bonus stuff', 'Malus stuff'].includes(line)
+}
+
+function tooltipLineParts(line: string): { value: string; source: string } {
+  const match = line.match(/^([+-]\s*[\d\s\u202f]+(?:\s*%)?)(.*)$/)
+  return match ? { value: match[1], source: match[2] } : { value: '', source: line }
+}
+
+function tooltipLineTone(line: string): 'positive' | 'negative' | '' {
+  const value = tooltipLineValue(line)
+  return value > 0 ? 'positive' : value < 0 ? 'negative' : ''
+}
+
+function statTooltipTitle(_label: string, keyword: string, detailLines: string[] = [], buffKeywords: string[] = [keyword]): string {
+  const buffLines = appliedBuffLines(...buffKeywords)
+  const itemLines = itemStatSourceLines(keyword)
+  const sections: string[] = []
+  const appendSection = (title: string, lines: string[]) => {
+    if (lines.length) sections.push(`${title}\n${sortTooltipLines(lines).join('\n')}`)
+  }
+  appendSection('Bonus sorts', buffLines.filter((line) => tooltipLineValue(line) > 0))
+  appendSection('Malus sorts', buffLines.filter((line) => tooltipLineValue(line) < 0))
+  appendSection('Caractéristiques', detailLines)
+  appendSection('Bonus stuff', itemLines.filter((line) => tooltipLineValue(line) > 0))
+  appendSection('Malus stuff', itemLines.filter((line) => tooltipLineValue(line) < 0))
+  if (!sections.length) sections.push('Aucune source externe')
+  return sections.join('\n\n')
+}
+
+function overviewBuffKeys(key: string): string[] {
+  if (key === 'hitPoints') return ['hitPoints', 'vitality']
+  if (key === 'initiative') return ['initiative', 'strength', 'intelligence', 'chance', 'agility']
+  if (key === 'prospecting') return ['magicFind', 'prospecting', 'chance']
+  if (key === 'weight') return ['weight', 'pods', 'strength']
+  if (key === 'tackleEvade') return ['tackleEvade', 'agility']
+  if (key === 'tackleBlock') return ['tackleBlock', 'agility']
+  if (key === 'dodgeAp') return ['DodgeApLostProbability', 'wisdom']
+  if (key === 'dodgeMp') return ['DodgeMpLostProbability', 'wisdom']
+  if (key === 'apReduction') return ['apReduction', 'wisdom']
+  if (key === 'mpReduction') return ['mpReduction', 'wisdom']
+  return [key]
+}
+
+function overviewStatHasBuff(stat: OverviewStat): boolean {
+  return appliedBuffSources(...overviewBuffKeys(stat.key)).length > 0
+}
+
+function overviewStatTitle(stat: OverviewStat): string {
+  const details: string[] = []
+  if (stat.key === 'hitPoints') {
+    details.push(`${tooltipSignedValue(characterBaseHitPoints(characterLevel.value))} · Niveau ${characterLevel.value}`)
+    details.push(`${tooltipSignedValue(baseCharacteristicValue('vitality'))} · Vitalité`)
+  } else if (stat.key === 'prospecting') {
+    details.push('+ 100 · Base')
+    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('chance')))} · Chance / 10`)
+  } else if (stat.key === 'actionPoints') {
+    details.push(`${tooltipSignedValue(6 + (characterLevel.value >= 100 ? 1 : 0))} · Base`)
+  } else if (stat.key === 'movementPoints') {
+    details.push('+ 3 · Base')
+  } else if (stat.key === 'initiative') {
+    ;(['strength', 'intelligence', 'chance', 'agility'] as AllocatableCharacteristic[]).forEach((key) => {
+      const characteristic = characteristicByKeyword.value.get(key)
+      details.push(`${tooltipSignedValue(baseCharacteristicValue(key))} · ${characteristic?.name || key}`)
+    })
+  } else if (stat.key === 'summons') {
+    details.push('+ 1 · Base')
+  } else if (stat.key === 'tackleEvade' || stat.key === 'tackleBlock') {
+    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('agility')))} · Agilité / 10`)
+  } else if (['dodgeAp', 'dodgeMp', 'apReduction', 'mpReduction'].includes(stat.key)) {
+    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('wisdom')))} · Sagesse / 10`)
+  } else if (stat.key === 'weight') {
+    details.push('+ 1 000 · Base')
+    details.push(`${tooltipSignedValue(baseCharacteristicValue('strength') * 5)} · Force × 5`)
+  }
+  const directKey = stat.key === 'summons' ? 'maxSummonedCreaturesBoost'
+    : stat.key === 'prospecting' ? 'magicFind'
+      : stat.key === 'weight' ? 'weight'
+        : stat.key === 'dodgeAp' ? 'DodgeApLostProbability'
+          : stat.key === 'dodgeMp' ? 'DodgeMpLostProbability'
+            : stat.key
+  return statTooltipTitle(stat.label, directKey, details, overviewBuffKeys(stat.key))
+}
+
+function characteristicTooltipTitle(key: AllocatableCharacteristic): string {
+  const characteristic = characteristicByKeyword.value.get(key)
+  const allocation = Math.max(0, Math.trunc(Number(build.value.characteristicAllocation?.[key]) || 0))
+  const scroll = Math.max(0, Math.min(100, Math.trunc(Number(build.value.characteristicScroll?.[key]) || 0)))
+  const details = [
+    `${tooltipSignedValue(allocation)} · Points`,
+    `${tooltipSignedValue(scroll)} · Parchemins`,
+  ]
+  return statTooltipTitle(characteristic?.name || key, key, details)
+}
+
+function allocatedCharacteristicValue(key: AllocatableCharacteristic): number {
+  return characteristicAllocationRows.value.find((row) => row.key === key)?.total || 0
+}
+
+function toggleQuickExoticBonus(key: ExoticBonus): void {
+  build.value = {
+    ...build.value,
+    exoticBonuses: {
+      ...build.value.exoticBonuses,
+      [key]: !build.value.exoticBonuses?.[key],
+    },
+  }
+}
+
+const overviewTopColumns = computed<OverviewStat[][]>(() => [
+  [
+    { key: 'hitPoints', label: 'PdV', value: characterBaseHitPoints(characterLevel.value) + allocatedCharacteristicValue('vitality') + statValue('hitPoints'), iconFile: STAT_ICON_FILES.hitPoints },
+    { key: 'prospecting', label: 'PP', value: 100 + characteristicThresholdBonus(allocatedCharacteristicValue('chance')) + statValue('magicFind', 'prospecting'), iconFile: STAT_ICON_FILES.magicFind },
+    { key: 'actionPoints', label: 'PA', value: 6 + (characterLevel.value >= 100 ? 1 : 0) + statValue('actionPoints'), iconFile: STAT_ICON_FILES.actionPoints, maximum: 12 },
+    { key: 'movementPoints', label: 'PM', value: 3 + statValue('movementPoints'), iconFile: STAT_ICON_FILES.movementPoints, maximum: 6 },
+    { key: 'range', label: 'PO', value: statValue('range'), iconFile: STAT_ICON_FILES.range, maximum: 6 },
+  ],
+  [
+    { key: 'initiative', label: 'Initiative', value: allocatedCharacteristicValue('strength') + allocatedCharacteristicValue('intelligence') + allocatedCharacteristicValue('chance') + allocatedCharacteristicValue('agility') + statValue('initiative'), iconFile: STAT_ICON_FILES.initiative },
+    { key: 'criticalHit', label: 'Critique', value: statValue('criticalHit'), iconFile: STAT_ICON_FILES.criticalHit, maximum: 100 },
+    { key: 'summons', label: 'Invocation', value: 1 + statValue('maxSummonedCreaturesBoost'), iconFile: STAT_ICON_FILES.maxSummonedCreaturesBoost, maximum: 6 },
+    { key: 'healBonus', label: 'Soin', value: statValue('healBonus'), iconFile: STAT_ICON_FILES.healBonus },
+    { key: 'damagePercent', label: 'Puissance', value: statValue('damagePercent'), iconFile: STAT_ICON_FILES.damagePercent },
+  ],
+])
+
+const overviewBottomColumns = computed<OverviewStat[][]>(() => [
+  [
+    { key: 'tackleEvade', label: 'Fuite', value: characteristicThresholdBonus(allocatedCharacteristicValue('agility')) + statValue('tackleEvade'), iconFile: STAT_ICON_FILES.tackleEvade },
+    { key: 'dodgeAp', label: 'Esq. PA', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('DodgeApLostProbability'), iconFile: STAT_ICON_FILES.DodgeApLostProbability },
+    { key: 'dodgeMp', label: 'Esq. PM', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('DodgeMpLostProbability'), iconFile: STAT_ICON_FILES.DodgeMpLostProbability },
+    { key: 'weight', label: 'Pods', value: 1000 + allocatedCharacteristicValue('strength') * 5 + statValue('weight', 'pods'), iconFile: STAT_ICON_FILES.weight },
+  ],
+  [
+    { key: 'tackleBlock', label: 'Tacle', value: characteristicThresholdBonus(allocatedCharacteristicValue('agility')) + statValue('tackleBlock'), iconFile: STAT_ICON_FILES.tackleBlock },
+    { key: 'apReduction', label: 'Ret. PA', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('apReduction'), iconFile: STAT_ICON_FILES.apReduction },
+    { key: 'mpReduction', label: 'Ret. PM', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('mpReduction'), iconFile: STAT_ICON_FILES.mpReduction },
+    { key: 'stuffLevel', label: 'Niv. stuff', value: highestEquippedItemLevel.value, iconFile: '', materialIcon: 'arrow_upward' },
+  ],
+])
+const statBoardGroups = computed(() => [
+  {
+    key: 'damage',
+    label: 'Dommages',
+    columns: [
+      [
+        statBoardRow('neutralDamageBonus', 'Do Neutre'),
+        statBoardRow('earthDamageBonus', 'Do Terre'),
+        statBoardRow('fireDamageBonus', 'Do Feu'),
+        statBoardRow('waterDamageBonus', 'Do Eau'),
+        statBoardRow('airDamageBonus', 'Do Air'),
+        statBoardRow('allDamageBonus', 'Dommages'),
+      ],
+      [
+        statBoardRow('criticalDamageBonus', 'Do Critique'),
+        statBoardRow('pushDamageBonus', 'Do Poussée'),
+        statBoardRow('dealtDamageMultiplierWeapon', '% Do Armes'),
+        statBoardRow('dealtDamageMultiplierSpells', '% Do Sorts'),
+        statBoardRow('dealtDamageMultiplierMelee', '% Do Mêlée'),
+        statBoardRow('dealtDamageMultiplierDistance', '% Do Dist'),
+      ],
+    ],
+  },
+  {
+    key: 'resistance',
+    label: 'Résistances',
+    columns: [
+      [
+        statBoardRow('neutralElementReduction', 'Ré Neutre'),
+        statBoardRow('earthElementReduction', 'Ré Terre'),
+        statBoardRow('fireElementReduction', 'Ré Feu'),
+        statBoardRow('waterElementReduction', 'Ré Eau'),
+        statBoardRow('airElementReduction', 'Ré Air'),
+        statBoardRow('criticalDamageReduction', 'Ré Critique'),
+        statBoardRow('receivedDamageMultiplierMelee', '% Ré Mêlée'),
+        statBoardRow('receivedDamageMultiplierWeapon', '% Ré Armes'),
+      ],
+      [
+        statBoardRow('neutralElementResistPercent', '% Ré Neutre'),
+        statBoardRow('earthElementResistPercent', '% Ré Terre'),
+        statBoardRow('fireElementResistPercent', '% Ré Feu'),
+        statBoardRow('waterElementResistPercent', '% Ré Eau'),
+        statBoardRow('airElementResistPercent', '% Ré Air'),
+        statBoardRow('pushDamageReduction', 'Ré Poussée'),
+        statBoardRow('receivedDamageMultiplierDistance', '% Ré Dist'),
+        statBoardRow('receivedDamageMultiplierSpells', '% Ré Sorts'),
+      ],
+    ],
+  },
+])
+const activeCharacterClass = computed(() => CHARACTER_CLASSES.find((row) => row.key === build.value.classKey) || CHARACTER_CLASSES[7])
+const activeCharacterGender = computed<'male' | 'female'>(() => build.value.gender === 'female' ? 'female' : 'male')
+const DEFAULT_CHARACTER_ORIENTATION = 1
+const activeCharacterOrientation = computed(() => CHARACTER_ORIENTATIONS.includes(build.value.orientation as any) ? build.value.orientation as number : DEFAULT_CHARACTER_ORIENTATION)
+const useExperimentalCharacterRenderer = computed(() => false)
+const characterPortraitPath = computed(() => characterRenderPath(activeCharacterClass.value.id, activeCharacterGender.value, activeCharacterOrientation.value))
+const characterEquipmentIds = computed(() => Object.values(build.value.slots)
+  .filter((itemId): itemId is number => Number.isInteger(itemId) && Number(itemId) > 0))
+const characterMountItemId = computed(() => build.value.slots.pet || null)
+const leftCharacterSlots = computed(() => LEFT_CHARACTER_SLOT_KEYS.map((key) => slotForKey(key)).filter((slot): slot is BuildSlot => Boolean(slot)))
+const rightCharacterSlots = computed(() => RIGHT_CHARACTER_SLOT_KEYS.map((key) => slotForKey(key)).filter((slot): slot is BuildSlot => Boolean(slot)))
+const dofusCharacterSlots = computed(() => DOFUS_SLOT_KEYS.map((key) => slotForKey(key)).filter((slot): slot is BuildSlot => Boolean(slot)))
+
+const EMPTY_SLOT_ICON_NAMES: Record<string, string> = {
+  amulet: 'collar',
+  shield: 'shield',
+  ring1: 'ring',
+  ring2: 'ring',
+  belt: 'belt',
+  boots: 'shoe',
+  hat: 'helmet',
+  weapon: 'weapon',
+  cloak: 'cape',
+  pet: 'pet',
+  dofus1: 'dofus',
+  dofus2: 'dofus',
+  dofus3: 'dofus',
+  dofus4: 'dofus',
+  dofus5: 'dofus',
+  dofus6: 'dofus',
+}
+
+function emptySlotIconUrl(slotKey: string): string {
+  const icon = EMPTY_SLOT_ICON_NAMES[slotKey]
+  return icon ? `/ui-icons/slots/slot-${icon}.png` : ''
+}
+
+function slotEmptyLabelLines(slotKey: string): string[] {
+  if (slotKey === 'pet') return ['Familier', 'Montilier', 'Monture']
+  if (slotKey === 'dofus1') return ['Dofus', 'Trophée', 'Prysmaradite']
+  if (slotKey.startsWith('dofus')) return ['Dofus', 'Trophée']
+  return [slotForKey(slotKey)?.label || slotKey]
+}
+
+function slotDisplayLabel(slotKey: string): string {
+  return slotEmptyLabelLines(slotKey).join(' · ')
+}
+
+function slotSearchLabel(slot: BuildSlot): string {
+  return slot.key.startsWith('dofus') ? 'Dofus' : slot.label
+}
+
+function slotConflictLabel(slot: BuildSlot | string): string {
+  const buildSlot = typeof slot === 'string' ? slotForKey(slot) : slot
+  if (!buildSlot) return typeof slot === 'string' ? slot : slot.key
+  const dofusMatch = /^dofus(\d+)$/.exec(buildSlot.key)
+  return dofusMatch ? `Slot ${dofusMatch[1]}` : buildSlot.label
+}
 const syncRows = computed(() => {
   const rows = syncTaskOrder.map((key) => syncTasks.value[key])
   return syncVisible.value ? rows : rows.filter((task) => task.total > 0 || task.done > 0)
@@ -269,9 +1584,1162 @@ function formatQuantity(value: number): string {
   return quantityFormatter.format(Math.max(0, Math.floor(Number(value) || 0)))
 }
 
-function formatSigned(value: number): string {
-  const rounded = Math.round(value)
-  return rounded > 0 ? `+${formatQuantity(rounded)}` : quantityFormatter.format(rounded)
+function formatEffectNumber(value: number): string {
+  return quantityFormatter.format(Math.round(Number(value) || 0))
+}
+
+function formatStatBoardValue(value: number): string {
+  return formatEffectNumber(value)
+}
+
+function statBoardRow(keyword: string, name: string): BuildStat {
+  const stat = statByKeyword.value.get(keyword)
+  if (stat) return { ...stat, name }
+  const characteristic = characteristicByKeyword.value.get(keyword)
+  return {
+    characteristicId: characteristic?.id || 0,
+    keyword,
+    name,
+    value: 0,
+    order: characteristic?.order ?? 999,
+    iconFile: characteristic?.icon_file || null,
+    categoryId: characteristic?.category_id ?? null,
+  }
+}
+
+function statBoardMaximum(stat: BuildStat): number | null {
+  return /ElementResistPercent$/i.test(stat.keyword) ? 50 : null
+}
+
+function itemSetName(item: CatalogItem): string {
+  const setId = Number(item.item_set_id)
+  if (!data.value || !Number.isFinite(setId) || setId <= 0) return ''
+  return data.value.itemSets[String(setId)]?.name || ''
+}
+
+function setAccentClassForSet(setId: number | string | null | undefined): string {
+  const numericSetId = Number(setId)
+  if (!Number.isFinite(numericSetId) || numericSetId <= 0) return ''
+  const accent = setAccentBySetId.value.get(numericSetId)
+    || SET_ACCENT_KEYS[Math.abs(numericSetId) % SET_ACCENT_KEYS.length]
+  return accent ? `set-accent set-accent-${accent}` : ''
+}
+
+function itemSetIdForItem(item: CatalogItem | null | undefined): number | null {
+  const setId = Number(item?.item_set_id)
+  return item && Number.isFinite(setId) && setId > 0 ? setId : null
+}
+
+function activeSetIdForItem(item: CatalogItem | null | undefined): number | null {
+  const setId = itemSetIdForItem(item)
+  return setId && activeSetIds.value.includes(setId) ? setId : null
+}
+
+function setAccentFallbackForItem(item: CatalogItem | null | undefined): string {
+  const setId = itemSetIdForItem(item)
+  if (!setId) return 'rgb(179 165 255)'
+  const key = setAccentBySetId.value.get(setId)
+    || SET_ACCENT_KEYS[Math.abs(setId) % SET_ACCENT_KEYS.length]
+  return SET_ACCENT_FALLBACKS[key]
+}
+
+function quickExoticAccentProfile(key: ExoticBonus): AccentProfile {
+  return {
+    source: 'icon-dominant',
+    colors: [{ css: QUICK_EXOTIC_ACCENTS[key] }],
+  }
+}
+
+function slotAccentProfile(item: CatalogItem | null | undefined, iconDominant = false): AccentProfile | undefined {
+  if (!item) return undefined
+  if (isLegendaryItem(item)) return LEGENDARY_ACCENT_PROFILE
+  if (iconDominant) {
+    return {
+      source: 'icon-dominant',
+      colors: [{ css: 'var(--bp-accent-color, rgb(179 165 255))' }],
+    }
+  }
+  if (!itemSetIdForItem(item)) return undefined
+  return {
+    source: 'set-dominant',
+    colors: [{ css: `var(--bp-accent-color, ${setAccentFallbackForItem(item)})` }],
+  }
+}
+
+function slotAccentLevel(item: CatalogItem | null | undefined, iconDominant = false): AccentLevel | undefined {
+  if (!item) return undefined
+  if (isLegendaryItem(item) || iconDominant) return 'asserted'
+  const setId = itemSetIdForItem(item)
+  if (!setId) return undefined
+  return activeSetIdForItem(item) ? 'asserted' : 'tinted'
+}
+
+function effectValue(effect: ItemEffect): number {
+  if (effect.to === 0) return effect.from
+  return Math.max(effect.from, effect.to)
+}
+
+function effectCharacteristic(effect: ItemEffect): Characteristic | undefined {
+  return characteristicById.value.get(effect.characteristic)
+}
+
+function elementLabelFromKeyword(keyword: string, fallback = ''): string {
+  if (keyword.includes('neutral')) return 'Neutre'
+  if (keyword.includes('earth')) return 'Terre'
+  if (keyword.includes('fire')) return 'Feu'
+  if (keyword.includes('water')) return 'Eau'
+  if (keyword.includes('air')) return 'Air'
+  return fallback.replace(/\s*\((?:fixe|%)\)\s*/i, '')
+}
+
+function effectDisplayName(effect: ItemEffect): string {
+  if (effect.effectId === 795) return 'Arme de chasse'
+  const characteristic = effectCharacteristic(effect)
+  const keyword = characteristic?.keyword || ''
+  const name = characteristic?.name || `Stat ${effect.characteristic}`
+  if (keyword === 'damagePercent') return 'Puissance'
+  if (keyword === 'allDamageBonus') return 'Dommages'
+  if (keyword === 'criticalDamageBonus') return 'Dommages Critiques'
+  if (keyword === 'criticalDamageReduction') return 'Résistances Critiques'
+  if (keyword === 'pushDamageBonus') return 'Dommages Poussée'
+  if (keyword === 'pushDamageReduction') return 'Résistance Poussée'
+  if (keyword === 'trapDamageBonusPercent') return 'Puissance Pièges'
+  if (keyword === 'trapDamageBonus') return 'Dommages Pièges'
+  if (keyword === 'reflectDamage') return 'Renvoi'
+  if (keyword === 'dealtDamageMultiplierMelee') return 'Dommages Mêlée'
+  if (keyword === 'dealtDamageMultiplierDistance') return 'Dommages Distance'
+  if (keyword === 'dealtDamageMultiplierWeapon') return 'Dommages Armes'
+  if (keyword === 'dealtDamageMultiplierSpells') return 'Dommages Sorts'
+  if (keyword === 'receivedDamageMultiplierMelee') return 'Résistance Mêlée'
+  if (keyword === 'receivedDamageMultiplierDistance') return 'Résistance Distance'
+  if (keyword === 'receivedDamageMultiplierWeapon') return 'Résistance Armes'
+  if (keyword === 'receivedDamageMultiplierSpells') return 'Résistance Sorts'
+  if (keyword.endsWith('DamageBonus')) return `Dommages ${elementLabelFromKeyword(keyword, name)}`
+  if (keyword.endsWith('ElementResistPercent')) return `Résistance ${elementLabelFromKeyword(keyword, name)}`
+  if (keyword.endsWith('ElementReduction')) return `Résistance ${elementLabelFromKeyword(keyword, name)}`
+  return name
+}
+
+function itemSearchTypeKey(item: CatalogItem): string {
+  return `${itemSearchFilterGroup(item)}:${normalizeText(itemSearchTypeLabel(item))}`
+}
+
+function itemSearchTypeLabel(item: CatalogItem): string {
+  return (item.type_name || item.raw_type || 'Type inconnu').replace(/^Certificat de\s+/i, '')
+}
+
+function itemSearchTypeIcon(label: string): string {
+  const type = normalizeText(label)
+  if (type.includes('amulette')) return 'all_inclusive'
+  if (type.includes('anneau')) return 'album'
+  if (type.includes('bottes')) return 'hiking'
+  if (type.includes('bouclier')) return 'shield'
+  if (type.includes('cape')) return 'checkroom'
+  if (type.includes('ceinture')) return 'horizontal_rule'
+  if (type.includes('chapeau')) return 'face_3'
+  if (type.includes('dofus')) return 'egg_alt'
+  if (type.includes('prysmaradite')) return 'auto_awesome'
+  if (type.includes('trophee')) return 'emoji_events'
+  if (type.includes('familier')) return 'pets'
+  if (type.includes('dragodinde') || type.includes('muldo') || type.includes('volkorne') || type.includes('montilier')) return 'directions_run'
+  if (type.includes('arc')) return 'archery'
+  if (type.includes('dague')) return 'content_cut'
+  if (type.includes('faux')) return 'agriculture'
+  if (type.includes('hache') || type.includes('marteau')) return 'hardware'
+  if (type.includes('pelle') || type.includes('pioche') || type.includes('outil')) return 'construction'
+  if (type.includes('epee') || type.includes('lance')) return 'swords'
+  if (type.includes('baguette') || type.includes('baton') || type.includes('arme magique')) return 'auto_fix_high'
+  return 'category'
+}
+
+function compareItemSearchTypeFilters(
+  group: ItemSearchFilterGroupId,
+  left: ItemSearchTypeFilter,
+  right: ItemSearchTypeFilter,
+): number {
+  const order = ITEM_SEARCH_TYPE_ORDER[group]
+  const leftIndex = order.indexOf(normalizeText(left.label))
+  const rightIndex = order.indexOf(normalizeText(right.label))
+  const resolvedLeft = leftIndex === -1 ? order.length : leftIndex
+  const resolvedRight = rightIndex === -1 ? order.length : rightIndex
+  return resolvedLeft - resolvedRight || left.label.localeCompare(right.label, 'fr')
+}
+
+function itemSearchRepresentativeScore(item: CatalogItem): number {
+  const preferredName = ITEM_SEARCH_TYPE_REPRESENTATIVES[normalizeText(itemSearchTypeLabel(item))]
+  if (preferredName && normalizeText(item.name) === normalizeText(preferredName)) return -1
+  const level = Math.max(1, Number(item.level) || 1)
+  const imagePenalty = item.image_path || item.image_url ? 0 : 1_000_000
+  return imagePenalty + Math.abs(level - 100) * 10_000 + item.id
+}
+
+function itemSearchFilterGroup(item: CatalogItem): ItemSearchFilterGroupId {
+  const type = normalizeText(`${item.type_name} ${item.raw_type}`)
+  if (item.raw_type === 'Arme') return 'weapon'
+  if (/(^| )(dofus|trophee|prysmaradite)( |$)/.test(type)) return 'dofus'
+  if (/(familier|montilier|monture|dragodinde|muldo|volkorne)/.test(type)) return 'companion'
+  return 'equipment'
+}
+
+function itemSearchAliases(keyword: string): string[] {
+  const aliases: Record<string, string[]> = {
+    vitality: ['vitalité', 'points de vie', 'vie', 'pv'],
+    hitPoints: ['vitalité', 'points de vie', 'vie', 'pv'],
+    actionPoints: ['pa'],
+    movementPoints: ['pm'],
+    range: ['po', 'portée'],
+    damagePercent: ['puissance'],
+  }
+  return aliases[keyword] || []
+}
+
+function addItemSearchTag(index: Map<string, Set<number>>, label: string, itemId: number): void {
+  const normalized = normalizeText(label)
+  if (!normalized) return
+  const terms = new Set([normalized])
+  normalized.split(' ').forEach((term) => {
+    if (term.length >= 3 || ['pa', 'pm', 'po', 'pv'].includes(term)) terms.add(term)
+  })
+  terms.forEach((term) => {
+    const existing = index.get(term)
+    if (existing) existing.add(itemId)
+    else index.set(term, new Set([itemId]))
+  })
+}
+
+function escapeSearchTerm(term: string): string {
+  return [...term]
+    .map((character) => '\\.^$|?*+()[]{}'.includes(character) ? `\\${character}` : character)
+    .join('')
+}
+
+function parseItemSearchQuery(value: string, tagIndex: Map<string, Set<number>>): ParsedItemSearchQuery {
+  let remaining = normalizeText(value)
+  const tags: string[] = []
+  const matchedSets: Set<number>[] = []
+
+  ;[...tagIndex.keys()]
+    .sort((left, right) => right.length - left.length || left.localeCompare(right, 'fr'))
+    .forEach((term) => {
+      const expression = new RegExp(`(^| )${escapeSearchTerm(term)}(?= |$)`)
+      if (!expression.test(remaining)) return
+      remaining = remaining.replace(expression, ' ').replace(/\s+/g, ' ').trim()
+      tags.push(term)
+      const ids = tagIndex.get(term)
+      if (ids) matchedSets.push(ids)
+    })
+
+  if (!matchedSets.length) return { text: remaining, tags, itemIds: null }
+  const smallest = [...matchedSets].sort((left, right) => left.size - right.size)[0]
+  const itemIds = new Set([...smallest].filter((id) => matchedSets.every((ids) => ids.has(id))))
+  return { text: remaining, tags, itemIds }
+}
+
+function matchesSelectedItemSearchTypes(item: CatalogItem): boolean {
+  return !selectedItemSearchTypeKeys.value.length
+    || selectedItemSearchTypeKeys.value.includes(itemSearchTypeKey(item))
+}
+
+function parseItemSearchFilterNumber(value: string | undefined): number | null {
+  const normalized = value?.trim()
+  if (!normalized || normalized === '-') return null
+  const number = Number(normalized.replace(',', '.'))
+  return Number.isFinite(number) ? number : null
+}
+
+function itemSearchStatValue(item: CatalogItem, filterKey: string): number | null {
+  const specialFilter = ITEM_SEARCH_SPECIAL_STAT_FILTERS.find((filter) => filter.key === filterKey)
+  if (specialFilter?.effectId) {
+    return (item.effects || []).some((effect) => effect.effectId === specialFilter.effectId) ? 1 : null
+  }
+  let found = false
+  let total = 0
+  // Filter against the same effects displayed on an equipment card. Some
+  // class items and mounts contain hidden technical effects that reuse a stat
+  // characteristic (notably vitality) but are not an item bonus.
+  itemVisibleEffects(item).forEach((effect) => {
+    const characteristic = effectCharacteristic(effect)
+    if (exoticCharacteristicIdentity(characteristic, effect.characteristic) !== filterKey) return
+    const value = effectValue(effect)
+    // A few class and mount effects carry the same characteristic identifier
+    // as a regular stat but no numeric range. Never let their NaN propagate:
+    // JavaScript comparisons against NaN are false, which previously made an
+    // item match every numeric threshold for that stat.
+    if (!Number.isFinite(value)) return
+    found = true
+    total += value
+  })
+  return found && Number.isFinite(total) ? total : null
+}
+
+function matchesItemSearchFilters(item: CatalogItem): boolean {
+  if (!matchesSelectedItemSearchTypes(item)) return false
+  const level = Number(item.level) || 0
+  const levelRange = itemSearchActiveLevelRange.value
+  if (levelRange.min !== null && level < levelRange.min) return false
+  if (levelRange.max !== null && level > levelRange.max) return false
+  return itemSearchActiveStatRanges.value.every((range) => {
+    const value = itemSearchStatValue(item, range.key)
+    if (value === null) return false
+    if (range.min !== null && value < range.min) return false
+    if (range.max !== null && value > range.max) return false
+    return true
+  })
+}
+
+function forgemagieCharacteristicLabel(characteristic: Characteristic): string {
+  const { keyword } = characteristic
+  if (keyword === 'neutralDamageBonus') return 'Do Neutre'
+  if (keyword === 'earthDamageBonus') return 'Do Terre'
+  if (keyword === 'fireDamageBonus') return 'Do Feu'
+  if (keyword === 'waterDamageBonus') return 'Do Eau'
+  if (keyword === 'airDamageBonus') return 'Do Air'
+  if (keyword === 'criticalDamageBonus') return 'Do Critique'
+  if (keyword === 'pushDamageBonus') return 'Do Poussée'
+  if (keyword === 'dealtDamageMultiplierWeapon') return '% Do Armes'
+  if (keyword === 'dealtDamageMultiplierSpells') return '% Do Sorts'
+  if (keyword === 'dealtDamageMultiplierMelee') return '% Do Mêlée'
+  if (keyword === 'dealtDamageMultiplierDistance') return '% Do Dist'
+  if (keyword === 'neutralElementReduction') return 'Ré Neutre'
+  if (keyword === 'earthElementReduction') return 'Ré Terre'
+  if (keyword === 'fireElementReduction') return 'Ré Feu'
+  if (keyword === 'waterElementReduction') return 'Ré Eau'
+  if (keyword === 'airElementReduction') return 'Ré Air'
+  if (keyword === 'criticalDamageReduction') return 'Ré Critique'
+  if (keyword === 'pushDamageReduction') return 'Ré Poussée'
+  if (keyword === 'neutralElementResistPercent') return '% Ré Neutre'
+  if (keyword === 'earthElementResistPercent') return '% Ré Terre'
+  if (keyword === 'fireElementResistPercent') return '% Ré Feu'
+  if (keyword === 'waterElementResistPercent') return '% Ré Eau'
+  if (keyword === 'airElementResistPercent') return '% Ré Air'
+  if (keyword === 'receivedDamageMultiplierWeapon') return '% Ré Armes'
+  if (keyword === 'receivedDamageMultiplierSpells') return '% Ré Sorts'
+  if (keyword === 'receivedDamageMultiplierMelee') return '% Ré Mêlée'
+  if (keyword === 'receivedDamageMultiplierDistance') return '% Ré Dist'
+  return characteristic.name
+}
+
+function forgemagieEffectLabel(effect: ItemEffect): string {
+  const characteristic = effectCharacteristic(effect)
+  return characteristic ? forgemagieCharacteristicLabel(characteristic) : effectDisplayName(effect)
+}
+
+// This is the common reading order for effects shown outside an item's native card.
+// It keeps set bonuses and global forgemagie easy to scan, even when DofusDB's
+// source order differs between two items.
+const EFFECT_DISPLAY_ORDER: Record<string, number> = {
+  actionPoints: 10,
+  movementPoints: 11,
+  range: 12,
+  maxSummonedCreaturesBoost: 13,
+
+  vitality: 20,
+  hitPoints: 20,
+  wisdom: 21,
+  strength: 30,
+  intelligence: 31,
+  chance: 32,
+  agility: 33,
+  damagePercent: 34,
+
+  initiative: 40,
+  magicFind: 41,
+  criticalHit: 42,
+  healBonus: 43,
+
+  neutralDamageBonus: 50,
+  earthDamageBonus: 51,
+  fireDamageBonus: 52,
+  waterDamageBonus: 53,
+  airDamageBonus: 54,
+  allDamageBonus: 55,
+  criticalDamageBonus: 56,
+  pushDamageBonus: 57,
+  dealtDamageMultiplierWeapon: 58,
+  dealtDamageMultiplierSpells: 59,
+  dealtDamageMultiplierMelee: 60,
+  dealtDamageMultiplierDistance: 61,
+
+  neutralElementReduction: 70,
+  earthElementReduction: 71,
+  fireElementReduction: 72,
+  waterElementReduction: 73,
+  airElementReduction: 74,
+  neutralElementResistPercent: 75,
+  earthElementResistPercent: 76,
+  fireElementResistPercent: 77,
+  waterElementResistPercent: 78,
+  airElementResistPercent: 79,
+  criticalDamageReduction: 80,
+  pushDamageReduction: 81,
+  receivedDamageMultiplierMelee: 82,
+  receivedDamageMultiplierWeapon: 83,
+  receivedDamageMultiplierDistance: 84,
+  receivedDamageMultiplierSpells: 85,
+
+  tackleEvade: 90,
+  tackleBlock: 91,
+  apReduction: 92,
+  DodgeApLostProbability: 93,
+  mpReduction: 94,
+  DodgeMpLostProbability: 95,
+  weight: 96,
+}
+
+function compareEffectDisplayOrder(leftKey: string, leftLabel: string, rightKey: string, rightLabel: string): number {
+  const leftOrder = EFFECT_DISPLAY_ORDER[leftKey] ?? Number.MAX_SAFE_INTEGER
+  const rightOrder = EFFECT_DISPLAY_ORDER[rightKey] ?? Number.MAX_SAFE_INTEGER
+  return leftOrder - rightOrder
+    || leftLabel.localeCompare(rightLabel, 'fr')
+    || leftKey.localeCompare(rightKey)
+}
+
+function compareEffectsByDisplayOrder(left: ItemEffect, right: ItemEffect): number {
+  const leftCharacteristic = effectCharacteristic(left)
+  const rightCharacteristic = effectCharacteristic(right)
+  return compareEffectDisplayOrder(
+    leftCharacteristic?.keyword || String(left.characteristic),
+    effectDisplayName(left),
+    rightCharacteristic?.keyword || String(right.characteristic),
+    effectDisplayName(right),
+  )
+}
+
+function compareGlobalForgemagieBonuses(left: GlobalForgemagieBonus, right: GlobalForgemagieBonus): number {
+  return compareEffectDisplayOrder(left.key, left.label, right.key, right.label)
+    || left.tone.localeCompare(right.tone, 'fr')
+}
+
+function aggregateGlobalForgemagieBonuses(entries: GlobalForgemagieBonus[]): GlobalForgemagieBonus[] {
+  const totals = new Map<string, GlobalForgemagieBonus>()
+  entries.forEach((entry) => {
+    const aggregateKey = `${entry.tone}:${entry.key}`
+    const existing = totals.get(aggregateKey)
+    if (existing) existing.amount += entry.amount
+    else totals.set(aggregateKey, { ...entry })
+  })
+  return [...totals.values()].filter((entry) => entry.amount !== 0)
+}
+
+const STAT_ICON_FILES: Record<string, string> = {
+  actionPoints: 'pa.png',
+  movementPoints: 'pm.png',
+  range: 'po.png',
+  maxSummonedCreaturesBoost: 'invocation.png',
+  vitality: 'pv.png',
+  hitPoints: 'pv.png',
+  wisdom: 'sagesse.png',
+  strength: 'terre.png',
+  intelligence: 'feu.png',
+  chance: 'eau.png',
+  agility: 'air.png',
+  criticalHit: 'critique.png',
+  initiative: 'initiative.png',
+  magicFind: 'pp.png',
+  weight: 'pod.png',
+  damagePercent: 'puissance.png',
+  healBonus: 'soin.png',
+  reflectDamage: 'tx_return.png',
+  tackleBlock: 'tacle.png',
+  tackleEvade: 'fuite.png',
+  apReduction: 'retraitPA.png',
+  mpReduction: 'retraitPM.png',
+  DodgeApLostProbability: 'esquivePA.png',
+  DodgeMpLostProbability: 'esquivePM.png',
+  allDamageBonus: 'dommages.png',
+  trapDamageBonusPercent: 'tx_trapPercent.png',
+  trapDamageBonus: 'tx_trap.png',
+  neutralDamageBonus: 'neutre.png',
+  earthDamageBonus: 'terre.png',
+  fireDamageBonus: 'feu.png',
+  waterDamageBonus: 'eau.png',
+  airDamageBonus: 'air.png',
+  criticalDamageBonus: 'dmgCritique.png',
+  criticalDamageReduction: 'resCrit.png',
+  pushDamageBonus: 'dmgPoussee.png',
+  pushDamageReduction: 'resPoussee.png',
+  neutralElementResistPercent: 'resNeutre.png',
+  earthElementResistPercent: 'resTerre.png',
+  fireElementResistPercent: 'resFeu.png',
+  waterElementResistPercent: 'resEau.png',
+  airElementResistPercent: 'resAir.png',
+  neutralElementReduction: 'resNeutre.png',
+  earthElementReduction: 'resTerre.png',
+  fireElementReduction: 'resFeu.png',
+  waterElementReduction: 'resEau.png',
+  airElementReduction: 'resAir.png',
+  dealtDamageMultiplierMelee: 'dmgMelee.png',
+  receivedDamageMultiplierMelee: 'resMelee.png',
+  dealtDamageMultiplierDistance: 'dmgDistance.png',
+  receivedDamageMultiplierDistance: 'resDistance.png',
+  dealtDamageMultiplierWeapon: 'dmgArme.png',
+  receivedDamageMultiplierWeapon: 'resArme.png',
+  dealtDamageMultiplierSpells: 'dmgSort.png',
+  receivedDamageMultiplierSpells: 'resSort.png',
+}
+
+const BUILD_TAG_ICON_FILES: Partial<Record<BuildTagId, string>> = {
+  earth: 'terre.png',
+  fire: 'feu.png',
+  water: 'eau.png',
+  air: 'air.png',
+  multi: 'multiElement.png',
+  distance: 'dmgDistance.png',
+  melee: 'dmgMelee.png',
+  critical: 'critique.png',
+  'ap-withdrawal': 'retraitPA.png',
+  'mp-withdrawal': 'retraitPM.png',
+  healing: 'soin.png',
+  dodge: 'fuite.png',
+  tackle: 'tacle.png',
+  pushback: 'dmgPoussee.png',
+  initiative: 'initiative.png',
+  pods: 'pod.png',
+}
+
+const BUILD_TAG_MATERIAL_ICONS: Partial<Record<BuildTagId, string>> = {
+  tank: 'shield',
+}
+
+function effectIconFile(effect: ItemEffect): string {
+  if (effect.effectId === 795) return 'armeChasse.png'
+  const keyword = effectCharacteristic(effect)?.keyword || ''
+  return STAT_ICON_FILES[keyword] || ''
+}
+
+function effectTone(effect: ItemEffect): string {
+  if (effect.effectId === 795) return 'hunting'
+  return effectToneForValue(effectValue(effect))
+}
+
+function effectToneForValue(value: number): string {
+  return value < 0 ? 'negative' : 'positive'
+}
+
+function effectUsesPercent(effect: ItemEffect): boolean {
+  const keyword = effectCharacteristic(effect)?.keyword || ''
+  return keyword.endsWith('ElementResistPercent')
+    || keyword === 'criticalHit'
+    || keyword.startsWith('dealtDamageMultiplier')
+    || keyword.startsWith('receivedDamageMultiplier')
+}
+
+function effectDisplayAmount(effect: ItemEffect, value = effectValue(effect)): string {
+  if (effect.effectId === 795) return ''
+  const suffix = effectUsesPercent(effect) ? '%' : ''
+  return `${formatEffectNumber(value)}${suffix}`
+}
+
+function effectRangeLabel(effect: ItemEffect): string {
+  const suffix = effectUsesPercent(effect) ? '%' : ''
+  const minimum = effect.from
+  const maximum = effect.to === 0 ? effect.from : effect.to
+  return minimum === maximum
+    ? `[${formatEffectNumber(minimum)}${suffix}]`
+    : `[${formatEffectNumber(minimum)} à ${formatEffectNumber(maximum)}${suffix}]`
+}
+
+function itemVisibleEffects(item: CatalogItem): ItemEffect[] {
+  return (item.effects || [])
+    .filter((effect) => !HIDDEN_ITEM_EFFECT_IDS.has(effect.effectId))
+    .filter((effect) => effect.effectId === 795 || (Number.isFinite(effect.characteristic) && effect.characteristic > 0 && effectValue(effect) !== 0))
+}
+
+function itemVisibleEffectRows(item: CatalogItem): Array<{ effect: ItemEffect; index: number }> {
+  return (item.effects || [])
+    .map((effect, index) => ({ effect, index }))
+    .filter(({ effect }) => !HIDDEN_ITEM_EFFECT_IDS.has(effect.effectId))
+    .filter(({ effect }) => Number.isFinite(effect.characteristic) && effect.characteristic > 0 && effectValue(effect) !== 0)
+}
+
+function itemEffectValue(slotKey: string, effect: ItemEffect, index: number): number {
+  const override = build.value.itemForgemagie?.[slotKey]?.[itemEffectKey(effect, index)]
+  return Number.isFinite(Number(override)) ? Math.trunc(Number(override)) : effectValue(effect)
+}
+
+function setItemEffectValue(slotKey: string, effect: ItemEffect, index: number, value: number | string | null): void {
+  const requested = Math.trunc(Number(value))
+  if (!Number.isFinite(requested)) return
+  const key = itemEffectKey(effect, index)
+  const itemForgemagie = { ...build.value.itemForgemagie }
+  const slotForgemagie = { ...itemForgemagie[slotKey] }
+  if (requested === effectValue(effect)) delete slotForgemagie[key]
+  else slotForgemagie[key] = requested
+  itemForgemagie[slotKey] = slotForgemagie
+  build.value = { ...build.value, itemForgemagie }
+}
+
+function itemExoticDraftKey(slotKey: string, characteristicId: number): string {
+  return `forgemagie:${slotKey}:${itemForgemagieExoticKey(characteristicId)}`
+}
+
+function itemExoticValue(slotKey: string, characteristicId: number): number {
+  return Math.trunc(Number(build.value.itemForgemagie?.[slotKey]?.[itemForgemagieExoticKey(characteristicId)]) || 0)
+}
+
+function setItemExoticValue(slotKey: string, characteristicId: number, value: number | string | null): void {
+  const requested = Math.trunc(Number(value))
+  if (!Number.isFinite(requested)) return
+  const itemForgemagie = { ...build.value.itemForgemagie }
+  const slotForgemagie = { ...itemForgemagie[slotKey] }
+  const key = itemForgemagieExoticKey(characteristicId)
+  if (!requested) delete slotForgemagie[key]
+  else slotForgemagie[key] = requested
+  if (Object.keys(slotForgemagie).length) itemForgemagie[slotKey] = slotForgemagie
+  else delete itemForgemagie[slotKey]
+  build.value = { ...build.value, itemForgemagie }
+}
+
+function addActiveItemExotic(): void {
+  const slotKey = activeSlot.value?.key
+  if (exoticCharacteristicDraft.value === null) return
+  const characteristicId = Number(exoticCharacteristicDraft.value)
+  const amount = Math.trunc(Number(exoticValueDraft.value))
+  if (!slotKey || !availableItemExoticCharacteristics.value.some((characteristic) => characteristic.id === characteristicId) || !Number.isFinite(amount) || !amount) return
+  setItemExoticValue(slotKey, characteristicId, amount)
+  exoticCharacteristicDraft.value = null
+  exoticValueDraft.value = ''
+  exoticCharacteristicPickerOpen.value = false
+}
+
+function toggleItemExoticCharacteristicPicker(): void {
+  if (!availableItemExoticCharacteristics.value.length) return
+  exoticCharacteristicPickerOpen.value = !exoticCharacteristicPickerOpen.value
+}
+
+function selectItemExoticCharacteristic(characteristicId: number): void {
+  exoticCharacteristicDraft.value = characteristicId
+  exoticValueDraft.value = '1'
+  exoticCharacteristicPickerOpen.value = false
+}
+
+function adjustExoticValueDraftWithWheel(event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  const current = Number(exoticValueDraft.value)
+  exoticValueDraft.value = String((Number.isFinite(current) ? Math.trunc(current) : 1) + step)
+}
+
+function handleItemExoticForgemagieInput(slotKey: string, characteristicId: number, event: Event): void {
+  updateNumericDraft(itemExoticDraftKey(slotKey, characteristicId), event)
+}
+
+function commitItemExoticForgemagieEdit(slotKey: string, characteristicId: number): void {
+  const draft = takeNumericDraft(itemExoticDraftKey(slotKey, characteristicId))
+  if (draft === null || !draft.trim()) return
+  const value = Number(draft.trim())
+  if (Number.isFinite(value)) setItemExoticValue(slotKey, characteristicId, value)
+}
+
+function adjustItemExoticForgemagieWithWheel(slotKey: string, characteristicId: number, event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  clearNumericDraft(itemExoticDraftKey(slotKey, characteristicId))
+  setItemExoticValue(slotKey, characteristicId, itemExoticValue(slotKey, characteristicId) + step)
+}
+
+function removeItemExotic(slotKey: string, characteristicId: number): void {
+  setItemExoticValue(slotKey, characteristicId, 0)
+}
+
+function resetItemExoticDraft(): void {
+  exoticCharacteristicDraft.value = null
+  exoticValueDraft.value = ''
+  exoticCharacteristicPickerOpen.value = false
+}
+
+function handleItemEffectForgemagieInput(slotKey: string, effect: ItemEffect, index: number, event: Event): void {
+  updateNumericDraft(itemEffectDraftKey(slotKey, effect, index), event)
+}
+
+function commitItemEffectForgemagieEdit(slotKey: string, effect: ItemEffect, index: number): void {
+  const draft = takeNumericDraft(itemEffectDraftKey(slotKey, effect, index))
+  if (draft === null || !draft.trim()) return
+  const value = Number(draft.trim())
+  if (Number.isFinite(value)) setItemEffectValue(slotKey, effect, index, value)
+}
+
+function acceleratedWheelStep(event: WheelEvent): number {
+  if (!event.deltaY) return 0
+  const direction: 1 | -1 = event.deltaY < 0 ? 1 : -1
+  const target = event.currentTarget || event.target
+  if (!target) return direction
+
+  const now = performance.now()
+  const previous = wheelAccelerationStates.get(target)
+  const continues = previous && previous.direction === direction && now - previous.at <= 360
+  const streak = continues ? previous.streak + 1 : 1
+  wheelAccelerationStates.set(target, { direction, at: now, streak })
+
+  // One increment at first, then a gradual acceleration for sustained scrolling.
+  return direction * Math.min(10, 1 + Math.floor((streak - 1) / 4))
+}
+
+function numericDraftValue(key: string, current: number): string {
+  return numericDrafts.value[key] ?? String(current)
+}
+
+function beginNumericEdit(key: string, current: number): void {
+  if (key in numericDrafts.value) return
+  numericDrafts.value = { ...numericDrafts.value, [key]: String(current) }
+}
+
+function updateNumericDraft(key: string, event: Event): void {
+  numericDrafts.value = {
+    ...numericDrafts.value,
+    [key]: (event.target as HTMLInputElement | null)?.value ?? '',
+  }
+}
+
+function takeNumericDraft(key: string): string | null {
+  if (!(key in numericDrafts.value)) return null
+  const draft = numericDrafts.value[key]
+  const { [key]: _removed, ...remaining } = numericDrafts.value
+  numericDrafts.value = remaining
+  return draft
+}
+
+function clearNumericDraft(key: string): void {
+  if (!(key in numericDrafts.value)) return
+  const { [key]: _removed, ...remaining } = numericDrafts.value
+  numericDrafts.value = remaining
+}
+
+function commitNumericEditFromKeyboard(event: KeyboardEvent): void {
+  ;(event.currentTarget as HTMLInputElement | null)?.blur()
+}
+
+function allocationDraftKey(key: AllocatableCharacteristic): string {
+  return `allocation:${key}`
+}
+
+function scrollDraftKey(key: AllocatableCharacteristic): string {
+  return `scroll:${key}`
+}
+
+function itemEffectDraftKey(slotKey: string, effect: ItemEffect, index: number): string {
+  return `forgemagie:${slotKey}:${itemEffectKey(effect, index)}`
+}
+
+function adjustItemEffectForgemagieWithWheel(slotKey: string, effect: ItemEffect, index: number, event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  clearNumericDraft(itemEffectDraftKey(slotKey, effect, index))
+  setItemEffectValue(slotKey, effect, index, itemEffectValue(slotKey, effect, index) + step)
+}
+
+function isWeaponItem(item: CatalogItem): boolean {
+  return item.raw_type === 'Arme'
+}
+
+function specialEffectDescription(effect: ItemEffect, definition: EffectDefinition): string {
+  const from = formatEffectNumber(effect.from)
+  const to = formatEffectNumber(effect.to)
+  const range = effect.to !== 0 && effect.to !== effect.from ? `${from} - ${to}` : from
+  return definition.description
+    .replace(/#1\{\{~1~2\s*(?:à|to|a|bis)?\s*\}\}#2/gi, range)
+    .replace(/#1/g, from)
+    .replace(/#2/g, effect.to !== 0 ? to : '')
+    .replace(/\{\{[^}]*\}\}/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
+function weaponEffectLabel(definition: EffectDefinition): string {
+  const label = definition.description
+    .replace(/#1\{\{~1~2\s*(?:à|to|a|bis)?\s*\}\}#2/gi, '')
+    .replace(/#1|#2/g, '')
+    .replace(/\{\{[^}]*\}\}/g, '')
+    .replace(/^\s*-\s*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+
+  return label ? `${label[0].toLocaleUpperCase('fr-FR')}${label.slice(1)}` : ''
+}
+
+function weaponEffectDisplayAmount(effect: ItemEffect): string {
+  const suffix = effectUsesPercent(effect) ? '%' : ''
+  const minimum = effect.from
+  const maximum = effect.to === 0 ? effect.from : effect.to
+  return minimum === maximum
+    ? `${formatEffectNumber(minimum)}${suffix}`
+    : `${formatEffectNumber(minimum)} à ${formatEffectNumber(maximum)}${suffix}`
+}
+
+function weaponEffectIcon(effect: ItemEffect, label: string): { iconFile: string; materialIcon: string } {
+  const text = label.toLocaleLowerCase('fr-FR')
+  if (text.includes('meilleur élément')) return { iconFile: 'multiElement.png', materialIcon: '' }
+  if (text.includes('soin')) return { iconFile: STAT_ICON_FILES.vitality, materialIcon: '' }
+  if (text.includes('kamas')) return { iconFile: 'kama.png', materialIcon: '' }
+  const elementalIcon = ['neutre.png', 'terre.png', 'feu.png', 'eau.png', 'air.png'][effect.elementId]
+  if (elementalIcon && (text.includes('dommage') || text.includes('vol'))) return { iconFile: elementalIcon, materialIcon: '' }
+  if (text.includes('repouss') || text.includes('avance')) return { iconFile: 'dmgPoussee.png', materialIcon: '' }
+  if (text.includes('attire') || text.includes('recul')) return { iconFile: 'attirer.png', materialIcon: '' }
+  if (/\bpa\b/i.test(text)) return { iconFile: STAT_ICON_FILES.actionPoints, materialIcon: '' }
+  if (/\bpm\b/i.test(text)) return { iconFile: STAT_ICON_FILES.movementPoints, materialIcon: '' }
+  if (text.includes('invocation')) return { iconFile: STAT_ICON_FILES.maxSummonedCreaturesBoost, materialIcon: '' }
+  // DofusDB does not associate a visual marker with every technical weapon
+  // effect (notably temporary spells). Leave those rows intentionally blank
+  // instead of falling back to the blue magic-wand glyph.
+  return { iconFile: '', materialIcon: '' }
+}
+
+function itemWeaponEffects(item: CatalogItem): Array<{ id: string; value: string; label: string; iconFile: string; materialIcon: string; tone: string }> {
+  if (!isWeaponItem(item)) return []
+  return (item.effects || []).flatMap((effect) => {
+    if (HIDDEN_ITEM_EFFECT_IDS.has(effect.effectId)) return []
+    if (effect.characteristic > 0 || effectValue(effect) === 0) return []
+    const definition = effectDefinitionById.value.get(effect.effectId)
+    if (!definition?.description) return []
+    const label = weaponEffectLabel(definition)
+    if (!label) return []
+    const icon = weaponEffectIcon(effect, label)
+    return [{
+      id: `effect-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`,
+      value: weaponEffectDisplayAmount(effect),
+      label,
+      ...icon,
+      tone: effectTone(effect),
+    }]
+  })
+}
+
+function weaponRangeLabel(minimum: number, maximum: number): string {
+  if (minimum === maximum) return String(maximum)
+  return `${minimum} à ${maximum}`
+}
+
+function itemWeaponInformation(item: CatalogItem): Array<{ id: string; label?: string; value: string }> {
+  if (!isWeaponItem(item) || !item.weapon) return []
+  const weapon = item.weapon
+  const rows: Array<{ id: string; label?: string; value: string }> = [
+    { id: 'cost', label: 'Coût', value: `${weapon.ap_cost} PA` },
+    { id: 'range', label: 'Portée', value: weaponRangeLabel(weapon.min_range, weapon.max_range) },
+  ]
+  if (weapon.critical_hit_probability > 0) {
+    rows.push({
+      id: 'critical',
+      label: 'Critique',
+      value: `${weapon.critical_hit_probability}% (+${weapon.critical_hit_bonus} Dommages)`,
+    })
+  }
+  if (weapon.cast_in_line) rows.push({ id: 'line', value: 'Lancé en ligne uniquement' })
+  if (weapon.cast_in_diagonal) rows.push({ id: 'diagonal', value: 'Lancé en diagonale uniquement' })
+  if (!weapon.cast_test_los) rows.push({ id: 'line-of-sight', value: 'Lancé sans ligne de vue' })
+  if (weapon.max_cast_per_turn > 0) rows.push({ id: 'casts', label: 'Utilisations par tour :', value: String(weapon.max_cast_per_turn) })
+  if (weapon.two_handed) rows.push({ id: 'two-handed', value: 'Arme à deux mains' })
+  return rows
+}
+
+function triggeredSpecialSpellIds(item: CatalogItem): number[] {
+  return (Array.isArray(item.possible_effects) ? item.possible_effects : [])
+    .flatMap((rawEffect) => {
+      const effect = rawEffect as Record<string, unknown>
+      const isTriggeredSpell = Number(effect.effectId ?? effect.effect_id) === 1175
+      const spellId = Number(effect.diceNum ?? effect.dice_num)
+      return isTriggeredSpell && Number.isFinite(spellId) ? [spellId] : []
+    })
+}
+
+function isLegendaryItem(item: CatalogItem | null | undefined): boolean {
+  if (!item) return false
+  if (item.is_legendary) return true
+  // DofusDB ne renseigne pas encore ce drapeau pour tous les objets
+  // légendaires. Ils possèdent néanmoins un effet passif (1175) ou un effet
+  // spécial. Les Dofus et Prysmaradites ont le même mécanisme, mais restent
+  // des familles à part : ils ne doivent pas hériter de ce contour.
+  const type = normalizeText(`${item.type_name || ''} ${item.raw_type || ''}`)
+  const isArtifact = /dofus|prysmaradite/.test(type)
+  const hasPassive = Boolean(item.special_effects?.length || triggeredSpecialSpellIds(item).length)
+  return Boolean(item.slot_positions?.length && hasPassive && !isArtifact)
+}
+
+function ensureTriggeredItemSpecialEffects(): void {
+  if (triggeredItemSpecialEffects.value.size || triggeredItemSpecialEffectsLoad) return
+  triggeredItemSpecialEffectsLoad = loadSpellCatalog()
+    .then((catalog) => {
+      triggeredItemSpecialEffects.value = new Map(catalog.triggeredSpells.map((spell) => [
+        spell.id,
+        { spell_id: spell.id, name: spell.name, description: spell.description },
+      ]))
+    })
+    .catch(() => {
+      // The normal item effects remain available if the optional spell catalogue
+      // cannot be loaded. A later card render will retry the lookup.
+    })
+    .finally(() => {
+      triggeredItemSpecialEffectsLoad = null
+    })
+}
+
+function itemSpecialEffects(item: CatalogItem): Array<{ id: string; description: string }> {
+  const describedEffects = isWeaponItem(item) ? [] : (item.effects || []).flatMap((effect) => {
+    if (effect.characteristic > 0) return []
+    const definition = effectDefinitionById.value.get(effect.effectId)
+    // DofusDB category 7 contains quest actions (start/reset a quest, etc.).
+    // They are internal progression conditions, never item effects.
+    if (HIDDEN_ITEM_EFFECT_IDS.has(effect.effectId) || definition?.category === 7) return []
+    if (!definition?.show_in_tooltip || !definition.description || definition.description === '#1') return []
+    const description = specialEffectDescription(effect, definition)
+    return description ? [{ id: `effect-${effect.effectId}`, description }] : []
+  })
+  const linkedSpellEffects = (item.special_effects?.length
+    ? item.special_effects
+    : (() => {
+      const spellIds = triggeredSpecialSpellIds(item)
+      if (spellIds.length) ensureTriggeredItemSpecialEffects()
+      return spellIds
+        .map((spellId) => triggeredItemSpecialEffects.value.get(spellId))
+        .filter((effect): effect is ItemSpecialEffect => Boolean(effect))
+    })())
+    .filter((effect) => Boolean(effect.description?.trim()))
+    .map((effect) => ({ id: `spell-${effect.spell_id}`, description: effect.description.trim() }))
+  return [...describedEffects, ...linkedSpellEffects]
+}
+
+function itemConditions(item: CatalogItem): string {
+  const expression = String(item.criterions || '').trim()
+  // Qa / Qf and the other Q-prefixed criteria are quest flags. They gate an
+  // item's acquisition or a temporary event, not whether the equipped build
+  // meets an actual stat requirement.
+  return expression
+    .replace(/(?:^|[|&])\s*Q[a-zA-Z]\s*(?:>=|<=|!=|!|=|>|<)\s*-?\d+\s*/g, '')
+    .replace(/^[|&]+|[|&]+$/g, '')
+    .replace(/[|&]{2,}/g, '|')
+    .trim()
+}
+
+function isTooHighLevel(item?: CatalogItem | null): boolean {
+  return Boolean(item && Number(item.level || 0) > characterLevel.value)
+}
+
+const CONDITION_STATUSES: Record<string, { label: string; keyword: string }> = {
+  CS: { label: 'Force', keyword: 'strength' },
+  CI: { label: 'Intelligence', keyword: 'intelligence' },
+  CC: { label: 'Chance', keyword: 'chance' },
+  CA: { label: 'Agilité', keyword: 'agility' },
+  CW: { label: 'Sagesse', keyword: 'wisdom' },
+  CV: { label: 'Vitalité', keyword: 'vitality' },
+  CP: { label: 'PA', keyword: 'actionPoints' },
+  CM: { label: 'PM', keyword: 'movementPoints' },
+  PO: { label: 'PO', keyword: 'range' },
+  PL: { label: 'Niveau', keyword: 'level' },
+}
+
+function criterionMatches(actual: number, operator: string, expected: number): boolean {
+  if (operator === '>') return actual > expected
+  if (operator === '>=') return actual >= expected
+  if (operator === '<') return actual < expected
+  if (operator === '<=') return actual <= expected
+  if (operator === '=') return actual === expected
+  if (operator === '!=' || operator === '!') return actual !== expected
+  return true
+}
+
+function conditionIconFile(code: string): string {
+  const condition = CONDITION_STATUSES[code]
+  return condition && condition.keyword !== 'level' ? STAT_ICON_FILES[condition.keyword] || '' : ''
+}
+
+function createConditionEvaluationContext(state = build.value): ConditionEvaluationContext {
+  const level = Math.max(1, Math.min(200, Number(state.characterLevel || 200)))
+  const statValues = new Map((data.value ? buildStats(data.value, state, characteristics.value) : [])
+    .map((stat) => [stat.keyword, stat.value]))
+  const characteristicValues = new Map(ALLOCATABLE_CHARACTERISTICS.map((key) => {
+    const allocation = Math.max(0, Math.trunc(Number(state.characteristicAllocation?.[key]) || 0))
+    const scroll = Math.max(0, Math.min(100, Math.trunc(Number(state.characteristicScroll?.[key]) || 0)))
+    return [key, allocation + scroll + (statValues.get(key) || 0)]
+  }))
+  return { level, statValues, characteristicValues }
+}
+
+function conditionActualValue(keyword: string, context?: ConditionEvaluationContext): number {
+  if (!context) return conditionActualValue(keyword, createConditionEvaluationContext())
+  const statValueForContext = (...keywords: string[]) => {
+    for (const candidate of keywords) {
+      const value = context.statValues.get(candidate)
+      if (value !== undefined) return value
+    }
+    return 0
+  }
+  if (keyword === 'level') return context.level
+  if (keyword === 'actionPoints') {
+    return 6 + (context.level >= 100 ? 1 : 0) + statValueForContext('actionPoints')
+  }
+  if (keyword === 'movementPoints') return 3 + statValueForContext('movementPoints')
+  if (['strength', 'intelligence', 'chance', 'agility', 'wisdom', 'vitality'].includes(keyword)) {
+    return context.characteristicValues.get(keyword as AllocatableCharacteristic) || 0
+  }
+  return statValueForContext(keyword)
+}
+
+function itemConditionRows(item: CatalogItem, context?: ConditionEvaluationContext): ItemConditionRow[] {
+  const expression = itemConditions(item)
+  const matches = [...expression.matchAll(/\b([A-Z]{2})\s*(>=|<=|!=|!|=|>|<)\s*(-?\d+)/g)]
+  return matches
+    .map<ItemConditionRow | null>((match, index) => {
+      const [, code, operator, rawExpected] = match
+      const condition = CONDITION_STATUSES[code]
+      if (!condition) return null
+      const expected = Number(rawExpected)
+      const actual = conditionActualValue(condition.keyword, context)
+      const nextMatch = matches[index + 1]
+      const betweenConditions = nextMatch
+        ? expression.slice((match.index || 0) + match[0].length, nextMatch.index || expression.length)
+        : ''
+      const joiner: ItemConditionRow['joiner'] = betweenConditions.includes('|')
+        ? 'ou'
+        : betweenConditions.includes('&')
+          ? 'et'
+          : undefined
+      return {
+        id: `${code}-${operator}-${rawExpected}-${index}`,
+        label: condition.label,
+        iconFile: conditionIconFile(code),
+        operator,
+        expected,
+        actual,
+        satisfied: criterionMatches(actual, operator, expected),
+        joiner,
+      }
+    })
+    .filter((row): row is ItemConditionRow => Boolean(row))
+}
+
+function trimCriterionParentheses(value: string): string {
+  let expression = value.trim()
+  while (expression.startsWith('(') && expression.endsWith(')')) {
+    let depth = 0
+    let wrapsAll = true
+    for (let index = 0; index < expression.length; index += 1) {
+      const character = expression[index]
+      if (character === '(') depth += 1
+      if (character === ')') depth -= 1
+      if (depth === 0 && index < expression.length - 1) {
+        wrapsAll = false
+        break
+      }
+    }
+    if (!wrapsAll) break
+    expression = expression.slice(1, -1).trim()
+  }
+  return expression
+}
+
+function splitCriterionExpression(expression: string, separator: '&' | '|'): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let start = 0
+  for (let index = 0; index < expression.length; index += 1) {
+    const character = expression[index]
+    if (character === '(') depth += 1
+    else if (character === ')') depth -= 1
+    else if (character === separator && depth === 0) {
+      parts.push(expression.slice(start, index))
+      start = index + 1
+    }
+  }
+  parts.push(expression.slice(start))
+  return parts.map((part) => part.trim()).filter(Boolean)
+}
+
+function evaluateCriterionExpression(rawExpression: string, context?: ConditionEvaluationContext): { valid: boolean | null; issues: ItemConditionIssue[] } {
+  const expression = trimCriterionParentheses(rawExpression)
+  const alternatives = splitCriterionExpression(expression, '|')
+  if (alternatives.length > 1) {
+    const evaluations = alternatives.map((alternative) => evaluateCriterionExpression(alternative, context))
+    if (evaluations.some((entry) => entry.valid === true)) return { valid: true, issues: [] }
+    if (evaluations.every((entry) => entry.valid === false)) return { valid: false, issues: evaluations.flatMap((entry) => entry.issues) }
+    return { valid: null, issues: [] }
+  }
+
+  const requirements = splitCriterionExpression(expression, '&')
+  if (requirements.length > 1) {
+    const evaluations = requirements.map((requirement) => evaluateCriterionExpression(requirement, context))
+    const failed = evaluations.filter((entry) => entry.valid === false)
+    if (failed.length) return { valid: false, issues: failed.flatMap((entry) => entry.issues) }
+    if (evaluations.every((entry) => entry.valid === true)) return { valid: true, issues: [] }
+    return { valid: null, issues: [] }
+  }
+
+  const match = expression.match(/^([A-Z]{2})\s*(>=|<=|!=|!|=|>|<)\s*(-?\d+)$/)
+  if (!match) return { valid: null, issues: [] }
+  const [, code, operator, rawExpected] = match
+  const condition = CONDITION_STATUSES[code]
+  if (!condition) return { valid: null, issues: [] }
+
+  const expected = Number(rawExpected)
+  const actual = conditionActualValue(condition.keyword, context)
+  if (criterionMatches(actual, operator, expected)) return { valid: true, issues: [] }
+  return {
+    valid: false,
+    issues: [{
+      code,
+      label: condition.label,
+      iconFile: conditionIconFile(code),
+      operator,
+      expected,
+      actual,
+      message: `${condition.label} ${operator} ${formatEffectNumber(expected)} requis, valeur actuelle : ${formatEffectNumber(actual)}`,
+    }],
+  }
+}
+
+function itemConditionIssues(item?: CatalogItem | null, context?: ConditionEvaluationContext): ItemConditionIssue[] {
+  if (!item) return []
+
+  const evaluatedContext = context || createConditionEvaluationContext()
+
+  const itemLevel = Number(item.level || 0)
+  const levelIssues = itemLevel > evaluatedContext.level
+    ? [{
+      code: 'level',
+      label: 'Niveau',
+      iconFile: '',
+      operator: '≥',
+      expected: itemLevel,
+      actual: evaluatedContext.level,
+      message: `Niveau ${formatEffectNumber(itemLevel)} requis, personnage niveau ${formatEffectNumber(evaluatedContext.level)}`,
+    }]
+    : []
+  const evaluatedCriteria = itemConditions(item) ? evaluateCriterionExpression(itemConditions(item), evaluatedContext) : { valid: true, issues: [] }
+  return [...levelIssues, ...evaluatedCriteria.issues]
+}
+
+function itemPreviewConditionContext(item: CatalogItem): ConditionEvaluationContext {
+  const resolution = resolveEquipmentSlot(item, build.value.slots, activeSlotKey.value)
+  const slotKey = resolution.slotKey || resolution.compatibleSlots[0]?.key
+  if (!slotKey) return createConditionEvaluationContext()
+
+  const preview = cloneBuildState(build.value)
+  Object.entries(preview.slots).forEach(([key, itemId]) => {
+    if (itemId === item.id && key !== slotKey) preview.slots[key] = null
+  })
+  preview.slots = { ...preview.slots, [slotKey]: item.id }
+  preview.itemForgemagie = { ...preview.itemForgemagie, [slotKey]: {} }
+  return createConditionEvaluationContext(preview)
+}
+
+function itemPreviewConditionRows(item: CatalogItem): ItemConditionRow[] {
+  return visibleItemConditionPreviews.value.get(item.id)?.rows || itemConditionRows(item)
+}
+
+function itemPreviewConditionClass(item: CatalogItem): string | null {
+  if (!itemConditions(item)) return null
+  return visibleItemConditionPreviews.value.get(item.id)?.className || null
+}
+
+/** Source de vérité unique des conditions des équipements réellement portés. */
+const conditionIssues = computed<EquippedConditionIssue[]>(() => BUILD_SLOTS.flatMap((slot) => {
+  const item = slotItems.value[slot.key]
+  const issues = itemConditionIssues(item)
+  return item && issues.length ? [{ slot, item, issues }] : []
+}))
+const hasConditionIssues = computed(() => conditionIssues.value.length > 0)
+const conditionIssuesBySlot = computed(() => new Map(conditionIssues.value.map((entry) => [entry.slot.key, entry.issues])))
+
+function slotHasConditionIssues(slotKey: BuildSlot['key']): boolean {
+  return conditionIssuesBySlot.value.has(slotKey)
 }
 
 function formatBytes(value: number): string {
@@ -357,7 +2825,9 @@ function handleSyncProgress(event: SyncProgressEvent): void {
     return
   }
   if (event.kind === 'endpoint') {
-    updateSyncTask(event.endpoint, { done: event.done, total: event.total, bytesDone: event.bytesDone })
+    if (event.endpoint in syncTasks.value) {
+      updateSyncTask(event.endpoint as SyncTaskKey, { done: event.done, total: event.total, bytesDone: event.bytesDone })
+    }
     return
   }
   if (event.kind === 'images') {
@@ -373,6 +2843,7 @@ function seedSharedSyncStatus(event: any): void {
   if (remote.recipes?.total) updateSyncTask('recipes', { done: 0, total: Number(remote.recipes.total), bytesDone: 0 })
   if (remote.itemSets?.total) updateSyncTask('itemSets', { done: 0, total: Number(remote.itemSets.total), bytesDone: 0 })
   if (remote.characteristics?.total) updateSyncTask('characteristics', { done: 0, total: Number(remote.characteristics.total), bytesDone: 0 })
+  if (remote.effects?.total) updateSyncTask('effects', { done: 0, total: Number(remote.effects.total), bytesDone: 0 })
   if (event.missingImages) updateSyncTask('images', { done: 0, total: Number(event.missingImages), bytesDone: 0, bytesTotal: Number(event.missingImages) * ESTIMATED_IMAGE_BYTES })
   if (event.missingStatIcons) updateSyncTask('statIcons', { done: 0, total: Number(event.missingStatIcons), bytesDone: 0 })
   status.value = event.needsSync ? `Mise à jour disponible : ${(event.labels || []).join(', ')}` : 'Base Dofus commune déjà synchronisée'
@@ -423,13 +2894,49 @@ function catalogLoadedStatus(): string {
 
 function visibleImageIds(): number[] {
   return [
-    ...searchResults.value.map((item) => item.id),
+    ...visibleSearchItems.value.map((item) => item.id),
+    ...(itemSearchFiltersOpen.value
+      ? itemSearchTypeFiltersByGroup.value.flatMap((group) => group.types.map((type) => type.representative.id))
+      : []),
     ...equipped.value.map((item) => item.id),
+    ...setBonusCards.value.flatMap((bonus) => bonus.items.map(({ item }) => item.id)),
+    ...singletonSetPaletteCards.value.flatMap((probe) => probe.items.map((item) => item.id)),
+    ...activeItemSetItems.value.map(({ item }) => item.id),
+    ...(buildLibraryOpen.value ? sortedSavedBuilds.value.flatMap((entry) => savedBuildItems(entry).map((item) => item.id)) : []),
   ].filter((id): id is number => Number.isFinite(id))
 }
 
 function visibleIconFiles(): string[] {
-  return [...new Set(stats.value.map((stat) => stat.iconFile).filter((file): file is string => Boolean(file)))]
+  return [...new Set([
+    ...stats.value.map((stat) => stat.iconFile),
+    ...characteristicAllocationRows.value.map((row) => row.iconFile || ''),
+    ...statBoardGroups.value.flatMap((group) => group.columns.flat().map((stat) => stat.iconFile)),
+    'tx_return.png',
+    'tx_trap.png',
+    'tx_trapPercent.png',
+  ].filter((file): file is string => Boolean(file)))]
+}
+
+function visibleEffectIconFiles(): string[] {
+  return [...new Set([
+    ...[
+      ...visibleSearchItems.value,
+      ...equipped.value,
+      ...activeItemSetItems.value.map(({ item }) => item),
+    ].flatMap((item) => [
+      ...itemVisibleEffects(item).map(effectIconFile),
+      ...itemWeaponEffects(item).map((effect) => effect.iconFile),
+    ]),
+    ...statBoardGroups.value.flatMap((group) => group.columns.flat().map((stat) => STAT_ICON_FILES[stat.keyword])),
+    STAT_ICON_FILES.damagePercent,
+    ...overviewTopColumns.value.flat().map((stat) => stat.iconFile),
+    ...overviewBottomColumns.value.flat().map((stat) => stat.iconFile),
+    ...characteristicAllocationRows.value.map((row) => row.iconFile || ''),
+    ...Object.values(BUILD_TAG_ICON_FILES),
+    ...ITEM_SEARCH_SPECIAL_STAT_FILTERS.map((filter) => filter.iconFile),
+    ...globalForgemagieBonuses.value.map((bonus) => bonus.iconFile),
+    ...activeItemSetBonusTiers.value.flatMap((tier) => tier.effects.map(effectIconFile)),
+  ].filter((file): file is string => Boolean(file)))]
 }
 
 async function ensureCachedImageUrlsForIds(itemIds: Iterable<number>): Promise<void> {
@@ -459,6 +2966,18 @@ async function ensureVisibleStatIconUrls(): Promise<void> {
     if (!next.has(file)) next.set(file, URL.createObjectURL(blob))
   })
   cachedStatIconUrls.value = next
+}
+
+async function ensureVisibleEffectIconUrls(): Promise<void> {
+  const files = visibleEffectIconFiles().filter((file) => !cachedEffectIconUrls.value.has(file))
+  if (!files.length) return
+  const cached = await loadEffectIcons(files).catch(() => [])
+  if (!cached.length) return
+  const next = new Map(cachedEffectIconUrls.value)
+  cached.forEach(({ file, blob }) => {
+    if (!next.has(file)) next.set(file, URL.createObjectURL(blob))
+  })
+  cachedEffectIconUrls.value = next
 }
 
 async function waitForSyncDialogPaint(): Promise<void> {
@@ -506,6 +3025,7 @@ async function waitForStartupSharedSync(): Promise<boolean> {
 async function reloadLocalData(): Promise<void> {
   data.value = await loadCatalogData()
   characteristics.value = await loadSharedJson<Characteristic[]>('characteristics').catch(() => []) || []
+  effectDefinitions.value = await loadSharedJson<EffectDefinition[]>('effects').catch(() => []) || []
   await Promise.all([
     ensureVisibleCachedImageUrls(),
     ensureVisibleStatIconUrls(),
@@ -513,16 +3033,23 @@ async function reloadLocalData(): Promise<void> {
 }
 
 async function synchronizeCatalogIfNeeded(): Promise<void> {
+  if (!isTauriRuntime()) {
+    status.value = catalogLoadedStatus()
+    return
+  }
   if (!data.value) return
   const force = isForceFullSyncRequested()
   try {
     if (!force) {
       const info = await checkCatalogStatus(data.value)
-      if (!info.needsSync) {
+      const effectsMissing = effectDefinitions.value.length === 0
+      if (!info.needsSync && !effectsMissing) {
         status.value = catalogLoadedStatus()
         return
       }
-      status.value = `Mise à jour disponible : ${info.labels.join(', ')}`
+      status.value = effectsMissing
+        ? 'Mise à jour disponible : effets spéciaux'
+        : `Mise à jour disponible : ${info.labels.join(', ')}`
     }
     resetSyncProgress(force ? 'Synchronisation complète forcée...' : 'Synchronisation de la base Dofus commune...')
     await waitForSyncDialogPaint()
@@ -546,41 +3073,1691 @@ function statIconUrl(stat: BuildStat): string {
   return stat.iconFile ? cachedStatIconUrls.value.get(stat.iconFile) || '' : ''
 }
 
-function chooseSlotForItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value): string | null {
-  const compatible = itemCompatibleSlots(item)
-  if (preferredSlotKey && compatible.some((slot) => slot.key === preferredSlotKey)) return preferredSlotKey
-  return compatible.find((slot) => !build.value.slots[slot.key])?.key || compatible[0]?.key || null
+function statBoardIconUrl(stat: BuildStat): string {
+  return cachedEffectIconUrls.value.get(STAT_ICON_FILES[stat.keyword] || '') || statIconUrl(stat)
 }
 
-function equipItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value): void {
-  const slotKey = chooseSlotForItem(item, preferredSlotKey)
-  if (!slotKey) {
-    Notify.create({ type: 'warning', message: `${item.name} ne correspond à aucun slot géré pour l'instant.` })
+function allocationIconUrl(row: { key: AllocatableCharacteristic; iconFile: string | null }): string {
+  return cachedEffectIconUrls.value.get(STAT_ICON_FILES[row.key] || '')
+    || (row.iconFile ? cachedStatIconUrls.value.get(row.iconFile) || '' : '')
+    || ''
+}
+
+function overviewIconUrl(iconFile: string): string {
+  return iconFile ? cachedEffectIconUrls.value.get(iconFile) || cachedStatIconUrls.value.get(iconFile) || '' : ''
+}
+
+function globalForgemagieIconUrl(iconFile: string): string {
+  return iconFile ? cachedEffectIconUrls.value.get(iconFile) || cachedStatIconUrls.value.get(iconFile) || '' : ''
+}
+
+function effectIconUrl(effect: ItemEffect): string {
+  const file = effectIconFile(effect)
+  return file ? cachedEffectIconUrls.value.get(file) || '' : ''
+}
+
+function openItemSet(setId: number | string | null | undefined): void {
+  // Un clic ayant validé une comparaison peut arriver sur la Panoplie qui
+  // disparaît dans ce même cycle. Il ne doit jamais la rouvrir par rebond.
+  if (itemSetResolutionLock) return
+  const numericSetId = Number(setId)
+  const itemSet = data.value?.itemSets[String(numericSetId)]
+  if (!itemSet) return
+
+  const equippedIds = new Set(equipped.value.map((item) => item.id))
+  const alreadyEquipped = itemSet.item_ids.filter((itemId) => equippedIds.has(itemId))
+  activeItemSetDialogHeight.value = null
+  activeItemSetId.value = numericSetId
+  activeItemSetSelection.value = alreadyEquipped.length
+    ? alreadyEquipped
+    : itemSet.item_ids.filter((itemId) => Boolean(data.value?.items[String(itemId)]))
+  activeSlotKey.value = null
+  query.value = ''
+  searchOpen.value = false
+  forgemagieMode.value = false
+  void snapActiveItemSetDialogToPixels()
+}
+
+function closeItemSet(): void {
+  activeItemSetId.value = null
+  activeItemSetSelection.value = []
+  activeItemSetDialogHeight.value = null
+  cancelItemSetConflictResolution()
+}
+
+/* Une résolution de conflit peut modifier le build dans le même cycle de rendu
+   que la Panoplie. On ferme donc la source maintenant, puis une seconde fois
+   après le flush Vue : aucune ancienne Panoplie ne peut réapparaître derrière
+   un choix définitivement validé. L'annulation utilise seulement closeItemSet
+   et conserve volontairement la Panoplie ouverte. */
+function finishItemSetFlow(): void {
+  itemSetResolutionLock = true
+  closeItemSet()
+  void nextTick(() => {
+    activeItemSetId.value = null
+    activeItemSetSelection.value = []
+    activeItemSetDialogHeight.value = null
+    requestAnimationFrame(() => {
+      itemSetResolutionLock = false
+    })
+  })
+}
+
+/* La lentille est centrée par la grille. Si sa hauteur naturelle tombe entre
+   deux pixels, son unique liseré est filtré sur deux rangées. On fixe donc la
+   hauteur au prochain entier de même parité que le viewport : haut et bas
+   restent tous deux sur une coordonnée physique entière. */
+async function snapActiveItemSetDialogToPixels(): Promise<void> {
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  const card = activeItemSetDialogCard.value
+  if (!card || !activeItemSet.value) return
+  const measuredHeight = card.getBoundingClientRect().height
+  let snappedHeight = Math.ceil(measuredHeight)
+  if (snappedHeight % 2 !== Math.round(window.innerHeight) % 2) snappedHeight += 1
+  if (Math.abs(measuredHeight - snappedHeight) > .01) activeItemSetDialogHeight.value = snappedHeight
+}
+
+/* La fenêtre de remplacement est elle aussi centrée par une grille. On aligne
+   donc sa hauteur sur la parité du viewport pour que ses deux bords optiques
+   restent sur des coordonnées entières, sans faux double liseré. */
+async function snapEquipmentReplacementDialogToPixels(): Promise<void> {
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  const card = equipmentReplacementDialogCard.value
+  if (!card || !pendingEquipmentReplacement.value) return
+  const measuredHeight = card.getBoundingClientRect().height
+  let snappedHeight = Math.ceil(measuredHeight)
+  if (snappedHeight % 2 !== Math.round(window.innerHeight) % 2) snappedHeight += 1
+  if (Math.abs(measuredHeight - snappedHeight) > .01) equipmentReplacementDialogHeight.value = snappedHeight
+}
+
+async function snapItemSetConflictDialogToPixels(): Promise<void> {
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  const card = itemSetConflictDialogCard.value
+  if (!card || !pendingItemSetAddition.value) return
+  const measuredHeight = card.getBoundingClientRect().height
+  let snappedHeight = Math.ceil(measuredHeight)
+  if (snappedHeight % 2 !== Math.round(window.innerHeight) % 2) snappedHeight += 1
+  if (Math.abs(measuredHeight - snappedHeight) > .01) itemSetConflictDialogHeight.value = snappedHeight
+}
+
+watch(pendingEquipmentReplacement, (pending) => {
+  equipmentReplacementDialogHeight.value = null
+  if (pending) void snapEquipmentReplacementDialogToPixels()
+})
+
+watch(pendingItemSetAddition, (pending) => {
+  itemSetConflictDialogHeight.value = null
+  if (pending) void snapItemSetConflictDialogToPixels()
+})
+
+function toggleActiveItemSetItem(itemId: number): void {
+  const selection = new Set(activeItemSetSelection.value)
+  if (selection.has(itemId)) selection.delete(itemId)
+  else selection.add(itemId)
+  activeItemSetSelection.value = [...selection]
+}
+
+function addSelectedItemSetItems(): void {
+  const selectedItems = activeItemSetItems.value
+    .filter((entry) => entry.selected)
+    .map((entry) => entry.item)
+  if (!selectedItems.length) {
+    Notify.create({ type: 'warning', message: 'Sélectionne au moins un item de la panoplie.' })
     return
   }
+
+  const plan = planItemSetAddition(selectedItems)
+  if (!plan.assignments.length) {
+    const allSelectedItemsAreEquipped = selectedItems.every((item) => Object.values(build.value.slots).includes(item.id))
+    if (allSelectedItemsAreEquipped) {
+      closeItemSet()
+      return
+    }
+    Notify.create({ type: 'warning', message: 'Les items sélectionnés sont déjà équipés ou ne correspondent à aucun slot disponible.' })
+    return
+  }
+
+  const multiSlotConflict = plan.assignments.find((assignment) => {
+    if (!assignment.existing) return false
+    return itemCompatibleSlots(assignment.item).filter((slot) => Boolean(slotItems.value[slot.key])).length > 1
+  })
+  if (multiSlotConflict) {
+    const candidates = itemCompatibleSlots(multiSlotConflict.item).flatMap((slot) => {
+      const existing = slotItems.value[slot.key]
+      return existing ? [{ slot, existing }] : []
+    })
+    if (candidates.length > 1) {
+      pendingEquipmentReplacement.value = { item: multiSlotConflict.item, candidates, resumeItemSetAddition: true }
+      return
+    }
+  }
+
+  const conflicts = plan.assignments.filter((assignment) => Boolean(assignment.existing))
+  if (conflicts.length) {
+    pendingItemSetAddition.value = plan
+    itemSetConflictChoices.value = {}
+    return
+  }
+
+  applyItemSetAddition(plan, {})
+}
+
+function planItemSetAddition(items: CatalogItem[]): PendingItemSetAddition {
+  const slots = { ...build.value.slots }
+  const reservedSlots = new Set<string>()
+  const equippedIds = new Set(Object.values(slots).filter((id): id is number => Number.isFinite(id)))
+  const assignments: ItemSetAdditionAssignment[] = []
+  let skipped = 0
+
+  for (const item of items) {
+    if (equippedIds.has(item.id)) continue
+    const compatible = itemCompatibleSlots(item).filter((slot) => !reservedSlots.has(slot.key))
+    const slot = compatible.find((candidate) => !slots[candidate.key]) || compatible[0]
+    if (!slot) {
+      skipped += 1
+      continue
+    }
+
+    const existingId = slots[slot.key]
+    assignments.push({
+      slotKey: slot.key,
+      item,
+      existing: existingId ? data.value?.items[String(existingId)] || null : null,
+    })
+    slots[slot.key] = item.id
+    reservedSlots.add(slot.key)
+    equippedIds.add(item.id)
+  }
+
+  return { assignments, skipped }
+}
+
+function chooseItemSetConflict(slotKey: string, choice: 'keep' | 'replace'): void {
+  // Dès le premier choix, le plan de Panoplie est déjà capturé dans
+  // pendingItemSetAddition. La fenêtre source ne doit plus rester active :
+  // sinon elle peut redevenir visible pendant le flush qui ferme la comparaison.
+  itemSetResolutionLock = true
+  activeItemSetId.value = null
+  activeItemSetSelection.value = []
+  activeItemSetDialogHeight.value = null
+  itemSetConflictChoices.value = { ...itemSetConflictChoices.value, [slotKey]: choice }
+  void nextTick(() => {
+    if (itemSetConflictChoicesComplete.value) confirmItemSetConflictResolution()
+  })
+}
+
+function handleItemSetConflictPointerDown(event: PointerEvent): void {
+  const target = event.target instanceof Element ? event.target : null
+  const choiceCard = target?.closest<HTMLElement>('[data-item-set-conflict-choice]')
+  if (!choiceCard) return
+
+  const slotKey = choiceCard.dataset.itemSetConflictSlotKey
+  const choice = choiceCard.dataset.itemSetConflictChoice
+  if (!slotKey || (choice !== 'keep' && choice !== 'replace')) return
+
+  // La boîte de comparaison disparaît à la validation. Traiter l'appui à sa
+  // source évite que le clic final soit interprété par le backdrop ou par la
+  // Panoplie encore visible sous elle.
+  event.preventDefault()
+  event.stopPropagation()
+  chooseItemSetConflict(slotKey, choice)
+}
+
+function cancelItemSetConflictResolution(): void {
+  pendingItemSetAddition.value = null
+  itemSetConflictChoices.value = {}
+}
+
+function confirmItemSetConflictResolution(): void {
+  const plan = pendingItemSetAddition.value
+  if (!plan || !itemSetConflictChoicesComplete.value) return
+  applyItemSetAddition(plan, itemSetConflictChoices.value)
+}
+
+function applyItemSetAddition(plan: PendingItemSetAddition, choices: Record<string, 'keep' | 'replace'>): void {
+  const nextSlots = { ...build.value.slots }
+  const nextForgemagie = { ...build.value.itemForgemagie }
+  let added = 0
+  let replaced = 0
+  let retained = 0
+
+  for (const assignment of plan.assignments) {
+    if (assignment.existing && choices[assignment.slotKey] === 'keep') {
+      retained += 1
+      continue
+    }
+    if (nextSlots[assignment.slotKey]) replaced += 1
+    nextSlots[assignment.slotKey] = assignment.item.id
+    nextForgemagie[assignment.slotKey] = {}
+    added += 1
+  }
+
+  build.value = { ...build.value, slots: nextSlots, itemForgemagie: nextForgemagie }
+  finishItemSetFlow()
+  const replacementLabel = replaced ? `, ${replaced} remplacement${replaced > 1 ? 's' : ''}` : ''
+  const retainedLabel = retained ? `, ${retained} item${retained > 1 ? 's' : ''} conservé${retained > 1 ? 's' : ''}` : ''
+  const skippedLabel = plan.skipped ? `, ${plan.skipped} item${plan.skipped > 1 ? 's' : ''} non équipable${plan.skipped > 1 ? 's' : ''}` : ''
+  status.value = `${added} item${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''}${replacementLabel}${retainedLabel}${skippedLabel}`
+}
+
+function cancelEquipmentReplacement(): void {
+  pendingEquipmentReplacement.value = null
+}
+
+function equipItemInSlot(item: CatalogItem, slotKey: string): void {
+  // Replacing a hovered slot must also dismiss the native title tooltip
+  // associated with the former item.
+  hideSlotHoverPreview()
   const next = { ...build.value.slots }
   Object.entries(next).forEach(([key, itemId]) => {
     if (itemId === item.id) next[key] = null
   })
   next[slotKey] = item.id
-  build.value = { slots: next }
-  activeSlotKey.value = slotKey
+  const itemForgemagie = { ...build.value.itemForgemagie }
+  Object.keys(itemForgemagie).forEach((key) => {
+    if (key === slotKey || build.value.slots[key] === item.id) itemForgemagie[key] = {}
+  })
+  itemForgemagie[slotKey] = {}
+  build.value = { ...build.value, slots: next, itemForgemagie }
+  activeSlotKey.value = null
+  forgemagieMode.value = false
   query.value = ''
   searchOpen.value = false
   status.value = `${item.name} équipé dans ${slotForKey(slotKey)?.label || slotKey}`
 }
 
-function clearSlot(slotKey: string): void {
-  build.value = { slots: { ...build.value.slots, [slotKey]: null } }
+function chooseEquipmentReplacement(slotKey: string): void {
+  const pending = pendingEquipmentReplacement.value
+  if (!pending || !pending.candidates.some((candidate) => candidate.slot.key === slotKey)) return
+  equipItemInSlot(pending.item, slotKey)
+  const resumeItemSetAddition = pending.resumeItemSetAddition
+  cancelEquipmentReplacement()
+  if (resumeItemSetAddition) void nextTick(() => addSelectedItemSetItems())
 }
 
-function clearBuild(): void {
-  build.value = createEmptyBuildState()
-  status.value = 'Build vidé'
+function equipItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value): void {
+  const resolution = resolveEquipmentSlot(item, build.value.slots, preferredSlotKey)
+  const slotKey = resolution.slotKey
+  if (!slotKey) {
+    if (resolution.requiresReplacementChoice) {
+      const candidates = resolution.compatibleSlots.flatMap((slot) => {
+        const existing = slotItems.value[slot.key]
+        return existing ? [{ slot, existing }] : []
+      })
+      if (candidates.length) {
+        pendingEquipmentReplacement.value = { item, candidates, resumeItemSetAddition: false }
+        return
+      }
+    }
+    Notify.create({ type: 'warning', message: `${item.name} ne correspond à aucun slot géré pour l'instant.` })
+    return
+  }
+  equipItemInSlot(item, slotKey)
+}
+
+function setCharacterLevel(value: number | string | null): void {
+  const requested = Math.max(1, Math.min(200, Math.trunc(Number(value) || 1)))
+  build.value = { ...build.value, characterLevel: requested }
+  const remaining = characteristicPointsForLevel(requested) - characteristicAllocationTotal(build.value.characteristicAllocation)
+  if (remaining < 0) status.value = 'Répartition conservée, mais le budget de points est dépassé pour ce niveau'
+}
+
+function beginCharacterLevelEdit(): void {
+  characterLevelDraft.value = String(characterLevel.value)
+}
+
+function handleCharacterLevelInput(value: string): void {
+  // Keep temporary text local while the user is typing: an empty field is valid mid-edit.
+  characterLevelDraft.value = value
+}
+
+function handleCharacterLevelInputEvent(event: Event): void {
+  handleCharacterLevelInput((event.currentTarget as HTMLInputElement | null)?.value ?? '')
+}
+
+function commitCharacterLevelEdit(): void {
+  const draft = characterLevelDraft.value
+  characterLevelDraft.value = null
+  if (draft === null) return
+  const numeric = Number(draft.trim())
+  setCharacterLevel(Number.isFinite(numeric) ? numeric : 1)
+}
+
+function commitCharacterLevelEditFromKeyboard(event: KeyboardEvent): void {
+  ;(event.currentTarget as HTMLInputElement | null)?.blur()
+}
+
+function adjustCharacterLevelWithWheel(event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  characterLevelDraft.value = null
+  setCharacterLevel(characterLevel.value + step)
+}
+
+function setCharacteristicAllocation(key: AllocatableCharacteristic, value: number | string | null): void {
+  const requested = Math.max(0, Math.trunc(Number(value) || 0))
+  const allocation = { ...build.value.characteristicAllocation, [key]: 0 }
+  const budgetForStat = Math.max(0, characteristicPointBudget.value - characteristicAllocationTotal(allocation))
+  let minimum = 0
+  let maximum = requested
+  while (minimum < maximum) {
+    const candidate = Math.ceil((minimum + maximum + 1) / 2)
+    if (characteristicAllocationCost(key, candidate) <= budgetForStat) minimum = candidate
+    else maximum = candidate - 1
+  }
+  build.value = {
+    ...build.value,
+    characteristicAllocation: { ...build.value.characteristicAllocation, [key]: minimum },
+  }
+}
+
+function setCharacteristicScroll(key: AllocatableCharacteristic, value: number | string | null): void {
+  const scroll = Math.max(0, Math.min(100, Math.trunc(Number(value) || 0)))
+  build.value = {
+    ...build.value,
+    characteristicScroll: { ...build.value.characteristicScroll, [key]: scroll },
+  }
+}
+
+function setAllCharacteristicScroll(value: 0 | 100): void {
+  build.value = {
+    ...build.value,
+    characteristicScroll: Object.fromEntries(ALLOCATABLE_CHARACTERISTICS.map((key) => [key, value])) as Record<AllocatableCharacteristic, number>,
+  }
+}
+
+function applyAllocationQuickAction(value: 0 | 100): void {
+  setAllCharacteristicScroll(value)
+  closeAllocationQuickActions()
+}
+
+function updateCharacteristicAllocationDraft(key: AllocatableCharacteristic, value: string): void {
+  numericDrafts.value = { ...numericDrafts.value, [allocationDraftKey(key)]: value }
+}
+
+function commitCharacteristicAllocationEdit(key: AllocatableCharacteristic): void {
+  const draft = takeNumericDraft(allocationDraftKey(key))
+  if (draft === null) return
+  const value = Number(draft.trim())
+  setCharacteristicAllocation(key, Number.isFinite(value) ? value : 0)
+}
+
+function adjustCharacteristicAllocationWithWheel(key: AllocatableCharacteristic, current: number, event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  clearNumericDraft(allocationDraftKey(key))
+  setCharacteristicAllocation(key, current + step)
+}
+
+function updateCharacteristicScrollDraft(key: AllocatableCharacteristic, value: string): void {
+  numericDrafts.value = { ...numericDrafts.value, [scrollDraftKey(key)]: value }
+}
+
+function commitCharacteristicScrollEdit(key: AllocatableCharacteristic): void {
+  const draft = takeNumericDraft(scrollDraftKey(key))
+  if (draft === null) return
+  const value = Number(draft.trim())
+  setCharacteristicScroll(key, Number.isFinite(value) ? value : 0)
+}
+
+function adjustCharacteristicScrollWithWheel(key: AllocatableCharacteristic, current: number, event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  clearNumericDraft(scrollDraftKey(key))
+  setCharacteristicScroll(key, current + step)
+}
+
+function clearSlot(slotKey: string): void {
+  hideSlotHoverPreview()
+  build.value = {
+    ...build.value,
+    slots: { ...build.value.slots, [slotKey]: null },
+    itemForgemagie: { ...build.value.itemForgemagie, [slotKey]: {} },
+  }
+  forgemagieMode.value = false
+}
+
+function replaceActiveSlotItem(): void {
+  if (!activeSlot.value) return
+  forgemagieMode.value = false
+  query.value = ''
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  searchOpen.value = true
+  scheduleSlotPickerOverflowUpdate()
+  focusSearchField()
+}
+
+function toggleForgemagie(): void {
+  if (!activeSlotItem.value) return
+  forgemagieMode.value = !forgemagieMode.value
+  if (!forgemagieMode.value) resetItemExoticDraft()
+}
+
+function resetActiveItemForgemagie(): void {
+  if (!activeSlot.value || !activeSlotItem.value) return
+  build.value = {
+    ...build.value,
+    itemForgemagie: { ...build.value.itemForgemagie, [activeSlot.value.key]: {} },
+  }
+  resetItemExoticDraft()
+  status.value = `Jet parfait rétabli pour ${activeSlotItem.value.name}`
+}
+
+function removeActiveSlotItem(): void {
+  if (!activeSlot.value) return
+  const item = activeSlotItem.value
+  clearSlot(activeSlot.value.key)
+  closeSlotPicker()
+  if (item) status.value = `${item.name} retiré du stuff`
+}
+
+function clearBuild(scope: BuildClearScope): void {
+  clearBuildMenuOpen.value = false
+  const empty = createEmptyBuildState()
+  let next = build.value
+
+  if (scope === 'items' || scope === 'all') {
+    next = { ...next, slots: empty.slots, itemForgemagie: {} }
+    closeSlotPicker()
+    closeItemSet()
+  }
+
+  if (scope === 'stats' || scope === 'all') {
+    next = {
+      ...next,
+      characteristicAllocation: empty.characteristicAllocation,
+      characteristicScroll: empty.characteristicScroll,
+    }
+    numericDrafts.value = {}
+  }
+
+  if (scope === 'forgemagie' || scope === 'all') {
+    next = {
+      ...next,
+      exoticBonuses: empty.exoticBonuses,
+      itemForgemagie: {},
+    }
+    numericDrafts.value = {}
+  }
+
+  build.value = next
+  status.value = scope === 'all' ? 'Build réinitialisé' : `${BUILD_CLEAR_ACTIONS.find((action) => action.scope === scope)?.label || 'Éléments'} supprimés`
+}
+
+const activeSavedBuild = computed(() => activeBuildId.value
+  ? buildWorkspace.value.builds.find((entry) => entry.id === activeBuildId.value) || null
+  : null)
+const savedBuildMenuEntry = computed(() => savedBuildMenuBuildId.value
+  ? buildWorkspace.value.builds.find((entry) => entry.id === savedBuildMenuBuildId.value) || null
+  : null)
+const currentBuildName = computed(() => activeSavedBuild.value?.name || 'Brouillon non enregistré')
+const currentBuildIsDirty = computed(() => activeSavedBuild.value
+  ? !sameBuildState(build.value, activeSavedBuild.value.state)
+  : !sameBuildState(build.value, createEmptyBuildState()))
+const saveActionDisabled = computed(() => Boolean(activeSavedBuild.value && !currentBuildIsDirty.value))
+const canRevertToLastSave = computed(() => Boolean(activeSavedBuild.value && currentBuildIsDirty.value))
+const buildShareCode = computed(() => encodeBuildShare(createBuildSharePayload(
+  activeSavedBuild.value?.name || inlineBuildName.value || 'Build exporté',
+  build.value,
+  activeSavedBuild.value?.tags || [],
+)))
+const sortedSavedBuilds = computed(() => [...buildWorkspace.value.builds]
+  .sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt) || left.name.localeCompare(right.name, 'fr')))
+
+interface SavedBuildBudgetProfile {
+  exos: boolean
+  premiumDofus: boolean
+  legendary: boolean
+}
+
+function savedBuildBudgetProfile(entry: SavedBuild): SavedBuildBudgetProfile {
+  const quickExos = Object.values(entry.state.exoticBonuses || {}).some(Boolean)
+  const itemExos = Object.values(entry.state.itemForgemagie || {})
+    .flatMap((overrides) => Object.keys(overrides || {}))
+    .some((key) => itemForgemagieExoticCharacteristicId(key) !== null)
+  const items = savedBuildItems(entry)
+
+  return {
+    exos: quickExos || itemExos,
+    premiumDofus: items.some((item) => /dofus(?:ocre|vulbis)/.test(normalizeText(item.compact || item.name))),
+    legendary: items.some(isLegendaryItem),
+  }
+}
+
+const libraryHasActiveFilters = computed(() => Boolean(
+  parsedLibrarySearch.value.text
+  || parsedLibrarySearch.value.tags.length
+  || libraryTagFilters.value.length
+  || Object.keys(libraryBudgetFilters.value).length,
+))
+
+function parseLibrarySearch(value: string): { text: string; tags: BuildTagId[] } {
+  let remaining = ` ${normalizeText(value)} `
+  const tags: BuildTagId[] = []
+
+  BUILD_LIBRARY_SEARCH_TAGS.forEach((tag) => {
+    const escapedKeyword = tag.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const expression = new RegExp(`(^|\\s)${escapedKeyword}(?=\\s|$)`, 'g')
+    if (!expression.test(remaining)) return
+    tags.push(tag.id)
+    remaining = remaining.replace(expression, '$1')
+  })
+
+  return {
+    text: remaining.replace(/\s+/g, ' ').trim(),
+    tags,
+  }
+}
+
+const parsedLibrarySearch = computed(() => parseLibrarySearch(librarySearchQuery.value))
+
+const filteredSavedBuilds = computed(() => {
+  const searchTerms = parsedLibrarySearch.value.text.split(' ').filter(Boolean)
+  const tags = [...new Set([...libraryTagFilters.value, ...parsedLibrarySearch.value.tags])]
+  const budgetFilters = Object.entries(libraryBudgetFilters.value) as Array<[LibraryBudgetFilterKey, LibraryBudgetFilterValue]>
+
+  return sortedSavedBuilds.value.filter((entry) => {
+    const characterClass = savedBuildClass(entry)
+    const searchTarget = normalizeText(`${entry.name} ${characterClass.label}`)
+    if (!searchTerms.every((term) => searchTarget.includes(term))) return false
+
+    const entryTags = new Set(buildDisplayTags(entry.tags))
+    if (!tags.every((tag) => entryTags.has(tag))) return false
+
+    const budget = savedBuildBudgetProfile(entry)
+    return budgetFilters.every(([key, value]) => budget[key] === (value === 'included'))
+  })
+})
+
+function toggleLibraryTagFilter(tagId: BuildTagId): void {
+  libraryTagFilters.value = libraryTagFilters.value.includes(tagId)
+    ? libraryTagFilters.value.filter((id) => id !== tagId)
+    : [...libraryTagFilters.value, tagId]
+}
+
+function toggleLibraryBudgetFilter(key: LibraryBudgetFilterKey, value: LibraryBudgetFilterValue): void {
+  const next = { ...libraryBudgetFilters.value }
+  if (next[key] === value) delete next[key]
+  else next[key] = value
+  libraryBudgetFilters.value = next
+}
+
+function clearLibraryFilters(): void {
+  librarySearchQuery.value = ''
+  libraryTagFilters.value = []
+  libraryBudgetFilters.value = {}
+}
+
+watch(activeSavedBuild, (entry) => {
+  inlineBuildName.value = entry?.name || ''
+}, { immediate: true })
+
+watch(buildLibraryOpen, (isOpen) => {
+  if (!isOpen) closeSavedBuildMenu()
+})
+
+function buildId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `build-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+function saveWorkspace(): void {
+  const workspace: BuildLibraryWorkspace = {
+    ...buildWorkspace.value,
+    activeBuildId: activeBuildId.value,
+    draft: cloneBuildState(build.value),
+  }
+  buildWorkspace.value = workspace
+  void saveBuildLibraryWorkspace(workspace)
+  // Keep the former single-build key during the transition so no existing local work is lost.
+  void savePlannerState(workspace.draft)
+}
+
+function resetTransientBuildUi(): void {
+  closeSlotPicker()
+  closeItemSet()
+  clearBuildMenuOpen.value = false
+  numericDrafts.value = {}
+  characterLevelDraft.value = null
+}
+
+function saveCurrentBuild(name?: string): boolean {
+  const now = new Date().toISOString()
+  if (activeSavedBuild.value) {
+    const updated = updateSavedBuild(activeSavedBuild.value, build.value, now)
+    buildWorkspace.value = {
+      ...buildWorkspace.value,
+      builds: buildWorkspace.value.builds.map((entry) => entry.id === updated.id ? updated : entry),
+    }
+    saveWorkspace()
+    status.value = `« ${updated.name} » sauvegardé`
+    return true
+  }
+  if (!name?.trim()) return false
+
+  const created = createSavedBuild(buildId(), name, build.value, now)
+  activeBuildId.value = created.id
+  buildWorkspace.value = { ...buildWorkspace.value, builds: [created, ...buildWorkspace.value.builds] }
+  saveWorkspace()
+  status.value = `« ${created.name} » sauvegardé`
+  return true
+}
+
+function openBuildNameDialog(mode: 'save' | 'rename', targetId = activeBuildId.value): void {
+  buildNameDialogMode.value = mode
+  buildNameDialogTargetId.value = mode === 'rename' ? targetId : null
+  const target = mode === 'rename' ? buildWorkspace.value.builds.find((entry) => entry.id === targetId) : null
+  buildNameDraft.value = mode === 'rename' ? target?.name || '' : currentBuildName.value === 'Brouillon non enregistré' ? '' : currentBuildName.value
+  buildNameDialogOpen.value = true
+}
+
+function cancelBuildNameDialog(): void {
+  buildNameDialogOpen.value = false
+  buildNameDialogTargetId.value = null
+  pendingActionAfterSave.value = null
+  if (pendingImportAfterSave.value) {
+    pendingImportAfterSave.value = false
+    pendingImportedBuild.value = null
+  }
+}
+
+function commitInlineBuildName(): void {
+  const name = inlineBuildName.value.trim()
+  const target = activeSavedBuild.value
+  if (!target) {
+    inlineBuildName.value = name
+    return
+  }
+  if (!name) {
+    inlineBuildName.value = target.name
+    return
+  }
+  if (name === target.name) return
+
+  const renamed = renameSavedBuild(target, name, new Date().toISOString())
+  buildWorkspace.value = {
+    ...buildWorkspace.value,
+    builds: buildWorkspace.value.builds.map((entry) => entry.id === renamed.id ? renamed : entry),
+  }
+  saveWorkspace()
+  status.value = `Build renommé en « ${renamed.name} »`
+}
+
+function requestSaveCurrentBuild(): void {
+  if (activeSavedBuild.value) {
+    commitInlineBuildName()
+    saveCurrentBuild()
+    return
+  }
+  if (inlineBuildName.value.trim()) {
+    saveCurrentBuild(inlineBuildName.value.trim())
+    return
+  }
+  openBuildNameDialog('save')
+}
+
+async function writeBuildShareToClipboard(code: string, label: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(code)
+    status.value = `${label} copié`
+    Notify.create({
+      position: 'bottom',
+      timeout: 1600,
+      icon: 'check_circle',
+      message: `${label} copié`,
+      classes: 'build-copy-notice',
+    })
+  } catch {
+    Notify.create({ type: 'negative', message: 'Impossible d’accéder au presse-papiers.' })
+  }
+}
+
+function copyCurrentBuildShare(): void {
+  void writeBuildShareToClipboard(buildShareCode.value, 'Code du build')
+}
+
+function copySavedBuildShare(entry: SavedBuild): void {
+  const code = encodeBuildShare(createBuildSharePayload(entry.name, entry.state, entry.tags))
+  void writeBuildShareToClipboard(code, `Code de « ${entry.name} »`)
+}
+
+async function pasteBuildShareCode(): Promise<void> {
+  try {
+    const code = await navigator.clipboard.readText()
+    const imported = decodeBuildShare(code)
+    if (!imported) {
+      Notify.create({ type: 'negative', message: 'Ce code de build est invalide ou n’est pas pris en charge.' })
+      return
+    }
+    pendingImportedBuild.value = imported
+    if (currentBuildIsDirty.value) {
+      importBuildDialogOpen.value = true
+    } else {
+      applyImportedBuild()
+    }
+  } catch {
+    Notify.create({ type: 'negative', message: 'Impossible de lire le presse-papiers.' })
+  }
+}
+
+function applyImportedBuild(): void {
+  const imported = pendingImportedBuild.value
+  if (!imported) return
+  const saved = createSavedBuild(buildId(), imported.name, imported.state, new Date().toISOString(), imported.tags)
+  activeBuildId.value = saved.id
+  build.value = cloneBuildState(saved.state)
+  inlineBuildName.value = saved.name
+  buildWorkspace.value = { ...buildWorkspace.value, builds: [saved, ...buildWorkspace.value.builds] }
+  pendingImportedBuild.value = null
+  importBuildDialogOpen.value = false
+  resetTransientBuildUi()
+  saveWorkspace()
+  buildLibraryOpen.value = false
+  status.value = `« ${saved.name} » importé`
+}
+
+function resolveBuildImport(choice: 'save' | 'overwrite' | 'cancel'): void {
+  if (choice === 'cancel') {
+    pendingImportedBuild.value = null
+    pendingImportAfterSave.value = false
+    importBuildDialogOpen.value = false
+    return
+  }
+
+  if (choice === 'save' && currentBuildIsDirty.value) {
+    if (activeSavedBuild.value) {
+      saveCurrentBuild()
+    } else if (inlineBuildName.value.trim()) {
+      saveCurrentBuild(inlineBuildName.value.trim())
+    } else {
+      pendingImportAfterSave.value = true
+      importBuildDialogOpen.value = false
+      openBuildNameDialog('save')
+      return
+    }
+  }
+  applyImportedBuild()
+}
+
+function submitBuildName(): void {
+  const name = buildNameDraft.value.trim()
+  if (!name) return
+  if (buildNameDialogMode.value === 'rename' && buildNameDialogTargetId.value) {
+    const target = buildWorkspace.value.builds.find((entry) => entry.id === buildNameDialogTargetId.value)
+    if (!target) return
+    const renamed = renameSavedBuild(target, name, new Date().toISOString())
+    buildWorkspace.value = {
+      ...buildWorkspace.value,
+      builds: buildWorkspace.value.builds.map((entry) => entry.id === renamed.id ? renamed : entry),
+    }
+    saveWorkspace()
+    status.value = `Build renommé en « ${renamed.name} »`
+  } else {
+    saveCurrentBuild(name)
+  }
+  inlineBuildName.value = name
+  buildNameDialogOpen.value = false
+  buildNameDialogTargetId.value = null
+  if (pendingImportAfterSave.value) {
+    pendingImportAfterSave.value = false
+    applyImportedBuild()
+    return
+  }
+  const action = pendingActionAfterSave.value
+  pendingActionAfterSave.value = null
+  if (action) performBuildAction(action)
+}
+
+function performBuildAction(action: PendingBuildAction): void {
+  if (action.kind === 'open') {
+    const target = buildWorkspace.value.builds.find((entry) => entry.id === action.buildId)
+    if (!target) return
+    activeBuildId.value = target.id
+    build.value = cloneBuildState(target.state)
+    resetTransientBuildUi()
+    saveWorkspace()
+    buildLibraryOpen.value = false
+    status.value = `« ${target.name} » ouvert`
+    return
+  }
+  if (action.kind === 'new') {
+    activeBuildId.value = null
+    build.value = createEmptyBuildState()
+    resetTransientBuildUi()
+    saveWorkspace()
+    buildLibraryOpen.value = false
+    status.value = 'Nouveau brouillon créé'
+    return
+  }
+
+  const source = buildWorkspace.value.builds.find((entry) => entry.id === action.buildId)
+  if (!source) return
+  const copy = createSavedBuild(buildId(), `${source.name} - copie`, source.state, new Date().toISOString(), source.tags)
+  activeBuildId.value = copy.id
+  build.value = cloneBuildState(copy.state)
+  buildWorkspace.value = { ...buildWorkspace.value, builds: [copy, ...buildWorkspace.value.builds] }
+  resetTransientBuildUi()
+  saveWorkspace()
+  buildLibraryOpen.value = false
+  status.value = `« ${copy.name} » créé`
+}
+
+function requestBuildAction(action: PendingBuildAction): void {
+  if (action.kind === 'open' && action.buildId === activeBuildId.value) {
+    buildLibraryOpen.value = false
+    return
+  }
+  if (currentBuildIsDirty.value) {
+    pendingBuildAction.value = action
+    unsavedBuildDialogOpen.value = true
+    return
+  }
+  performBuildAction(action)
+}
+
+function resolveUnsavedBuild(choice: 'save' | 'discard' | 'cancel'): void {
+  const action = pendingBuildAction.value
+  pendingBuildAction.value = null
+  unsavedBuildDialogOpen.value = false
+  if (!action || choice === 'cancel') return
+  if (choice === 'discard') {
+    performBuildAction(action)
+    return
+  }
+  if (activeSavedBuild.value) {
+    saveCurrentBuild()
+    performBuildAction(action)
+    return
+  }
+  pendingActionAfterSave.value = action
+  openBuildNameDialog('save')
+}
+
+function requestDeleteSavedBuild(entry: SavedBuild): void {
+  pendingDeleteBuildId.value = entry.id
+  deleteBuildDialogOpen.value = true
+}
+
+function formatSavedBuildDate(value: string): string {
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return 'Date inconnue'
+  const time = new Intl.DateTimeFormat('fr-FR', { timeStyle: 'short' }).format(date)
+  const day = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' }).format(date)
+  return `${time} · ${day}`
+}
+
+function savedBuildClass(entry: SavedBuild) {
+  return CHARACTER_CLASSES.find((entryClass) => entryClass.key === entry.state.classKey) || CHARACTER_CLASSES.find((entryClass) => entryClass.key === 'iop')!
+}
+
+function savedBuildSlotItem(entry: SavedBuild, slotKey: string): CatalogItem | null {
+  const itemId = entry.state.slots[slotKey]
+  return itemId && data.value ? data.value.items[String(itemId)] || null : null
+}
+
+function savedBuildPortraitPath(entry: SavedBuild): string {
+  const characterClass = savedBuildClass(entry)
+  const gender = entry.state.gender === 'female' ? 'female' : 'male'
+  const orientation = CHARACTER_ORIENTATIONS.includes(entry.state.orientation as any)
+    ? entry.state.orientation as number
+    : DEFAULT_CHARACTER_ORIENTATION
+  return characterRenderPath(characterClass.id, gender, orientation)
+}
+
+function savedBuildItems(entry: SavedBuild): CatalogItem[] {
+  return BUILD_SLOTS.flatMap((slot) => {
+    const item = savedBuildSlotItem(entry, slot.key)
+    return item ? [item] : []
+  })
+}
+
+function toggleTagForBuild(target: SavedBuild, tagId: BuildTagId): void {
+  const selected = new Set(target.tags)
+  if (selected.has(tagId)) {
+    selected.delete(tagId)
+  } else {
+    selected.add(tagId)
+  }
+
+  const tags = BUILD_TAG_GROUPS.flatMap((group) => group.tags.map((tag) => tag.id)).filter((id) => selected.has(id))
+  const updated = updateSavedBuildTags(target, tags, new Date().toISOString())
+  buildWorkspace.value = {
+    ...buildWorkspace.value,
+    builds: buildWorkspace.value.builds.map((entry) => entry.id === updated.id ? updated : entry),
+  }
+  saveWorkspace()
+}
+
+function toggleActiveBuildTag(tagId: BuildTagId): void {
+  const target = activeSavedBuild.value
+  if (target) toggleTagForBuild(target, tagId)
+}
+
+function savedBuildTechnicalBadges(entry: SavedBuild): Array<{ id: string; label: string; tone: 'muted' | 'accent' | 'legendary'; iconFile?: string }> {
+  const badges: Array<{ id: string; label: string; tone: 'muted' | 'accent' | 'legendary'; iconFile?: string }> = []
+  const exoticLabels: Array<[ExoticBonus, string]> = [
+    ['actionPoints', 'PA'],
+    ['movementPoints', 'PM'],
+    ['range', 'PO'],
+  ]
+  const quickExos = exoticLabels.filter(([key]) => entry.state.exoticBonuses?.[key]).map(([, label]) => label)
+  const budget = savedBuildBudgetProfile(entry)
+  badges.push(budget.exos
+    ? { id: 'exos', label: quickExos.length ? (quickExos.length === 1 ? `Exo ${quickExos[0]}` : `Exos ${quickExos.join(' · ')}`) : 'Exo d’item', tone: 'accent', iconFile: 'budget-exos.png' }
+    : { id: 'no-exo', label: 'Sans exo', tone: 'muted', iconFile: 'budget-no-exos.png' })
+
+  badges.push(budget.premiumDofus
+    ? { id: 'premium-dofus', label: 'Ocre ou Vulbis', tone: 'accent', iconFile: 'budget-dofus.png' }
+    : { id: 'no-premium-dofus', label: 'Sans Ocre ni Vulbis', tone: 'muted', iconFile: 'budget-no-dofus.png' })
+
+  badges.push(budget.legendary
+    ? { id: 'legendary', label: 'Objet légendaire', tone: 'legendary', iconFile: 'budget-legendary.png' }
+    : { id: 'no-legendary', label: 'Sans objet légendaire', tone: 'muted', iconFile: 'budget-no-legendary.png' })
+  return badges
+}
+
+function savedBuildTags(entry: SavedBuild): Array<{ id: BuildTagId; label: string }> {
+  const tagLabels = new Map([
+    ...BUILD_TAG_GROUPS.flatMap((group) => group.tags),
+    { id: 'multi' as BuildTagId, label: 'Multi' },
+  ].map((tag) => [tag.id, tag.label]))
+  return buildDisplayTags(entry.tags)
+    .map((id) => ({ id, label: tagLabels.get(id) || id }))
+}
+
+function buildTagIconUrl(tagId: BuildTagId): string {
+  return overviewIconUrl(BUILD_TAG_ICON_FILES[tagId] || '')
+}
+
+function buildTagMaterialIcon(tagId: BuildTagId): string {
+  return BUILD_TAG_MATERIAL_ICONS[tagId] || ''
+}
+
+function buildBudgetIconUrl(iconFile: string): string {
+  return iconFile ? `/build-budget-icons/${iconFile}?v=2` : ''
+}
+
+function revertToLastSave(): void {
+  const saved = activeSavedBuild.value
+  if (!saved) return
+  clearBuildMenuOpen.value = false
+  build.value = cloneBuildState(saved.state)
+  resetTransientBuildUi()
+  status.value = `Modifications annulées : « ${saved.name} » restauré`
+}
+
+function deleteSavedBuild(): void {
+  const id = pendingDeleteBuildId.value
+  const target = buildWorkspace.value.builds.find((entry) => entry.id === id)
+  pendingDeleteBuildId.value = null
+  deleteBuildDialogOpen.value = false
+  if (!target) return
+  buildWorkspace.value = {
+    ...buildWorkspace.value,
+    builds: buildWorkspace.value.builds.filter((entry) => entry.id !== target.id),
+  }
+  if (activeBuildId.value === target.id) {
+    activeBuildId.value = null
+    build.value = createEmptyBuildState()
+    resetTransientBuildUi()
+  }
+  saveWorkspace()
+  status.value = `« ${target.name} » supprimé`
+}
+
+function contextualMenuPosition(anchor: HTMLElement, width: number, height: number): ContextMenuPosition {
+  const rect = anchor.getBoundingClientRect()
+  return positionDcContextMenu(
+    { left: rect.left, top: rect.top, width: rect.width, bottom: rect.bottom },
+    { width, height },
+    { width: window.innerWidth, height: window.innerHeight },
+  )
+}
+
+function measuredContextualMenuPosition(anchor: HTMLElement, elementRef: ContextMenuElementRef, fallback: ContextMenuPosition): ContextMenuPosition {
+  const element = elementRef instanceof HTMLElement ? elementRef : elementRef?.$el
+  if (!element) return fallback
+  const rect = element.getBoundingClientRect()
+  return contextualMenuPosition(anchor, rect.width || fallback.width, rect.height || fallback.height)
+}
+
+function positionClearBuildMenu(): void {
+  const anchor = clearBuildMenuAnchor.value
+  if (!anchor) return
+
+  clearBuildMenuPosition.value = contextualMenuPosition(anchor, 0, 0)
+}
+
+function closeAllocationQuickActions(): void {
+  allocationQuickActionsOpen.value = false
+  allocationQuickActionsAnchor.value = null
+}
+
+function positionAllocationQuickActions(): void {
+  const anchor = allocationQuickActionsAnchor.value
+  if (!anchor) return
+
+  allocationQuickActionsPosition.value = contextualMenuPosition(anchor, 0, 0)
+}
+
+function toggleAllocationQuickActions(): void {
+  if (allocationQuickActionsOpen.value) {
+    closeAllocationQuickActions()
+    return
+  }
+
+  // The adapter deliberately keeps Quasar's native event forwarding opaque.
+  // This sole trigger has a stable, unique class: resolve its rendered shell
+  // instead of relying on an implementation-specific event currentTarget.
+  const anchor = document.querySelector<HTMLElement>('.allocation-quick-actions-trigger')
+  if (!anchor) return
+  allocationQuickActionsAnchor.value = anchor
+  positionAllocationQuickActions()
+  allocationQuickActionsOpen.value = true
+  void nextTick(() => {
+    if (allocationQuickActionsAnchor.value && allocationQuickActionsMenuElement.value) {
+      allocationQuickActionsPosition.value = measuredContextualMenuPosition(allocationQuickActionsAnchor.value, allocationQuickActionsMenuElement.value, allocationQuickActionsPosition.value)
+    }
+  })
+}
+
+function toggleClearBuildMenu(event: Event): void {
+  if (clearBuildMenuOpen.value) {
+    clearBuildMenuOpen.value = false
+    return
+  }
+
+  if (!(event.currentTarget instanceof HTMLElement)) return
+  clearBuildMenuAnchor.value = event.currentTarget
+  positionClearBuildMenu()
+  clearBuildMenuOpen.value = true
+  void nextTick(() => {
+    if (clearBuildMenuAnchor.value && clearBuildMenuElement.value) {
+      clearBuildMenuPosition.value = measuredContextualMenuPosition(clearBuildMenuAnchor.value, clearBuildMenuElement.value, clearBuildMenuPosition.value)
+    }
+  })
+}
+
+function closeSavedBuildMenu(): void {
+  savedBuildMenuOpen.value = false
+  savedBuildMenuAnchor.value = null
+  savedBuildMenuBuildId.value = null
+}
+
+function positionSavedBuildMenu(): void {
+  const anchor = savedBuildMenuAnchor.value
+  if (!anchor) return
+
+  savedBuildMenuPosition.value = contextualMenuPosition(anchor, 0, 0)
+}
+
+function toggleSavedBuildMenu(entry: SavedBuild, event: Event): void {
+  if (savedBuildMenuOpen.value && savedBuildMenuBuildId.value === entry.id) {
+    closeSavedBuildMenu()
+    return
+  }
+
+  if (!(event.currentTarget instanceof HTMLElement)) return
+  savedBuildMenuAnchor.value = event.currentTarget
+  savedBuildMenuBuildId.value = entry.id
+  positionSavedBuildMenu()
+  savedBuildMenuOpen.value = true
+  void nextTick(() => {
+    if (savedBuildMenuAnchor.value && savedBuildMenuElement.value) {
+      savedBuildMenuPosition.value = measuredContextualMenuPosition(savedBuildMenuAnchor.value, savedBuildMenuElement.value, savedBuildMenuPosition.value)
+    }
+  })
+}
+
+function closeContextualMenuOnEscape(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return
+  if (allocationQuickActionsOpen.value) {
+    closeAllocationQuickActions()
+    return
+  }
+  if (clearBuildMenuOpen.value) {
+    clearBuildMenuOpen.value = false
+    return
+  }
+  if (savedBuildMenuOpen.value) closeSavedBuildMenu()
+}
+
+function setCharacterClass(classKey: string): void {
+  build.value = { ...build.value, classKey }
+}
+
+function setCharacterGender(gender: string): void {
+  if (gender !== 'male' && gender !== 'female') return
+  build.value = { ...build.value, gender }
+}
+
+function rotateCharacter(step: -1 | 1): void {
+  const currentIndex = CHARACTER_ORIENTATIONS.indexOf(activeCharacterOrientation.value as any)
+  const nextIndex = (currentIndex + step + CHARACTER_ORIENTATIONS.length) % CHARACTER_ORIENTATIONS.length
+  build.value = { ...build.value, orientation: CHARACTER_ORIENTATIONS[nextIndex] }
+}
+
+function classIconPath(symbol: string): string {
+  return `/choice-icons/classes/${symbol}`
+}
+
+function openSpellSimulator(): void {
+  spellSimulatorOpen.value = true
+}
+
+function classLogoPath(classId: number): string {
+  return `/character-assets/logos/logo_transparent_${classId}.png`
+}
+
+const CHARACTER_PORTRAIT_ASSET_VERSION = 'orientations-light-qa-2026-07-16'
+
+function characterRenderPath(classId: number, gender: 'male' | 'female', _orientation: number): string {
+  const characterClass = CHARACTER_CLASSES.find((entry) => entry.id === classId)
+  const classKey = characterClass?.key || 'feca'
+  const sex = gender === 'female' ? 'f' : 'm'
+  return `/character-assets/dofusroom-skins/${classKey}-${sex}.png?v=${CHARACTER_PORTRAIT_ASSET_VERSION}`
+}
+
+async function loadExperimentalCharacterMesh(): Promise<{ data: CharacterMeshData; image: HTMLImageElement }> {
+  if (experimentalCharacterMesh && experimentalCharacterAtlas) {
+    return { data: experimentalCharacterMesh, image: experimentalCharacterAtlas }
+  }
+  const data = await fetch('/character-renderer/iop-static.json').then((response) => {
+    if (!response.ok) throw new Error(`Renderer data unavailable (${response.status})`)
+    return response.json() as Promise<CharacterMeshData>
+  })
+  const image = new Image()
+  image.src = `/character-renderer/${data.atlas}`
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve()
+    image.onerror = () => reject(new Error('Renderer atlas unavailable'))
+  })
+  experimentalCharacterMesh = data
+  experimentalCharacterAtlas = image
+  return { data, image }
+}
+
+function drawTexturedTriangle(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  source: Array<{ x: number; y: number }>,
+  target: Array<{ x: number; y: number }>,
+): void {
+  const [s0, s1, s2] = source
+  const [d0, d1, d2] = target
+  const denom = s0.x * (s1.y - s2.y) + s1.x * (s2.y - s0.y) + s2.x * (s0.y - s1.y)
+  if (Math.abs(denom) < 0.00001) return
+
+  const a = (d0.x * (s1.y - s2.y) + d1.x * (s2.y - s0.y) + d2.x * (s0.y - s1.y)) / denom
+  const b = (d0.y * (s1.y - s2.y) + d1.y * (s2.y - s0.y) + d2.y * (s0.y - s1.y)) / denom
+  const c = (d0.x * (s2.x - s1.x) + d1.x * (s0.x - s2.x) + d2.x * (s1.x - s0.x)) / denom
+  const d = (d0.y * (s2.x - s1.x) + d1.y * (s0.x - s2.x) + d2.y * (s1.x - s0.x)) / denom
+  const e = (
+    d0.x * (s1.x * s2.y - s2.x * s1.y)
+    + d1.x * (s2.x * s0.y - s0.x * s2.y)
+    + d2.x * (s0.x * s1.y - s1.x * s0.y)
+  ) / denom
+  const f = (
+    d0.y * (s1.x * s2.y - s2.x * s1.y)
+    + d1.y * (s2.x * s0.y - s0.x * s2.y)
+    + d2.y * (s0.x * s1.y - s1.x * s0.y)
+  ) / denom
+
+  context.save()
+  context.beginPath()
+  context.moveTo(d0.x, d0.y)
+  context.lineTo(d1.x, d1.y)
+  context.lineTo(d2.x, d2.y)
+  context.closePath()
+  context.clip()
+  context.transform(a, b, c, d, e, f)
+  context.drawImage(image, 0, 0)
+  context.restore()
+}
+
+function renderCharacterMesh(
+  canvas: HTMLCanvasElement,
+  data: CharacterMeshData,
+  image: HTMLImageElement,
+): void {
+  const rect = canvas.getBoundingClientRect()
+  const pixelRatio = window.devicePixelRatio || 1
+  const width = Math.max(1, Math.round(rect.width * pixelRatio))
+  const height = Math.max(1, Math.round(rect.height * pixelRatio))
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width
+    canvas.height = height
+  }
+  const context = canvas.getContext('2d')
+  if (!context) return
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  context.clearRect(0, 0, width, height)
+  context.imageSmoothingEnabled = true
+  context.imageSmoothingQuality = 'high'
+
+  const frameParts = (data.firstFrame?.length ? data.firstFrame : data.graphics.map((_, index) => ({
+    node: index,
+    flags: 0,
+    depth: index,
+    rawSymbol: index,
+    transform: { a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 },
+  }))).map((record) => ({
+    record,
+    part: data.graphics[record.node],
+  })).filter((entry): entry is { record: MeshFrameRecord; part: MeshPart } => Boolean(entry.part))
+
+  const transformPoint = (vertex: MeshVertex, transform: MeshFrameRecord['transform']) => ({
+    x: transform.a * vertex.pos.x + transform.c * vertex.pos.y + transform.tx,
+    y: transform.b * vertex.pos.x + transform.d * vertex.pos.y + transform.ty,
+  })
+
+  const usedIndexes = new Set<number>()
+  frameParts.forEach(({ part }) => {
+    part.skinChunks.forEach((chunk) => {
+      for (let i = chunk.startIndexIndex; i < chunk.startIndexIndex + chunk.indexCount; i += 1) {
+        const index = chunk.startVertexIndex + data.triangles[i]
+        if (Number.isFinite(index)) usedIndexes.add(index)
+      }
+    })
+  })
+  const usedVertices = [...usedIndexes].map((index) => data.vertices[index]).filter(Boolean)
+  if (!usedVertices.length) return
+
+  const transformedVertices = frameParts.flatMap(({ part, record }) => part.skinChunks.flatMap((chunk) => {
+    const vertices: Array<{ x: number; y: number }> = []
+    for (let i = chunk.startIndexIndex; i < chunk.startIndexIndex + chunk.indexCount; i += 1) {
+      const index = chunk.startVertexIndex + data.triangles[i]
+      const vertex = data.vertices[index]
+      if (vertex) vertices.push(transformPoint(vertex, record.transform))
+    }
+    return vertices
+  }))
+  if (!transformedVertices.length) return
+
+  const minX = Math.min(...transformedVertices.map((vertex) => vertex.x))
+  const maxX = Math.max(...transformedVertices.map((vertex) => vertex.x))
+  const minY = Math.min(...transformedVertices.map((vertex) => vertex.y))
+  const maxY = Math.max(...transformedVertices.map((vertex) => vertex.y))
+  const meshWidth = Math.max(1, maxX - minX)
+  const meshHeight = Math.max(1, maxY - minY)
+  const padding = 18 * pixelRatio
+  const scale = Math.min((width - padding * 2) / meshWidth, (height - padding * 2) / meshHeight)
+  const offsetX = (width - meshWidth * scale) / 2 - minX * scale
+  const offsetY = (height - meshHeight * scale) / 2 - minY * scale
+
+  frameParts.sort((a, b) => a.record.depth - b.record.depth).forEach(({ part, record }) => {
+    part.skinChunks.forEach((chunk) => {
+      for (let i = chunk.startIndexIndex; i < chunk.startIndexIndex + chunk.indexCount; i += 3) {
+        const triangle = [
+          chunk.startVertexIndex + data.triangles[i],
+          chunk.startVertexIndex + data.triangles[i + 1],
+          chunk.startVertexIndex + data.triangles[i + 2],
+        ]
+        if (triangle.some((index) => !Number.isFinite(index))) continue
+        const vertices = triangle.map((index) => data.vertices[index])
+        if (vertices.some((vertex) => !vertex)) continue
+        drawTexturedTriangle(
+          context,
+          image,
+          vertices.map((vertex) => ({
+            x: vertex.uv.x * image.naturalWidth,
+            y: (1 - vertex.uv.y) * image.naturalHeight,
+          })),
+          vertices.map((vertex) => ({
+            x: transformPoint(vertex, record.transform).x * scale + offsetX,
+            y: transformPoint(vertex, record.transform).y * scale + offsetY,
+          })),
+        )
+      }
+    })
+  })
+}
+
+async function renderExperimentalCharacter(): Promise<void> {
+  if (!useExperimentalCharacterRenderer.value || !characterCanvas.value) return
+  try {
+    const { data, image } = await loadExperimentalCharacterMesh()
+    renderCharacterMesh(characterCanvas.value, data, image)
+  } catch (error) {
+    console.error('[BuildPlanner] experimental character renderer failed', error)
+  }
 }
 
 function openDofusDb(itemId: number): void {
   window.open(`https://dofusdb.fr/fr/database/object/${itemId}`, '_blank', 'noopener,noreferrer')
+}
+
+function openSlotPicker(slotKey: string): void {
+  hideSlotHoverPreview()
+  activeSlotKey.value = slotKey
+  resetItemExoticDraft()
+  forgemagieMode.value = false
+  query.value = ''
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  searchOpen.value = !slotItems.value[slotKey]
+  if (searchOpen.value) {
+    scheduleSlotPickerOverflowUpdate()
+    focusSearchField()
+  }
+}
+
+function closeSlotPicker(): void {
+  hideSlotHoverPreview()
+  searchOpen.value = false
+  activeSlotKey.value = null
+  query.value = ''
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  slotPickerHasScroll.value = false
+}
+
+function showSlotHoverPreview(slotKey: string, event: MouseEvent): void {
+  const item = slotItems.value[slotKey]
+  if (!item) return
+  showItemHoverPreview(item, event, slotKey, true)
+}
+
+function showItemHoverPreview(item: CatalogItem, event: MouseEvent, slotKey: string | null = null, centered = false): void {
+  if (activeSlotKey.value || searchOpen.value) return
+  const target = event.currentTarget
+  if (!(target instanceof HTMLElement)) return
+
+  if (slotHoverPreviewTimer) window.clearTimeout(slotHoverPreviewTimer)
+  const rect = target.getBoundingClientRect()
+  slotHoverPreviewTimer = window.setTimeout(() => {
+    const gap = 8
+    const left = centered ? window.innerWidth / 2 : rect.left + rect.width / 2
+    const top = centered ? window.innerHeight / 2 : rect.bottom + gap
+    slotHoverPreview.value = { slotKey, item, top, left, centered }
+    if (!centered) {
+      void nextTick(() => {
+        const preview = document.querySelector<HTMLElement>('.slot-hover-preview')
+        if (!preview || !slotHoverPreview.value) return
+        const previewBounds = preview.getBoundingClientRect()
+        const opensAbove = rect.bottom + gap + previewBounds.height > window.innerHeight - gap
+        slotHoverPreview.value = {
+          ...slotHoverPreview.value,
+          left: Math.max(gap, Math.min(rect.left + rect.width / 2 - previewBounds.width / 2, window.innerWidth - previewBounds.width - gap)),
+          top: Math.max(gap, Math.min(opensAbove ? rect.top - gap - previewBounds.height : rect.bottom + gap, window.innerHeight - previewBounds.height - gap)),
+        }
+      })
+    }
+    slotHoverPreviewTimer = undefined
+  }, 180)
+}
+
+function hideSlotHoverPreview(): void {
+  if (slotHoverPreviewTimer) window.clearTimeout(slotHoverPreviewTimer)
+  slotHoverPreviewTimer = undefined
+  slotHoverPreview.value = null
+}
+
+function focusSearchField(): void {
+  void nextTick(() => searchField.value?.focus?.())
+}
+
+function handleSearchInput(value: string | number | null): void {
+  query.value = value == null ? '' : String(value)
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  searchOpen.value = true
+}
+
+function clearSearchInput(): void {
+  query.value = ''
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  searchOpen.value = true
+  focusSearchField()
+}
+
+function toggleItemSearchFilters(): void {
+  itemSearchFiltersOpen.value = !itemSearchFiltersOpen.value
+  searchOpen.value = true
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  scheduleSlotPickerOverflowUpdate()
+}
+
+function toggleItemSearchTypeFilter(typeKey: string): void {
+  selectedItemSearchTypeKeys.value = selectedItemSearchTypeKeys.value.includes(typeKey)
+    ? selectedItemSearchTypeKeys.value.filter((key) => key !== typeKey)
+    : [...selectedItemSearchTypeKeys.value, typeKey]
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  scheduleSlotPickerOverflowUpdate()
+}
+
+function itemSearchRangeValue(key: string, bound: 'min' | 'max'): string {
+  if (key === 'level') return itemSearchLevelDraft.value[bound] ?? itemSearchLevelRange.value[bound]
+  return itemSearchStatRanges.value[key]?.[bound] || ''
+}
+
+function defaultItemSearchLevelRange(): { min: string; max: string } {
+  return { min: '0', max: String(characterLevel.value) }
+}
+
+function normalizeItemSearchLevelValue(bound: 'min' | 'max', value: string): string {
+  const parsed = parseItemSearchFilterNumber(value)
+  const fallback = bound === 'min' ? 0 : characterLevel.value
+  return String(Math.max(0, Math.min(200, Math.trunc(parsed ?? fallback))))
+}
+
+function normalizeItemSearchStatValue(key: string, value: string): string {
+  if (key !== 'effect:795') return value.replace(',', '.')
+  if (!value.trim()) return ''
+  const numeric = Number(value.replace(',', '.'))
+  if (!Number.isFinite(numeric)) return ''
+  return String(Math.max(0, Math.min(1, Math.trunc(numeric))))
+}
+
+function setItemSearchRangeValue(key: string, bound: 'min' | 'max', value: string): void {
+  const nextValue = key === 'level' ? value.replace(',', '.') : normalizeItemSearchStatValue(key, value)
+  if (key === 'level') {
+    itemSearchLevelRange.value = {
+      ...itemSearchLevelRange.value,
+      [bound]: normalizeItemSearchLevelValue(bound, nextValue),
+    }
+  } else {
+    const current = itemSearchStatRanges.value[key] || { min: '', max: '' }
+    const nextRange = { ...current, [bound]: nextValue }
+    if (!nextRange.min && !nextRange.max) {
+      const { [key]: _removed, ...remaining } = itemSearchStatRanges.value
+      itemSearchStatRanges.value = remaining
+    } else {
+      itemSearchStatRanges.value = { ...itemSearchStatRanges.value, [key]: nextRange }
+    }
+  }
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  scheduleSlotPickerOverflowUpdate()
+}
+
+function beginItemSearchRangeEdit(key: string, bound: 'min' | 'max'): void {
+  if (key !== 'level') return
+  itemSearchLevelDraft.value = {
+    ...itemSearchLevelDraft.value,
+    [bound]: itemSearchLevelRange.value[bound],
+  }
+}
+
+function handleItemSearchRangeInput(key: string, bound: 'min' | 'max', event: Event): void {
+  const nextValue = (event.target as HTMLInputElement | null)?.value || ''
+  if (key === 'level') {
+    itemSearchLevelDraft.value = {
+      ...itemSearchLevelDraft.value,
+      [bound]: nextValue,
+    }
+    return
+  }
+  setItemSearchRangeValue(key, bound, nextValue)
+}
+
+function commitItemSearchRangeEdit(key: string, bound: 'min' | 'max'): void {
+  if (key !== 'level') return
+  const draftValue = itemSearchLevelDraft.value[bound]
+  itemSearchLevelDraft.value = {
+    ...itemSearchLevelDraft.value,
+    [bound]: null,
+  }
+  setItemSearchRangeValue(key, bound, draftValue ?? itemSearchLevelRange.value[bound])
+}
+
+function adjustItemSearchRangeWithWheel(key: string, bound: 'min' | 'max', event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  if (key === 'level') {
+    itemSearchLevelDraft.value = {
+      ...itemSearchLevelDraft.value,
+      [bound]: null,
+    }
+  }
+  const current = parseItemSearchFilterNumber(itemSearchRangeValue(key, bound))
+  setItemSearchRangeValue(key, bound, String((current ?? 0) + step))
+}
+
+function clearItemSearchStatRange(key: string): void {
+  const { [key]: _removed, ...remaining } = itemSearchStatRanges.value
+  itemSearchStatRanges.value = remaining
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  scheduleSlotPickerOverflowUpdate()
+}
+
+function clearItemSearchLevelRange(): void {
+  itemSearchLevelRange.value = defaultItemSearchLevelRange()
+  itemSearchLevelDraft.value = { min: null, max: null }
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  scheduleSlotPickerOverflowUpdate()
+}
+
+function clearItemSearchFilters(): void {
+  selectedItemSearchTypeKeys.value = []
+  clearItemSearchLevelRange()
+  itemSearchStatRanges.value = {}
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+  scheduleSlotPickerOverflowUpdate()
+}
+
+function handleSearchBlur(): void {
+  window.setTimeout(() => {
+    if (searchRow.value?.contains(document.activeElement)) return
+    if (!searchOpen.value) query.value = ''
+    else if (!activeSlot.value) {
+      query.value = ''
+      searchOpen.value = false
+      searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+    }
+  })
+}
+
+function loadMoreSearchResults(event: Event): void {
+  const results = activeSlot.value ? slotPickerResults.value : searchResults.value
+  if (searchVisibleLimit.value >= results.length) return
+  const list = event.currentTarget
+  if (!(list instanceof HTMLElement)) return
+  const remainingDistance = list.scrollHeight - list.scrollTop - list.clientHeight
+  if (remainingDistance > 180) return
+  searchVisibleLimit.value = Math.min(
+    results.length,
+    searchVisibleLimit.value + GLOBAL_SEARCH_BATCH_SIZE,
+  )
+  scheduleSlotPickerOverflowUpdate()
+}
+
+function handleAppShellClick(): void {
+  hideSlotHoverPreview()
+  closeSlotPicker()
+  itemSearchFiltersOpen.value = false
+  clearBuildMenuOpen.value = false
+  closeAllocationQuickActions()
+  closeSavedBuildMenu()
+  exoticCharacteristicPickerOpen.value = false
+}
+
+function updateSlotPickerOverflow(): void {
+  const list = slotPickerList.value
+  slotPickerHasScroll.value = Boolean(list && list.scrollHeight > list.clientHeight + 1)
+}
+
+function scheduleSlotPickerOverflowUpdate(): void {
+  if (slotPickerOverflowFrame) window.cancelAnimationFrame(slotPickerOverflowFrame)
+  void nextTick(() => {
+    slotPickerOverflowFrame = window.requestAnimationFrame(() => {
+      slotPickerOverflowFrame = undefined
+      updateSlotPickerOverflow()
+    })
+  })
+}
+
+function updateItemSearchFilterLayout(): void {
+  if (!searchOpen.value || !itemSearchFiltersOpen.value) return
+
+  const row = itemSearchFilterFamilyRow.value
+  const panel = itemSearchFilterPanel.value
+  if (!row || !panel) return
+
+  const groups = itemSearchTypeFiltersByGroup.value.filter((group) => group.types.length)
+  const typeCount = groups.reduce((total, group) => total + group.types.length, 0)
+  if (!typeCount) return
+
+  // The controls receive one common square size. The remaining width is then
+  // distributed only between the category groups by the flex layout.
+  const levelLabelWidth = 59
+  const resetGutter = 0
+  const outerGridGaps = 10
+  const groupGaps = Math.max(0, groups.length - 1) * 6
+  const typeGaps = Math.max(0, typeCount - groups.length)
+  const availableForControls = row.clientWidth - levelLabelWidth - resetGutter - outerGridGaps - groupGaps - typeGaps
+  const nextControlSize = Math.max(22, Math.min(30, Math.floor(availableForControls / (typeCount + 3))))
+
+  if (itemSearchFilterControlSize.value !== nextControlSize) {
+    itemSearchFilterControlSize.value = nextControlSize
+  }
+
+  void nextTick(() => {
+    // The panel is intentionally auto-sized. Measuring its rendered border box
+    // avoids deriving a height from a scroll container that may already be
+    // clipped by a previous layout pass.
+    const nextPanelHeight = panel.offsetHeight
+    if (itemSearchFilterPanelHeight.value !== nextPanelHeight) {
+      itemSearchFilterPanelHeight.value = nextPanelHeight
+    }
+    scheduleSlotPickerOverflowUpdate()
+  })
+}
+
+function observeItemSearchFilterLayout(): void {
+  itemSearchFilterResizeObserver?.disconnect()
+  if (searchRow.value) itemSearchFilterResizeObserver?.observe(searchRow.value)
+  if (itemSearchFilterPanel.value) itemSearchFilterResizeObserver?.observe(itemSearchFilterPanel.value)
+}
+
+function scheduleItemSearchFilterLayout(): void {
+  if (itemSearchFilterLayoutFrame) window.cancelAnimationFrame(itemSearchFilterLayoutFrame)
+  void nextTick(() => {
+    itemSearchFilterLayoutFrame = window.requestAnimationFrame(() => {
+      itemSearchFilterLayoutFrame = undefined
+      updateItemSearchFilterLayout()
+    })
+  })
+}
+
+function updateScrollablePanelOverflow(): void {
+  const characteristicContent = characteristicPanel.value
+  const boardList = statBoardList.value
+  const forgemagieList = globalForgemagieList.value
+  characteristicPanelHasScroll.value = Boolean(characteristicContent && characteristicContent.scrollHeight > characteristicContent.clientHeight + 1)
+  statBoardListHasScroll.value = Boolean(boardList && boardList.scrollHeight > boardList.clientHeight + 1)
+  globalForgemagieColumnCapacity.value = forgemagieList
+    ? Math.max(1, Math.floor((forgemagieList.clientHeight + 4) / 28))
+    : 0
+}
+
+function scheduleScrollablePanelOverflowUpdate(): void {
+  if (panelOverflowFrame) window.cancelAnimationFrame(panelOverflowFrame)
+  void nextTick(() => {
+    panelOverflowFrame = window.requestAnimationFrame(() => {
+      panelOverflowFrame = undefined
+      updateScrollablePanelOverflow()
+    })
+  })
 }
 
 function toggleTheme(): void {
@@ -590,13 +4767,29 @@ function toggleTheme(): void {
 }
 
 function persistBuildState(): void {
-  void savePlannerState(build.value)
+  saveWorkspace()
 }
 
 watch(build, () => {
   if (saveStateTimer) window.clearTimeout(saveStateTimer)
   saveStateTimer = window.setTimeout(persistBuildState, 120)
+  scheduleScrollablePanelOverflowUpdate()
 }, { deep: true, flush: 'post' })
+
+watch(availableItemExoticCharacteristics, (available) => {
+  if (exoticCharacteristicDraft.value === null) return
+  const draftId = Number(exoticCharacteristicDraft.value)
+  if (!Number.isInteger(draftId)) return
+  if (available.some((characteristic) => characteristic.id === draftId)) return
+  resetItemExoticDraft()
+})
+
+watch(characterLevel, (nextLevel, previousLevel) => {
+  const range = itemSearchLevelRange.value
+  if (range.min === '0' && range.max === String(previousLevel)) {
+    itemSearchLevelRange.value = { min: '0', max: String(nextLevel) }
+  }
+})
 
 watch(
   () => visibleImageIds().join(','),
@@ -610,15 +4803,164 @@ watch(
   { flush: 'post' },
 )
 
+watch(
+  () => visibleEffectIconFiles().join(','),
+  () => { void ensureVisibleEffectIconUrls() },
+  { flush: 'post' },
+)
+
+watch(
+  () => `${showSlotPicker.value || showGlobalSearchResults.value}:${activeSlot.value ? visibleSlotPickerResults.value.length : visibleGlobalSearchResults.value.length}`,
+  scheduleSlotPickerOverflowUpdate,
+  { flush: 'post' },
+)
+
+watch(
+  () => `${searchOpen.value}:${itemSearchFiltersOpen.value}:${itemSearchTypeFiltersByGroup.value.map((group) => group.types.length).join(',')}`,
+  () => {
+    observeItemSearchFilterLayout()
+    scheduleItemSearchFilterLayout()
+  },
+  { flush: 'post' },
+)
+
+watch(
+  useExperimentalCharacterRenderer,
+  async () => {
+    await nextTick()
+    await renderExperimentalCharacter()
+  },
+  { flush: 'post' },
+)
+
+function handleCharacterRendererResize(): void {
+  snapCharacterLayoutToPixel()
+  void renderExperimentalCharacter()
+  scheduleSlotPickerOverflowUpdate()
+  scheduleScrollablePanelOverflowUpdate()
+  scheduleItemSearchFilterLayout()
+  if (allocationQuickActionsOpen.value) positionAllocationQuickActions()
+  if (clearBuildMenuOpen.value) positionClearBuildMenu()
+  if (savedBuildMenuOpen.value) positionSavedBuildMenu()
+}
+
+function snapCharacterLayoutToPixel(): void {
+  const element = characterLayout.value
+  if (!element) return
+  const visibleCore = element.querySelector<HTMLElement>('.character-center')
+  if (!visibleCore) return
+  const baseCoreLeft = visibleCore.getBoundingClientRect().left - characterLayoutSnapX.value
+  const nextSnap = Math.round(baseCoreLeft) - baseCoreLeft
+  const normalizedSnap = Math.abs(nextSnap) < .001 ? 0 : nextSnap
+  element.style.setProperty('--build-layout-snap-x', `${normalizedSnap}px`)
+  characterLayoutSnapX.value = normalizedSnap
+  window.dispatchEvent(new CustomEvent('buildplanner:liquid-layout-change'))
+}
+
+function normalizeAppliedBuildModifiers(value: unknown): AppliedBuildModifier[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return []
+    const candidate = entry as Partial<AppliedBuildModifier>
+    const statKey = typeof candidate.statKey === 'string' ? candidate.statKey : ''
+    const numericValue = Math.trunc(Number(candidate.value) || 0)
+    const count = Math.max(0, Math.trunc(Number(candidate.count) || 0))
+    if (!statKey || !numericValue || !count) return []
+    return [{
+      statKey,
+      value: numericValue,
+      count,
+      label: typeof candidate.label === 'string' ? candidate.label : statKey,
+      spellName: typeof candidate.spellName === 'string' ? candidate.spellName : 'Sort inconnu',
+      className: typeof candidate.className === 'string' ? candidate.className : 'Classe inconnue',
+    }]
+  })
+}
+
+function setAppliedBuildModifiers(value: unknown): void {
+  appliedBuildModifiers.value = normalizeAppliedBuildModifiers(value)
+}
+
+function handleAppliedBuffChange(event: Event): void {
+  setAppliedBuildModifiers((event as CustomEvent<unknown>).detail)
+}
+
+function tooltipTarget(target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element)) return null
+  return target.closest<HTMLElement>('[title], [data-app-tooltip]')
+}
+
+function showAppTooltip(event: MouseEvent | FocusEvent): void {
+  const target = tooltipTarget(event.target)
+  if (!target) return
+  const text = target.dataset.appTooltip || target.getAttribute('title') || ''
+  if (!text.trim()) return
+  // Title would otherwise also summon the native browser bubble after its
+  // delay. Keep its value as data and use our shared Dofus-styled surface.
+  target.dataset.appTooltip = text
+  target.removeAttribute('title')
+  if (appTooltipTarget.value === target && appTooltip.value?.text === text) return
+  const bounds = target.getBoundingClientRect()
+  const gap = 8
+  appTooltipTarget.value = target
+  appTooltip.value = {
+    text,
+    iconUrl: target.dataset.appTooltipIcon || '',
+    x: bounds.left + bounds.width / 2,
+    y: bounds.bottom + gap,
+  }
+  void nextTick(() => {
+    const tooltip = document.querySelector<HTMLElement>('.app-global-tooltip')
+    if (!tooltip || !appTooltip.value) return
+    const tooltipBounds = tooltip.getBoundingClientRect()
+    const opensAbove = bounds.bottom + gap + tooltipBounds.height > window.innerHeight - gap
+    appTooltip.value = {
+      ...appTooltip.value,
+      x: Math.max(gap, Math.min(bounds.left + bounds.width / 2 - tooltipBounds.width / 2, window.innerWidth - tooltipBounds.width - gap)),
+      y: Math.max(gap, Math.min(opensAbove ? bounds.top - gap - tooltipBounds.height : bounds.bottom + gap, window.innerHeight - tooltipBounds.height - gap)),
+    }
+  })
+}
+
+function hideAppTooltip(event?: MouseEvent | FocusEvent): void {
+  const target = tooltipTarget(event?.target || null)
+  const related = event?.relatedTarget
+  if (target && related instanceof Node && target.contains(related)) return
+  appTooltipTarget.value = null
+  appTooltip.value = null
+}
+
 onMounted(async () => {
   window.addEventListener('beforeunload', persistBuildState)
+  window.addEventListener('resize', handleCharacterRendererResize)
+  window.addEventListener('buildplanner:applied-buffs-change', handleAppliedBuffChange)
+  document.addEventListener('pointerover', showAppTooltip, true)
+  document.addEventListener('pointermove', showAppTooltip, true)
+  document.addEventListener('pointerdown', hideAppTooltip, true)
+  document.addEventListener('pointerout', hideAppTooltip, true)
+  document.addEventListener('focusin', showAppTooltip, true)
+  document.addEventListener('focusout', hideAppTooltip, true)
+  document.addEventListener('keydown', closeContextualMenuOnEscape)
+  itemSearchFilterResizeObserver = new ResizeObserver(scheduleItemSearchFilterLayout)
+  observeItemSearchFilterLayout()
   theme.value = localStorage.getItem('buildplanner-theme') === 'light' ? 'light' : 'dark'
   document.documentElement.dataset.theme = theme.value
   try {
     const loadedFromSharedSync = !isSmokeMode() && await waitForStartupSharedSync()
     if (!loadedFromSharedSync || !data.value) await reloadLocalData()
-    build.value = normalizeBuildState(await loadPlannerState().catch(() => null))
-    await Promise.all([ensureVisibleCachedImageUrls(), ensureVisibleStatIconUrls()])
+    setAppliedBuildModifiers(await loadSharedJson<AppliedBuildModifier[]>('spell-applied-build-modifiers').catch(() => []))
+    const legacyDraft = normalizeBuildState(await loadPlannerState().catch(() => null))
+    const loadedWorkspace = await loadBuildLibraryWorkspace().catch(() => null)
+    buildWorkspace.value = createBuildLibraryWorkspace(legacyDraft)
+    if (loadedWorkspace) {
+      const normalizedWorkspace = normalizeBuildLibraryWorkspace(loadedWorkspace, legacyDraft)
+      buildWorkspace.value = normalizedWorkspace
+      activeBuildId.value = normalizedWorkspace.activeBuildId
+      build.value = cloneBuildState(normalizedWorkspace.draft)
+    } else {
+      build.value = legacyDraft
+    }
+    await Promise.all([ensureVisibleCachedImageUrls(), ensureVisibleStatIconUrls(), ensureVisibleEffectIconUrls()])
     status.value = catalogLoadedStatus()
   } catch (error) {
     status.value = `Chargement impossible : ${String(error)}`
@@ -627,148 +4969,1710 @@ onMounted(async () => {
   }
   if (!isSmokeMode()) await synchronizeCatalogIfNeeded()
   await checkAppUpdate()
+  await nextTick()
+  snapCharacterLayoutToPixel()
+  scheduleScrollablePanelOverflowUpdate()
+  await renderExperimentalCharacter()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', persistBuildState)
+  window.removeEventListener('resize', handleCharacterRendererResize)
+  window.removeEventListener('buildplanner:applied-buffs-change', handleAppliedBuffChange)
+  document.removeEventListener('pointerover', showAppTooltip, true)
+  document.removeEventListener('pointermove', showAppTooltip, true)
+  document.removeEventListener('pointerdown', hideAppTooltip, true)
+  document.removeEventListener('pointerout', hideAppTooltip, true)
+  document.removeEventListener('focusin', showAppTooltip, true)
+  document.removeEventListener('focusout', hideAppTooltip, true)
+  document.removeEventListener('keydown', closeContextualMenuOnEscape)
   cachedImageUrls.value.forEach((url) => URL.revokeObjectURL(url))
   cachedStatIconUrls.value.forEach((url) => URL.revokeObjectURL(url))
+  cachedEffectIconUrls.value.forEach((url) => URL.revokeObjectURL(url))
   if (saveStateTimer) window.clearTimeout(saveStateTimer)
   if (syncHideTimer) window.clearTimeout(syncHideTimer)
+  if (slotPickerOverflowFrame) window.cancelAnimationFrame(slotPickerOverflowFrame)
+  if (panelOverflowFrame) window.cancelAnimationFrame(panelOverflowFrame)
+  if (itemSearchFilterLayoutFrame) window.cancelAnimationFrame(itemSearchFilterLayoutFrame)
+  if (slotHoverPreviewTimer) window.clearTimeout(slotHoverPreviewTimer)
+  itemSearchFilterResizeObserver?.disconnect()
 })
 </script>
 
 <template>
-  <div class="app-shell" @click="searchOpen = false">
+  <div class="app-shell" @click="handleAppShellClick">
+    <LiquidGlassLayer />
+    <div v-if="loading" class="app-loading-overlay" role="status" aria-live="polite">
+      <div class="app-loading-card glass-surface">
+        <q-icon class="app-loading-spinner" name="progress_activity" />
+        <strong>Chargement du catalogue</strong>
+        <span>{{ status }}</span>
+      </div>
+    </div>
     <main class="build-workspace">
-      <aside class="selection-sidebar glass-surface">
-        <section class="selection-top">
-          <section class="search-block" @click.stop>
-            <q-input
-              v-model="query"
-              dense
-              standout
-              clearable
-              :placeholder="activeSlot ? `Chercher pour ${activeSlot.label}...` : 'Rechercher un équipement...'"
-              @focus="searchOpen = true"
-              @update:model-value="searchOpen = true"
+      <aside class="stats-panel build-left-panel glass-surface" data-liquid-panel>
+        <div ref="characteristicPanel" class="characteristic-panel-content" :class="{ 'has-scroll': characteristicPanelHasScroll }">
+          <DcFrostPanel class="overview-stats-card overview-stats-top">
+            <div v-for="(column, columnIndex) in overviewTopColumns" :key="columnIndex" class="overview-stats-column">
+              <article v-for="stat in column" :key="stat.key" class="overview-stat-row" :class="{ capped: stat.maximum !== undefined && stat.value > stat.maximum, 'buff-modified': overviewStatHasBuff(stat) }" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
+                <strong class="dc-dense-data-value">{{ formatEffectNumber(stat.value) }}</strong>
+                <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
+                <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
+                <span v-else class="stat-dot"></span>
+                <span class="dc-dense-data-label">{{ stat.label }}</span>
+              </article>
+            </div>
+          </DcFrostPanel>
+          <section class="quick-exotic-panel" aria-label="Exos rapides">
+            <DcColoredFrost
+              v-for="bonus in quickExoticBonuses"
+              :key="bonus.key"
+              as="button"
+              class="quick-exotic-toggle"
+              radius="compact"
+              :profile="quickExoticAccentProfile(bonus.key)"
+              :accent-level="bonus.active ? 'asserted' : undefined"
+              type="button"
+              :aria-pressed="bonus.active"
+              :aria-label="`${bonus.active ? 'Retirer' : 'Ajouter'} l'exo ${bonus.label}`"
+              :data-app-tooltip="`${bonus.active ? 'Retirer' : 'Ajouter'} l'exo ${bonus.label}`"
+              @click="toggleQuickExoticBonus(bonus.key)"
             >
-              <template #prepend><q-icon name="search" /></template>
-            </q-input>
-            <div v-if="showSearchResults" class="search-results">
+              <img v-if="overviewIconUrl(bonus.iconFile)" :src="overviewIconUrl(bonus.iconFile)" alt="">
+              <q-icon v-else :name="bonus.key === 'actionPoints' ? 'star' : bonus.key === 'movementPoints' ? 'diamond' : 'visibility'" />
+              <span>{{ bonus.label }}</span>
+            </DcColoredFrost>
+          </section>
+          <DcFrostPanel class="characteristic-allocation">
+          <div class="allocation-column-heading dc-dense-data-heading" aria-hidden="true">
+            <span>Total</span>
+            <span class="allocation-power-heading">
+              <b>+</b>
+              <img v-if="overviewIconUrl(STAT_ICON_FILES.damagePercent)" :src="overviewIconUrl(STAT_ICON_FILES.damagePercent)" alt="">
+              <q-icon v-else name="bolt" />
+            </span>
+            <span class="allocation-input-headings">
+              <span>Base</span>
+              <span>Parcho</span>
+            </span>
+          </div>
+          <article v-for="row in characteristicAllocationRows" :key="row.key" class="allocation-row" :class="{ 'buff-modified': appliedBuffSources(row.key).length }" :title="characteristicTooltipTitle(row.key)" :data-app-tooltip-icon="allocationIconUrl(row)">
+            <strong class="dc-dense-data-value">{{ formatEffectNumber(row.total) }}</strong>
+            <img v-if="allocationIconUrl(row)" :src="allocationIconUrl(row)" alt="">
+            <span v-else class="stat-dot"></span>
+            <span class="allocation-label dc-dense-data-label">{{ row.label }}</span>
+            <strong v-if="row.equipmentWithPower !== null && row.equipmentWithPower !== 0" class="allocation-equipment-total dc-dense-data-value">{{ formatEffectNumber(row.equipmentWithPower) }}</strong>
+            <span v-else class="allocation-equipment-total"></span>
+            <span class="allocation-edit-fields">
+              <DcField
+                class="allocation-input"
+                variant="number-dense"
+                type="number"
+                min="0"
+                :model-value="numericDraftValue(allocationDraftKey(row.key), row.allocation)"
+                :title="`Base ${row.label}`"
+                @focus="beginNumericEdit(allocationDraftKey(row.key), row.allocation)"
+                @update:model-value="updateCharacteristicAllocationDraft(row.key, $event)"
+                @blur="commitCharacteristicAllocationEdit(row.key)"
+                @keydown.enter.prevent="commitNumericEditFromKeyboard"
+                @wheel.prevent.stop="adjustCharacteristicAllocationWithWheel(row.key, row.allocation, $event)"
+                @click.stop
+              />
+              <DcField
+                class="allocation-input"
+                variant="number-dense"
+                type="number"
+                min="0"
+                max="100"
+                :model-value="numericDraftValue(scrollDraftKey(row.key), row.scroll)"
+                :title="`Parchemins ${row.label}`"
+                @focus="beginNumericEdit(scrollDraftKey(row.key), row.scroll)"
+                @update:model-value="updateCharacteristicScrollDraft(row.key, $event)"
+                @blur="commitCharacteristicScrollEdit(row.key)"
+                @keydown.enter.prevent="commitNumericEditFromKeyboard"
+                @wheel.prevent.stop="adjustCharacteristicScrollWithWheel(row.key, row.scroll, $event)"
+                @click.stop
+              />
+            </span>
+          </article>
+          <section class="allocation-budget-bottom">
+            <span class="allocation-budget-label dc-dense-data-footer-label" :class="{ 'allocation-budget-state--negative': characteristicPointsRemaining < 0 }">Points à répartir</span>
+            <span class="allocation-footer-controls">
+              <strong class="dc-dense-data-budget" :class="{ 'allocation-budget-state--negative': characteristicPointsRemaining < 0 }">{{ formatEffectNumber(characteristicPointsRemaining) }} / {{ formatQuantity(characteristicPointBudget) }}</strong>
+              <DcQuasarActionAdapter
+                class="allocation-quick-actions-trigger"
+                density="dense"
+                dense
+                flat
+                icon="more_horiz"
+                aria-label="Actions rapides des parchemins"
+                tooltip="Actions rapides des parchemins"
+                @click.stop="toggleAllocationQuickActions"
+              />
+            </span>
+          </section>
+          </DcFrostPanel>
+          <DcFrostPanel class="overview-stats-card overview-stats-bottom">
+            <div v-for="(column, columnIndex) in overviewBottomColumns" :key="columnIndex" class="overview-stats-column">
+              <article v-for="stat in column" :key="stat.key" class="overview-stat-row" :class="{ capped: stat.maximum !== undefined && stat.value > stat.maximum, 'buff-modified': overviewStatHasBuff(stat) }" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
+                <strong class="dc-dense-data-value">{{ formatEffectNumber(stat.value) }}</strong>
+                <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
+                <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
+                <span v-else class="stat-dot"></span>
+                <span class="dc-dense-data-label">{{ stat.label }}</span>
+              </article>
+            </div>
+          </DcFrostPanel>
+          <DcFrostPanel class="active-build-tags-panel">
+            <header>
+              <small v-if="!activeSavedBuild">Sauvegarde le build pour ajouter des tags</small>
+            </header>
+            <div v-if="activeSavedBuild" class="active-build-tag-groups">
+              <section v-for="group in BUILD_TAG_GROUPS" :key="group.id" class="active-build-tag-group" :class="`active-build-tag-group-${group.id}`">
+                <div>
+                  <DcCompactControl
+                    v-for="tag in group.tags"
+                    :key="tag.id"
+                    depth="stacked"
+                    type="button"
+                    class="build-tag-control dc-active-build-tag-control"
+                    :class="{ 'text-tag': !buildTagIconUrl(tag.id) && !buildTagMaterialIcon(tag.id) }"
+                    :aria-label="tag.label"
+                    :aria-pressed="activeSavedBuild.tags.includes(tag.id)"
+                    :data-app-tooltip="tag.label"
+                    @click="toggleActiveBuildTag(tag.id)"
+                  >
+                    <img v-if="buildTagIconUrl(tag.id)" :src="buildTagIconUrl(tag.id)" alt="">
+                    <q-icon v-else-if="buildTagMaterialIcon(tag.id)" :name="buildTagMaterialIcon(tag.id)" class="build-tag-material-glyph" />
+                    <span v-else>{{ tag.label }}</span>
+                  </DcCompactControl>
+                </div>
+              </section>
+            </div>
+          </DcFrostPanel>
+        </div>
+      </aside>
+
+      <section class="build-panel glass-surface" data-liquid-panel :class="{ 'clear-menu-open': clearBuildMenuOpen, 'search-filters-open': searchOpen && itemSearchFiltersOpen }">
+        <section
+          ref="searchRow"
+          class="build-search-row"
+          :style="{
+            '--item-search-filter-height': `${itemSearchFilterPanelHeight}px`,
+          }"
+          @click.stop
+        >
+          <DcQuasarFieldAdapter
+            ref="searchField"
+            v-model="query"
+            variant="search"
+            dense
+            standout
+            clearable
+            :placeholder="activeSlot ? `Chercher pour ${slotSearchLabel(activeSlot)}...` : 'Rechercher un équipement...'"
+            @focus="searchOpen = true"
+            @blur="handleSearchBlur"
+            @clear="clearSearchInput"
+            @update:model-value="handleSearchInput"
+          >
+            <template #prepend>
+                <button class="search-icon-button" type="button" :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
+                <q-icon :name="theme === 'dark' ? 'light_mode' : 'dark_mode'" />
+              </button>
+              <q-icon name="search" />
+            </template>
+            <template #append>
               <button
-                v-for="item in searchResults"
+                class="search-filter-button"
+                :class="{ active: itemSearchFiltersOpen || hasItemSearchTypeFilters }"
+                type="button"
+                aria-label="Filtrer les équipements"
+                title="Filtrer les équipements"
+                @mousedown.prevent
+                @click.stop="toggleItemSearchFilters"
+              >
+                <q-icon name="filter_alt" />
+                <small v-if="itemSearchFilterCount">{{ itemSearchFilterCount }}</small>
+              </button>
+            </template>
+          </DcQuasarFieldAdapter>
+          <section ref="itemSearchFilterPanel" v-if="searchOpen && itemSearchFiltersOpen" class="item-search-filter-panel frost-subpanel" @click.stop>
+            <div class="item-search-filter-scroll">
+              <section class="item-search-filter-section" aria-label="Familles d'équipements">
+                <div ref="itemSearchFilterFamilyRow" class="item-search-filter-family-row" :style="{ '--item-search-filter-control-size': `${itemSearchFilterControlSize}px` }">
+                  <article class="item-search-range-row item-search-level-range">
+                    <button class="item-search-range-label item-search-level-reset" type="button" title="Réinitialiser le niveau" aria-label="Réinitialiser le niveau" @click.stop="clearItemSearchLevelRange">Niveau</button>
+                    <input aria-label="Niveau minimum" :value="itemSearchRangeValue('level', 'min')" inputmode="numeric" min="0" max="200" @focus="beginItemSearchRangeEdit('level', 'min')" @input="handleItemSearchRangeInput('level', 'min', $event)" @blur="commitItemSearchRangeEdit('level', 'min')" @keydown.enter.prevent="commitItemSearchRangeEdit('level', 'min')" @wheel.prevent.stop="adjustItemSearchRangeWithWheel('level', 'min', $event)" @click.stop>
+                    <span class="item-search-range-separator" aria-hidden="true">-</span>
+                    <input aria-label="Niveau maximum" :value="itemSearchRangeValue('level', 'max')" inputmode="numeric" min="0" max="200" @focus="beginItemSearchRangeEdit('level', 'max')" @input="handleItemSearchRangeInput('level', 'max', $event)" @blur="commitItemSearchRangeEdit('level', 'max')" @keydown.enter.prevent="commitItemSearchRangeEdit('level', 'max')" @wheel.prevent.stop="adjustItemSearchRangeWithWheel('level', 'max', $event)" @click.stop>
+                  </article>
+                  <div class="item-search-filter-groups">
+                    <section v-for="group in itemSearchTypeFiltersByGroup" :key="group.id" class="item-search-filter-group" :aria-label="group.label">
+                      <div class="item-search-filter-types">
+                        <button
+                          v-for="type in group.types"
+                          :key="type.key"
+                          class="item-search-filter-type"
+                          :class="{ active: selectedItemSearchTypeKeys.includes(type.key) }"
+                          type="button"
+                          :aria-pressed="selectedItemSearchTypeKeys.includes(type.key)"
+                          :aria-label="type.label"
+                          :title="type.label"
+                          @click="toggleItemSearchTypeFilter(type.key)"
+                        >
+                          <img v-if="imageUrl(type.representative)" class="item-search-filter-type-image" :src="imageUrl(type.representative)" alt="">
+                          <q-icon v-else :name="type.icon" />
+                        </button>
+                      </div>
+                    </section>
+                  </div>
+                  <div class="item-search-filter-reset-column">
+                    <button
+                      class="item-search-filter-reset-button"
+                      :disabled="!hasItemSearchFilters"
+                      type="button"
+                      aria-label="Réinitialiser les filtres"
+                      title="Réinitialiser les filtres"
+                      @click.stop="clearItemSearchFilters"
+                    >
+                      <q-icon name="restart_alt" />
+                    </button>
+                  </div>
+                </div>
+              </section>
+              <section class="item-search-filter-section item-search-filter-stat-section" aria-label="Seuils de statistiques">
+                <section v-for="group in itemSearchStatFiltersByGroup" :key="group.id" class="item-search-stat-group" :aria-label="group.label">
+                  <span class="item-search-stat-group-title">{{ group.label }}</span>
+                  <div class="item-search-stat-columns" :style="{ '--item-search-stat-column-count': group.columns.length }">
+                    <div v-for="(column, columnIndex) in group.columns" :key="`${group.id}-${columnIndex}`" class="item-search-stat-column">
+                      <article v-for="stat in column" :key="stat.key" class="item-search-range-row item-search-stat-range" :title="stat.label">
+                        <button class="item-search-range-label item-search-stat-reset" type="button" :aria-label="`Réinitialiser ${stat.label}`" :title="`Réinitialiser ${stat.label}`" @click.stop="clearItemSearchStatRange(stat.key)">
+                          <img v-if="stat.iconFile && overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
+                          <span v-else class="stat-dot"></span>
+                          <q-icon name="restart_alt" />
+                        </button>
+                        <input :aria-label="`Minimum ${stat.label}`" :value="itemSearchRangeValue(stat.key, 'min')" :inputmode="stat.key === 'effect:795' ? 'numeric' : 'decimal'" :min="stat.key === 'effect:795' ? 0 : undefined" :max="stat.key === 'effect:795' ? 1 : undefined" placeholder="—" @input="handleItemSearchRangeInput(stat.key, 'min', $event)" @wheel.prevent.stop="adjustItemSearchRangeWithWheel(stat.key, 'min', $event)" @click.stop>
+                      </article>
+                    </div>
+                  </div>
+                </section>
+              </section>
+            </div>
+          </section>
+          <div v-if="showSlotPicker" class="slot-picker-panel character-search-results frost-subpanel" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }">
+            <div ref="slotPickerList" class="slot-picker-list" :class="{ 'has-scroll': slotPickerHasScroll }" @scroll="loadMoreSearchResults">
+              <button
+                v-for="item in visibleSlotPickerResults"
                 :key="item.id"
-                class="search-result"
+                class="search-result slot-picker-item equipment-choice-card frost-subpanel frost-item-card"
+                :class="{ 'too-high': isTooHighLevel(item), legendary: isLegendaryItem(item) }"
                 type="button"
                 @click="equipItem(item)"
               >
-                <img v-if="imageUrl(item)" :src="imageUrl(item)" alt="">
-                <span v-else class="image-fallback">{{ item.name.slice(0, 1) }}</span>
-                <span>
-                  <strong>{{ item.name }}</strong>
-                  <small>Niv. {{ item.level || '?' }} · {{ item.type_name || item.raw_type }}</small>
-                </span>
+                <header>
+                  <strong class="equipment-choice-name">{{ item.name }}</strong>
+                  <small
+                    class="equipment-choice-set"
+                    :class="{ placeholder: !itemSetName(item), 'set-link': Boolean(itemSetName(item)) }"
+                    :role="itemSetName(item) ? 'button' : undefined"
+                    :tabindex="itemSetName(item) ? 0 : undefined"
+                    @click.stop="itemSetName(item) && openItemSet(item.item_set_id)"
+                    @keydown.enter.stop.prevent="itemSetName(item) && openItemSet(item.item_set_id)"
+                  >{{ itemSetName(item) || '\u00a0' }}</small>
+                  <span class="equipment-choice-identity">
+                    <img v-if="imageUrl(item)" :src="imageUrl(item)" alt="">
+                    <span v-else class="image-fallback">{{ item.name.slice(0, 1) }}</span>
+                    <span class="equipment-choice-meta">
+                      <span>Niveau {{ item.level || '?' }}</span>
+                      <span>{{ item.type_name || item.raw_type }}</span>
+                      <em v-if="isTooHighLevel(item)">Trop haut</em>
+                    </span>
+                  </span>
+                </header>
+                <section v-if="itemWeaponInformation(item).length" class="equipment-weapon-information">
+                  <span class="equipment-effects-title">Informations</span>
+                  <span v-for="info in itemWeaponInformation(item)" :key="`${item.id}-weapon-info-${info.id}`" class="equipment-weapon-info-row">
+                    <span v-if="info.label">{{ info.label }}</span>
+                    <strong>{{ info.value }}</strong>
+                  </span>
+                </section>
+                <section v-if="itemWeaponEffects(item).length" class="equipment-effects equipment-weapon-effects">
+                  <span class="equipment-effects-title">Dégâts et effets d'arme</span>
+                  <span
+                    v-for="effect in itemWeaponEffects(item)"
+                    :key="`${item.id}-weapon-${effect.id}`"
+                    class="equipment-effect-row weapon-effect-row"
+                    :class="`tone-${effect.tone}`"
+                  >
+                    <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
+                    <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
+                    <strong>{{ effect.value }}</strong>
+                    <span>{{ effect.label }}</span>
+                  </span>
+                </section>
+                <section v-if="itemVisibleEffects(item).length" class="equipment-effects">
+                  <span class="equipment-effects-title">Effets</span>
+                  <span
+                    v-for="effect in itemVisibleEffects(item)"
+                    :key="`${item.id}-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`"
+                    class="equipment-effect-row"
+                    :class="`tone-${effectTone(effect)}`"
+                  >
+                    <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
+                    <span v-else class="stat-dot"></span>
+                    <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
+                    <span>{{ effectDisplayName(effect) }}</span>
+                  </span>
+                </section>
+                <section v-if="itemSpecialEffects(item).length" class="equipment-special-effects">
+                  <span class="equipment-effects-title">Effets spéciaux</span>
+                  <span v-for="special in itemSpecialEffects(item)" :key="`${item.id}-special-${special.id}`" class="equipment-special-effect-row">
+                    <q-icon name="auto_awesome" />
+                    <span>{{ special.description }}</span>
+                  </span>
+                </section>
+                <section v-if="itemConditions(item)" class="equipment-conditions" :class="itemPreviewConditionClass(item)">
+                  <span class="equipment-effects-title">Conditions</span>
+                  <template v-if="itemPreviewConditionRows(item).length">
+                    <template v-for="condition in itemPreviewConditionRows(item)" :key="`${item.id}-${condition.id}`">
+                      <span
+                        class="equipment-condition-row"
+                        :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }"
+                      >
+                        <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
+                        <q-icon v-else name="rule" />
+                        <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
+                        <small>({{ formatEffectNumber(condition.actual) }})</small>
+                      </span>
+                      <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
+                    </template>
+                  </template>
+                  <span v-else class="equipment-condition-row condition-unknown">
+                    <q-icon name="rule" />
+                    <span>Condition spéciale</span>
+                    <small>{{ itemConditions(item) }}</small>
+                  </span>
+                </section>
               </button>
+              <p v-if="!slotPickerResults.length" class="empty-state compact">Aucun item compatible.</p>
             </div>
-          </section>
-          <div class="toolbar-row">
-            <q-btn dense flat icon="delete_sweep" label="Vider" @click="clearBuild" />
-            <q-btn dense flat :icon="theme === 'dark' ? 'light_mode' : 'dark_mode'" @click="toggleTheme" />
           </div>
-        </section>
-        <section class="build-summary">
-          <header class="panel-heading">
-            <span>Build</span>
-            <h2>{{ equipped.length }}/{{ BUILD_SLOTS.length }} slots</h2>
-          </header>
-          <p>{{ status }}</p>
-          <div class="summary-metrics">
-            <span><strong>{{ formatQuantity(buildLevel) }}</strong>Niveau max</span>
-            <span><strong>{{ formatQuantity(stats.length) }}</strong>Stats</span>
-            <span><strong>{{ formatQuantity(setBonuses.length) }}</strong>Panoplies</span>
-          </div>
-        </section>
-      </aside>
-
-      <section class="build-panel glass-surface">
-        <header class="column-heading build-main-heading">
-          <div>
-            <span>Stuff</span>
-            <h2>Équipements</h2>
-          </div>
-          <q-badge rounded color="primary">{{ equipped.length }}/{{ BUILD_SLOTS.length }}</q-badge>
-        </header>
-        <div class="slot-grid">
-          <article
-            v-for="slot in BUILD_SLOTS"
-            :key="slot.key"
-            class="slot-card"
-            :class="{ active: activeSlotKey === slot.key, filled: Boolean(slotItems[slot.key]) }"
-            @click="activeSlotKey = slot.key; searchOpen = true"
+          <div
+            v-else-if="showEquippedSlotDetails && activeSlotItem"
+            class="slot-picker-panel equipped-slot-details frost-subpanel"
+            :style="{ '--equipped-slot-detail-width': `${equippedSlotDetailsWidth}px` }"
           >
-            <header>
-              <span>{{ slot.label }}</span>
-              <q-btn
-                v-if="slotItems[slot.key]"
-                dense
-                round
-                flat
-                icon="close"
-                @click.stop="clearSlot(slot.key)"
-              />
+            <header class="slot-picker-head equipped-slot-details-head">
+              <div v-if="forgemagieMode">
+                <q-btn dense flat icon="restart_alt" label="Réinitialiser" @click="resetActiveItemForgemagie" />
+                <q-btn dense flat icon="check" label="Terminer" @click="toggleForgemagie" />
+              </div>
+              <div v-else>
+                <q-btn dense flat icon="swap_horiz" label="Remplacer" @click="replaceActiveSlotItem" />
+                <q-btn dense flat icon="auto_fix_high" label="Forgemager" @click="toggleForgemagie" />
+                <q-btn dense flat color="negative" icon="delete" label="Supprimer" @click="removeActiveSlotItem" />
+              </div>
             </header>
+            <article class="equipped-slot-item-card frost-subpanel frost-item-card" :class="{ legendary: isLegendaryItem(activeSlotItem) }">
+              <header>
+                <img v-if="imageUrl(activeSlotItem)" :src="imageUrl(activeSlotItem)" alt="">
+                <span v-else class="image-fallback">{{ activeSlotItem.name.slice(0, 1) }}</span>
+                <div>
+                  <strong>{{ activeSlotItem.name }}</strong>
+                  <small
+                    v-if="itemSetName(activeSlotItem)"
+                    class="set-link"
+                    role="button"
+                    tabindex="0"
+                    @click.stop="openItemSet(activeSlotItem.item_set_id)"
+                    @keydown.enter.stop.prevent="openItemSet(activeSlotItem.item_set_id)"
+                  >{{ itemSetName(activeSlotItem) }}</small>
+                  <span>Niveau {{ activeSlotItem.level || '?' }} · {{ activeSlotItem.type_name || activeSlotItem.raw_type }}</span>
+                </div>
+              </header>
+              <section v-if="itemWeaponInformation(activeSlotItem).length" class="equipment-weapon-information">
+                <span class="equipment-effects-title">Informations</span>
+                <span v-for="info in itemWeaponInformation(activeSlotItem)" :key="`${activeSlotItem.id}-weapon-info-${info.id}`" class="equipment-weapon-info-row">
+                  <span v-if="info.label">{{ info.label }}</span>
+                  <strong>{{ info.value }}</strong>
+                </span>
+              </section>
+              <section v-if="itemWeaponEffects(activeSlotItem).length" class="equipment-effects equipment-weapon-effects">
+                <span class="equipment-effects-title">Dégâts et effets d'arme</span>
+                <span
+                  v-for="effect in itemWeaponEffects(activeSlotItem)"
+                  :key="`${activeSlotItem.id}-weapon-${effect.id}`"
+                  class="equipment-effect-row weapon-effect-row"
+                  :class="`tone-${effect.tone}`"
+                >
+                  <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
+                  <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
+                  <strong>{{ effect.value }}</strong>
+                  <span>{{ effect.label }}</span>
+                </span>
+              </section>
+              <section v-if="itemVisibleEffectRows(activeSlotItem).length || activeItemExoticForgemagieRows.length || forgemagieMode" class="equipment-effects" :class="{ 'forgemagie-effect-list': forgemagieMode }">
+                <span class="equipment-effects-title">Effets</span>
+                <span v-if="forgemagieMode" class="equipment-effect-row forgemagie-exotic-add-row">
+                  <q-icon name="add_circle_outline" />
+                  <div class="forgemagie-exotic-picker" @click.stop>
+                    <button
+                      class="forgemagie-exotic-select"
+                      type="button"
+                      :aria-expanded="exoticCharacteristicPickerOpen"
+                      aria-haspopup="listbox"
+                      title="Stat exotique à ajouter"
+                      @click="toggleItemExoticCharacteristicPicker"
+                    >
+                      <img v-if="exoticCharacteristicDraftEntry && globalForgemagieIconUrl(STAT_ICON_FILES[exoticCharacteristicDraftEntry.keyword] || exoticCharacteristicDraftEntry.icon_file || '')" class="forgemagie-exotic-selected-icon" :src="globalForgemagieIconUrl(STAT_ICON_FILES[exoticCharacteristicDraftEntry.keyword] || exoticCharacteristicDraftEntry.icon_file || '')" alt="">
+                      <span>{{ exoticCharacteristicDraftLabel }}</span>
+                      <q-icon name="expand_more" />
+                    </button>
+                    <div v-if="exoticCharacteristicPickerOpen" class="forgemagie-exotic-options" role="listbox" aria-label="Stat exotique à ajouter">
+                      <button
+                        v-for="characteristic in availableItemExoticCharacteristics"
+                        :key="characteristic.id"
+                        class="forgemagie-exotic-option"
+                        :class="{ selected: exoticCharacteristicDraft === characteristic.id }"
+                        type="button"
+                        role="option"
+                        :aria-selected="exoticCharacteristicDraft === characteristic.id"
+                        @click="selectItemExoticCharacteristic(characteristic.id)"
+                      >
+                        <img v-if="globalForgemagieIconUrl(STAT_ICON_FILES[characteristic.keyword] || characteristic.icon_file || '')" :src="globalForgemagieIconUrl(STAT_ICON_FILES[characteristic.keyword] || characteristic.icon_file || '')" alt="">
+                        <span v-else class="stat-dot"></span>
+                        <span>{{ forgemagieCharacteristicLabel(characteristic) }}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <input v-model="exoticValueDraft" class="forgemagie-effect-input" type="number" placeholder="Valeur" title="Valeur de l'exo" @keydown.enter.prevent="addActiveItemExotic" @wheel.prevent.stop="adjustExoticValueDraftWithWheel" @click.stop>
+                  <button class="forgemagie-exotic-add" type="button" :disabled="exoticCharacteristicDraft === null || !exoticValueDraft" title="Ajouter l'exo" @click.stop="addActiveItemExotic">
+                    <q-icon name="add" />
+                  </button>
+                </span>
+                <span
+                  v-for="exo in activeItemExoticForgemagieRows"
+                  :key="`${activeSlotKey}-${exo.key}`"
+                  class="equipment-effect-row tone-exotic"
+                >
+                  <img v-if="globalForgemagieIconUrl(STAT_ICON_FILES[exo.characteristic.keyword] || exo.characteristic.icon_file || '')" class="effect-stat-icon" :src="globalForgemagieIconUrl(STAT_ICON_FILES[exo.characteristic.keyword] || exo.characteristic.icon_file || '')" alt="">
+                  <span v-else class="stat-dot"></span>
+                  <input
+                    v-if="forgemagieMode"
+                    class="forgemagie-effect-input"
+                    type="number"
+                    :value="numericDraftValue(itemExoticDraftKey(activeSlotKey || '', exo.characteristic.id), exo.value)"
+                    :title="`Exo ${forgemagieCharacteristicLabel(exo.characteristic)}`"
+                    @focus="beginNumericEdit(itemExoticDraftKey(activeSlotKey || '', exo.characteristic.id), exo.value)"
+                    @input="handleItemExoticForgemagieInput(activeSlotKey || '', exo.characteristic.id, $event)"
+                    @blur="commitItemExoticForgemagieEdit(activeSlotKey || '', exo.characteristic.id)"
+                    @keydown.enter.prevent="commitNumericEditFromKeyboard"
+                    @wheel.prevent.stop="adjustItemExoticForgemagieWithWheel(activeSlotKey || '', exo.characteristic.id, $event)"
+                    @click.stop
+                  >
+                  <strong v-else>{{ exo.value > 0 ? '+' : '' }}{{ exo.value }}</strong>
+                  <span>{{ forgemagieCharacteristicLabel(exo.characteristic) }}</span>
+                  <button
+                    v-if="forgemagieMode"
+                    class="forgemagie-exotic-remove"
+                    type="button"
+                    :title="`Retirer l'exo ${forgemagieCharacteristicLabel(exo.characteristic)}`"
+                    @click="removeItemExotic(activeSlotKey || '', exo.characteristic.id)"
+                  >
+                    <q-icon name="close" />
+                  </button>
+                </span>
+                <span
+                  v-for="row in itemVisibleEffectRows(activeSlotItem)"
+                  :key="`${activeSlotItem.id}-${row.index}-${row.effect.effectId}-${row.effect.characteristic}`"
+                  class="equipment-effect-row"
+                  :class="`tone-${effectToneForValue(itemEffectValue(activeSlotKey || '', row.effect, row.index))}`"
+                >
+                  <img v-if="effectIconUrl(row.effect)" class="effect-stat-icon" :src="effectIconUrl(row.effect)" alt="">
+                  <span v-else class="stat-dot"></span>
+                  <input
+                    v-if="forgemagieMode"
+                    class="forgemagie-effect-input"
+                    type="number"
+                    :value="numericDraftValue(itemEffectDraftKey(activeSlotKey || '', row.effect, row.index), itemEffectValue(activeSlotKey || '', row.effect, row.index))"
+                    :title="`Jet de ${effectDisplayName(row.effect)}`"
+                    @focus="beginNumericEdit(itemEffectDraftKey(activeSlotKey || '', row.effect, row.index), itemEffectValue(activeSlotKey || '', row.effect, row.index))"
+                    @input="handleItemEffectForgemagieInput(activeSlotKey || '', row.effect, row.index, $event)"
+                    @blur="commitItemEffectForgemagieEdit(activeSlotKey || '', row.effect, row.index)"
+                    @keydown.enter.prevent="commitNumericEditFromKeyboard"
+                    @wheel.prevent.stop="adjustItemEffectForgemagieWithWheel(activeSlotKey || '', row.effect, row.index, $event)"
+                    @click.stop
+                  >
+                  <strong v-else>{{ effectDisplayAmount(row.effect, itemEffectValue(activeSlotKey || '', row.effect, row.index)) }}</strong>
+                  <span>{{ effectDisplayName(row.effect) }}</span>
+                  <small class="effect-range">{{ effectRangeLabel(row.effect) }}</small>
+                </span>
+              </section>
+              <section v-if="itemSpecialEffects(activeSlotItem).length" class="equipment-special-effects">
+                <span class="equipment-effects-title">Effets spéciaux</span>
+                <span v-for="special in itemSpecialEffects(activeSlotItem)" :key="`${activeSlotItem.id}-special-${special.id}`" class="equipment-special-effect-row">
+                  <q-icon name="auto_awesome" />
+                  <span>{{ special.description }}</span>
+                </span>
+              </section>
+              <section v-if="itemConditions(activeSlotItem)" class="equipment-conditions">
+                <span class="equipment-effects-title">Conditions</span>
+              <template v-if="itemConditionRows(activeSlotItem).length">
+                <template v-for="condition in itemConditionRows(activeSlotItem)" :key="`${activeSlotItem.id}-${condition.id}`">
+                  <span
+                    class="equipment-condition-row"
+                    :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }"
+                  >
+                    <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
+                    <q-icon v-else name="rule" />
+                    <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
+                    <small>({{ formatEffectNumber(condition.actual) }})</small>
+                  </span>
+                  <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
+                </template>
+              </template>
+                <span v-else class="equipment-condition-row condition-unknown">
+                  <q-icon name="rule" />
+                  <span>Condition spéciale</span>
+                  <small>{{ itemConditions(activeSlotItem) }}</small>
+                </span>
+              </section>
+            </article>
+          </div>
+          <div v-else-if="showGlobalSearchResults" class="slot-picker-panel character-search-results frost-subpanel" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }">
+            <div ref="slotPickerList" class="slot-picker-list" :class="{ 'has-scroll': slotPickerHasScroll }" @scroll="loadMoreSearchResults">
             <button
-              v-if="slotItems[slot.key]"
-              class="item-card build-item-card"
+              v-for="item in visibleGlobalSearchResults"
+              :key="item.id"
+              class="search-result equipment-choice-card frost-subpanel frost-item-card"
+              :class="{ 'too-high': isTooHighLevel(item), legendary: isLegendaryItem(item) }"
               type="button"
-              @dblclick.stop="openDofusDb(slotItems[slot.key]!.id)"
+              @click="equipItem(item)"
             >
-              <img v-if="imageUrl(slotItems[slot.key])" :src="imageUrl(slotItems[slot.key])" alt="">
-              <span v-else class="image-fallback">{{ slotItems[slot.key]!.name.slice(0, 1) }}</span>
-              <span class="item-copy">
-                <strong>{{ slotItems[slot.key]!.name }}</strong>
-                <small>Niv. {{ slotItems[slot.key]!.level || '?' }} · {{ slotItems[slot.key]!.type_name || slotItems[slot.key]!.raw_type }}</small>
-              </span>
+              <header>
+                <strong class="equipment-choice-name">{{ item.name }}</strong>
+                <small
+                  class="equipment-choice-set"
+                  :class="{ placeholder: !itemSetName(item), 'set-link': Boolean(itemSetName(item)) }"
+                  :role="itemSetName(item) ? 'button' : undefined"
+                  :tabindex="itemSetName(item) ? 0 : undefined"
+                  @click.stop="itemSetName(item) && openItemSet(item.item_set_id)"
+                  @keydown.enter.stop.prevent="itemSetName(item) && openItemSet(item.item_set_id)"
+                >{{ itemSetName(item) || '\u00a0' }}</small>
+                <span class="equipment-choice-identity">
+                  <img v-if="imageUrl(item)" :src="imageUrl(item)" alt="">
+                  <span v-else class="image-fallback">{{ item.name.slice(0, 1) }}</span>
+                  <span class="equipment-choice-meta">
+                    <span>Niveau {{ item.level || '?' }}</span>
+                    <span>{{ item.type_name || item.raw_type }}</span>
+                    <em v-if="isTooHighLevel(item)">Trop haut</em>
+                  </span>
+                </span>
+              </header>
+              <section v-if="itemWeaponInformation(item).length" class="equipment-weapon-information">
+                <span class="equipment-effects-title">Informations</span>
+                <span v-for="info in itemWeaponInformation(item)" :key="`${item.id}-weapon-info-${info.id}`" class="equipment-weapon-info-row">
+                  <span v-if="info.label">{{ info.label }}</span>
+                  <strong>{{ info.value }}</strong>
+                </span>
+              </section>
+              <section v-if="itemWeaponEffects(item).length" class="equipment-effects equipment-weapon-effects">
+                <span class="equipment-effects-title">Dégâts et effets d'arme</span>
+                <span
+                  v-for="effect in itemWeaponEffects(item)"
+                  :key="`${item.id}-weapon-${effect.id}`"
+                  class="equipment-effect-row weapon-effect-row"
+                  :class="`tone-${effect.tone}`"
+                >
+                  <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
+                  <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
+                  <strong>{{ effect.value }}</strong>
+                  <span>{{ effect.label }}</span>
+                </span>
+              </section>
+              <section v-if="itemVisibleEffects(item).length" class="equipment-effects">
+                <span class="equipment-effects-title">Effets</span>
+                <span
+                  v-for="effect in itemVisibleEffects(item)"
+                  :key="`${item.id}-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`"
+                  class="equipment-effect-row"
+                  :class="`tone-${effectTone(effect)}`"
+                >
+                  <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
+                  <span v-else class="stat-dot"></span>
+                  <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
+                  <span>{{ effectDisplayName(effect) }}</span>
+                </span>
+              </section>
+              <section v-if="itemSpecialEffects(item).length" class="equipment-special-effects">
+                <span class="equipment-effects-title">Effets spéciaux</span>
+                <span v-for="special in itemSpecialEffects(item)" :key="`${item.id}-special-${special.id}`" class="equipment-special-effect-row">
+                  <q-icon name="auto_awesome" />
+                  <span>{{ special.description }}</span>
+                </span>
+              </section>
+              <section v-if="itemConditions(item)" class="equipment-conditions" :class="itemPreviewConditionClass(item)">
+                <span class="equipment-effects-title">Conditions</span>
+                <template v-if="itemPreviewConditionRows(item).length">
+                  <template v-for="condition in itemPreviewConditionRows(item)" :key="`${item.id}-${condition.id}`">
+                    <span
+                      class="equipment-condition-row"
+                      :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }"
+                    >
+                      <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
+                      <q-icon v-else name="rule" />
+                      <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
+                      <small>({{ formatEffectNumber(condition.actual) }})</small>
+                    </span>
+                    <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
+                  </template>
+                </template>
+                <span v-else class="equipment-condition-row condition-unknown">
+                  <q-icon name="rule" />
+                  <span>Condition spéciale</span>
+                  <small>{{ itemConditions(item) }}</small>
+                </span>
+              </section>
             </button>
-            <div v-else class="empty-slot">Sélectionner</div>
-          </article>
+            <p v-if="query.trim() && !searchResults.length" class="empty-state compact">Aucun équipement trouvé.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="character-controls">
+          <div class="character-class-row">
+            <DcCompactRack class="class-picker" aria-label="Classe du personnage">
+              <DcCompactControl
+                v-for="characterClass in CHARACTER_CLASSES"
+                :key="characterClass.key"
+                class="class-choice"
+                type="button"
+                depth="stacked"
+                :aria-label="characterClass.label"
+                :aria-pressed="build.classKey === characterClass.key"
+                :data-app-tooltip="characterClass.label"
+                @click.stop="setCharacterClass(characterClass.key)"
+              >
+                <img :src="classIconPath(characterClass.symbol)" :alt="characterClass.label">
+              </DcCompactControl>
+            </DcCompactRack>
+            <div class="build-header-actions">
+              <DcQuasarActionAdapter dense flat icon="folder_open" aria-label="Bibliothèque" tooltip="Bibliothèque" @click.stop="buildLibraryOpen = true" />
+              <DcQuasarActionAdapter dense flat icon="ios_share" aria-label="Exporter le build" tooltip="Exporter" @click.stop="copyCurrentBuildShare" />
+              <DcQuasarActionAdapter dense flat icon="save" aria-label="Sauvegarder" :tooltip="saveActionDisabled ? 'Aucune modification à sauvegarder' : 'Sauvegarder'" :disable="saveActionDisabled" @click.stop="requestSaveCurrentBuild" />
+              <DcQuasarActionAdapter destructive dense flat icon="delete_sweep" aria-label="Supprimer le build" tooltip="Supprimer le build" @click.stop="toggleClearBuildMenu" />
+            </div>
+          </div>
+          <div class="character-header" aria-label="Informations du personnage">
+            <div class="character-header-group">
+              <DcSegmentedChoice
+                class="character-header-gender"
+                :model-value="build.gender ?? 'male'"
+                :options="GENDERS.map(({ key, label, accent }) => ({ value: key, label, accent }))"
+                aria-label="Genre du personnage"
+                @update:model-value="setCharacterGender"
+              />
+              <DcField
+                v-model="inlineBuildName"
+                class="character-header-build-name"
+                variant="text"
+                maxlength="80"
+                placeholder="Nom du build"
+                aria-label="Nom du build"
+                @blur="commitInlineBuildName"
+                @keydown.enter.prevent="commitInlineBuildName"
+                @click.stop
+              />
+              <DcCompactLabeledNumber class="character-header-level">
+                <template #label>Niveau</template>
+                <input
+                  class="character-header-level-input"
+                  type="number"
+                  min="1"
+                  max="200"
+                  :value="characterLevelInputValue"
+                  aria-label="Niveau du personnage"
+                  @focus="beginCharacterLevelEdit"
+                  @input="handleCharacterLevelInputEvent"
+                  @blur="commitCharacterLevelEdit"
+                  @keydown.enter.prevent="commitCharacterLevelEditFromKeyboard"
+                  @wheel.prevent.stop="adjustCharacterLevelWithWheel($event)"
+                  @click.stop
+                >
+              </DcCompactLabeledNumber>
+            </div>
+          </div>
+          <q-btn
+            v-if="hasConditionIssues"
+            class="build-condition-alert"
+            dense
+            flat
+            icon="error_outline"
+            :label="`Conditions (${conditionIssues.length})`"
+            aria-label="Voir les problèmes de conditions"
+            title="Problèmes de conditions"
+            @click.stop="conditionIssueDialogOpen = true"
+          />
+        </section>
+
+        <div class="character-stage">
+          <div class="set-palette-probes" aria-hidden="true">
+            <span
+              v-for="probe in singletonSetPaletteCards"
+              :key="probe.setId"
+              class="set-palette-probe"
+              data-set-palette
+              :data-set-id="probe.setId"
+            >
+              <span class="set-bonus-items">
+                <img v-for="item in probe.items" :key="item.id" v-show="imageUrl(item)" :src="imageUrl(item)" alt="">
+              </span>
+            </span>
+          </div>
+
+          <div
+            ref="characterLayout"
+            class="character-layout"
+            :style="{ '--build-layout-snap-x': `${characterLayoutSnapX}px` }"
+          >
+            <aside v-if="leftSetBonusCards.length" class="set-bonus-stack left" aria-label="Bonus de panoplie">
+              <article v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" class="set-bonus-card frost-subpanel frost-colored" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" :data-liquid-emitter="bonus.accentClass ? 'set' : null" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)">
+                <header>
+                  <h3>{{ bonus.itemSet.name }}</h3>
+                  <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
+                </header>
+                <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
+                  <span
+                    v-for="entry in bonus.items"
+                    :key="entry.item.id"
+                    :class="[bonus.accentClass, { equipped: entry.equipped }]"
+                    :data-set-id="bonus.itemSet.id"
+                    @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
+                    @mouseleave="hideSlotHoverPreview"
+                  >
+                    <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
+                    <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
+                  </span>
+                </div>
+                <div class="set-bonus-effects">
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                    <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
+                    <i v-else class="stat-dot"></i>
+                    <strong>{{ effectDisplayAmount(effect) }}</strong>
+                    <b>{{ effectDisplayName(effect) }}</b>
+                  </span>
+                </div>
+              </article>
+            </aside>
+            <div class="character-slots left">
+              <div
+                v-for="slot in leftCharacterSlots"
+                :key="`${slot.key}:${slotItems[slot.key]?.id || 'empty'}`"
+                class="slot-line left"
+              >
+                <DcColoredFrost
+                  as="button"
+                  class="slot-card compact-slot-card"
+                  radius="compact"
+                  pressable
+                  :profile="slotAccentProfile(slotItems[slot.key])"
+                  :accent-level="slotAccentLevel(slotItems[slot.key])"
+                  :data-set-id="itemSetIdForItem(slotItems[slot.key])"
+                  :semantic-state="slotHasConditionIssues(slot.key) ? 'danger' : undefined"
+                  :class="{ active: activeSlotKey === slot.key, filled: Boolean(slotItems[slot.key]) }"
+                  type="button"
+                  :aria-label="slotItems[slot.key] ? `${slot.label} : ${slotItems[slot.key]!.name}` : slotDisplayLabel(slot.key)"
+                  @mouseenter="showSlotHoverPreview(slot.key, $event)"
+                  @mouseleave="hideSlotHoverPreview"
+                  @click.stop="openSlotPicker(slot.key)"
+                >
+                  <span
+                    v-if="slotItems[slot.key]"
+                    class="icon-slot-item"
+                    @dblclick.stop="openDofusDb(slotItems[slot.key]!.id)"
+                  >
+                    <img v-if="imageUrl(slotItems[slot.key])" :src="imageUrl(slotItems[slot.key])" alt="">
+                    <span v-else class="image-fallback">{{ slotItems[slot.key]!.name.slice(0, 1) }}</span>
+                  </span>
+                  <span v-else class="empty-slot icon-empty-slot" :title="slotDisplayLabel(slot.key)" :aria-label="slotDisplayLabel(slot.key)">
+                    <img v-if="emptySlotIconUrl(slot.key)" class="empty-slot-icon" :src="emptySlotIconUrl(slot.key)" alt="">
+                    <span v-else v-for="line in slotEmptyLabelLines(slot.key)" :key="line">{{ line }}</span>
+                  </span>
+                </DcColoredFrost>
+              </div>
+            </div>
+
+            <section class="character-center">
+              <div
+                class="character-portrait glass-surface"
+                data-liquid-panel
+                :class="[`class-${activeCharacterClass.key}`, activeCharacterGender]"
+                :style="{ '--class-symbol': `url(${classLogoPath(activeCharacterClass.id)})` }"
+              >
+                <div class="portrait-game-backdrop" aria-hidden="true">
+                  <img class="portrait-backdrop-grid" src="/character-assets/inventory-backdrop/character-grid.png" alt="">
+                  <img class="portrait-backdrop-symbol" src="/character-assets/inventory-backdrop/portrait-background.png" alt="">
+                  <img class="portrait-backdrop-light" src="/character-assets/inventory-backdrop/light-character.png" alt="">
+                  <img class="portrait-backdrop-platform" src="/character-assets/inventory-backdrop/character-platform.png" alt="">
+                </div>
+                <div class="portrait-halo"></div>
+                <button
+                  class="portrait-rotate previous"
+                  type="button"
+                  title="Orientation précédente"
+                  @click.stop="rotateCharacter(-1)"
+                >
+                  ‹
+                </button>
+                <button
+                  class="portrait-rotate next"
+                  type="button"
+                  title="Orientation suivante"
+                  @click.stop="rotateCharacter(1)"
+                >
+                  ›
+                </button>
+                <DofusCharacterRenderer
+                  :class-key="activeCharacterClass.key"
+                  :gender="activeCharacterGender"
+                  :orientation="activeCharacterOrientation"
+                  :equipment-item-ids="characterEquipmentIds"
+                  :mount-item-id="characterMountItemId"
+                  :fallback-src="characterPortraitPath"
+                  :alt="`${activeCharacterClass.label} ${activeCharacterGender === 'female' ? 'femme' : 'homme'}`"
+                />
+              </div>
+            </section>
+
+            <div class="character-slots right">
+              <div
+                v-for="slot in rightCharacterSlots"
+                :key="`${slot.key}:${slotItems[slot.key]?.id || 'empty'}`"
+                class="slot-line right"
+              >
+                <DcColoredFrost
+                  as="button"
+                  class="slot-card compact-slot-card"
+                  radius="compact"
+                  pressable
+                  :profile="slotAccentProfile(slotItems[slot.key])"
+                  :accent-level="slotAccentLevel(slotItems[slot.key])"
+                  :data-set-id="itemSetIdForItem(slotItems[slot.key])"
+                  :semantic-state="slotHasConditionIssues(slot.key) ? 'danger' : undefined"
+                  :class="{ active: activeSlotKey === slot.key, filled: Boolean(slotItems[slot.key]) }"
+                  type="button"
+                  :aria-label="slotItems[slot.key] ? `${slot.label} : ${slotItems[slot.key]!.name}` : slotDisplayLabel(slot.key)"
+                  @mouseenter="showSlotHoverPreview(slot.key, $event)"
+                  @mouseleave="hideSlotHoverPreview"
+                  @click.stop="openSlotPicker(slot.key)"
+                >
+                  <span
+                    v-if="slotItems[slot.key]"
+                    class="icon-slot-item"
+                    @dblclick.stop="openDofusDb(slotItems[slot.key]!.id)"
+                  >
+                    <img v-if="imageUrl(slotItems[slot.key])" :src="imageUrl(slotItems[slot.key])" alt="">
+                    <span v-else class="image-fallback">{{ slotItems[slot.key]!.name.slice(0, 1) }}</span>
+                  </span>
+                  <span v-else class="empty-slot icon-empty-slot" :title="slotDisplayLabel(slot.key)" :aria-label="slotDisplayLabel(slot.key)">
+                    <img v-if="emptySlotIconUrl(slot.key)" class="empty-slot-icon" :src="emptySlotIconUrl(slot.key)" alt="">
+                    <span v-else v-for="line in slotEmptyLabelLines(slot.key)" :key="line">{{ line }}</span>
+                  </span>
+                </DcColoredFrost>
+              </div>
+            </div>
+
+            <aside v-if="rightSetBonusCards.length" class="set-bonus-stack right" aria-label="Bonus de panoplie">
+              <article v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" class="set-bonus-card frost-subpanel frost-colored" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" :data-liquid-emitter="bonus.accentClass ? 'set' : null" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)">
+                <header>
+                  <h3>{{ bonus.itemSet.name }}</h3>
+                  <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
+                </header>
+                <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
+                  <span
+                    v-for="entry in bonus.items"
+                    :key="entry.item.id"
+                    :class="[bonus.accentClass, { equipped: entry.equipped }]"
+                    :data-set-id="bonus.itemSet.id"
+                    @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
+                    @mouseleave="hideSlotHoverPreview"
+                  >
+                    <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
+                    <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
+                  </span>
+                </div>
+                <div class="set-bonus-effects">
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                    <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
+                    <i v-else class="stat-dot"></i>
+                    <strong>{{ effectDisplayAmount(effect) }}</strong>
+                    <b>{{ effectDisplayName(effect) }}</b>
+                  </span>
+                </div>
+              </article>
+            </aside>
+
+            <div class="dofus-slot-row" aria-label="Slots Dofus et trophées">
+              <DcColoredFrost
+                v-for="slot in dofusCharacterSlots"
+                :key="`${slot.key}:${slotItems[slot.key]?.id || 'empty'}`"
+                as="button"
+                class="slot-card compact-slot-card dofus-slot-card"
+                radius="compact"
+                pressable
+                :profile="slotAccentProfile(slotItems[slot.key], true)"
+                :accent-level="slotAccentLevel(slotItems[slot.key], true)"
+                :semantic-state="slotHasConditionIssues(slot.key) ? 'danger' : undefined"
+                :class="{ active: activeSlotKey === slot.key, filled: Boolean(slotItems[slot.key]), 'iconic-relic': Boolean(slotItems[slot.key]) }"
+                type="button"
+                :aria-label="slotItems[slot.key] ? `${slot.label} : ${slotItems[slot.key]!.name}` : slotDisplayLabel(slot.key)"
+                @mouseenter="showSlotHoverPreview(slot.key, $event)"
+                @mouseleave="hideSlotHoverPreview"
+                @click.stop="openSlotPicker(slot.key)"
+              >
+                <span
+                  v-if="slotItems[slot.key]"
+                  class="icon-slot-item"
+                  @dblclick.stop="openDofusDb(slotItems[slot.key]!.id)"
+                >
+                  <img v-if="imageUrl(slotItems[slot.key])" :src="imageUrl(slotItems[slot.key])" alt="">
+                  <span v-else class="image-fallback">{{ slotItems[slot.key]!.name.slice(0, 1) }}</span>
+                </span>
+                <span v-else class="empty-slot icon-empty-slot" :title="slotDisplayLabel(slot.key)" :aria-label="slotDisplayLabel(slot.key)">
+                  <img v-if="emptySlotIconUrl(slot.key)" class="empty-slot-icon" :src="emptySlotIconUrl(slot.key)" alt="">
+                  <span v-else v-for="line in slotEmptyLabelLines(slot.key)" :key="line">{{ line }}</span>
+                </span>
+              </DcColoredFrost>
+            </div>
+          </div>
+          <q-btn
+            class="spell-preview-action"
+            data-liquid-panel
+            data-liquid-primary
+            no-caps
+            icon="auto_awesome"
+            label="Prévisualisation des dégâts"
+            aria-label="Ouvrir la prévisualisation des dégâts"
+            @click.stop="openSpellSimulator"
+          />
         </div>
       </section>
 
-      <aside class="stats-panel glass-surface">
-        <header class="column-heading">
-          <div>
-            <span>Jets max</span>
-            <h2>Caractéristiques</h2>
-          </div>
-          <q-badge rounded color="primary">{{ stats.length }}</q-badge>
-        </header>
-        <div class="stats-list">
-          <p v-if="!stats.length" class="empty-state compact">Aucune stat tant qu'aucun équipement n'est sélectionné.</p>
-          <article v-for="stat in stats" :key="stat.characteristicId" class="stat-row">
-            <img v-if="statIconUrl(stat)" :src="statIconUrl(stat)" alt="">
-            <span v-else class="stat-dot"></span>
-            <strong>{{ formatSigned(stat.value) }}</strong>
-            <span>{{ stat.name }}</span>
-          </article>
+      <aside class="stats-panel build-right-panel glass-surface" data-liquid-panel>
+        <div ref="statBoardList" class="stats-list" :class="{ 'has-scroll': statBoardListHasScroll }">
+          <DcFrostPanel v-for="group in statBoardGroups" :key="group.key" class="stat-group stat-board-group">
+            <div class="stat-board-columns">
+              <div v-for="(column, index) in group.columns" :key="index" class="stat-board-column">
+                <article v-for="stat in column" :key="stat.keyword" class="stat-board-row" :class="{ negative: stat.value < 0, capped: statBoardMaximum(stat) !== null && stat.value > statBoardMaximum(stat)!, 'buff-modified': appliedBuffSources(stat.keyword).length }" :title="statTooltipTitle(stat.name, stat.keyword)" :data-app-tooltip-icon="statBoardIconUrl(stat)">
+                  <strong class="dc-dense-data-value">{{ formatStatBoardValue(stat.value) }}</strong>
+                  <img v-if="statBoardIconUrl(stat)" :src="statBoardIconUrl(stat)" alt="">
+                  <span v-else class="stat-dot"></span>
+                  <span class="dc-dense-data-label">{{ stat.name }}</span>
+                </article>
+              </div>
+            </div>
+          </DcFrostPanel>
         </div>
-        <section class="set-bonus-panel">
-          <header>
-            <span>Panoplies</span>
-            <strong>{{ setBonuses.length }}</strong>
-          </header>
-          <p v-if="!setBonuses.length" class="empty-state compact">Aucun bonus de panoplie actif.</p>
-          <article v-for="bonus in setBonuses" :key="bonus.itemSet.id" class="set-bonus-row">
-            <strong>{{ bonus.itemSet.name }}</strong>
-            <small>{{ bonus.equippedCount }}/{{ bonus.itemCount }} items · {{ bonus.effects.length }} bonus</small>
-          </article>
-        </section>
+        <DcFrostPanel class="stat-group global-forgemagie-panel">
+          <h3>Forgemagie globale</h3>
+          <p v-if="!globalForgemagieBonuses.length" class="empty-state compact">Aucun bonus de forgemagie.</p>
+          <div ref="globalForgemagieList" class="global-forgemagie-list" :class="{ 'two-columns': globalForgemagieUsesTwoColumns }">
+            <article v-for="entry in globalForgemagieEntries" :key="`${entry.bonus.tone}-${entry.bonus.key}`" class="global-forgemagie-row" :class="`tone-${entry.bonus.tone}`" :style="entry.position">
+              <strong class="dc-dense-data-value">{{ entry.bonus.amount > 0 ? '+' : '' }}{{ entry.bonus.amount }}</strong>
+              <img v-if="globalForgemagieIconUrl(entry.bonus.iconFile)" :src="globalForgemagieIconUrl(entry.bonus.iconFile)" alt="">
+              <span v-else class="global-forgemagie-icon-placeholder" aria-hidden="true"></span>
+              <span class="dc-dense-data-label">{{ entry.bonus.label }}</span>
+            </article>
+          </div>
+        </DcFrostPanel>
       </aside>
     </main>
 
+    <Teleport to="body">
+      <article
+        v-if="slotHoverPreview"
+        class="slot-hover-preview frost-tooltip is-rich frost-tooltip-rich-card"
+        :class="{ 'is-centered': slotHoverPreview.centered }"
+        :style="{ top: `${slotHoverPreview.top}px`, left: `${slotHoverPreview.left}px` }"
+        aria-hidden="true"
+      >
+        <header>
+          <img v-if="imageUrl(slotHoverPreview.item)" :src="imageUrl(slotHoverPreview.item)" alt="">
+          <span v-else class="image-fallback">{{ slotHoverPreview.item.name.slice(0, 1) }}</span>
+          <div>
+            <strong>{{ slotHoverPreview.item.name }}</strong>
+            <small v-if="itemSetName(slotHoverPreview.item)">{{ itemSetName(slotHoverPreview.item) }}</small>
+            <span>Niveau {{ slotHoverPreview.item.level || '?' }} · {{ slotHoverPreview.item.type_name || slotHoverPreview.item.raw_type }}</span>
+          </div>
+        </header>
+        <section v-if="itemWeaponInformation(slotHoverPreview.item).length" class="equipment-weapon-information">
+          <span class="equipment-effects-title">Informations</span>
+          <span v-for="info in itemWeaponInformation(slotHoverPreview.item)" :key="`${slotHoverPreview.item.id}-hover-weapon-info-${info.id}`" class="equipment-weapon-info-row">
+            <span v-if="info.label">{{ info.label }}</span>
+            <strong>{{ info.value }}</strong>
+          </span>
+        </section>
+        <section v-if="itemWeaponEffects(slotHoverPreview.item).length" class="equipment-effects equipment-weapon-effects">
+          <span class="equipment-effects-title">Dégâts et effets d'arme</span>
+          <span v-for="effect in itemWeaponEffects(slotHoverPreview.item)" :key="`${slotHoverPreview.item.id}-hover-weapon-${effect.id}`" class="equipment-effect-row weapon-effect-row" :class="`tone-${effect.tone}`">
+            <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
+            <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
+            <strong>{{ effect.value }}</strong>
+            <span>{{ effect.label }}</span>
+          </span>
+        </section>
+        <section v-if="itemVisibleEffectRows(slotHoverPreview.item).length" class="equipment-effects">
+          <span class="equipment-effects-title">Effets</span>
+          <span
+            v-for="row in itemVisibleEffectRows(slotHoverPreview.item)"
+            :key="`${slotHoverPreview.item.id}-hover-${row.index}-${row.effect.effectId}-${row.effect.characteristic}`"
+            class="equipment-effect-row"
+            :class="`tone-${effectToneForValue(itemEffectValue(slotHoverPreview.slotKey || '', row.effect, row.index))}`"
+          >
+            <img v-if="effectIconUrl(row.effect)" class="effect-stat-icon" :src="effectIconUrl(row.effect)" alt="">
+            <span v-else class="stat-dot"></span>
+            <strong>{{ effectDisplayAmount(row.effect, itemEffectValue(slotHoverPreview.slotKey || '', row.effect, row.index)) }}</strong>
+            <span>{{ effectDisplayName(row.effect) }}</span>
+            <small class="effect-range">{{ effectRangeLabel(row.effect) }}</small>
+          </span>
+        </section>
+        <section v-if="itemSpecialEffects(slotHoverPreview.item).length" class="equipment-special-effects">
+          <span class="equipment-effects-title">Effets spéciaux</span>
+          <span v-for="special in itemSpecialEffects(slotHoverPreview.item)" :key="`${slotHoverPreview.item.id}-hover-special-${special.id}`" class="equipment-special-effect-row">
+            <q-icon name="auto_awesome" />
+            <span>{{ special.description }}</span>
+          </span>
+        </section>
+      </article>
+    </Teleport>
+
+    <div
+      v-if="allocationQuickActionsOpen"
+      class="contextual-menu-depth-veil"
+      :style="{ top: `${allocationQuickActionsPosition.top}px`, left: `${allocationQuickActionsPosition.left}px`, width: `${allocationQuickActionsPosition.width}px`, height: `${allocationQuickActionsPosition.height}px` }"
+      aria-hidden="true"
+    />
+    <div v-if="allocationQuickActionsOpen" class="clear-build-menu-layer allocation-quick-actions-layer" @click.self="closeAllocationQuickActions">
+      <DcContextMenu
+        ref="allocationQuickActionsMenuElement"
+        class="clear-build-menu-card contextual-liquid-menu allocation-quick-actions-menu"
+        :style="{ top: `${allocationQuickActionsPosition.top}px`, left: `${allocationQuickActionsPosition.left}px` }"
+        aria-label="Actions rapides des parchemins"
+        @click.stop
+      >
+        <DcMenuAction label="Mettre tous les parchemins à 0" @click="applyAllocationQuickAction(0)" />
+        <DcMenuAction label="Mettre tous les parchemins à 100" @click="applyAllocationQuickAction(100)" />
+      </DcContextMenu>
+    </div>
+
+    <div
+      v-if="clearBuildMenuOpen"
+      class="contextual-menu-depth-veil"
+      :style="{ top: `${clearBuildMenuPosition.top}px`, left: `${clearBuildMenuPosition.left}px`, width: `${clearBuildMenuPosition.width}px`, height: `${clearBuildMenuPosition.height}px` }"
+      aria-hidden="true"
+    />
+    <div v-if="clearBuildMenuOpen" class="clear-build-menu-layer" @click.self="clearBuildMenuOpen = false">
+        <DcContextMenu
+          ref="clearBuildMenuElement"
+          class="clear-build-menu-card contextual-liquid-menu glass-surface"
+          :style="{ top: `${clearBuildMenuPosition.top}px`, left: `${clearBuildMenuPosition.left}px` }"
+          aria-label="Options de suppression du build"
+          @click.stop
+        >
+          <DcMenuAction v-if="canRevertToLastSave" label="Annuler les changements" icon="restart_alt" @click="revertToLastSave" />
+          <DcMenuAction
+            v-for="action in BUILD_CLEAR_ACTIONS"
+            :key="action.scope"
+            :label="action.label"
+            :icon="action.icon"
+            :destructive="action.scope === 'all'"
+            @click="clearBuild(action.scope)"
+          />
+        </DcContextMenu>
+      </div>
+
+    <div
+      v-if="buildLibraryOpen && savedBuildMenuOpen && savedBuildMenuEntry"
+      class="contextual-menu-depth-veil"
+      :style="{ top: `${savedBuildMenuPosition.top}px`, left: `${savedBuildMenuPosition.left}px`, width: `${savedBuildMenuPosition.width}px`, height: `${savedBuildMenuPosition.height}px` }"
+      aria-hidden="true"
+    />
+    <div v-if="buildLibraryOpen && savedBuildMenuOpen && savedBuildMenuEntry" class="clear-build-menu-layer" @click.self="closeSavedBuildMenu">
+        <DcContextMenu
+          ref="savedBuildMenuElement"
+          class="clear-build-menu-card contextual-liquid-menu glass-surface"
+          :style="{ top: `${savedBuildMenuPosition.top}px`, left: `${savedBuildMenuPosition.left}px` }"
+          :aria-label="`Options pour ${savedBuildMenuEntry.name}`"
+          @click.stop
+        >
+          <DcMenuAction label="Exporter" icon="ios_share" @click="copySavedBuildShare(savedBuildMenuEntry); closeSavedBuildMenu()" />
+          <DcMenuAction label="Renommer" icon="edit" @click="openBuildNameDialog('rename', savedBuildMenuEntry.id); closeSavedBuildMenu()" />
+          <DcMenuAction label="Dupliquer" icon="content_copy" @click="requestBuildAction({ kind: 'duplicate', buildId: savedBuildMenuEntry.id }); closeSavedBuildMenu()" />
+          <DcMenuAction label="Supprimer" icon="delete" destructive @click="requestDeleteSavedBuild(savedBuildMenuEntry); closeSavedBuildMenu()" />
+        </DcContextMenu>
+      </div>
+
+    <div v-if="buildLibraryOpen" class="build-library-backdrop" aria-hidden="true"></div>
+    <div v-if="buildLibraryOpen" class="build-library-dialog" role="presentation" @click.self="buildLibraryOpen = false">
+      <section class="build-library-card glass-surface" :class="{ 'has-library-scroll': filteredSavedBuilds.length > 5 }" data-liquid-overlay-panel role="dialog" aria-modal="true" aria-label="Bibliothèque de builds" @click.stop>
+        <header class="build-library-head">
+          <DcFrostPanel as="div" :surface="false" class="build-library-title" aria-label="Bibliothèque">
+            <h2>Bibliothèque</h2>
+          </DcFrostPanel>
+          <div class="build-library-head-actions">
+            <DcQuasarActionAdapter variant="text" dense flat icon="content_paste" label="Importer" aria-label="Importer" tooltip="Importe un build depuis un code valide présent dans le presse-papiers." @click="pasteBuildShareCode" />
+            <DcQuasarActionAdapter variant="text" dense flat icon="add" label="Nouveau brouillon" tooltip="Crée un build vide. Une confirmation est demandée si le build actuel contient des modifications non sauvegardées." @click="requestBuildAction({ kind: 'new' })" />
+            <DcQuasarActionAdapter class="build-library-close" dense flat icon="close" aria-label="Fermer la bibliothèque" tooltip="Fermer" @click="buildLibraryOpen = false" />
+          </div>
+        </header>
+        <section class="build-library-filters" aria-label="Filtres de bibliothèque">
+          <DcQuasarFieldAdapter
+            v-model="librarySearchQuery"
+            variant="search"
+            class="build-library-filter-search"
+            dense
+            standout
+            clearable
+            placeholder="Rechercher un build, une classe ou un tag..."
+            aria-label="Rechercher un build, une classe ou un tag"
+          >
+            <template #prepend><q-icon name="search" /></template>
+          </DcQuasarFieldAdapter>
+          <div class="build-library-filter-row">
+            <DcCompactRack class="build-library-filter-panel build-library-filter-controls" role="group" aria-label="Filtres de bibliothèque">
+              <div class="build-library-filter-group" aria-label="Filtrer par tags">
+                <div class="build-library-tag-filters">
+                  <div v-for="group in BUILD_LIBRARY_TAG_GROUPS" :key="group.id" class="build-library-tag-filter-segment">
+                    <DcCompactControl
+                      v-for="tag in group.tags"
+                      :key="tag.id"
+                      depth="stacked"
+                      type="button"
+                      class="build-tag-control frost-button dc-library-tag-control"
+                      :class="{ 'text-tag': !buildTagIconUrl(tag.id) && !buildTagMaterialIcon(tag.id) }"
+                      :aria-label="tag.label"
+                      :aria-pressed="libraryTagFilters.includes(tag.id)"
+                      :data-app-tooltip="tag.label"
+                      @click="toggleLibraryTagFilter(tag.id)"
+                    >
+                      <img v-if="buildTagIconUrl(tag.id)" :src="buildTagIconUrl(tag.id)" alt="">
+                      <q-icon v-else-if="buildTagMaterialIcon(tag.id)" :name="buildTagMaterialIcon(tag.id)" class="build-tag-material-glyph" />
+                      <span v-else>{{ tag.label }}</span>
+                    </DcCompactControl>
+                  </div>
+                </div>
+              </div>
+              <div class="build-library-filter-group build-library-budget-group" aria-label="Filtrer par budget">
+                <div class="build-library-budget-filters">
+                  <div v-for="filter in BUILD_LIBRARY_BUDGET_FILTERS" :key="filter.key" class="build-library-budget-filter">
+                    <DcCompactControl
+                      type="button"
+                      :aria-label="filter.included.label"
+                      :aria-pressed="libraryBudgetFilters[filter.key] === 'included'"
+                      :data-app-tooltip="filter.included.label"
+                      @click="toggleLibraryBudgetFilter(filter.key, 'included')"
+                      depth="stacked"
+                      class="build-library-budget-button frost-button dc-library-budget-control"
+                    >
+                      <img :src="buildBudgetIconUrl(filter.included.iconFile)" alt="">
+                    </DcCompactControl>
+                    <DcCompactControl
+                      type="button"
+                      :aria-label="filter.excluded.label"
+                      :aria-pressed="libraryBudgetFilters[filter.key] === 'excluded'"
+                      :data-app-tooltip="filter.excluded.label"
+                      @click="toggleLibraryBudgetFilter(filter.key, 'excluded')"
+                      depth="stacked"
+                      class="build-library-budget-button frost-button dc-library-budget-control"
+                    >
+                      <img :src="buildBudgetIconUrl(filter.excluded.iconFile)" alt="">
+                    </DcCompactControl>
+                  </div>
+                </div>
+              </div>
+              <DcCompactControl
+                type="button"
+                depth="stacked"
+                class="build-library-filter-reset frost-button"
+                aria-label="Réinitialiser les filtres"
+                data-app-tooltip="Réinitialiser les filtres"
+                :disabled="!libraryHasActiveFilters"
+                @click="clearLibraryFilters"
+              >
+                <q-icon name="restart_alt" />
+              </DcCompactControl>
+            </DcCompactRack>
+          </div>
+        </section>
+        <div class="build-library-list">
+          <article v-for="entry in filteredSavedBuilds" :key="entry.id" class="saved-build-card frost-subpanel" :class="{ active: entry.id === activeBuildId }">
+            <button class="saved-build-open" type="button" @click="requestBuildAction({ kind: 'open', buildId: entry.id })">
+              <span class="saved-build-updated">{{ formatSavedBuildDate(entry.updatedAt) }}</span>
+              <header>
+                <img class="saved-build-class-icon" :src="classIconPath(savedBuildClass(entry).symbol)" :alt="savedBuildClass(entry).label">
+                <span>
+                  <strong>{{ entry.name }}</strong>
+                  <small>{{ savedBuildClass(entry).label }} · Niveau {{ entry.state.characterLevel || 1 }}</small>
+                </span>
+              </header>
+              <div class="saved-build-preview" :aria-label="`Équipements de ${entry.name}`">
+                <div class="saved-build-slot-stack saved-build-slot-stack-left">
+                  <span v-for="slot in leftCharacterSlots" :key="slot.key" class="saved-build-slot frost-control" :title="slot.label">
+                    <img v-if="savedBuildSlotItem(entry, slot.key)" :src="imageUrl(savedBuildSlotItem(entry, slot.key)!)" :alt="savedBuildSlotItem(entry, slot.key)!.name">
+                  </span>
+                </div>
+                <div class="saved-build-portrait">
+                  <img :src="savedBuildPortraitPath(entry)" :alt="`${savedBuildClass(entry).label}, ${entry.state.gender === 'female' ? 'modèle féminin' : 'modèle masculin'}`">
+                </div>
+                <div class="saved-build-slot-stack saved-build-slot-stack-right">
+                  <span v-for="slot in rightCharacterSlots" :key="slot.key" class="saved-build-slot frost-control" :title="slot.label">
+                    <img v-if="savedBuildSlotItem(entry, slot.key)" :src="imageUrl(savedBuildSlotItem(entry, slot.key)!)" :alt="savedBuildSlotItem(entry, slot.key)!.name">
+                  </span>
+                </div>
+                <div class="saved-build-dofus-slots">
+                  <span v-for="slot in dofusCharacterSlots" :key="slot.key" class="saved-build-slot frost-control" :title="slot.label">
+                    <img v-if="savedBuildSlotItem(entry, slot.key)" :src="imageUrl(savedBuildSlotItem(entry, slot.key)!)" :alt="savedBuildSlotItem(entry, slot.key)!.name">
+                  </span>
+                </div>
+              </div>
+              <div class="saved-build-markers">
+                <div class="saved-build-marker-line saved-build-personal-tags" :class="{ empty: !entry.tags.length }">
+                  <template v-if="entry.tags.length">
+                    <span v-for="tag in savedBuildTags(entry)" :key="tag.id" class="saved-build-tag-marker" :title="tag.label">
+                      <img v-if="buildTagIconUrl(tag.id)" :src="buildTagIconUrl(tag.id)" alt="">
+                      <q-icon v-else-if="buildTagMaterialIcon(tag.id)" :name="buildTagMaterialIcon(tag.id)" />
+                      <span v-else>{{ tag.label }}</span>
+                    </span>
+                  </template>
+                  <span v-else class="saved-build-empty-marker">Tags</span>
+                </div>
+                <div class="saved-build-marker-line saved-build-technical-tags">
+                  <span v-for="badge in savedBuildTechnicalBadges(entry)" :key="badge.id" class="saved-build-technical-marker" :class="`tone-${badge.tone}`" :title="badge.label">
+                    <img v-if="badge.iconFile" :src="buildBudgetIconUrl(badge.iconFile)" alt="">
+                    <q-icon v-else name="auto_fix_high" />
+                  </span>
+                </div>
+              </div>
+            </button>
+            <div class="saved-build-actions">
+              <DcQuasarActionAdapter class="saved-build-menu-trigger" dense flat icon="more_horiz" :aria-label="`Options pour ${entry.name}`" tooltip="Options" @click.stop="toggleSavedBuildMenu(entry, $event)" />
+            </div>
+          </article>
+          <p v-if="!sortedSavedBuilds.length" class="build-library-empty">Aucun build enregistré. Sauvegarde ton brouillon pour le retrouver ici.</p>
+          <div v-else-if="!filteredSavedBuilds.length" class="build-library-empty">
+            <span>Aucun build ne correspond aux filtres sélectionnés.</span>
+            <DcQuasarActionAdapter variant="text" dense flat icon="restart_alt" label="Réinitialiser les filtres" aria-label="Réinitialiser les filtres" @click="clearLibraryFilters" />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="conditionIssueDialogOpen" class="build-library-dialog build-library-overlay" role="presentation" @click.self="conditionIssueDialogOpen = false">
+      <section class="condition-issues-dialog frost-subpanel frost-overlay" data-frost-surface role="dialog" aria-modal="true" aria-label="Problèmes de conditions" @click.stop>
+        <header>
+          <div>
+            <span>ÉQUIPEMENTS</span>
+            <h2>Problèmes de conditions</h2>
+          </div>
+          <DcQuasarActionAdapter class="build-library-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false" />
+        </header>
+        <div class="condition-issues-list">
+          <article v-for="entry in conditionIssues" :key="entry.slot.key">
+            <img :src="imageUrl(entry.item)" :alt="entry.item.name">
+            <div>
+              <strong>{{ entry.item.name }}</strong>
+              <small>{{ entry.slot.label }}</small>
+              <div class="condition-dialog-rows">
+                <span v-for="issue in entry.issues" :key="`${issue.code}-${issue.operator}-${issue.expected}`">
+                  <img v-if="issue.iconFile && overviewIconUrl(issue.iconFile)" :src="overviewIconUrl(issue.iconFile)" alt="">
+                  <q-icon v-else name="rule" />
+                  <span class="condition-expression"><span>{{ issue.label }} {{ issue.operator }}</span> <strong>{{ formatEffectNumber(issue.expected) }}</strong></span>
+                  <small>({{ formatEffectNumber(issue.actual) }})</small>
+                </span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="buildNameDialogOpen" class="build-library-dialog build-library-overlay" role="presentation" @click.self="cancelBuildNameDialog">
+      <section class="build-name-dialog frost-subpanel frost-overlay" data-frost-surface role="dialog" aria-modal="true" :aria-label="buildNameDialogMode === 'rename' ? 'Renommer le build' : 'Nommer le build'" @click.stop>
+        <h2>{{ buildNameDialogMode === 'rename' ? 'Renommer le build' : 'Nommer le build' }}</h2>
+        <p>{{ buildNameDialogMode === 'rename' ? 'Choisis un nom clair pour retrouver ce build.' : 'Donne un nom à cette version avant de la sauvegarder.' }}</p>
+        <input v-model="buildNameDraft" maxlength="80" placeholder="Ex. Iop terre critique" autofocus @keydown.enter.prevent="submitBuildName">
+        <footer>
+          <q-btn class="frost-subpanel frost-action" data-frost-surface unelevated label="Annuler" @click="cancelBuildNameDialog" />
+          <q-btn class="frost-subpanel frost-action" data-frost-surface color="primary" unelevated label="Enregistrer" :disable="!buildNameDraft.trim()" @click="submitBuildName" />
+        </footer>
+      </section>
+    </div>
+
+    <div v-if="unsavedBuildDialogOpen" class="build-library-dialog build-library-overlay" role="presentation" @click.self="resolveUnsavedBuild('cancel')">
+      <section class="build-name-dialog unsaved-build-dialog frost-subpanel frost-overlay" data-frost-surface role="dialog" aria-modal="true" aria-label="Modifications non enregistrées" @click.stop>
+        <q-icon name="warning_amber" />
+        <h2>Modifications non enregistrées</h2>
+        <p>Ce build a été modifié. Veux-tu le sauvegarder avant de continuer ?</p>
+        <footer>
+          <q-btn class="frost-subpanel frost-action" data-frost-surface unelevated label="Annuler" @click="resolveUnsavedBuild('cancel')" />
+          <q-btn class="frost-subpanel frost-action" data-frost-surface color="negative" unelevated label="Ignorer" @click="resolveUnsavedBuild('discard')" />
+          <q-btn class="frost-subpanel frost-action" data-frost-surface color="primary" unelevated icon="save" label="Sauvegarder" @click="resolveUnsavedBuild('save')" />
+        </footer>
+      </section>
+    </div>
+
+    <div v-if="deleteBuildDialogOpen" class="build-library-dialog build-library-overlay" role="presentation" @click.self="deleteBuildDialogOpen = false">
+      <section class="build-name-dialog unsaved-build-dialog frost-subpanel frost-overlay" data-frost-surface role="dialog" aria-modal="true" aria-label="Supprimer le build" @click.stop>
+        <q-icon name="delete_forever" color="negative" />
+        <h2>Supprimer ce build ?</h2>
+        <p>Cette action retire définitivement « {{ buildWorkspace.builds.find((entry) => entry.id === pendingDeleteBuildId)?.name || 'ce build' }} » de la bibliothèque.</p>
+        <footer>
+          <q-btn class="frost-subpanel frost-action" data-frost-surface unelevated label="Annuler" @click="deleteBuildDialogOpen = false" />
+          <q-btn class="frost-subpanel frost-action" data-frost-surface color="negative" unelevated icon="delete" label="Supprimer" @click="deleteSavedBuild" />
+        </footer>
+      </section>
+    </div>
+
+    <div v-if="importBuildDialogOpen && pendingImportedBuild" class="build-library-dialog build-library-overlay" role="presentation" @click.self="resolveBuildImport('cancel')">
+      <section class="build-name-dialog unsaved-build-dialog build-import-dialog frost-subpanel frost-overlay" data-frost-surface role="dialog" aria-modal="true" aria-label="Importer un build" @click.stop>
+        <h2>Importer « {{ pendingImportedBuild.name }} » ?</h2>
+        <p>Ce build sera ajouté à la bibliothèque. Que souhaites-tu faire du build affiché ?</p>
+        <footer>
+          <q-btn class="frost-subpanel frost-action" data-frost-surface unelevated label="Annuler" @click="resolveBuildImport('cancel')" />
+          <q-btn class="frost-subpanel frost-action" data-frost-surface color="negative" unelevated icon="delete_outline" label="Écraser" @click="resolveBuildImport('overwrite')" />
+          <q-btn class="frost-subpanel frost-action" data-frost-surface unelevated icon="save" label="Sauvegarder" @click="resolveBuildImport('save')" />
+        </footer>
+      </section>
+    </div>
+
+    <div v-if="activeItemSet" class="item-set-backdrop" aria-hidden="true"></div>
+    <div v-if="activeItemSet" class="item-set-dialog" :style="activeItemSetDialogStyle" role="presentation" @click.self="closeItemSet">
+      <section ref="activeItemSetDialogCard" class="item-set-dialog-card glass-surface" data-liquid-overlay-panel data-set-palette :data-set-id="activeItemSet.id" :class="activeItemSetDialogClass" :style="activeItemSetDialogStyle" role="dialog" aria-modal="true" :aria-label="`Panoplie ${activeItemSet.name}`" @click.stop>
+        <header class="item-set-dialog-head">
+          <DcFrostPanel as="div" :surface="false" class="item-set-dialog-title" :aria-label="activeItemSet.name">
+            <h2>{{ activeItemSet.name }}</h2>
+          </DcFrostPanel>
+          <div class="item-set-dialog-controls">
+            <q-btn
+              class="item-set-add-action frost-subpanel frost-action"
+              :data-set-id="activeItemSet.id"
+              flat
+              no-caps
+              icon="playlist_add"
+              label="Ajouter la sélection"
+              :disable="!activeItemSetSelectedCount"
+              @click="addSelectedItemSetItems"
+            />
+            <DcQuasarActionAdapter class="item-set-dialog-close" dense flat icon="close" aria-label="Fermer la panoplie" tooltip="Fermer" @click="closeItemSet" />
+          </div>
+        </header>
+
+        <div class="item-set-dialog-content">
+          <section class="item-set-piece-section" aria-label="Pièces de la panoplie">
+            <div class="item-set-piece-grid">
+              <button
+                v-for="entry in activeItemSetItems"
+                :key="entry.item.id"
+                class="item-set-piece-card frost-subpanel frost-item-card"
+                :class="{ selected: entry.selected, equipped: entry.equipped, 'frost-colored': entry.selected, legendary: isLegendaryItem(entry.item), unavailable: !entry.compatible }"
+                :data-set-id="activeItemSet.id"
+                type="button"
+                :aria-pressed="entry.selected"
+                @mouseenter="showItemHoverPreview(entry.item, $event)"
+                @mouseleave="hideSlotHoverPreview"
+                @click="toggleActiveItemSetItem(entry.item.id)"
+              >
+                <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
+                <span v-else class="image-fallback">{{ entry.item.name.slice(0, 1) }}</span>
+                <span class="item-set-piece-copy">
+                  <strong>{{ entry.item.name }}</strong>
+                  <small>Niveau {{ entry.item.level || '?' }} · {{ entry.item.type_name || entry.item.raw_type }}</small>
+                </span>
+                <span v-if="entry.equipped" class="item-set-piece-state">Équipé</span>
+              </button>
+            </div>
+          </section>
+
+          <aside class="item-set-bonus-section" aria-label="Bonus de panoplie">
+            <div class="item-set-tier-list">
+              <article
+                v-for="tier in activeItemSetBonusTiers"
+                :key="tier.count"
+                class="item-set-tier frost-subpanel frost-item-card"
+                :class="{ active: activeItemSetSelectedCount >= tier.count, 'frost-colored': activeItemSetSelectedCount >= tier.count }"
+                :data-set-id="activeItemSet.id"
+              >
+                <header>
+                  <strong>{{ tier.count }} items</strong>
+                </header>
+                <span v-for="effect in tier.effects" :key="`${tier.count}-${effect.effectId}-${effect.characteristic}`" class="item-set-tier-effect" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                  <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
+                  <i v-else class="stat-dot"></i>
+                  <strong>{{ effectDisplayAmount(effect) }}</strong>
+                  <span>{{ effectDisplayName(effect) }}</span>
+                </span>
+              </article>
+              <p v-if="!activeItemSetBonusTiers.length" class="empty-state compact">Aucun bonus de panoplie disponible.</p>
+            </div>
+          </aside>
+        </div>
+
+      </section>
+    </div>
+
+    <div v-if="pendingItemSetAddition" class="item-set-conflict-backdrop" aria-hidden="true"></div>
+    <div v-if="pendingItemSetAddition" class="item-set-conflict-dialog" :style="itemSetConflictDialogStyle" role="presentation" @pointerdown.capture="handleItemSetConflictPointerDown" @click.self="cancelItemSetConflictResolution">
+      <section ref="itemSetConflictDialogCard" class="item-set-conflict-card glass-surface" data-liquid-overlay-panel :style="itemSetConflictDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir quel item garder" @click.stop>
+        <header class="item-set-conflict-head">
+          <DcFrostPanel as="div" :surface="false" class="item-set-conflict-title">
+            <h2>Choisir quel item garder</h2>
+          </DcFrostPanel>
+          <DcQuasarActionAdapter class="item-set-dialog-close" dense flat icon="close" aria-label="Annuler l'ajout de la panoplie" @click="cancelItemSetConflictResolution" />
+        </header>
+        <div class="item-set-conflict-list">
+          <article v-for="conflict in itemSetAdditionConflicts" :key="conflict.slotKey" class="item-set-conflict-row">
+            <div class="item-set-conflict-options" :aria-label="`Choix pour ${slotConflictLabel(conflict.slotKey)}`">
+              <button
+                class="equipment-choice-card item-set-conflict-option frost-subpanel frost-item-card"
+                :class="{ selected: itemSetConflictChoices[conflict.slotKey] === 'keep', legendary: Boolean(conflict.existing && isLegendaryItem(conflict.existing)) }"
+                type="button"
+                :aria-pressed="itemSetConflictChoices[conflict.slotKey] === 'keep'"
+                data-item-set-conflict-choice="keep"
+                :data-item-set-conflict-slot-key="conflict.slotKey"
+              >
+                <header>
+                  <strong class="equipment-choice-name">{{ conflict.existing?.name }}</strong>
+                  <small class="equipment-choice-set" :class="{ placeholder: !conflict.existing || !itemSetName(conflict.existing) }">{{ conflict.existing && itemSetName(conflict.existing) || '\u00a0' }}</small>
+                  <span class="equipment-choice-identity">
+                    <img v-if="conflict.existing && imageUrl(conflict.existing)" :src="imageUrl(conflict.existing)" alt="">
+                    <span v-else class="image-fallback">{{ conflict.existing?.name.slice(0, 1) || '?' }}</span>
+                    <span class="equipment-choice-meta">
+                      <span>Niveau {{ conflict.existing?.level || '?' }}</span>
+                      <span>{{ conflict.existing?.type_name || conflict.existing?.raw_type }}</span>
+                    </span>
+                  </span>
+                </header>
+                <section v-if="conflict.existing && itemWeaponInformation(conflict.existing).length" class="equipment-weapon-information">
+                  <span class="equipment-effects-title">Informations</span>
+                  <span v-for="info in itemWeaponInformation(conflict.existing)" :key="`${conflict.slotKey}-keep-info-${info.id}`" class="equipment-weapon-info-row">
+                    <span v-if="info.label">{{ info.label }}</span>
+                    <strong>{{ info.value }}</strong>
+                  </span>
+                </section>
+                <section v-if="conflict.existing && itemWeaponEffects(conflict.existing).length" class="equipment-effects equipment-weapon-effects">
+                  <span class="equipment-effects-title">Dégâts et effets d'arme</span>
+                  <span v-for="effect in itemWeaponEffects(conflict.existing)" :key="`${conflict.slotKey}-keep-weapon-${effect.id}`" class="equipment-effect-row weapon-effect-row" :class="`tone-${effect.tone}`">
+                    <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
+                    <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
+                    <strong>{{ effect.value }}</strong>
+                    <span>{{ effect.label }}</span>
+                  </span>
+                </section>
+                <section v-if="conflict.existing && itemVisibleEffects(conflict.existing).length" class="equipment-effects">
+                  <span class="equipment-effects-title">Effets</span>
+                  <span v-for="effect in itemVisibleEffects(conflict.existing)" :key="`${conflict.slotKey}-keep-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`" class="equipment-effect-row" :class="`tone-${effectTone(effect)}`">
+                    <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
+                    <span v-else class="stat-dot"></span>
+                    <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
+                    <span>{{ effectDisplayName(effect) }}</span>
+                  </span>
+                </section>
+                <section v-if="conflict.existing && itemSpecialEffects(conflict.existing).length" class="equipment-special-effects">
+                  <span class="equipment-effects-title">Effets spéciaux</span>
+                  <span v-for="special in itemSpecialEffects(conflict.existing)" :key="`${conflict.slotKey}-keep-special-${special.id}`" class="equipment-special-effect-row">
+                    <q-icon name="auto_awesome" />
+                    <span>{{ special.description }}</span>
+                  </span>
+                </section>
+                <section v-if="conflict.existing && itemConditions(conflict.existing)" class="equipment-conditions" :class="itemPreviewConditionClass(conflict.existing)">
+                  <span class="equipment-effects-title">Conditions</span>
+                  <template v-if="itemPreviewConditionRows(conflict.existing).length">
+                    <template v-for="condition in itemPreviewConditionRows(conflict.existing)" :key="`${conflict.slotKey}-keep-condition-${condition.id}`">
+                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }">
+                        <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
+                        <q-icon v-else name="rule" />
+                        <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
+                        <small>({{ formatEffectNumber(condition.actual) }})</small>
+                      </span>
+                      <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
+                    </template>
+                  </template>
+                  <span v-else class="equipment-condition-row condition-unknown">
+                    <q-icon name="rule" />
+                    <span>Condition spéciale</span>
+                    <small>{{ itemConditions(conflict.existing) }}</small>
+                  </span>
+                </section>
+              </button>
+              <button
+                class="equipment-choice-card item-set-conflict-option frost-subpanel frost-item-card"
+                :class="{ selected: itemSetConflictChoices[conflict.slotKey] === 'replace', legendary: isLegendaryItem(conflict.item) }"
+                type="button"
+                :aria-pressed="itemSetConflictChoices[conflict.slotKey] === 'replace'"
+                data-item-set-conflict-choice="replace"
+                :data-item-set-conflict-slot-key="conflict.slotKey"
+              >
+                <header>
+                  <strong class="equipment-choice-name">{{ conflict.item.name }}</strong>
+                  <small class="equipment-choice-set" :class="{ placeholder: !itemSetName(conflict.item) }">{{ itemSetName(conflict.item) || '\u00a0' }}</small>
+                  <span class="equipment-choice-identity">
+                    <img v-if="imageUrl(conflict.item)" :src="imageUrl(conflict.item)" alt="">
+                    <span v-else class="image-fallback">{{ conflict.item.name.slice(0, 1) }}</span>
+                    <span class="equipment-choice-meta">
+                      <span>Niveau {{ conflict.item.level || '?' }}</span>
+                      <span>{{ conflict.item.type_name || conflict.item.raw_type }}</span>
+                    </span>
+                  </span>
+                </header>
+                <section v-if="itemWeaponInformation(conflict.item).length" class="equipment-weapon-information">
+                  <span class="equipment-effects-title">Informations</span>
+                  <span v-for="info in itemWeaponInformation(conflict.item)" :key="`${conflict.slotKey}-replace-info-${info.id}`" class="equipment-weapon-info-row">
+                    <span v-if="info.label">{{ info.label }}</span>
+                    <strong>{{ info.value }}</strong>
+                  </span>
+                </section>
+                <section v-if="itemWeaponEffects(conflict.item).length" class="equipment-effects equipment-weapon-effects">
+                  <span class="equipment-effects-title">Dégâts et effets d'arme</span>
+                  <span v-for="effect in itemWeaponEffects(conflict.item)" :key="`${conflict.slotKey}-replace-weapon-${effect.id}`" class="equipment-effect-row weapon-effect-row" :class="`tone-${effect.tone}`">
+                    <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
+                    <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
+                    <strong>{{ effect.value }}</strong>
+                    <span>{{ effect.label }}</span>
+                  </span>
+                </section>
+                <section v-if="itemVisibleEffects(conflict.item).length" class="equipment-effects">
+                  <span class="equipment-effects-title">Effets</span>
+                  <span v-for="effect in itemVisibleEffects(conflict.item)" :key="`${conflict.slotKey}-replace-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`" class="equipment-effect-row" :class="`tone-${effectTone(effect)}`">
+                    <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
+                    <span v-else class="stat-dot"></span>
+                    <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
+                    <span>{{ effectDisplayName(effect) }}</span>
+                  </span>
+                </section>
+                <section v-if="itemSpecialEffects(conflict.item).length" class="equipment-special-effects">
+                  <span class="equipment-effects-title">Effets spéciaux</span>
+                  <span v-for="special in itemSpecialEffects(conflict.item)" :key="`${conflict.slotKey}-replace-special-${special.id}`" class="equipment-special-effect-row">
+                    <q-icon name="auto_awesome" />
+                    <span>{{ special.description }}</span>
+                  </span>
+                </section>
+                <section v-if="itemConditions(conflict.item)" class="equipment-conditions" :class="itemPreviewConditionClass(conflict.item)">
+                  <span class="equipment-effects-title">Conditions</span>
+                  <template v-if="itemPreviewConditionRows(conflict.item).length">
+                    <template v-for="condition in itemPreviewConditionRows(conflict.item)" :key="`${conflict.slotKey}-replace-condition-${condition.id}`">
+                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }">
+                        <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
+                        <q-icon v-else name="rule" />
+                        <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
+                        <small>({{ formatEffectNumber(condition.actual) }})</small>
+                      </span>
+                      <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
+                    </template>
+                  </template>
+                  <span v-else class="equipment-condition-row condition-unknown">
+                    <q-icon name="rule" />
+                    <span>Condition spéciale</span>
+                    <small>{{ itemConditions(conflict.item) }}</small>
+                  </span>
+                </section>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="pendingEquipmentReplacement" class="equipment-replacement-backdrop" aria-hidden="true"></div>
+    <div v-if="pendingEquipmentReplacement" class="equipment-replacement-dialog" :style="equipmentReplacementDialogStyle" role="presentation" @click.self="cancelEquipmentReplacement">
+      <section ref="equipmentReplacementDialogCard" class="equipment-replacement-card glass-surface" data-liquid-overlay-panel :style="equipmentReplacementDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir l'équipement à remplacer" @click.stop>
+        <header class="equipment-replacement-head">
+          <DcFrostPanel as="div" :surface="false" class="equipment-replacement-title">
+            <h2>Équiper {{ pendingEquipmentReplacement.item.name }} remplacera l'item choisi</h2>
+          </DcFrostPanel>
+          <DcQuasarActionAdapter class="item-set-dialog-close" dense flat icon="close" aria-label="Annuler le remplacement" @click="cancelEquipmentReplacement" />
+        </header>
+
+        <div class="equipment-replacement-content">
+          <div class="equipment-replacement-options" :aria-label="`Équipements à remplacer par ${pendingEquipmentReplacement.item.name}`">
+            <button
+              v-for="candidate in pendingEquipmentReplacement.candidates"
+              :key="candidate.slot.key"
+              class="equipment-choice-card equipment-replacement-choice frost-subpanel frost-item-card"
+              :class="{ legendary: isLegendaryItem(candidate.existing) }"
+              type="button"
+              @click="chooseEquipmentReplacement(candidate.slot.key)"
+            >
+              <header>
+                <strong class="equipment-choice-name">{{ candidate.existing.name }}</strong>
+                <small class="equipment-choice-set" :class="{ placeholder: !itemSetName(candidate.existing) }">{{ itemSetName(candidate.existing) || '\u00a0' }}</small>
+                <span class="equipment-choice-identity">
+                  <img v-if="imageUrl(candidate.existing)" :src="imageUrl(candidate.existing)" alt="">
+                  <span v-else class="image-fallback">{{ candidate.existing.name.slice(0, 1) }}</span>
+                  <span class="equipment-choice-meta">
+                    <span>Niveau {{ candidate.existing.level || '?' }}</span>
+                    <span>{{ candidate.existing.type_name || candidate.existing.raw_type }}</span>
+                  </span>
+                </span>
+              </header>
+              <section v-if="itemWeaponInformation(candidate.existing).length" class="equipment-weapon-information">
+                <span class="equipment-effects-title">Informations</span>
+                <span v-for="info in itemWeaponInformation(candidate.existing)" :key="`${candidate.slot.key}-replacement-info-${info.id}`" class="equipment-weapon-info-row">
+                  <span v-if="info.label">{{ info.label }}</span>
+                  <strong>{{ info.value }}</strong>
+                </span>
+              </section>
+              <section v-if="itemWeaponEffects(candidate.existing).length" class="equipment-effects equipment-weapon-effects">
+                <span class="equipment-effects-title">Dégâts et effets d'arme</span>
+                <span v-for="effect in itemWeaponEffects(candidate.existing)" :key="`${candidate.slot.key}-replacement-weapon-${effect.id}`" class="equipment-effect-row weapon-effect-row" :class="`tone-${effect.tone}`">
+                  <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
+                  <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
+                  <strong>{{ effect.value }}</strong>
+                  <span>{{ effect.label }}</span>
+                </span>
+              </section>
+              <section v-if="itemVisibleEffects(candidate.existing).length" class="equipment-effects">
+                <span class="equipment-effects-title">Effets</span>
+                <span v-for="effect in itemVisibleEffects(candidate.existing)" :key="`${candidate.slot.key}-replacement-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`" class="equipment-effect-row" :class="`tone-${effectTone(effect)}`">
+                  <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
+                  <span v-else class="stat-dot"></span>
+                  <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
+                  <span>{{ effectDisplayName(effect) }}</span>
+                </span>
+              </section>
+              <section v-if="itemSpecialEffects(candidate.existing).length" class="equipment-special-effects">
+                <span class="equipment-effects-title">Effets spéciaux</span>
+                <span v-for="special in itemSpecialEffects(candidate.existing)" :key="`${candidate.slot.key}-replacement-special-${special.id}`" class="equipment-special-effect-row">
+                  <q-icon name="auto_awesome" />
+                  <span>{{ special.description }}</span>
+                </span>
+              </section>
+              <section v-if="itemConditions(candidate.existing)" class="equipment-conditions" :class="itemPreviewConditionClass(candidate.existing)">
+                <span class="equipment-effects-title">Conditions</span>
+                <template v-if="itemPreviewConditionRows(candidate.existing).length">
+                  <template v-for="condition in itemPreviewConditionRows(candidate.existing)" :key="`${candidate.slot.key}-replacement-condition-${condition.id}`">
+                    <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }">
+                      <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
+                      <q-icon v-else name="rule" />
+                      <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
+                      <small>({{ formatEffectNumber(condition.actual) }})</small>
+                    </span>
+                    <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
+                  </template>
+                </template>
+                <span v-else class="equipment-condition-row condition-unknown">
+                  <q-icon name="rule" />
+                  <span>Condition spéciale</span>
+                  <small>{{ itemConditions(candidate.existing) }}</small>
+                </span>
+              </section>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <div v-if="syncVisible" class="sync-dialog catalog-sync-dialog">
-      <section class="sync-card sync-progress-card glass-surface" role="status" aria-live="polite">
+      <section class="sync-card sync-progress-card frost-subpanel frost-overlay" data-frost-surface role="status" aria-live="polite">
         <header class="sync-progress-head">
           <div>
             <span>Synchronisation des données DofusDB</span>
@@ -798,7 +6702,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="showAppUpdatePrompt && appUpdate && !syncVisible" class="sync-dialog">
-      <section class="sync-card glass-surface">
+      <section class="sync-card frost-subpanel frost-overlay" data-frost-surface>
         <h2>Mise à jour nécessaire</h2>
         <p>
           La version {{ appUpdate.version }} est disponible. BuildPlanner l'installe maintenant,
@@ -807,5 +6711,36 @@ onBeforeUnmount(() => {
         <p v-if="appUpdateProgress" class="update-progress">{{ appUpdateProgress }}</p>
       </section>
     </div>
+
+    <Teleport to="body">
+  <component
+    :is="appTooltip.text.includes('\n') ? 'div' : DcTooltip"
+    v-if="appTooltip"
+    class="app-global-tooltip"
+    :class="{ 'frost-tooltip': appTooltip.text.includes('\n'), 'is-rich': appTooltip.text.includes('\n') }"
+    role="tooltip"
+    :style="{ left: `${appTooltip.x}px`, top: `${appTooltip.y}px` }"
+  >
+    <img v-if="appTooltip.iconUrl" class="app-global-tooltip-icon" :src="appTooltip.iconUrl" alt="">
+    <span
+      v-for="(line, lineIndex) in appTooltip.text.split('\n')"
+      :key="`${lineIndex}-${line}`"
+      class="app-global-tooltip-line"
+      :class="{ 'is-empty': !line, 'is-heading': tooltipLineIsHeading(line) }"
+    >
+      <template v-if="!tooltipLineIsHeading(line) && tooltipLineParts(line).value">
+        <strong class="app-global-tooltip-value" :class="`tone-${tooltipLineTone(line)}`">{{ tooltipLineParts(line).value }}</strong>
+        <span class="app-global-tooltip-source" :class="[tooltipLineSetAccent(line), { legendary: tooltipLineIsLegendary(line) }]" :data-set-id="tooltipLineSetId(line) || undefined">{{ tooltipLineParts(line).source }}</span>
+      </template>
+      <template v-else>{{ line || '\u00a0' }}</template>
+    </span>
+  </component>
+    </Teleport>
+
+    <Teleport to="body">
+      <div v-if="spellSimulatorOpen" class="spell-simulator-overlay" role="dialog" aria-modal="true" aria-label="Simulation des sorts">
+        <SpellSimulator :build="build" @close="spellSimulatorOpen = false" />
+      </div>
+    </Teleport>
   </div>
 </template>

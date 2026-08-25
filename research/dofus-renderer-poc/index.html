@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Dofus Renderer POC</title>
+  </head>
+  <body>
+    <main class="poc-shell">
+      <header class="topbar">
+        <div>
+          <h1>Dofus Renderer POC</h1>
+          <p id="status" data-state="idle">En attente de l’extracteur local.</p>
+        </div>
+        <span class="source-badge">Live Extract</span>
+      </header>
+
+      <section class="workspace" aria-label="Laboratoire de rendu">
+        <aside class="controls">
+          <label>
+            Source Live Extract
+            <input id="source" autocomplete="off" spellcheck="false" />
+          </label>
+          <button id="source-reload" class="secondary">Recharger la source</button>
+
+          <label>
+            Look
+            <textarea id="look" rows="7" spellcheck="false"></textarea>
+          </label>
+          <button id="render">Rendre le personnage</button>
+
+          <div class="resolver-card">
+            <strong>Équipements du build</strong>
+            <label>
+              IDs d’objets visibles
+              <input id="equipment-ids" value="14076, 25379, 15242" autocomplete="off" spellcheck="false" />
+            </label>
+            <button id="resolve-equipment" class="secondary">Résoudre le Look équipé</button>
+            <p>POC Sram femme Avant-gardiste : coiffe Comte Harebourg, Pèlerine de Jahash et Perfidoclier.</p>
+          </div>
+
+          <div class="resolver-card mount-card">
+            <strong>Monture</strong>
+            <button id="render-mount" class="secondary">Tester la Dragodinde locale</button>
+            <p>Le personnage est attaché au point de monte du squelette : aucun décalage manuel.</p>
+          </div>
+
+          <div class="help">
+            <strong>Étape visée</strong>
+            <p>Conversion objet → Look, puis rendu local avec les assets extraits du jeu.</p>
+          </div>
+        </aside>
+
+        <section class="stage" aria-label="Aperçu du personnage">
+          <div class="canvas-frame">
+            <canvas id="sprite" width="1" height="1" aria-label="Personnage Dofus rendu en WebGL"></canvas>
+            <p id="canvas-placeholder">Clique sur « Rendre le personnage ».</p>
+          </div>
+          <div class="playback-controls" aria-label="Direction du personnage">
+            <button class="direction" data-direction="0" title="Bas">↓</button>
+            <button class="direction" data-direction="1" title="Bas gauche">↙</button>
+            <button class="direction" data-direction="2" title="Gauche">←</button>
+            <button class="direction" data-direction="3" title="Haut gauche">↖</button>
+            <button class="direction" data-direction="4" title="Haut">↑</button>
+            <button class="direction" data-direction="5" title="Haut droite">↗</button>
+            <button class="direction" data-direction="6" title="Droite">→</button>
+            <button class="direction" data-direction="7" title="Bas droite">↘</button>
+          </div>
+        </section>
+      </section>
+
+      <pre id="error" role="alert" aria-live="polite"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

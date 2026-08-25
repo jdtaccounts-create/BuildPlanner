@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "description": "Baseline explicite des overrides locaux préexistants sur des occurrences COVERED. Toute nouvelle empreinte reste une erreur stricte.",
+  "fingerprints": []
+}

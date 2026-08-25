@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Liquid Glass — Déformation SDF</title>
+    <link rel="stylesheet" href="optical-prototype.css" />
+  </head>
+  <body data-refraction-lab="true">
+    <canvas id="optics" aria-hidden="true"></canvas>
+    <div class="cursor-orb" aria-hidden="true"></div>
+
+    <main class="lab" data-ink="light">
+      <nav class="lab-nav" aria-label="Étapes du laboratoire">
+        <a href="index.html">Accueil</a>
+        <a href="optical-prototype.html">Matière</a>
+        <a class="active" href="refraction-lab.html">Déformation</a>
+        <a href="bestiary.html">Bestiaire</a>
+        <a href="buildplanner-material.html">App test</a>
+      </nav>
+      <header class="intro">
+        <p>Prototype optique 02</p>
+        <h1>Réfraction SDF</h1>
+        <span>La matière validée reste fixe ; ici, seul le fond déformé est comparé.</span>
+      </header>
+
+      <section class="lens-stage" aria-label="Contrôle de réfraction">
+        <div class="glass-control" id="glass-control">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="5.7"></circle><path d="m15.1 15.1 4.2 4.2"></path></svg>
+          <input aria-label="Recherche de test" value="Texte à réfracter" />
+          <button aria-label="Filtres" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h10M7 12h10M7 18h10"></path><circle cx="4" cy="6" r=".8" fill="currentColor" stroke="none"></circle><circle cx="4" cy="12" r=".8" fill="currentColor" stroke="none"></circle><circle cx="4" cy="18" r=".8" fill="currentColor" stroke="none"></circle></svg></button>
+        </div>
+      </section>
+
+      <aside class="controls" aria-label="Calibration de la réfraction">
+        <div>
+          <p class="control-title">Scène source</p>
+          <div class="button-row" role="group" aria-label="Choisir une scène">
+            <button class="active" data-scene="grid" type="button">Grille</button>
+            <button data-scene="lines" type="button">Lignes</button>
+            <button data-scene="text" type="button">Texte</button>
+            <button data-scene="gradient" type="button">Gradient</button>
+            <button data-scene="white" type="button">Blanc</button>
+            <button data-scene="black" type="button">Noir</button>
+          </div>
+        </div>
+        <div>
+          <p class="control-title">Profil d’épaisseur</p>
+          <div class="button-row" role="group" aria-label="Choisir un profil">
+            <button class="active" data-profile="calibrated" type="button">Calibré</button>
+            <button data-profile="quartic" type="button">Quartique</button>
+            <button data-profile="spherical" type="button">Sphérique</button>
+          </div>
+        </div>
+        <div>
+          <p class="control-title">Modèle d’offset</p>
+          <div class="button-row" role="group" aria-label="Choisir un modèle de réfraction">
+            <button class="active" data-refraction-model="calibrated" type="button">Calibré</button>
+            <button data-refraction-model="snell" type="button">Pseudo-Snell</button>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Profil</dt><dd id="profile-value">calibré</dd></div>
+          <div><dt>Offset</dt><dd id="model-value">calibré</dd></div>
+          <div><dt>Géométrie</dt><dd>SDF capsule</dd></div>
+          <div><dt>Centre</dt><dd>stable</dd></div>
+        </dl>
+        <p class="note">À juger d’abord sur Grille et Lignes : bord bombé, centre plat, aucune rupture aux coins. Cette page filtre aussi le fond suivant l’étirement de la lentille ; le contour et l’illumination ne sont pas des variables de ce test.</p>
+      </aside>
+    </main>
+
+    <script type="module" src="optical-prototype.js"></script>
+  </body>
+</html>

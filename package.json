@@ -3,21 +3,31 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "tsx --test tests/*.test.ts",
     "smoke": "node scripts/smoke.mjs",
+    "dev:renderer-poc": "npm --prefix research/dofus-renderer-poc run dev",
+    "build:renderer-poc": "npm --prefix research/dofus-renderer-poc run build",
     "release:latest": "node scripts/generate-latest-json.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "ui:validate": "node scripts/validate-design-system.mjs",
+    "ui:validate:strict": "node scripts/validate-design-system.mjs --strict",
+    "ui:boundaries": "node scripts/validate-ui-package-boundaries.mjs"
   },
   "dependencies": {
+    "@dofus-companion/ui": "workspace:*",
     "@quasar/extras": "^1.18.0",
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-process": "^2.3.1",
     "@tauri-apps/plugin-updater": "^2.10.1",
     "quasar": "^2.19.3",
+    "spellzone": "github:DofusDB/SpellZone#main",
     "vue": "^3.5.12"
   },
   "devDependencies": {
@@ -31,4 +41,3 @@
     "vue-tsc": "^2.1.8"
   }
 }
-

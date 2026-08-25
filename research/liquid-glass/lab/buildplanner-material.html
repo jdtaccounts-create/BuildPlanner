@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Liquid Glass — Application test</title>
+    <link rel="stylesheet" href="buildplanner-material.css" />
+  </head>
+  <body data-buildplanner-lab="true">
+    <canvas id="optics" aria-hidden="true"></canvas>
+    <div class="cursor-orb" aria-hidden="true"></div>
+
+    <main class="app-lab lab" data-ink="light">
+      <nav class="lab-nav" aria-label="Étapes du laboratoire">
+        <a href="index.html">Accueil</a><a href="optical-prototype.html">Matière</a><a href="refraction-lab.html">Déformation</a><a href="bestiary.html">Bestiaire</a><a class="active" href="buildplanner-material.html">App test</a>
+      </nav>
+
+      <header class="app-title"><p>Application test</p><h1>BuildPlanner × Liquid Glass</h1><span>Structure de l’accueil reproduite sans logique métier : seuls les matériaux sont à juger.</span></header>
+
+      <section class="planner-layout" aria-label="Maquette statique BuildPlanner">
+        <aside class="large-panel allocation-panel" data-optical-lens aria-label="Caractéristiques">
+          <header class="pane-header"><span>Caractéristiques</span><button class="mini-button" type="button">100</button></header>
+          <section class="overview">
+            <div><b>1 050</b><span>♥ PdV</span></div><div><b>100</b><span>⌕ PP</span></div><div><b>7</b><span>✦ PA</span></div><div><b>3</b><span>◆ PM</span></div><div><b>0</b><span>◉ PO</span></div><div><b>0</b><span>⚡ Puissance</span></div>
+          </section>
+          <div class="quick-row"><button class="frost-tile" type="button">✦<small>PA</small></button><button class="frost-tile" type="button">◆<small>PM</small></button><button class="frost-tile" type="button">◉<small>PO</small></button></div>
+          <div class="allocation-heading"><span>Total</span><span>Base</span><span>Parcho</span></div>
+          <div class="allocation-list">
+            <div class="allocation-row"><b>0</b><span>♥ Vitalité</span><input value="0" aria-label="Vitalité de base" /><input value="0" aria-label="Vitalité parchemins" /></div>
+            <div class="allocation-row"><b>0</b><span>● Sagesse</span><input value="0" aria-label="Sagesse de base" /><input value="0" aria-label="Sagesse parchemins" /></div>
+            <div class="allocation-row"><b>0</b><span>♣ Force</span><input value="0" aria-label="Force de base" /><input value="0" aria-label="Force parchemins" /></div>
+            <div class="allocation-row"><b>0</b><span>♨ Intelligence</span><input value="0" aria-label="Intelligence de base" /><input value="0" aria-label="Intelligence parchemins" /></div>
+            <div class="allocation-row"><b>0</b><span>◒ Chance</span><input value="0" aria-label="Chance de base" /><input value="0" aria-label="Chance parchemins" /></div>
+            <div class="allocation-row"><b>0</b><span>♠ Agilité</span><input value="0" aria-label="Agilité de base" /><input value="0" aria-label="Agilité parchemins" /></div>
+          </div>
+          <footer class="budget"><span>Points à répartir</span><strong>995 / 995</strong></footer>
+        </aside>
+
+        <section class="large-panel build-panel" data-optical-lens aria-label="Équipement du build">
+          <header class="build-search"><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.6" cy="10.6" r="5.5"/><path d="m14.8 14.8 4.3 4.3"/></svg><input placeholder="Rechercher un équipement..." aria-label="Rechercher un équipement" /></label><button class="icon-button" type="button" aria-label="Filtrer">☷</button></header>
+          <div class="build-actions"><div class="gender-toggle"><button class="selected" type="button">Homme</button><button type="button">Femme</button></div><span></span><button class="icon-button" type="button" aria-label="Bibliothèque">▦</button><button class="icon-button" type="button" aria-label="Ouvrir">□</button><button class="icon-button" type="button" aria-label="Sauvegarder">▣</button></div>
+          <div class="build-name"><input value="Nom du build" aria-label="Nom du build" /><div>Niveau <b>200</b></div></div>
+          <div class="equipment-stage">
+            <div class="gear-stack left"><button class="gear-slot">⌁</button><button class="gear-slot">⬡</button><button class="gear-slot">◌</button><button class="gear-slot">▱</button><button class="gear-slot">◒</button></div>
+            <div class="character-card"><div class="floor"></div><div class="character"><i></i><span></span><b></b></div><button class="rotate prev" type="button">‹</button><button class="rotate next" type="button">›</button></div>
+            <div class="gear-stack right"><button class="gear-slot">⌂</button><button class="gear-slot">⚔</button><button class="gear-slot">◌</button><button class="gear-slot">◒</button><button class="gear-slot">◉</button></div>
+          </div>
+          <div class="dofus-row"><button class="dofus-slot">✦</button><button class="dofus-slot">✦</button><button class="dofus-slot">✦</button><button class="dofus-slot">✦</button><button class="dofus-slot">✦</button><button class="dofus-slot">✦</button></div>
+        </section>
+
+        <aside class="large-panel stats-panel" data-optical-lens aria-label="Statistiques">
+          <section class="stat-group"><h2>Dommages</h2><div class="stat-columns"><div><span><b>0</b> ☯ Do Neutre</span><span><b>0</b> ♨ Do Feu</span><span><b>0</b> ◒ Do Eau</span><span><b>0</b> ♠ Do Air</span></div><div><span><b>0</b> ✹ Do Critique</span><span><b>0</b> ↯ Do Poussée</span><span><b>0</b> ⚔ % Do Arme</span><span><b>0</b> ⚑ % Do Mélée</span></div></div></section>
+          <section class="stat-group"><h2>Résistances</h2><div class="stat-columns"><div><span><b>0</b> ◈ Ré Neutre</span><span><b>0</b> ♨ Ré Feu</span><span><b>0</b> ◒ Ré Eau</span><span><b>0</b> ♠ Ré Air</span></div><div><span><b>0</b> ◈ % Ré Neutre</span><span><b>0</b> ♨ % Ré Feu</span><span><b>0</b> ◒ % Ré Eau</span><span><b>0</b> ♠ % Ré Air</span></div></div></section>
+          <section class="forgemagie"><h2>Forgemagie globale</h2><p>Aucun bonus de forgemagie.</p></section>
+        </aside>
+      </section>
+
+      <section class="scroll-proof"><h2>La page continue volontairement</h2><p>Fais défiler : les trois grands cadres doivent descendre avec le document, tandis que leur rendu SDF recalcule sa position sans rester figé au milieu de l’écran.</p><div class="frost-row"><span>surface secondaire</span><button type="button">Ajouter un équipement</button><button type="button">Voir les détails</button></div></section>
+    </main>
+    <script type="module" src="optical-prototype.js?v=multi-lens-scroll-1"></script>
+  </body>
+</html>

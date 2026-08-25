@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Liquid Glass — Calibration 0</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-scene="checker">
+    <div class="scene" aria-hidden="true">
+      <div class="checker"></div><div class="bars vertical"></div><div class="bars horizontal"></div>
+      <div class="dense-text">RÉFRACTION • LIQUID GLASS • RÉFRACTION • LIQUID GLASS<br>CALIBRATION OPTIQUE • DISTANCE • FORME • LUMIÈRE • CONTRASTE<br>Le matériau doit déplacer l’image derrière lui, sans briser les bords.</div>
+      <div class="scene-gradient"></div>
+    </div>
+
+    <main class="lab">
+      <nav class="lab-nav" aria-label="Étapes du laboratoire">
+        <a class="active" href="index.html">Accueil</a>
+        <a href="optical-prototype.html">Matière</a>
+        <a href="refraction-lab.html">Déformation</a>
+        <a href="bestiary.html">Bestiaire</a>
+        <a href="buildplanner-material.html">App test</a>
+      </nav>
+      <header class="lab-title"><span>PHASE 0</span><h1>Liquid Glass calibration</h1><p>Même scène, trois comportements de matière à comparer.</p></header>
+
+      <section class="lens-stage" aria-label="Zone de calibration">
+        <article class="comparison-row">
+          <div class="comparison-label"><strong>Kit nettoyé</strong><span>aberration supprimée</span></div>
+          <div class="liquidGL lens search-lens kit-clean"><div class="liquid-content"><span class="search-icon">⌕</span><input aria-label="Recherche de test, kit nettoyé" value="Texte à réfracter" /><button aria-label="Filtres">☷</button></div></div>
+        </article>
+        <article class="comparison-row">
+          <div class="comparison-label"><strong>Kit atténué</strong><span>réfraction et bevel réduits</span></div>
+          <div class="liquidGL lens search-lens kit-muted"><div class="liquid-content"><span class="search-icon">⌕</span><input aria-label="Recherche de test, kit atténué" value="Texte à réfracter" /><button aria-label="Filtres">☷</button></div></div>
+        </article>
+        <article class="comparison-row">
+          <div class="comparison-label"><strong>Référence stable</strong><span>priorité à la lisibilité</span></div>
+          <div class="lens search-lens stable-glass"><div class="liquid-content"><span class="search-icon">⌕</span><input aria-label="Recherche de test, référence stable" value="Texte à réfracter" /><button aria-label="Filtres">☷</button></div></div>
+        </article>
+      </section>
+
+      <aside class="control-panel">
+        <p class="panel-kicker">SCÈNE SOURCE</p>
+        <div class="scene-picker" role="group" aria-label="Changer de scène"><button class="active" data-scene="checker">Grille</button><button data-scene="bars">Lignes</button><button data-scene="text">Texte</button><button data-scene="gradient">Gradient</button><button data-scene="white">Blanc</button><button data-scene="black">Noir</button></div>
+        <dl class="values"><div><dt>Snapshot</dt><dd>body</dd></div><div><dt>Variantes</dt><dd>3</dd></div><div><dt>Aberration</dt><dd>0.000</dd></div><div><dt>Réfraction</dt><dd>0.010 / 0.0035</dd></div><div><dt>Bevel</dt><dd>0.065 / 0.025</dd></div><div><dt>Référence</dt><dd>adaptative</dd></div></dl>
+        <p class="debug-note"><strong>Lecture :</strong> les deux premières lignes révèlent la limite du kit ; la troisième montre le seuil de lisibilité à préserver.</p>
+      </aside>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

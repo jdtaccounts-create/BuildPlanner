@@ -1,0 +1,70 @@
+# BuildPlanner — règles de contribution frontend
+
+Pour tout travail produit BuildPlanner qui dépasse une maintenance locale,
+consulter d'abord `BUILDPLANNER_PRODUCT_ROADMAP.md` : elle définit l'ordre
+global des phases. Cette règle ne remplace pas l'ordre de lecture frontend
+ci-dessous.
+
+Avant toute modification frontend pertinente, lire dans cet ordre :
+
+1. `packages/dofus-companion-ui/docs/DOFUS_APP_DESIGN_SYSTEM.md`
+2. `packages/dofus-companion-ui/src/catalog/registry.ts` et `docs/CATALOG.md`
+3. `packages/dofus-companion-ui/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md`
+4. `packages/dofus-companion-ui/docs/IMPLEMENTATION_STATUS.md`
+
+Le design system est la seule source d’autorité pour les matériaux, les rayons,
+les espacements, les couleurs de surface, les contours, les halos, la
+typographie UI et les états interactifs.
+
+## Règle de décision
+
+- Utiliser une primitive `@dofus-companion/ui` lorsqu’elle couvre le besoin.
+- Les CSS métier de mise en page restent autorisés dans BuildPlanner : grille,
+  positionnement, largeur/hauteur dictés par le contenu, responsive et logique
+  de domaine.
+- Ne pas redéfinir localement une valeur physique de matériau (`background`,
+  `border`, `border-radius`, `box-shadow`, `backdrop-filter`, filtre lumineux,
+  couleur de contour) pour contourner une primitive.
+- Ne jamais écrire directement les attributs de rendu Liquid/Frost dans une
+  nouvelle vue applicative. Ils sont la responsabilité des primitives.
+- Les cartes d’items restent `EXPERIMENTAL` tant que leur chantier de
+  standardisation est ouvert dans le cahier des charges.
+
+## Si une demande n’est pas conforme
+
+Lorsqu’une demande frontend ne peut pas être satisfaite avec une primitive, un
+template, un token ou une variante déjà `stable` et autorisée, Codex doit :
+
+1. ne pas implémenter de nouvelle recette visuelle ;
+2. ne pas créer automatiquement une primitive, variante, exception ou token ;
+3. expliquer pourquoi la demande n’est pas conforme au contrat actuel ;
+4. proposer la primitive ou variante conforme la plus proche ;
+5. s’il n’existe aucune solution conforme, s’arrêter et demander explicitement
+   validation avant toute extension du design system.
+
+Le fait qu’une évolution générique puisse être utile dans une autre app ne
+constitue jamais, à lui seul, une autorisation de modifier le design system.
+
+Codex doit donc pouvoir répondre explicitement : « non, cette demande n’est
+pas conforme au système actuel ; voici ce que tu peux utiliser à la place ».
+
+Une exception doit mentionner : motif, composants concernés, portée, tokens ou
+valeurs, statut temporaire/permanent et condition de retrait. Ne pas inventer
+une exception silencieuse dans une règle CSS locale.
+
+Une fingerprint `COVERED` de baseline est une exception de dette historique,
+non une autorisation de contourner le contrat. Ne jamais l’ajouter, la modifier,
+la remplacer ou la recalculer après un changement pour faire repasser
+`ui:validate:strict` sans validation humaine explicite. Une fingerprint stale
+ne peut être retirée qu’après preuve que l’override correspondant a réellement
+disparu.
+
+## Sécurité de migration
+
+Classer la sémantique d'une famille avant toute généralisation. Toute migration
+préserve le DOM utile, le comportement métier et les classes de compatibilité.
+Le rendu legacy est préservé par défaut ; un delta visuel est permis seulement
+s'il est explicitement décidé dans une passe DA, validé humainement puis promu
+dans le contrat canonique. Ne pas supprimer de CSS legacy sans migration
+explicitement validée. Une famille en généralisation n'est jamais considérée
+comme terminée sans son audit de clôture exhaustif.

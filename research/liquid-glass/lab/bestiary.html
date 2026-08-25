@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Liquid Glass — Bestiaire UI</title>
+    <link rel="stylesheet" href="bestiary.css" />
+  </head>
+  <body data-bestiary-lab="true">
+    <canvas id="optics" aria-hidden="true"></canvas>
+    <div class="cursor-orb" aria-hidden="true"></div>
+    <main class="bestiary-shell lab" data-ink="light">
+      <nav class="lab-nav" aria-label="Étapes du laboratoire">
+        <a href="index.html">Accueil</a>
+        <a href="optical-prototype.html">Matière</a>
+        <a href="refraction-lab.html">Déformation</a>
+        <a class="active" href="bestiary.html">Bestiaire</a>
+        <a href="buildplanner-material.html">App test</a>
+      </nav>
+
+      <header class="page-intro">
+        <p>Référentiel UI 01</p>
+        <h1>Bestiaire des surfaces</h1>
+        <span>Un même matériau, quatre intensités : le relief sert la hiérarchie, jamais le bruit.</span>
+      </header>
+
+      <section class="hero-layout" aria-label="Grand panneau Liquid Glass">
+        <article class="surface hero-panel" id="glass-control" data-surface="hero" data-optical-lens>
+          <div class="hero-copy">
+            <p class="surface-label">liquid-hero</p>
+            <h2>Panneau majeur</h2>
+            <span>Personnage, visualisation ou tâche principale. Ici, le reflet a le droit d’exister.</span>
+          </div>
+          <div class="hero-stage" aria-label="Aperçu de personnage">
+            <div class="orbital-ring ring-a"></div><div class="orbital-ring ring-b"></div>
+            <div class="character-silhouette"><span></span><i></i></div>
+            <div class="hero-stat one"><strong>1 050</strong><span>PdV</span></div>
+            <div class="hero-stat two"><strong>12</strong><span>PA</span></div>
+            <div class="hero-stat three"><strong>6</strong><span>PM</span></div>
+          </div>
+          <div class="hero-actions">
+            <button class="frost-button icon-control" type="button" aria-label="Prévisualiser" data-tooltip="Prévisualiser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.2-5 9-5 9 5 9 5-3.2 5-9 5-9-5-9-5Z"/><circle cx="12" cy="12" r="2.3"/></svg></button>
+            <button class="primary-button" type="button">Ouvrir le build</button>
+          </div>
+        </article>
+
+      </section>
+
+      <section class="component-grid" aria-label="Composants de contrôle">
+        <article class="surface frost-showcase" data-surface="frost">
+          <div class="section-head"><div><p class="surface-label">liquid-standard</p><h2>Recherche & navigation</h2></div><span>Frost calme</span></div>
+          <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.6" cy="10.6" r="5.5"/><path d="m14.8 14.8 4.3 4.3"/></svg><input aria-label="Rechercher un équipement" placeholder="Rechercher un équipement..." /><button class="icon-control" type="button" aria-label="Filtrer les résultats" data-tooltip="Filtrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg></button></label>
+          <div class="segmented" role="group" aria-label="Choisir une vue"><button class="selected" type="button">Équipement</button><button type="button">Sorts</button><button type="button">Stats</button></div>
+          <div class="button-shelf">
+            <button class="primary-button" type="button">Ajouter</button><button class="frost-button" type="button">Secondaire</button><button class="ghost-button" type="button">Tertiaire</button><button class="frost-button icon-control" type="button" aria-label="Réglages" data-tooltip="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.02 2.02-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.04 1.56v.08h-2.86v-.08A1.7 1.7 0 0 0 10.9 18.6a1.7 1.7 0 0 0-1.88.34l-.06.06-2.02-2.02.06-.06A1.7 1.7 0 0 0 7.34 15 1.7 1.7 0 0 0 5.78 14H5.7v-2.86h.08A1.7 1.7 0 0 0 7.34 10.1 1.7 1.7 0 0 0 7 8.22l-.06-.06 2.02-2.02.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.04-1.56V4.9h2.86v.08a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.02 2.02-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.04h.08V14h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg></button>
+          </div>
+        </article>
+
+        <article class="surface compact-cards" data-surface="cards">
+          <div class="section-head"><div><p class="surface-label">frost-dense</p><h2>Petits dans grands</h2></div><span>Cartes</span></div>
+          <div class="mini-card-row">
+            <button class="mini-card selected" type="button"><b>✦</b><span>PA</span><strong>12</strong></button>
+            <button class="mini-card" type="button"><b>◆</b><span>PM</span><strong>6</strong></button>
+            <button class="mini-card" type="button"><b>◉</b><span>PO</span><strong>4</strong></button>
+          </div>
+          <div class="inline-callout"><span class="callout-icon">i</span><p>Les composants internes sont plus givrés et plus opaques : ils gardent la profondeur sans voler la vedette au panneau.</p></div>
+          <div class="slot-row" aria-label="Slots d’équipement"><button class="slot filled" type="button" data-tooltip="Chapeau équipé">⌁</button><button class="slot" type="button" data-tooltip="Ajouter une cape">＋</button><button class="slot" type="button" data-tooltip="Ajouter un anneau">＋</button><button class="slot" type="button" data-tooltip="Ajouter un Dofus">＋</button></div>
+        </article>
+      </section>
+
+      <section class="scroll-demo" aria-label="Panneau défilant">
+        <article class="surface scroll-panel" data-surface="scroll">
+          <div class="section-head fixed-head"><div><p class="surface-label">scroll-area</p><h2>Liste longue, gouttière unique</h2></div><span class="scroll-hint">Fais défiler</span></div>
+          <div class="scroll-area">
+            <button class="list-row selected" type="button"><span class="list-icon blue">✦</span><span><strong>Coiffe du Cyclophandre</strong><small>Niveau 200 · Chapeau</small></span><b>+ 88</b></button>
+            <button class="list-row" type="button"><span class="list-icon orange">◆</span><span><strong>Ceinture de Dame Jhessica</strong><small>Niveau 199 · Ceinture</small></span><b>+ 62</b></button>
+            <button class="list-row" type="button"><span class="list-icon green">◉</span><span><strong>Bottes de Brouce</strong><small>Niveau 198 · Bottes</small></span><b>+ 72</b></button>
+            <button class="list-row" type="button"><span class="list-icon violet">✧</span><span><strong>Anneau du Professeur Xa</strong><small>Niveau 200 · Anneau</small></span><b>+ 54</b></button>
+            <button class="list-row" type="button"><span class="list-icon blue">✦</span><span><strong>Voile d’Encre</strong><small>Niveau 200 · Cape</small></span><b>+ 81</b></button>
+            <button class="list-row" type="button"><span class="list-icon orange">◆</span><span><strong>Amulette du Strigide</strong><small>Niveau 199 · Amulette</small></span><b>+ 67</b></button>
+            <button class="list-row" type="button"><span class="list-icon green">◉</span><span><strong>Alliance Gloursonne</strong><small>Niveau 198 · Anneau</small></span><b>+ 49</b></button>
+            <button class="list-row" type="button"><span class="list-icon violet">✧</span><span><strong>Casque Dragoeuf</strong><small>Niveau 200 · Chapeau</small></span><b>+ 77</b></button>
+          </div>
+        </article>
+
+        <aside class="surface tooltip-demo" data-surface="popover">
+          <p class="surface-label">surface-popover</p><h2>Infobulle</h2>
+          <p>Les icônes seules restent compactes, mais leur intention reste toujours disponible au survol et au clavier.</p>
+          <button class="tooltip-target frost-button icon-control" type="button" aria-label="Aperçu de l’infobulle" data-tooltip="Détails de l’équipement"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 10v5M12 7h.01"/></svg></button>
+          <div class="tooltip-card" role="tooltip"><strong>Détails de l’équipement</strong><span>Raccourci : <kbd>⇧</kbd> <kbd>I</kbd></span></div>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="bestiary.js"></script>
+    <script type="module" src="optical-prototype.js?v=bestiary-gradient-1"></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-import type { BuildState, CatalogData } from '../domain/types'
+import type { BuildLibraryWorkspace, BuildState, CatalogData } from '../domain/types'
 
 const DB_NAME = 'buildplanner'
 const DB_VERSION = 2
@@ -32,6 +32,15 @@ function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 }
 
+function canUseDevSharedData(): boolean {
+  try {
+    if (sessionStorage.getItem('buildplanner-smoke-mode') === '1') return false
+  } catch {
+    // Ignore unavailable session storage.
+  }
+  return !isTauriRuntime() && Boolean(import.meta.env.DEV)
+}
+
 async function invokeShared<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import('@tauri-apps/api/core')
   return invoke<T>(command, args)
@@ -43,6 +52,20 @@ function bytesToBlob(bytes: number[]): Blob {
 
 async function blobToBytes(blob: Blob): Promise<number[]> {
   return Array.from(new Uint8Array(await blob.arrayBuffer()))
+}
+
+async function loadDevSharedJson<T>(key: string): Promise<T | null> {
+  if (!canUseDevSharedData()) return null
+  const response = await fetch(`/__dofus-companion/${key}.json`, { cache: 'no-store' }).catch(() => null)
+  if (!response?.ok) return null
+  return response.json() as Promise<T>
+}
+
+async function loadDevSharedImage(path: string): Promise<Blob | null> {
+  if (!canUseDevSharedData()) return null
+  const response = await fetch(path, { cache: 'no-store' }).catch(() => null)
+  if (!response?.ok) return null
+  return response.blob()
 }
 
 export function usesSharedTauriStorage(): boolean {
@@ -83,7 +106,7 @@ function openDatabase(): Promise<IDBDatabase> {
 
 async function load<T>(key: string): Promise<T | null> {
   const database = await openDatabase()
-  return new Promise((resolve, reject) => {
+  return new Promise<T | null>((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, 'readonly')
     const request = transaction.objectStore(STORE_NAME).get(key)
     request.onsuccess = () => resolve((request.result as T | undefined) || null)
@@ -123,6 +146,8 @@ export async function loadSharedJson<T>(key: string): Promise<T | null> {
     const text = await invokeShared<string | null>('read_shared_json', { key })
     return text ? JSON.parse(text) as T : null
   }
+  const devValue = await loadDevSharedJson<T>(key)
+  if (devValue) return devValue
   return load<T>(key)
 }
 
@@ -131,6 +156,8 @@ export async function loadStoredCatalog(): Promise<CatalogData | null> {
     const text = await invokeShared<string | null>('read_shared_json', { key: 'catalog' })
     return text ? JSON.parse(text) as CatalogData : null
   }
+  const devValue = await loadDevSharedJson<CatalogData>('catalog')
+  if (devValue) return devValue
   return load('catalog')
 }
 
@@ -165,7 +192,7 @@ export async function loadCachedImagesForIds(itemIds: Iterable<number>): Promise
     return rows.map((row) => ({ itemId: row.item_id, blob: bytesToBlob(row.bytes) }))
   }
   const database = await openDatabase()
-  return new Promise((resolve, reject) => {
+  return new Promise<Array<{ itemId: number; blob: Blob }>>((resolve, reject) => {
     const transaction = database.transaction(IMAGE_STORE_NAME, 'readonly')
     const store = transaction.objectStore(IMAGE_STORE_NAME)
     const rows: Array<{ itemId: number; blob: Blob }> = []
@@ -181,6 +208,15 @@ export async function loadCachedImagesForIds(itemIds: Iterable<number>): Promise
     }
     transaction.oncomplete = () => database.close()
     transaction.onerror = () => reject(transaction.error)
+  }).then(async (rows) => {
+    const loadedIds = new Set(rows.map((row) => row.itemId))
+    const missing = ids.filter((itemId) => !loadedIds.has(itemId))
+    if (!missing.length) return rows
+    const devRows = await Promise.all(missing.map(async (itemId) => {
+      const blob = await loadDevSharedImage(`/__dofus-companion/images/items/${itemId}.png`)
+      return blob ? { itemId, blob } : null
+    }))
+    return [...rows, ...devRows.filter((row): row is { itemId: number; blob: Blob } => Boolean(row))]
   })
 }
 
@@ -222,13 +258,31 @@ export async function loadCharacteristicIcons(files: Iterable<string>): Promise<
     const rows = await invokeShared<SharedAssetRow[]>('read_shared_characteristic_icons', { files: uniqueFiles })
     return rows.map((row) => ({ file: row.file, blob: bytesToBlob(row.bytes) }))
   }
-  return []
+  const rows = await Promise.all(uniqueFiles.map(async (file) => {
+    const blob = await loadDevSharedImage(`/__dofus-companion/stat-icons/${encodeURIComponent(file)}`)
+    return blob ? { file, blob } : null
+  }))
+  return rows.filter((row): row is { file: string; blob: Blob } => Boolean(row))
 }
 
 export async function saveCharacteristicIcon(file: string, blob: Blob): Promise<void> {
   if (isTauriRuntime()) {
     await invokeShared('write_shared_characteristic_icon', { file, bytes: await blobToBytes(blob) })
   }
+}
+
+export async function loadEffectIcons(files: Iterable<string>): Promise<Array<{ file: string; blob: Blob }>> {
+  const uniqueFiles = [...new Set([...files].filter(Boolean))]
+  if (!uniqueFiles.length) return []
+  if (isTauriRuntime()) {
+    const rows = await invokeShared<SharedAssetRow[]>('read_shared_effect_icons', { files: uniqueFiles })
+    return rows.map((row) => ({ file: row.file, blob: bytesToBlob(row.bytes) }))
+  }
+  const rows = await Promise.all(uniqueFiles.map(async (file) => {
+    const blob = await loadDevSharedImage(`/__dofus-companion/effect-icons/${encodeURIComponent(file)}`)
+    return blob ? { file, blob } : null
+  }))
+  return rows.filter((row): row is { file: string; blob: Blob } => Boolean(row))
 }
 
 export async function clearCachedImages(): Promise<void> {
@@ -281,5 +335,17 @@ export async function loadPlannerState(): Promise<BuildState | null> {
 
 export async function savePlannerState(state: BuildState): Promise<void> {
   localStorage.setItem('buildplanner-state', JSON.stringify(state))
+}
+
+export async function loadBuildLibraryWorkspace(): Promise<BuildLibraryWorkspace | null> {
+  try {
+    return JSON.parse(localStorage.getItem('buildplanner-library-workspace') || 'null')
+  } catch {
+    return null
+  }
+}
+
+export async function saveBuildLibraryWorkspace(workspace: BuildLibraryWorkspace): Promise<void> {
+  localStorage.setItem('buildplanner-library-workspace', JSON.stringify(workspace))
 }
 

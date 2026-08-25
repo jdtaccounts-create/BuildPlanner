@@ -11,7 +11,29 @@ node_modules
 dist
 dist-ssr
 src-tauri/target
+.playwright-cli/
+output/
+scripts/__pycache__/
 *.local
+
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.p12
+
+# Reproducible test, coverage and audit output
+coverage/
+playwright-report/
+test-results/
+.vite/
+/.tmp-*
+/*-context-*.zip
+
+# Reproducible visual captures from the isolated renderer POC
+/research/dofus-renderer-poc/captures/
 
 # Generated debug artifacts
 *.log
