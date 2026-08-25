@@ -34,7 +34,7 @@ function rgbDistance(a: [number, number, number], b: [number, number, number]) {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 }
 
-function iconPalette(image: HTMLImageElement): Array<[number, number, number]> | null {
+export function iconPalette(image: HTMLImageElement): Array<[number, number, number]> | null {
   try {
     const sample = document.createElement('canvas')
     sample.width = 40
@@ -252,7 +252,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
 
   private updateIconicRelicPalettes() {
     document.querySelectorAll<HTMLElement>('.dofus-slot-card.iconic-relic').forEach((element) => {
-      const image = element.querySelector<HTMLImageElement>('.build-item-card img')
+      const image = element.querySelector<HTMLImageElement>('.icon-slot-item img')
       if (!image) return
       const apply = () => {
         const colors = iconPalette(image)

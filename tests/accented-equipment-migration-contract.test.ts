@@ -5,6 +5,7 @@ import test from 'node:test'
 import { UI_CATALOG } from '../packages/dofus-companion-ui/src/catalog/registry'
 import { deriveEquipmentGridGeometry } from '../packages/dofus-companion-ui/src/catalog/labs/equipmentGridCandidate'
 import { BUILDPLANNER_COVERED_CONTRACTS } from '../src/adapters/ui/coveredContracts'
+import { iconPalette } from '../src/adapters/liquid/BuildPlannerLiquidAdapter'
 import {
   MAX_DEVICE_PIXEL_RATIO,
   MAX_LIGHT_EMITTERS,
@@ -21,6 +22,58 @@ function region(source: string, start: string, end: string) {
   assert.notEqual(endIndex, -1, `missing region end: ${end}`)
   return source.slice(startIndex, endIndex)
 }
+
+function paletteFixtureImage(color: readonly [number, number, number]): HTMLImageElement {
+  const pixels = new Uint8ClampedArray(40 * 40 * 4)
+  for (let index = 0; index < pixels.length; index += 4) {
+    pixels[index] = color[0]
+    pixels[index + 1] = color[1]
+    pixels[index + 2] = color[2]
+    pixels[index + 3] = 255
+  }
+  return { pixels } as unknown as HTMLImageElement
+}
+
+test('icon-dominant relic slots use their current icon wrapper and preserve distinct host accents', () => {
+  const app = read('src/App.vue')
+  const adapter = read('src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
+  const dofusSlots = region(app, '<div class="dofus-slot-row"', '</div>\n          </div>')
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  let paintedImage: HTMLImageElement | null = null
+
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      createElement: () => ({
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          drawImage: (image: HTMLImageElement) => { paintedImage = image },
+          getImageData: () => ({
+            data: (paintedImage as unknown as { pixels: Uint8ClampedArray }).pixels,
+          }),
+        }),
+      }),
+    } as unknown as Document,
+  })
+
+  try {
+    const turquoise = iconPalette(paletteFixtureImage([0, 198, 255]))?.[0]
+    const ochre = iconPalette(paletteFixtureImage([255, 174, 0]))?.[0]
+
+    assert.deepEqual(turquoise, [0, 198, 255])
+    assert.deepEqual(ochre, [255, 174, 0])
+    assert.notDeepEqual(turquoise, ochre, 'two distinct icon palettes must retain distinct host accents')
+  } finally {
+    if (previousDocument) Object.defineProperty(globalThis, 'document', previousDocument)
+    else Reflect.deleteProperty(globalThis, 'document')
+  }
+
+  assert.match(dofusSlots, /class="icon-slot-item"/)
+  assert.match(adapter, /querySelector<HTMLImageElement>\('\.icon-slot-item img'\)/)
+  assert.doesNotMatch(adapter, /querySelector<HTMLImageElement>\('\.build-item-card img'\)/)
+  assert.match(adapter, /element\.style\.setProperty\('--bp-accent-color', `rgb\(\$\{colors\[0\]\[0\]\} \$\{colors\[0\]\[1\]\} \$\{colors\[0\]\[2\]\}\)`\)/)
+})
 
 function cssRule(source: string, selector: string) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
