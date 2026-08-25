@@ -13,6 +13,8 @@ test('DcCompactControl exposes only the canonical depth and selected contracts',
   assert.ok(compactControl.states.includes('selected'))
   assert.ok(compactControl.tokenRefs.includes('--dc-frost-selected-base'))
   assert.ok(compactControl.tokenRefs.includes('--dc-type-content'))
+  assert.ok(compactControl.tokenRefs.includes('--dc-control-compact-height'))
+  assert.ok(compactControl.foundationRefs.includes('control-compact-height'))
   assert.ok(compactControl.foundationRefs.includes('type-content-ui'))
 })
 
@@ -21,7 +23,7 @@ test('compact-control material owns stacked depth and aria-pressed selection', (
   assert.match(source, /\.dc-frost-compact-button\.dc-frost-depth-stacked/)
   assert.match(source, /\[aria-pressed='true'\]/)
   assert.match(source, /background: var\(--dc-frost-selected-base\)/)
-  assert.match(source, /\.dc-frost-compact-button:not\(\.frost-control\) \{[\s\S]*?font: var\(--dc-type-content\);/)
+  assert.match(source, /\.dc-frost-compact-button:not\(\.frost-control\) \{[\s\S]*?height: var\(--dc-control-compact-height\);[\s\S]*?font: var\(--dc-type-content\);/)
 })
 
 test('compact rack owns its fixed 34 px border-box geometry', () => {

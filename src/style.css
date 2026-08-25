@@ -3907,7 +3907,10 @@ input[type='number']::-webkit-outer-spin-button {
   width: 100%;
   min-height: 34px;
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'condition classes actions';
+  align-items: center;
+  column-gap: var(--dc-space-content);
 }
 
 .level-pill {
@@ -4374,37 +4377,19 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .build-header-actions {
-  position: absolute;
-  right: 0;
+  grid-area: actions;
+  position: static;
   display: flex;
   align-items: center;
   white-space: nowrap;
 }
 
 .build-condition-alert {
-  justify-self: end;
-  /* Placement désormais possédé par la grille : aucun offset ne peut recouvrir
-     les trois pistes du témoin d'en-tête. */
-  width: auto;
-  min-width: 34px;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 9px;
-  color: #fff;
-  border-color: color-mix(in srgb, var(--danger, #ff4d5f) 92%, var(--stroke));
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--danger, #ff4d5f) 80%, var(--button));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--danger, #ff4d5f) 28%, transparent);
-}
-
-.build-condition-alert .q-btn__content {
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 900;
-}
-
-.build-condition-alert .q-icon {
-  font-size: 17px;
+  /* BuildPlanner possède seulement le placement métier dans la ligne. La
+     géométrie, le contenu et la matière appartiennent à DcAction composé avec
+     DcColoredFrost. */
+  grid-area: condition;
+  justify-self: start;
 }
 
 .clear-build-menu-layer {
@@ -5367,6 +5352,12 @@ body:has(.clear-build-menu-layer) .liquid-cursor-orb {
   overflow: hidden;
 }
 
+.character-class-row .class-picker {
+  grid-area: classes;
+  justify-self: end;
+  margin-inline: 0;
+}
+
 .class-choice {
   flex: 0 0 var(--class-choice-size);
   width: var(--class-choice-size);
@@ -5390,7 +5381,7 @@ body:has(.clear-build-menu-layer) .liquid-cursor-orb {
   .character-class-row {
     grid-template-columns: 128px minmax(0, 1fr) 160px;
     grid-template-areas:
-      'gender . actions'
+      'condition . actions'
       'classes classes classes';
     gap: 6px;
   }
@@ -7718,7 +7709,7 @@ body:has(.clear-build-menu-layer) .liquid-cursor-orb {
   justify-content: center;
   width: 100%;
   min-width: 0;
-  height: var(--dc-field-number-dense-height);
+  height: var(--dc-control-compact-height);
 }
 
 .character-header-group {

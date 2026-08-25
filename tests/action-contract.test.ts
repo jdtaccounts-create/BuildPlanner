@@ -6,15 +6,37 @@ import { UI_CATALOG_BY_ID } from '../packages/dofus-companion-ui/src/catalog/reg
 
 const projectRoot = resolve(import.meta.dirname, '..')
 
-test('DcAction exposes stable icon and neutral text semantics with canonical sizing', () => {
+test('DcAction exposes stable icon, neutral text and compact colored text semantics with canonical sizing', () => {
   const action = UI_CATALOG_BY_ID.get('frost-action')
   assert.ok(action)
-  assert.deepEqual(action.variants, ['icon', 'icon-dense', 'icon-destructive', 'text-neutral'])
-  assert.deepEqual(action.allowedProps, ['type', 'tone', 'variant', 'density'])
+  assert.deepEqual(action.variants, ['icon', 'icon-dense', 'icon-destructive', 'text-neutral', 'text-compact-colored-danger'])
+  assert.deepEqual(action.allowedProps, ['type', 'tone', 'variant', 'density', 'material', 'semanticState'])
   assert.deepEqual(action.states, ['idle', 'hover', 'focus-visible', 'pressed', 'disabled'])
   assert.ok(action.forbiddenCustomizations.includes('taille de glyph locale'))
   assert.ok(action.forbiddenCustomizations.includes('foreground destructif local'))
   assert.ok(action.forbiddenCustomizations.includes('recette hover visuelle locale'))
+})
+
+test('the compact colored text action composes DcColoredFrost without a domain recipe', () => {
+  const action = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/primitives/DcAction.vue'), 'utf8')
+  const material = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
+  const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
+  const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
+  const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
+
+  assert.match(action, /material\?: 'neutral' \| 'colored'/)
+  assert.match(action, /semanticState\?: FrostSemanticState/)
+  assert.match(action, /<DcColoredFrost[\s\S]*?as="button"[\s\S]*?:radius="props\.density === 'dense' \? 'compact' : 'action'"[\s\S]*?:semantic-state="props\.semanticState"[\s\S]*?pressable/)
+  assert.doesNotMatch(action, /Conditions|conditionIssues|equipment|Dofus/i)
+  assert.match(material, /\.dc-frost-colored-action\.dc-frost-action--text:not\(\.frost-action\) \{[\s\S]*?inline-size: calc-size\(max-content, round\(up, size, 1px\)\);[\s\S]*?gap: var\(--dc-action-text-gap\);[\s\S]*?padding-inline: var\(--dc-action-text-padding-inline\);[\s\S]*?font: var\(--dc-type-content\);/)
+  assert.match(material, /\.dc-frost-colored-action\.dc-frost-action--text\.dc-frost-action--dense:not\(\.frost-action\) \{[\s\S]*?height: var\(--dc-control-compact-height\);/)
+  assert.match(material, /\.dc-frost-colored-action\.dc-frost-action--text\.dc-frost-colored--danger:not\(\.frost-action\) \{[\s\S]*?color: var\(--dc-danger\);/)
+  assert.match(app, /<DcAction[\s\S]*?v-if="hasConditionIssues"[\s\S]*?class="build-condition-alert"[\s\S]*?variant="text"[\s\S]*?density="dense"[\s\S]*?material="colored"[\s\S]*?semantic-state="danger"[\s\S]*?data-app-tooltip="Problèmes de conditions"[\s\S]*?@click="openConditionIssues"/)
+  assert.doesNotMatch(app, /<DcColoredFrost[\s\S]{0,500}class="build-condition-alert"/)
+  assert.match(styles, /\.build-condition-alert \{\s*\/\*[\s\S]*?grid-area: condition;[\s\S]*?justify-self: start;[\s\S]*?\}/)
+  assert.doesNotMatch(styles.match(/\.build-condition-alert \{[\s\S]*?(?=\n\})/)?.[0] ?? '', /(?:height|min-height|padding|gap|color|font|cursor|border|background|box-shadow|border-radius):/)
+  assert.doesNotMatch(styles, /build-condition-alert \.q-icon|button\.dc-frost-colored\.build-condition-alert/)
+  assert.match(coveredContracts, /consumerId: 'character-condition-issues-trigger'[\s\S]*?contractId: 'frost-action'/)
 })
 
 test('DcAction icon dense retains the action contract with only its dense shell geometry', () => {
@@ -26,7 +48,7 @@ test('DcAction icon dense retains the action contract with only its dense shell 
 
   assert.match(primitive, /density\?: 'default' \| 'dense'/)
   assert.match(adapter, /density\?: 'default' \| 'dense'/)
-  assert.match(material, /\.dc-frost-action--dense:not\(\.frost-action\) \{[\s\S]*?width: var\(--dc-field-number-dense-height\);[\s\S]*?height: var\(--dc-field-number-dense-height\);[\s\S]*?border-radius: var\(--dc-radius-compact\);/)
+  assert.match(material, /\.dc-frost-action--dense:not\(\.frost-action\) \{[\s\S]*?width: var\(--dc-control-compact-height\);[\s\S]*?height: var\(--dc-control-compact-height\);[\s\S]*?border-radius: var\(--dc-radius-compact\);/)
   assert.doesNotMatch(material, /dc-frost-action--dense[\s\S]{0,400}scale/)
   assert.match(app, /class="allocation-quick-actions-trigger"\s+density="dense"/)
   assert.match(styles, /\.allocation-quick-actions-trigger \{\s+justify-self: end;/)
@@ -104,6 +126,7 @@ test('DcAction owns its neutral material without becoming a cursor-lit Frost pan
   assert.match(material, /\.dc-frost-action--icon:not\(\.frost-action\) > \.material-icons/)
   assert.match(material, /\.dc-frost-action--text:not\(\.frost-action\)/)
   assert.match(material, /font: var\(--dc-type-label\)/)
+  assert.match(material, /\.dc-frost-action--text:not\(\.frost-action\) > \.material-icons,[\s\S]*?width: var\(--dc-action-text-icon-size\);[\s\S]*?height: var\(--dc-action-text-icon-size\);[\s\S]*?font-size: var\(--dc-action-text-icon-size\);/)
   assert.match(material, /padding-inline: var\(--dc-action-text-padding-inline\)/)
   assert.match(material, /\.dc-quasar-action-adapter\.dc-frost-action--text:not\(\.frost-action\) \{\s+padding-inline: var\(--dc-action-text-padding-inline\) !important;/)
   assert.match(material, /\.dc-quasar-action-adapter\.dc-frost-action--text:not\(\.frost-action\) \.q-btn__content \{\s+gap: var\(--dc-action-text-gap\);/)

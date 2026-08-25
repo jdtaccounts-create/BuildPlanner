@@ -225,9 +225,11 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
     await page.setContent(`
       <style>${commonCss}</style>
       <button id="action" class="dc-frost-action">A</button>
+      <button id="action-dense" class="dc-frost-action dc-frost-action--dense">A</button>
       <button id="action-active" class="dc-frost-action q-btn--active">A</button>
       <button id="action-disabled" class="dc-frost-action q-btn--disabled" disabled>A</button>
       <button id="danger" class="dc-frost-action dc-frost-action--destructive">D</button>
+      <button id="action-colored" class="dc-frost-panel dc-frost-colored dc-frost-colored--danger dc-frost-colored--pressable dc-frost-colored--radius-compact dc-frost-colored-action dc-frost-action--text dc-frost-action--dense"><span class="material-icons">error_outline</span><span>Conditions (1)</span></button>
       <section id="panel" class="dc-frost-panel">P</section>
       <section id="overlay" class="dc-frost-panel dc-frost-overlay">O</section>
       <input id="search" class="dc-frost-field--search" value="S">
@@ -275,6 +277,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
             fontWeight: style.fontWeight,
             fontFamily: style.fontFamily,
             lineHeight: style.lineHeight,
+            height: style.height,
             numeric: style.fontVariantNumeric,
             frostBase: style.getPropertyValue('--dc-frost-base').trim(),
             transitionProperty: style.transitionProperty,
@@ -285,7 +288,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         const settle = () => new Promise((resolve) => setTimeout(resolve, 550))
         await settle()
         const before = {
-          panel: readStyle('panel'), overlay: readStyle('overlay'), action: readStyle('action'), actionActive: readStyle('action-active'), danger: readStyle('danger'), search: readStyle('search'), text: readStyle('text'), number: readStyle('number'), segmented: readStyle('segmented'), segmentedSelected: readStyle('segmented-selected'), labelledNumber: readStyle('labelled-number'), labelledNumberLabel: readStyle('labelled-number-label'), labelledNumberInput: readStyle('labelled-number-input'), compact: readStyle('compact'), stacked: readStyle('compact-stacked'), compactSelected: readStyle('compact-selected'), rack: readStyle('rack'), tooltip: readStyle('tooltip'), menuAction: readStyle('menu-action'), denseHeading: readStyle('dense-heading'), denseLabel: readStyle('dense-label'), denseValue: readStyle('dense-value'), denseFooter: readStyle('dense-footer'), denseBudget: readStyle('dense-budget'),
+          panel: readStyle('panel'), overlay: readStyle('overlay'), action: readStyle('action'), actionActive: readStyle('action-active'), danger: readStyle('danger'), actionColored: readStyle('action-colored'), search: readStyle('search'), text: readStyle('text'), number: readStyle('number'), segmented: readStyle('segmented'), segmentedSelected: readStyle('segmented-selected'), labelledNumber: readStyle('labelled-number'), labelledNumberLabel: readStyle('labelled-number-label'), labelledNumberInput: readStyle('labelled-number-input'), compact: readStyle('compact'), stacked: readStyle('compact-stacked'), compactSelected: readStyle('compact-selected'), rack: readStyle('rack'), tooltip: readStyle('tooltip'), menuAction: readStyle('menu-action'), denseHeading: readStyle('dense-heading'), denseLabel: readStyle('dense-label'), denseValue: readStyle('dense-value'), denseFooter: readStyle('dense-footer'), denseBudget: readStyle('dense-budget'),
         }
         root.style.setProperty('--dc-frost-base', 'rgb(1 222 137)')
         await settle()
@@ -304,7 +307,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         const selected = [readStyle('action-active'), readStyle('compact-selected')]
         root.style.setProperty('--dc-danger', 'rgb(200 111 3)')
         await settle()
-        const danger = [readStyle('danger'), readStyle('menu-action-danger')]
+        const danger = [readStyle('danger'), readStyle('menu-action-danger'), readStyle('action-colored')]
         root.style.setProperty('--dc-disabled-opacity', '.37')
         await settle()
         const disabled = [readStyle('action-disabled'), readStyle('compact-disabled'), readStyle('menu-action-disabled')]
@@ -312,10 +315,13 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         root.style.setProperty('--dc-radius-compact', '9px')
         await settle()
         const radii = [readStyle('panel'), readStyle('action'), readStyle('search'), readStyle('rack'), readStyle('tooltip'), readStyle('number'), readStyle('text'), readStyle('segmented'), readStyle('labelled-number'), readStyle('compact')]
+        root.style.setProperty('--dc-control-compact-height', '31px')
+        await settle()
+        const compactHeights = [readStyle('action-dense'), readStyle('action-colored'), readStyle('text'), readStyle('number'), readStyle('segmented'), readStyle('labelled-number'), readStyle('compact')]
         root.style.setProperty('--dc-type-label', '800 19px/1 Arial')
         root.style.setProperty('--dc-type-content', '700 18px/1 Arial')
         await settle()
-        const typography = [readStyle('action'), readStyle('search'), readStyle('text'), readStyle('number'), readStyle('tooltip'), readStyle('labelled-number-label'), readStyle('labelled-number-input'), readStyle('dense-heading'), readStyle('dense-label'), readStyle('dense-value'), readStyle('dense-footer'), readStyle('dense-budget'), readStyle('compact')]
+        const typography = [readStyle('action'), readStyle('action-colored'), readStyle('search'), readStyle('text'), readStyle('number'), readStyle('tooltip'), readStyle('labelled-number-label'), readStyle('labelled-number-input'), readStyle('dense-heading'), readStyle('dense-label'), readStyle('dense-value'), readStyle('dense-footer'), readStyle('dense-budget'), readStyle('compact')]
         root.style.setProperty('--dc-text', 'rgb(10 88 188)')
         root.style.setProperty('--dc-text-muted', 'rgb(188 88 10)')
         await settle()
@@ -336,7 +342,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         root.style.setProperty('--dc-menu-action-transition-easing', 'linear')
         await settle()
         const menuTransition = readStyle('menu-action')
-        return { before, frostBase, rim, segmentedColor, stacked, selected, danger, disabled, radii, typography, denseData, focus, menuTransition }
+        return { before, frostBase, rim, segmentedColor, stacked, selected, danger, disabled, radii, compactHeights, typography, denseData, focus, menuTransition }
       })()`)
 
       const frostBaseBefore = [result.before.panel, result.before.action, result.before.search, result.before.text, result.before.number, result.before.segmented, result.before.labelledNumber, result.before.compact, result.before.rack, result.before.tooltip, result.before.menuAction]
@@ -351,10 +357,11 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
       assert.deepEqual(result.disabled.map((style) => style.opacity), ['0.37', '0.37', '0.37'])
       assert.deepEqual(result.radii.slice(0, 5).map((style) => style.radius), ['17px', '17px', '17px', '17px', '17px'])
       assert.deepEqual(result.radii.slice(5).map((style) => style.radius), ['9px', '9px', '9px', '9px', '9px'])
+      assert.deepEqual(result.compactHeights.map((style) => style.height), ['31px', '31px', '31px', '31px', '31px', '31px', '31px'], `${theme}: the compact control-height foundation reaches every covered compact primitive`)
       assert.equal(result.typography[0].fontSize, '19px')
-      assert.ok(result.typography.slice(1, 7).every((style) => style.fontSize === '18px'))
-      assert.equal(result.typography[7].fontSize, '19px')
-      assert.ok(result.typography.slice(8).every((style) => style.fontSize === '18px'))
+      assert.ok(result.typography.slice(1, 8).every((style) => style.fontSize === '18px'))
+      assert.equal(result.typography[8].fontSize, '19px')
+      assert.ok(result.typography.slice(9).every((style) => style.fontSize === '18px'))
       assert.equal(result.typography.at(-1).fontWeight, '700')
       assert.match(result.typography.at(-1).fontFamily, /Arial/)
       assert.equal(result.typography.at(-1).lineHeight, '18px')

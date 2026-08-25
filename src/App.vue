@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcQuasarFieldAdapter, DcSegmentedChoice, DcTooltip, positionDcContextMenu, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcQuasarFieldAdapter, DcSegmentedChoice, DcTooltip, positionDcContextMenu, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import {
@@ -4671,6 +4671,11 @@ function handleAppShellClick(): void {
   exoticCharacteristicPickerOpen.value = false
 }
 
+function openConditionIssues(event: MouseEvent): void {
+  event.stopPropagation()
+  conditionIssueDialogOpen.value = true
+}
+
 function updateSlotPickerOverflow(): void {
   const list = slotPickerList.value
   slotPickerHasScroll.value = Boolean(list && list.scrollHeight > list.clientHeight + 1)
@@ -5641,6 +5646,21 @@ onBeforeUnmount(() => {
 
         <section class="character-controls">
           <div class="character-class-row">
+            <DcAction
+              v-if="hasConditionIssues"
+              class="build-condition-alert"
+              variant="text"
+              density="dense"
+              material="colored"
+              semantic-state="danger"
+              type="button"
+              aria-label="Voir les problèmes de conditions"
+              data-app-tooltip="Problèmes de conditions"
+              @click="openConditionIssues"
+            >
+              <q-icon name="error_outline" />
+              <span>{{ `Conditions (${conditionIssues.length})` }}</span>
+            </DcAction>
             <DcCompactRack class="class-picker" aria-label="Classe du personnage">
               <DcCompactControl
                 v-for="characterClass in CHARACTER_CLASSES"
@@ -5702,17 +5722,6 @@ onBeforeUnmount(() => {
               </DcCompactLabeledNumber>
             </div>
           </div>
-          <q-btn
-            v-if="hasConditionIssues"
-            class="build-condition-alert"
-            dense
-            flat
-            icon="error_outline"
-            :label="`Conditions (${conditionIssues.length})`"
-            aria-label="Voir les problèmes de conditions"
-            title="Problèmes de conditions"
-            @click.stop="conditionIssueDialogOpen = true"
-          />
         </section>
 
         <div class="character-stage">

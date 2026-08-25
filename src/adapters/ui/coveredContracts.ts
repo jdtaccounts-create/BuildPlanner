@@ -102,4 +102,10 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     sourceFile: 'src/App.vue',
     marker: '<DcCompactLabeledNumber class="character-header-level">',
   },
+  {
+    consumerId: 'character-condition-issues-trigger',
+    contractId: 'frost-action',
+    sourceFile: 'src/App.vue',
+    marker: '<DcAction\n              v-if="hasConditionIssues"',
+  },
 ] as const
