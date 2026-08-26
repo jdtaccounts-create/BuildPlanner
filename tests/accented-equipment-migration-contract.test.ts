@@ -7,10 +7,11 @@ import { deriveEquipmentGridGeometry } from '../packages/dofus-companion-ui/src/
 import { BUILDPLANNER_COVERED_CONTRACTS } from '../src/adapters/ui/coveredContracts'
 import { iconPalette } from '../src/adapters/liquid/BuildPlannerLiquidAdapter'
 import {
+  LIQUID_MATERIAL,
   MAX_DEVICE_PIXEL_RATIO,
   MAX_LIGHT_EMITTERS,
   MAX_LIQUID_LENSES,
-} from '../packages/dofus-companion-ui/src/liquid/LiquidGlassRenderer'
+} from '../packages/dofus-companion-ui/src/liquid'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(resolve(projectRoot, path), 'utf8')
@@ -376,7 +377,9 @@ test('the accent migration does not change the frozen Liquid renderer limits', (
   assert.equal(MAX_LIQUID_LENSES, 6)
   assert.equal(MAX_LIGHT_EMITTERS, 22)
   assert.equal(MAX_DEVICE_PIXEL_RATIO, 2)
-  assert.match(adapter, /const EMITTER_DIFFUSE_RADIUS = 184/)
-  assert.match(adapter, /const EMITTER_DIFFUSE_STRENGTH = \.56/)
+  assert.equal(LIQUID_MATERIAL.emitter.diffuseRadius, 184)
+  assert.equal(LIQUID_MATERIAL.emitter.strength, .56)
+  assert.match(adapter, /const EMITTER_DIFFUSE_RADIUS = LIQUID_MATERIAL\.emitter\.diffuseRadius/)
+  assert.match(adapter, /const EMITTER_DIFFUSE_STRENGTH = LIQUID_MATERIAL\.emitter\.strength/)
   assert.match(adapter, /const MAX_LIQUID_LENSES = 6/)
 })

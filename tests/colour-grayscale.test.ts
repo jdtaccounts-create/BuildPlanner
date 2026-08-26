@@ -8,8 +8,8 @@ const tokensPath = resolve(projectRoot, 'packages/dofus-companion-ui/src/tokens/
 const designSystemPath = resolve(projectRoot, 'packages/dofus-companion-ui/docs/DOFUS_APP_DESIGN_SYSTEM.md')
 
 const CONTRAST_NEUTRAL_PAIRS = {
-  text: [245, 10],
-  textMuted: [165, 90],
+  text: [245, 5],
+  textMuted: [165, 45],
   focus: [255, 0],
 } as const
 
@@ -24,7 +24,12 @@ test('contrast neutrals retain their own grayscale pairs and surface pigments us
   const tokens = readFileSync(tokensPath, 'utf8')
 
   for (const [name, [dark, light]] of Object.entries(CONTRAST_NEUTRAL_PAIRS)) {
-    assert.equal(dark + light, 255, `${name} must satisfy light = 255 - dark`)
+    const source = name === 'text' ? 10 : name === 'textMuted' ? 90 : 0
+    if (name === 'focus') assert.equal(dark + light, 255, `${name} must satisfy light = 255 - dark`)
+    else {
+      assert.equal(dark, 255 - source, `${name} dark value derives from its human-approved source`)
+      assert.equal(light, source / 2, `${name} light value derives from its human-approved source`)
+    }
     assert.match(tokens, new RegExp(`rgb\\(${dark} ${dark} ${dark}\\)`), `${name} dark token is grayscale`)
     assert.match(tokens, new RegExp(`rgb\\(${light} ${light} ${light}\\)`), `${name} light token is grayscale`)
   }
@@ -36,6 +41,12 @@ test('contrast neutrals retain their own grayscale pairs and surface pigments us
     assert.match(tokens, new RegExp(`rgb\\(${light} ${light} ${light}\\)`), `${name} light token is grayscale`)
   }
 
+  assert.match(tokens, /--dc-gray-245-005: rgb\(245 245 245\)/)
+  assert.match(tokens, /--dc-gray-245-005: rgb\(5 5 5\)/)
+  assert.match(tokens, /--dc-gray-165-045: rgb\(165 165 165\)/)
+  assert.match(tokens, /--dc-gray-165-045: rgb\(45 45 45\)/)
+  assert.match(tokens, /--dc-text: var\(--dc-gray-245-005\)/)
+  assert.match(tokens, /--dc-text-muted: var\(--dc-gray-165-045\)/)
   assert.match(tokens, /--dc-frost-focus-rim: var\(--dc-focus\)/)
   assert.match(tokens, /--dc-action-destructive-foreground: var\(--dc-danger\)/)
 })

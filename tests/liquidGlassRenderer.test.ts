@@ -4,6 +4,7 @@ import test from 'node:test'
 import { chromium } from 'playwright-core'
 import {
   FRAGMENT_SHADER_SOURCE,
+  LIQUID_MATERIAL,
   LIQUID_SHADER_REFERENCE_HASHES,
   MAX_DEVICE_PIXEL_RATIO,
   MAX_LIGHT_EMITTERS,
@@ -37,6 +38,7 @@ test('Liquid geometry keeps viewport coordinates, fractional values, DPR cap and
 
   const surfaces = Array.from({ length: 7 }, (_, index) => ({
     id: `surface-${index}`,
+    composition: 'structural' as const,
     rect: { x: 10.5 + index, y: 20.25, width: 100, height: 40 },
     radius: 18,
     exteriorRimOnly: index === 0,
@@ -77,6 +79,7 @@ test('Liquid geometry keeps viewport coordinates, fractional values, DPR cap and
 test('contextual Overlay surfaces render in one high pass without lifting or duplicating base surfaces', () => {
   const baseSurface = {
     id: 'library',
+    composition: 'overlay' as const,
     rect: { x: 217, y: 180, width: 1486, height: 720 },
     radius: 18,
     exteriorRimOnly: false,
@@ -84,6 +87,7 @@ test('contextual Overlay surfaces render in one high pass without lifting or dup
   }
   const contextualSurface = {
     id: 'saved-build-menu',
+    composition: 'overlay' as const,
     rect: { x: 1379, y: 125, width: 163, height: 188 },
     radius: 18,
     exteriorRimOnly: false,
@@ -94,6 +98,23 @@ test('contextual Overlay surfaces render in one high pass without lifting or dup
   assert.deepEqual(planes.base.map((surface) => surface.id), ['library'])
   assert.deepEqual(planes.contextual.map((surface) => surface.id), ['saved-build-menu'])
   assert.throws(() => partitionLiquidOverlaySurfaces([baseSurface, { ...baseSurface, overlayPlane: 'contextual' }]))
+})
+
+test('Liquid uses one material contract and exposes Structural and Overlay only as composition modes', () => {
+  assert.deepEqual(LIQUID_MATERIAL, {
+    radius: 18,
+    sdf: { edgeAA: 1 },
+    bevel: { near: .5, far: 11.5 },
+    rim: { outer: 1.35, inner: .10 },
+    cursor: { diffuseRadius: 250, focusedRadius: 50 },
+    emitter: { diffuseRadius: 184, strength: .56 },
+  })
+  assert.match(FRAGMENT_SHADER_SOURCE, /float lensRadius = 18\.0;/)
+  assert.match(FRAGMENT_SHADER_SOURCE, /float edgeAA = 1\.0;/)
+  assert.match(FRAGMENT_SHADER_SOURCE, /smoothstep\(0\.5, 11\.5, -d\)/)
+  assert.match(FRAGMENT_SHADER_SOURCE, /smoothstep\(1\.35, 0\.1, abs\(d\)\)/)
+  assert.match(OVERLAY_FRAGMENT_SHADER_SOURCE, /outColor = overlayAlpha == 0\.0 \? vec4\(0\.0\) : vec4\(glass, overlayAlpha\);/)
+  assert.match(OVERLAY_FRAGMENT_SHADER_SOURCE, /float edgeAA = 1\.0;/)
 })
 
 test('BuildPlanner compatibility adapter preserves historical ordering before the 6-surface cap', () => {

@@ -54,8 +54,8 @@ test('DcContextMenu snaps all covered natural-width compositions to a whole-pixe
   const appStyle = read('src/style.css')
   assert.match(template, /snapDcContextMenuSize/)
   assert.match(app, /positionDcContextMenu/)
-  assert.match(liquidMaterial, /\.dc-context-menu\s*\{[\s\S]*?box-sizing:\s*border-box;[\s\S]*?border:\s*0;[\s\S]*?border-radius:\s*var\(--dc-radius-liquid\);[\s\S]*?background:\s*transparent;[\s\S]*?box-shadow:\s*none;[\s\S]*?overflow:\s*hidden;/)
-  const localMenuShell = appStyle.match(/\.clear-build-menu-card\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+  assert.match(liquidMaterial, /\.dc-liquid-overlay\s*\{[\s\S]*?box-sizing:\s*border-box;[\s\S]*?border:\s*0;[\s\S]*?border-radius:\s*var\(--dc-radius-liquid\);[\s\S]*?background:\s*transparent;[\s\S]*?box-shadow:\s*none;[\s\S]*?overflow:\s*hidden;/)
+  const localMenuShell = appStyle.match(/\.clear-build-menu-card\.dc-liquid-overlay\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
   assert.doesNotMatch(localMenuShell, /\b(?:border|background|box-shadow|overflow|box-sizing)\s*:/, 'BuildPlanner keeps only contextual layout; the common template owns the shell')
 
   const browser = await chromium.launch({
@@ -106,7 +106,7 @@ test('DcContextMenu snaps all covered natural-width compositions to a whole-pixe
           assert.equal(line.height, 34, `${theme}/${composition.id}: menu line height`)
           assert.equal(line.whiteSpace, 'nowrap', `${theme}/${composition.id}: no wrapping`)
           assert.ok(line.scrollWidth <= line.clientWidth, `${theme}/${composition.id}: no clipping`)
-          assert.equal(line.width, composition.menu.width - 28, `${theme}/${composition.id}: full integer inner width`)
+          assert.equal(line.width, composition.menu.width - 30, `${theme}/${composition.id}: 14px useful inset after the 1px optical edge on each side`)
         }
       }
     }

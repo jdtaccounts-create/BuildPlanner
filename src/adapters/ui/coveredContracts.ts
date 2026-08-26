@@ -108,4 +108,16 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     sourceFile: 'src/App.vue',
     marker: '<DcAction\n              v-if="hasConditionIssues"',
   },
+  {
+    consumerId: 'character-condition-issues-scroll',
+    contractId: 'scroll-area',
+    sourceFile: 'src/App.vue',
+    marker: '<DcScrollArea class="condition-issues-list" axis="vertical" :gap="14" label="Liste des problèmes de conditions">',
+  },
+  {
+    consumerId: 'character-condition-issues-overlay-shell',
+    contractId: 'overlay-dialog',
+    sourceFile: 'src/App.vue',
+    marker: '<DcOverlayDialog class="condition-issues-dialog" role="dialog" aria-modal="true" aria-label="Problèmes de conditions" @click.stop>',
+  },
 ] as const

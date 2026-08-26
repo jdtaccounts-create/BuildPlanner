@@ -116,8 +116,9 @@ test('DcAction owns its neutral material without becoming a cursor-lit Frost pan
   assert.doesNotMatch(tokens, /--dc-danger:.*(?:q-negative|c10015)/i)
   assert.match(tokens, /--dc-disabled-opacity: \.50/)
   assert.match(tokens, /--dc-frost-action-pressed-bg: var\(--dc-frost-selected-base\)/)
-  assert.match(tokens, /--dc-focus: rgb\(255 255 255\)/)
-  assert.match(tokens, /--dc-focus: rgb\(0 0 0\)/)
+  assert.match(tokens, /--dc-gray-255-000: rgb\(255 255 255\)/)
+  assert.match(tokens, /--dc-gray-255-000: rgb\(0 0 0\)/)
+  assert.match(tokens, /--dc-focus: var\(--dc-gray-255-000\)/)
   assert.match(tokens, /--dc-frost-focus-rim: var\(--dc-focus\)/)
   assert.match(material, /\.dc-quasar-action-adapter\.dc-frost-action:not\(\.frost-action\) \.q-icon/)
   assert.match(material, /width: var\(--dc-action-icon-size\)/)
@@ -174,7 +175,7 @@ test('the saved-build ellipsis trigger uses DcAction without changing its contex
   assert.doesNotMatch(app, /contextualMenuPosition\(anchor, 264, 188\)/)
 })
 
-test('the condition-issues close action uses DcAction without changing its legacy header placement', () => {
+test('the condition-issues close action uses DcAction with the canonical structural inset', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
@@ -183,7 +184,7 @@ test('the condition-issues close action uses DcAction without changing its legac
   assert.doesNotMatch(app, /Fermer les problèmes de conditions" title=/)
   assert.doesNotMatch(app, /Fermer les problèmes de conditions"[^>]+\bround\b/)
   assert.doesNotMatch(legacyStyles, /\.build-library-close\.frost-action\.frost-subpanel/)
-  assert.match(legacyStyles, /\.condition-issues-dialog > header \.build-library-close \{[\s\S]*?position: absolute;[\s\S]*?top: 50%;[\s\S]*?right: 16px;[\s\S]*?transform: translateY\(-50%\);/)
+  assert.match(legacyStyles, /\.condition-issues-dialog > header \.build-library-close \{[\s\S]*?position: absolute;[\s\S]*?top: 50%;[\s\S]*?right: var\(--dc-space-panel\);[\s\S]*?transform: translateY\(-50%\);/)
 })
 
 test('DcAction disabled uses the human-approved common opacity and Save keeps its domain condition', () => {

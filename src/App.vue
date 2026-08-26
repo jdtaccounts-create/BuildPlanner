@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcQuasarFieldAdapter, DcSegmentedChoice, DcTooltip, positionDcContextMenu, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import {
@@ -6276,8 +6276,9 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
+    <div v-if="conditionIssueDialogOpen" class="build-library-backdrop" aria-hidden="true"></div>
     <div v-if="conditionIssueDialogOpen" class="build-library-dialog build-library-overlay" role="presentation" @click.self="conditionIssueDialogOpen = false">
-      <section class="condition-issues-dialog frost-subpanel frost-overlay" data-frost-surface role="dialog" aria-modal="true" aria-label="Problèmes de conditions" @click.stop>
+      <DcOverlayDialog class="condition-issues-dialog" role="dialog" aria-modal="true" aria-label="Problèmes de conditions" @click.stop>
         <header>
           <div>
             <span>ÉQUIPEMENTS</span>
@@ -6285,24 +6286,26 @@ onBeforeUnmount(() => {
           </div>
           <DcQuasarActionAdapter class="build-library-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false" />
         </header>
-        <div class="condition-issues-list">
-          <article v-for="entry in conditionIssues" :key="entry.slot.key">
-            <img :src="imageUrl(entry.item)" :alt="entry.item.name">
-            <div>
-              <strong>{{ entry.item.name }}</strong>
-              <small>{{ entry.slot.label }}</small>
-              <div class="condition-dialog-rows">
-                <span v-for="issue in entry.issues" :key="`${issue.code}-${issue.operator}-${issue.expected}`">
-                  <img v-if="issue.iconFile && overviewIconUrl(issue.iconFile)" :src="overviewIconUrl(issue.iconFile)" alt="">
-                  <q-icon v-else name="rule" />
-                  <span class="condition-expression"><span>{{ issue.label }} {{ issue.operator }}</span> <strong>{{ formatEffectNumber(issue.expected) }}</strong></span>
-                  <small>({{ formatEffectNumber(issue.actual) }})</small>
-                </span>
+        <DcScrollArea class="condition-issues-list" axis="vertical" :gap="14" label="Liste des problèmes de conditions">
+          <div class="condition-issues-list__content">
+            <article v-for="entry in conditionIssues" :key="entry.slot.key">
+              <img :src="imageUrl(entry.item)" :alt="entry.item.name">
+              <div>
+                <strong>{{ entry.item.name }}</strong>
+                <small>{{ entry.slot.label }}</small>
+                <div class="condition-dialog-rows">
+                  <span v-for="issue in entry.issues" :key="`${issue.code}-${issue.operator}-${issue.expected}`">
+                    <img v-if="issue.iconFile && overviewIconUrl(issue.iconFile)" :src="overviewIconUrl(issue.iconFile)" alt="">
+                    <q-icon v-else name="rule" />
+                    <span class="condition-expression"><span>{{ issue.label }} {{ issue.operator }}</span> <strong>{{ formatEffectNumber(issue.expected) }}</strong></span>
+                    <small>({{ formatEffectNumber(issue.actual) }})</small>
+                  </span>
+                </div>
               </div>
-            </div>
-          </article>
-        </div>
-      </section>
+            </article>
+          </div>
+        </DcScrollArea>
+      </DcOverlayDialog>
     </div>
 
     <div v-if="buildNameDialogOpen" class="build-library-dialog build-library-overlay" role="presentation" @click.self="cancelBuildNameDialog">

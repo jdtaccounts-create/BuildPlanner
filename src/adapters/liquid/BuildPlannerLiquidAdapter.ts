@@ -1,7 +1,7 @@
-import type { FrostReceiver, LiquidDepth, LiquidLightEmitter, LiquidOccluder, LiquidScene, LiquidSceneAdapter, LiquidSurface } from '@dofus-companion/ui/liquid'
+import { LIQUID_MATERIAL, type FrostReceiver, type LiquidCompositionMode, type LiquidDepth, type LiquidLightEmitter, type LiquidOccluder, type LiquidScene, type LiquidSceneAdapter, type LiquidSurface } from '@dofus-companion/ui/liquid'
 
-const EMITTER_DIFFUSE_RADIUS = 184
-const EMITTER_DIFFUSE_STRENGTH = .56
+const EMITTER_DIFFUSE_RADIUS = LIQUID_MATERIAL.emitter.diffuseRadius
+const EMITTER_DIFFUSE_STRENGTH = LIQUID_MATERIAL.emitter.strength
 const MAX_LIQUID_LENSES = 6
 
 /** Ordre de compatibilité : les surfaces primaires restent toujours en dernier. */
@@ -97,15 +97,16 @@ function dominantColor(images: HTMLImageElement[]): [number, number, number] | n
   ]
 }
 
-function surfaceFromElement(element: HTMLElement, id: string): LiquidSurface {
+function surfaceFromElement(element: HTMLElement, id: string, composition: LiquidCompositionMode): LiquidSurface {
   const rect = element.getBoundingClientRect()
   const radius = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius)
   return {
     id,
+    composition,
     rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
-    radius: Number.isFinite(radius) ? radius : 18,
+    radius: Number.isFinite(radius) ? radius : LIQUID_MATERIAL.radius,
     exteriorRimOnly: element.hasAttribute('data-liquid-exterior-rim'),
-    overlayPlane: element.dataset.dcOverlayPlane === 'contextual' ? 'contextual' : 'base',
+    overlayPlane: composition === 'overlay' && element.dataset.dcOverlayPlane === 'contextual' ? 'contextual' : 'base',
   }
 }
 
@@ -182,7 +183,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
     const structuralSurfaces = orderBuildPlannerLiquidPanels(liquidPanels.map((panel) => ({
       panel,
       primary: panel.hasAttribute('data-liquid-primary'),
-    }))).map(({ panel }, index) => surfaceFromElement(panel, `structural-${index}`))
+    }))).map(({ panel }, index) => surfaceFromElement(panel, `structural-${index}`, 'structural'))
     const frostReceivers = Array.from(document.querySelectorAll<HTMLElement>('[data-frost-surface]:not(.frost-action):not(.frost-control)'))
       .map((element, index): FrostReceiver => {
         const rect = element.getBoundingClientRect()
@@ -252,7 +253,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
   measureOverlaySurfaces() {
     return Array.from(document.querySelectorAll<HTMLElement>('[data-liquid-overlay-panel]'))
       .slice(0, MAX_LIQUID_LENSES)
-      .map((panel, index) => surfaceFromElement(panel, `overlay-${index}`))
+      .map((panel, index) => surfaceFromElement(panel, `overlay-${index}`, 'overlay'))
   }
 
   private updateSetPalettes() {
