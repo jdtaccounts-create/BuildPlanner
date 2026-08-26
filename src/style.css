@@ -146,12 +146,23 @@ body {
   pointer-events: none;
 }
 
-/* Passe dédiée aux grandes fenêtres Liquid Glass. Elle reste distincte du
-   canvas structurel : une fenêtre ouverte ne recycle jamais sa matière. */
+/* Passe Overlay basse : elle reste distincte du canvas structurel et contient
+   les fenêtres Liquid Glass sans jamais se déplacer pour un menu contextuel. */
 .liquid-glass-overlay-layer {
   position: fixed;
   inset: 0;
   z-index: 84;
+  display: block;
+  pointer-events: none;
+}
+
+/* Passe Overlay haute, exclusivement réservée aux lentilles contextuelles.
+   Transparente hors de leurs formes, elle ne peut pas remonter une fenêtre
+   basse déjà présente dans la scène. */
+.liquid-glass-contextual-overlay-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
   display: block;
   pointer-events: none;
 }
@@ -4418,19 +4429,12 @@ input[type='number']::-webkit-outer-spin-button {
   box-sizing: border-box;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: rgba(14, 19, 31, .035);
+  background: transparent;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   pointer-events: none;
 }
 
-body:has(.clear-build-menu-layer) .liquid-glass-overlay-layer {
-  z-index: 1001;
-}
-
-body:has(.clear-build-menu-layer) .liquid-cursor-orb {
-  z-index: 1003;
-}
 
 .clear-build-menu-content {
   width: 100%;

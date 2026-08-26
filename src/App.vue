@@ -6214,7 +6214,7 @@ onBeforeUnmount(() => {
           </div>
         </section>
         <div class="build-library-list">
-          <article v-for="entry in filteredSavedBuilds" :key="entry.id" class="saved-build-card frost-subpanel" :class="{ active: entry.id === activeBuildId }">
+          <article v-for="entry in filteredSavedBuilds" :key="entry.id" class="saved-build-card frost-subpanel" data-liquid-occluder="opaque" :class="{ active: entry.id === activeBuildId }">
             <button class="saved-build-open" type="button" @click="requestBuildAction({ kind: 'open', buildId: entry.id })">
               <span class="saved-build-updated">{{ formatSavedBuildDate(entry.updatedAt) }}</span>
               <header>

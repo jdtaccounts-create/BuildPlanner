@@ -1,4 +1,4 @@
-import type { FrostReceiver, LiquidLightEmitter, LiquidScene, LiquidSceneAdapter, LiquidSurface } from '@dofus-companion/ui/liquid'
+import type { FrostReceiver, LiquidDepth, LiquidLightEmitter, LiquidOccluder, LiquidScene, LiquidSceneAdapter, LiquidSurface } from '@dofus-companion/ui/liquid'
 
 const EMITTER_DIFFUSE_RADIUS = 184
 const EMITTER_DIFFUSE_STRENGTH = .56
@@ -105,7 +105,18 @@ function surfaceFromElement(element: HTMLElement, id: string): LiquidSurface {
     rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
     radius: Number.isFinite(radius) ? radius : 18,
     exteriorRimOnly: element.hasAttribute('data-liquid-exterior-rim'),
+    overlayPlane: element.dataset.dcOverlayPlane === 'contextual' ? 'contextual' : 'base',
   }
+}
+
+/**
+ * Le plan est une donnée de composition physique : le DOM hôte est seulement
+ * projeté vers l'ordre structurel → Overlay bas → Overlay contextuel.
+ */
+function liquidDepthFromElement(element: HTMLElement): LiquidDepth {
+  const overlay = element.closest<HTMLElement>('[data-liquid-overlay-panel]')
+  if (!overlay) return 0
+  return overlay.dataset.dcOverlayPlane === 'contextual' ? 2 : 1
 }
 
 /**
@@ -132,14 +143,20 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
     window.addEventListener('buildplanner:liquid-layout-change', handleLiquidLayoutChange)
     this.observer = new ResizeObserver(callbacks.invalidate)
     const observeGlassSurfaces = () => {
-      document.querySelectorAll<HTMLElement>('[data-liquid-panel], [data-liquid-overlay-panel], [data-frost-surface]').forEach((surface) => {
+      document.querySelectorAll<HTMLElement>('[data-liquid-panel], [data-liquid-overlay-panel], [data-liquid-emitter], [data-liquid-occluder], [data-frost-surface]').forEach((surface) => {
         if (this.observedSurfaces.has(surface)) return
         this.observer?.observe(surface)
         this.observedSurfaces.add(surface)
       })
     }
     observeGlassSurfaces()
-    this.contentObserver = new MutationObserver(() => {
+    this.contentObserver = new MutationObserver((records) => {
+      const relevantChange = records.some((record) => record.type === 'childList'
+        || record.attributeName === 'class'
+        || (record.attributeName === 'style'
+          && record.target instanceof HTMLElement
+          && record.target.matches('[data-liquid-panel], [data-liquid-overlay-panel], [data-liquid-emitter], [data-liquid-occluder]')))
+      if (!relevantChange) return
       observeGlassSurfaces()
       callbacks.invalidate()
     })
@@ -147,7 +164,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['class'],
+      attributeFilter: ['class', 'style'],
     })
     const themeObserver = new MutationObserver(callbacks.render)
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
@@ -209,11 +226,27 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
           radius: EMITTER_DIFFUSE_RADIUS,
           strength: EMITTER_DIFFUSE_STRENGTH,
           color,
+          depth: liquidDepthFromElement(element),
         }
       })
       .filter((emitter): emitter is LiquidLightEmitter => emitter !== null)
 
-    return { theme: this.getTheme(), structuralSurfaces, overlaySurfaces: this.measureOverlaySurfaces(), frostReceivers, emitters }
+    const occluders = Array.from(document.querySelectorAll<HTMLElement>('[data-liquid-occluder="opaque"]'))
+      .map((element, index): LiquidOccluder | null => {
+        const rect = element.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return null
+        const radius = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius)
+        return {
+          id: `occluder-${index}`,
+          rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+          radius: Number.isFinite(radius) ? Math.min(radius, rect.width / 2, rect.height / 2) : 0,
+          depth: liquidDepthFromElement(element),
+          transmission: 0,
+        }
+      })
+      .filter((occluder): occluder is LiquidOccluder => occluder !== null)
+
+    return { theme: this.getTheme(), structuralSurfaces, overlaySurfaces: this.measureOverlaySurfaces(), frostReceivers, emitters, occluders }
   }
 
   measureOverlaySurfaces() {
