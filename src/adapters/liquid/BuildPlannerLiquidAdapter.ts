@@ -285,7 +285,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
   }
 
   private updateIconicRelicPalettes() {
-    document.querySelectorAll<HTMLElement>('.dofus-slot-card.iconic-relic').forEach((element) => {
+    document.querySelectorAll<HTMLElement>('[data-accent-profile="icon-dominant"]').forEach((element) => {
       const image = element.querySelector<HTMLImageElement>('.icon-slot-item img')
       if (!image) return
       const apply = () => {
