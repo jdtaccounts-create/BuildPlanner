@@ -36,6 +36,7 @@ import { loadSpellCatalog } from './data/spellCatalog'
 import DofusCharacterRenderer from './components/DofusCharacterRenderer.vue'
 import LiquidGlassLayer from './components/LiquidGlassLayer.vue'
 import SpellSimulator from './components/SpellSimulator.vue'
+import { deriveConditionIssueColumns, deriveConditionIssueGridLayout } from './compositions/conditionIssueGrid'
 import { checkCatalogStatus, ESTIMATED_IMAGE_BYTES, type SyncEndpoint, type SyncProgressEvent } from './data/sync'
 import {
   acquireSharedSyncLock,
@@ -68,6 +69,11 @@ const librarySearchQuery = ref('')
 const libraryTagFilters = ref<BuildTagId[]>([])
 const libraryBudgetFilters = ref<Partial<Record<LibraryBudgetFilterKey, LibraryBudgetFilterValue>>>({})
 const conditionIssueDialogOpen = ref(false)
+const conditionIssueMeasurementRevision = ref(0)
+const conditionIssueViewportWidth = ref(typeof window === 'undefined' ? 1920 : window.innerWidth)
+type ConditionIssueLayoutElement = HTMLElement | { $el?: HTMLElement } | null
+const conditionIssueDialogElement = ref<ConditionIssueLayoutElement>(null)
+const conditionIssueGridElement = ref<HTMLElement | null>(null)
 const buildNameDialogOpen = ref(false)
 const buildNameDialogMode = ref<'save' | 'rename'>('save')
 const buildNameDraft = ref('')
@@ -510,6 +516,10 @@ interface EquippedConditionIssue {
   slot: BuildSlot
   item: CatalogItem
   issues: ItemConditionIssue[]
+}
+
+interface ConditionIssueDialogEntry extends EquippedConditionIssue {
+  dialogKey: string
 }
 
 const syncTaskOrder: SyncTaskKey[] = ['items', 'recipes', 'itemSets', 'characteristics', 'effects', 'images', 'statIcons']
@@ -1674,6 +1684,11 @@ function slotAccentLevel(item: CatalogItem | null | undefined, iconDominant = fa
   return activeSetIdForItem(item) ? 'asserted' : 'tinted'
 }
 
+/** Conditions réemploie l'identité résolue du slot équipé, sans profil local. */
+function slotUsesIconDominantProfile(slot: BuildSlot): boolean {
+  return DOFUS_SLOT_KEYS.includes(slot.key)
+}
+
 function effectValue(effect: ItemEffect): number {
   if (effect.to === 0) return effect.from
   return Math.max(effect.from, effect.to)
@@ -2737,6 +2752,139 @@ const conditionIssues = computed<EquippedConditionIssue[]>(() => BUILD_SLOTS.fla
 }))
 const hasConditionIssues = computed(() => conditionIssues.value.length > 0)
 const conditionIssuesBySlot = computed(() => new Map(conditionIssues.value.map((entry) => [entry.slot.key, entry.issues])))
+
+const conditionIssuesForDialog = computed<ConditionIssueDialogEntry[]>(() => {
+  return conditionIssues.value.map((entry) => ({ ...entry, dialogKey: entry.slot.key }))
+})
+
+const CONDITION_ISSUE_LAYOUT = {
+  /** `1 px` de réserve Liquid + `14 px` d'inset structurel. */
+  overlayInset: 15,
+  /** Bord matériel Frost déjà défini par le contrat de la surface. */
+  cardBorderWidth: 1,
+  cardGap: 8,
+  cardPadding: 14,
+  slotWidth: 116,
+} as const
+/** Le dialogue est composé dans le couloir hôte existant, paddé de 24 px. */
+const CONDITION_ISSUE_DIALOG_HOST_INLINE_PADDING = 24
+
+function measureConditionText(text: string, font: string): number {
+  if (typeof document === 'undefined') return text.length * 8
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  if (!context) return text.length * 8
+  context.font = font
+  return context.measureText(text).width
+}
+
+/**
+ * Cherche la plus petite largeur géométrique sûre pour le nom réellement
+ * rendu : au plus quatre lignes de 14 px, sans casser les mots.
+ */
+function measureConditionSafeNameWidth(name: string, naturalWidth: number): number {
+  if (typeof document === 'undefined') return Math.ceil(naturalWidth)
+
+  const witness = document.createElement('span')
+  witness.textContent = name
+  witness.style.cssText = [
+    'position:fixed',
+    'visibility:hidden',
+    'pointer-events:none',
+    'inset:0 auto auto -10000px',
+    'display:block',
+    'box-sizing:border-box',
+    'font-family:Roboto, sans-serif',
+    'font-size:14px',
+    'font-weight:800',
+    'line-height:14px',
+    'white-space:normal',
+    'overflow-wrap:normal',
+    'word-break:normal',
+  ].join(';')
+  document.body.append(witness)
+
+  try {
+    let lower = 1
+    let upper = Math.max(1, Math.ceil(naturalWidth))
+    while (lower < upper) {
+      const width = Math.floor((lower + upper) / 2)
+      witness.style.width = `${width}px`
+      const lineCount = Math.ceil(witness.getBoundingClientRect().height / 14)
+      const fits = lineCount <= 4 && witness.scrollWidth <= witness.clientWidth
+      if (fits) upper = width
+      else lower = width + 1
+    }
+    return upper
+  } finally {
+    witness.remove()
+  }
+}
+
+function conditionIssueCardMeasure(entry: EquippedConditionIssue) {
+  const nameWidth = measureConditionText(entry.item.name, '800 14px Roboto')
+  const type = entry.item.type_name || entry.item.raw_type || 'Type inconnu'
+  const typeWidth = measureConditionText(type, '700 12px Roboto')
+  const conditionColumns = deriveConditionIssueColumns(entry.issues.map((issue) => {
+    const expression = `${issue.label} ${issue.operator} ${formatEffectNumber(issue.expected)}`
+    return measureConditionText(expression, '700 12px Roboto')
+  }), entry.issues.map((issue) => {
+    const actual = `(${formatEffectNumber(issue.actual)})`
+    return measureConditionText(actual, '700 12px Roboto')
+  }))
+  return {
+    nameWidth,
+    safeNameWidth: measureConditionSafeNameWidth(entry.item.name, nameWidth),
+    typeWidth,
+    expressionWidth: conditionColumns.expressionWidth,
+    valueWidth: conditionColumns.valueWidth,
+    conditionsWidth: conditionColumns.width,
+  }
+}
+
+const conditionIssueMeasures = computed(() => {
+  // La révision est incrémentée une fois Roboto réellement disponible : les
+  // métriques et le minimum quatre lignes suivent alors le navigateur réel.
+  conditionIssueMeasurementRevision.value
+  return conditionIssuesForDialog.value.map(conditionIssueCardMeasure)
+})
+
+const conditionIssueGridLayout = computed(() => {
+  return deriveConditionIssueGridLayout({
+    itemCount: conditionIssuesForDialog.value.length,
+    viewportWidth: conditionIssueViewportWidth.value - (2 * CONDITION_ISSUE_DIALOG_HOST_INLINE_PADDING),
+    ...CONDITION_ISSUE_LAYOUT,
+    measures: conditionIssueMeasures.value,
+  })
+})
+
+function conditionIssueLayoutNode(value: ConditionIssueLayoutElement): HTMLElement | null {
+  return value instanceof HTMLElement ? value : value?.$el instanceof HTMLElement ? value.$el : null
+}
+
+function applyConditionIssueGridLayout(): void {
+  const layout = conditionIssueGridLayout.value
+  const dialog = conditionIssueLayoutNode(conditionIssueDialogElement.value)
+  const grid = conditionIssueGridElement.value
+  dialog?.style.setProperty('--condition-dialog-width', `${layout.dialogWidth}px`)
+  grid?.style.setProperty('--condition-identity-target', `${layout.identityTarget}px`)
+  grid?.querySelectorAll<HTMLElement>('.condition-issues-card').forEach((card, index) => {
+    const cardLayout = layout.cardLayouts[index]
+    const measure = conditionIssueMeasures.value[index]
+    if (!cardLayout || !measure) return
+    card.style.setProperty('--condition-card-width', `${cardLayout.width}px`)
+    card.style.setProperty('--condition-card-spacer-width', `${cardLayout.identityToConditionsSpace}px`)
+    const block = card.querySelector<HTMLElement>('.condition-issues-card__conditions')
+    if (!block) return
+    block.style.setProperty('--condition-expression-width', `${measure.expressionWidth}px`)
+    block.style.setProperty('--condition-value-width', `${measure.valueWidth}px`)
+    block.style.setProperty('--condition-block-width', `${measure.conditionsWidth}px`)
+  })
+}
+
+watch([conditionIssueGridLayout, conditionIssueDialogOpen], () => {
+  void nextTick(applyConditionIssueGridLayout)
+}, { flush: 'post' })
 
 function slotHasConditionIssues(slotKey: BuildSlot['key']): boolean {
   return conditionIssuesBySlot.value.has(slotKey)
@@ -4840,6 +4988,7 @@ watch(
 
 function handleCharacterRendererResize(): void {
   snapCharacterLayoutToPixel()
+  conditionIssueViewportWidth.value = window.innerWidth
   void renderExperimentalCharacter()
   scheduleSlotPickerOverflowUpdate()
   scheduleScrollablePanelOverflowUpdate()
@@ -4946,6 +5095,7 @@ onMounted(async () => {
   document.addEventListener('focusin', showAppTooltip, true)
   document.addEventListener('focusout', hideAppTooltip, true)
   document.addEventListener('keydown', closeContextualMenuOnEscape)
+  void document.fonts?.ready.then(() => { conditionIssueMeasurementRevision.value += 1 })
   itemSearchFilterResizeObserver = new ResizeObserver(scheduleItemSearchFilterLayout)
   observeItemSearchFilterLayout()
   theme.value = localStorage.getItem('buildplanner-theme') === 'light' ? 'light' : 'dark'
@@ -6278,31 +6428,60 @@ onBeforeUnmount(() => {
 
     <div v-if="conditionIssueDialogOpen" class="build-library-backdrop" aria-hidden="true"></div>
     <div v-if="conditionIssueDialogOpen" class="build-library-dialog build-library-overlay" role="presentation" @click.self="conditionIssueDialogOpen = false">
-      <DcOverlayDialog class="condition-issues-dialog" role="dialog" aria-modal="true" aria-label="Problèmes de conditions" @click.stop>
-        <header>
-          <div>
-            <span>ÉQUIPEMENTS</span>
+      <DcOverlayDialog ref="conditionIssueDialogElement" class="condition-issues-dialog" role="dialog" aria-modal="true" aria-label="Problèmes de conditions" @click.stop>
+        <header class="dc-overlay-dialog__header condition-issues-dialog-head">
+          <DcFrostPanel as="div" :surface="false" class="condition-issues-dialog-title">
             <h2>Problèmes de conditions</h2>
-          </div>
-          <DcQuasarActionAdapter class="build-library-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false" />
+          </DcFrostPanel>
+          <DcQuasarActionAdapter class="condition-issues-dialog-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false" />
         </header>
         <DcScrollArea class="condition-issues-list" axis="vertical" :gap="14" label="Liste des problèmes de conditions">
           <div class="condition-issues-list__content">
-            <article v-for="entry in conditionIssues" :key="entry.slot.key">
-              <img :src="imageUrl(entry.item)" :alt="entry.item.name">
-              <div>
-                <strong>{{ entry.item.name }}</strong>
-                <small>{{ entry.slot.label }}</small>
-                <div class="condition-dialog-rows">
-                  <span v-for="issue in entry.issues" :key="`${issue.code}-${issue.operator}-${issue.expected}`">
+            <div
+              ref="conditionIssueGridElement"
+              class="condition-issues-grid"
+              :style="{ '--condition-identity-target': `${conditionIssueGridLayout.identityTarget}px` }"
+            >
+              <DcFrostPanel
+                v-for="(entry, entryIndex) in conditionIssuesForDialog"
+                :key="entry.dialogKey"
+                as="article"
+                :surface="false"
+                class="condition-issues-card"
+                :style="{
+                  '--condition-card-width': `${conditionIssueGridLayout.cardLayouts[entryIndex]?.width ?? 0}px`,
+                  '--condition-card-spacer-width': `${conditionIssueGridLayout.cardLayouts[entryIndex]?.identityToConditionsSpace ?? CONDITION_ISSUE_LAYOUT.cardGap}px`,
+                }"
+              >
+                <DcColoredFrost
+                  as="div"
+                  class="slot-card compact-slot-card condition-issues-card__slot"
+                  radius="compact"
+                  :profile="slotAccentProfile(entry.item, slotUsesIconDominantProfile(entry.slot))"
+                  :accent-level="slotAccentLevel(entry.item, slotUsesIconDominantProfile(entry.slot))"
+                  :data-set-id="itemSetIdForItem(entry.item)"
+                  :class="{ filled: true }"
+                  :aria-label="`${entry.slot.label} : ${entry.item.name}`"
+                >
+                  <span class="icon-slot-item">
+                    <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" :alt="entry.item.name">
+                    <span v-else class="image-fallback" aria-hidden="true">{{ entry.item.name.slice(0, 1) }}</span>
+                  </span>
+                </DcColoredFrost>
+                <div class="condition-issues-card__identity">
+                  <strong>{{ entry.item.name }}</strong>
+                  <small>{{ entry.item.type_name || entry.item.raw_type || 'Type inconnu' }}</small>
+                </div>
+                <div class="condition-issues-card__conditions" :aria-label="`Conditions invalides de ${entry.item.name}`">
+                  <span v-for="(issue, issueIndex) in entry.issues" :key="`${entry.slot.key}-${issue.code}-${issue.operator}-${issue.expected}-${issueIndex}`" class="condition-issues-card__condition">
                     <img v-if="issue.iconFile && overviewIconUrl(issue.iconFile)" :src="overviewIconUrl(issue.iconFile)" alt="">
                     <q-icon v-else name="rule" />
                     <span class="condition-expression"><span>{{ issue.label }} {{ issue.operator }}</span> <strong>{{ formatEffectNumber(issue.expected) }}</strong></span>
                     <small>({{ formatEffectNumber(issue.actual) }})</small>
                   </span>
                 </div>
-              </div>
-            </article>
+              </DcFrostPanel>
+            </div>
           </div>
         </DcScrollArea>
       </DcOverlayDialog>

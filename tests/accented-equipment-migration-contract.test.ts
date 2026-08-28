@@ -71,6 +71,7 @@ test('icon-dominant relic slots use their current icon wrapper and preserve dist
   }
 
   assert.match(dofusSlots, /class="icon-slot-item"/)
+  assert.match(adapter, /querySelectorAll<HTMLElement>\('\[data-accent-profile="icon-dominant"\]'\)/)
   assert.match(adapter, /querySelector<HTMLImageElement>\('\.icon-slot-item img'\)/)
   assert.doesNotMatch(adapter, /querySelector<HTMLImageElement>\('\.build-item-card img'\)/)
   assert.match(adapter, /element\.style\.setProperty\('--bp-accent-color', `rgb\(\$\{colors\[0\]\[0\]\} \$\{colors\[0\]\[1\]\} \$\{colors\[0\]\[2\]\}\)`\)/)
@@ -270,7 +271,10 @@ test('slot material ignores legacy forgemagie markers and derives invalid condit
   assert.match(app, /const conditionIssuesBySlot = computed\(\(\) => new Map\(conditionIssues\.value\.map/)
   assert.match(app, /function slotHasConditionIssues\(slotKey: BuildSlot\['key'\]\): boolean/)
   assert.match(app, /v-if="hasConditionIssues"/)
-  assert.match(app, /v-for="entry in conditionIssues"/)
+  assert.match(app, /function slotUsesIconDominantProfile\(slot: BuildSlot\): boolean/)
+  assert.match(app, /v-for="\(entry, entryIndex\) in conditionIssuesForDialog"[\s\S]*?class="slot-card compact-slot-card condition-issues-card__slot"[\s\S]*?:profile="slotAccentProfile\(entry\.item, slotUsesIconDominantProfile\(entry\.slot\)\)"[\s\S]*?:accent-level="slotAccentLevel\(entry\.item, slotUsesIconDominantProfile\(entry\.slot\)\)"[\s\S]*?:data-set-id="itemSetIdForItem\(entry\.item\)"[\s\S]*?:class="\{ filled: true \}"/)
+  assert.doesNotMatch(app, /conditionCardLab|CONDITION_CARD_LAB|condition-card-lab|dc-lab-condition/i)
+  assert.doesNotMatch(app, /condition-issues-card__slot"[\s\S]*?semantic-state="danger"/)
   assert.equal((app.match(/:semantic-state="slotHasConditionIssues\(slot\.key\) \? 'danger' : undefined"/g) || []).length, 3)
   assert.doesNotMatch(app, /equippedConditionIssues|isItemConditionInvalid|condition-invalid/)
   assert.doesNotMatch(style, /\.slot-card[^\{]*\.fm-(?:exotic|overmage)\s*\{/)

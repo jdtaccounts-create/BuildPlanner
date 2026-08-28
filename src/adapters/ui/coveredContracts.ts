@@ -118,6 +118,12 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     consumerId: 'character-condition-issues-overlay-shell',
     contractId: 'overlay-dialog',
     sourceFile: 'src/App.vue',
-    marker: '<DcOverlayDialog class="condition-issues-dialog" role="dialog" aria-modal="true" aria-label="Problèmes de conditions" @click.stop>',
+    marker: '<DcOverlayDialog ref="conditionIssueDialogElement" class="condition-issues-dialog"',
+  },
+  {
+    consumerId: 'item-set-add-selection-action',
+    contractId: 'frost-action',
+    sourceFile: 'src/App.vue',
+    marker: 'label="Ajouter la sélection"',
   },
 ] as const

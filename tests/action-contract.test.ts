@@ -3,8 +3,16 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { UI_CATALOG_BY_ID } from '../packages/dofus-companion-ui/src/catalog/registry'
+import { BUILDPLANNER_COVERED_CONTRACTS } from '../src/adapters/ui/coveredContracts'
 
 const projectRoot = resolve(import.meta.dirname, '..')
+
+function lastCssRule(source: string, selector: string) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const matches = [...source.matchAll(new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`, 'g'))]
+  assert.ok(matches.length > 0, `missing CSS rule: ${selector}`)
+  return matches.at(-1)![1]
+}
 
 test('DcAction exposes stable icon, neutral text and compact colored text semantics with canonical sizing', () => {
   const action = UI_CATALOG_BY_ID.get('frost-action')
@@ -63,6 +71,20 @@ test('the negative allocation budget colors only its semantic label and ratio, n
   assert.doesNotMatch(app, /allocation-budget-bottom" :class="\{ negative:/)
   assert.match(styles, /\.allocation-budget-label\.allocation-budget-state--negative,\s+\.dc-dense-data-budget\.allocation-budget-state--negative \{\s+color: var\(--danger, #ff4d5f\);/)
   assert.doesNotMatch(styles, /\.allocation-budget-bottom\.negative span/)
+})
+
+test('covered dense statistics use their intrinsic 18px icon-led row height without a legacy minimum', () => {
+  const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
+  const statBoardRow = styles.match(/\.stat-board-row \{[\s\S]*?\n\}/)?.[0] ?? ''
+  const forgemagieRow = styles.match(/\.global-forgemagie-row \{[\s\S]*?\n\}/)?.[0] ?? ''
+  const overviewRow = styles.match(/\.overview-stat-row \{[\s\S]*?\n\}/)?.[0] ?? ''
+
+  assert.match(overviewRow, /grid-template-columns: 30px 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
+  assert.match(styles, /\.overview-stat-row > img,[\s\S]*?width: 18px;[\s\S]*?height: 18px;/)
+  assert.match(statBoardRow, /grid-template-columns: 30px 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
+  assert.match(forgemagieRow, /grid-template-columns: 30px 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
+  assert.doesNotMatch(statBoardRow, /min-height|height|padding/)
+  assert.doesNotMatch(forgemagieRow, /min-height|height|padding/)
 })
 
 test('colored Frost is stable while item cards remain experimental', () => {
@@ -152,6 +174,23 @@ test('covered DcAction text, Tooltip and contextual menu use the two canonical t
   assert.doesNotMatch(legacyStyles, /\.clear-build-menu-option/)
 })
 
+test('covered Liquid Overlay headers use Label UI and the panoply action reuses DcAction text', () => {
+  const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
+  const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
+  const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
+
+  assert.match(app, /<DcQuasarActionAdapter[\s\S]*?variant="text"[\s\S]*?icon="playlist_add"[\s\S]*?label="Ajouter la sélection"[\s\S]*?:disable="!activeItemSetSelectedCount"[\s\S]*?@click="addSelectedItemSetItems"/)
+  assert.doesNotMatch(app, /class="item-set-add-action frost-subpanel frost-action"/)
+  assert.ok(BUILDPLANNER_COVERED_CONTRACTS.some((entry) => entry.consumerId === 'item-set-add-selection-action' && entry.contractId === 'frost-action'))
+
+  for (const selector of ['.build-library-head h2', '.item-set-dialog-head h2', '.equipment-replacement-title h2', '.item-set-conflict-title h2', '.condition-issues-dialog-title h2']) {
+    const rule = lastCssRule(styles, selector)
+    assert.match(rule, /color: var\(--dc-gray-245-005\)/, `${selector} uses the canonical primary pigment`)
+    assert.match(rule, /font: var\(--dc-type-label\)/, `${selector} uses Label UI`)
+    assert.doesNotMatch(rule, /font-weight: 750/, `${selector} keeps no legacy 750 weight`)
+  }
+})
+
 test('the global destructive trigger uses the shared action semantic without changing its workflow', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
@@ -175,16 +214,18 @@ test('the saved-build ellipsis trigger uses DcAction without changing its contex
   assert.doesNotMatch(app, /contextualMenuPosition\(anchor, 264, 188\)/)
 })
 
-test('the condition-issues close action uses DcAction with the canonical structural inset', () => {
+test('the condition-issues close action uses DcAction in the canonical Overlay header grid', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
-  assert.match(app, /<DcQuasarActionAdapter class="build-library-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false"/)
-  assert.doesNotMatch(app, /<q-btn class="build-library-close frost-subpanel frost-action"[^>]+Fermer les problèmes de conditions/)
+  assert.match(app, /<DcQuasarActionAdapter class="condition-issues-dialog-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false"/)
+  assert.doesNotMatch(app, /<q-btn class="condition-issues-dialog-close frost-subpanel frost-action"[^>]+Fermer les problèmes de conditions/)
   assert.doesNotMatch(app, /Fermer les problèmes de conditions" title=/)
   assert.doesNotMatch(app, /Fermer les problèmes de conditions"[^>]+\bround\b/)
-  assert.doesNotMatch(legacyStyles, /\.build-library-close\.frost-action\.frost-subpanel/)
-  assert.match(legacyStyles, /\.condition-issues-dialog > header \.build-library-close \{[\s\S]*?position: absolute;[\s\S]*?top: 50%;[\s\S]*?right: var\(--dc-space-panel\);[\s\S]*?transform: translateY\(-50%\);/)
+  assert.doesNotMatch(legacyStyles, /\.condition-issues-dialog-close\.frost-action\.frost-subpanel/)
+  assert.match(legacyStyles, /\.condition-issues-dialog-close \{[\s\S]*?grid-column: 3;[\s\S]*?justify-self: end;/)
+  const conditionClose = legacyStyles.match(/\.condition-issues-dialog-close \{[\s\S]*?\n\}/)?.[0] ?? ''
+  assert.doesNotMatch(conditionClose, /position: absolute|transform:/)
 })
 
 test('DcAction disabled uses the human-approved common opacity and Save keeps its domain condition', () => {
