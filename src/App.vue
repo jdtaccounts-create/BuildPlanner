@@ -6365,9 +6365,8 @@ onBeforeUnmount(() => {
             <h2>{{ activeItemSet.name }}</h2>
           </DcFrostPanel>
           <div class="item-set-dialog-controls">
-            <q-btn
-              class="item-set-add-action frost-subpanel frost-action"
-              :data-set-id="activeItemSet.id"
+            <DcQuasarActionAdapter
+              variant="text"
               flat
               no-caps
               icon="playlist_add"

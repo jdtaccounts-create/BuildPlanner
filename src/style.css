@@ -2096,7 +2096,6 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-conflict-actions .q-btn .q-icon,
-.item-set-dialog-controls > .q-btn .q-icon,
 .build-library-head-actions > .q-btn .q-icon {
   font-size: 16px;
 }
@@ -2164,12 +2163,6 @@ input[type='number']::-webkit-outer-spin-button {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.item-set-dialog-controls > .q-btn {
-  height: 34px;
-  min-height: 34px;
-  padding: 0 11px;
 }
 
 .item-set-dialog-close {
@@ -2384,19 +2377,6 @@ input[type='number']::-webkit-outer-spin-button {
 
 .item-set-tier-effect.tone-negative strong {
   color: var(--danger, #ff4d5f);
-}
-
-.item-set-add-action {
-  font-size: inherit;
-  font-weight: 520;
-}
-
-.item-set-add-action .q-icon {
-  color: currentColor;
-}
-
-.item-set-add-action:hover {
-  background: var(--button);
 }
 
 .sync-card {
@@ -4722,10 +4702,8 @@ input[type='number']::-webkit-outer-spin-button {
 
 .build-library-head h2 {
   margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 750;
-  line-height: 1;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-label);
 }
 
 .build-library-head-actions {
@@ -6111,7 +6089,6 @@ input[type='number']::-webkit-outer-spin-button {
 
 .stat-board-row {
   min-width: 0;
-  min-height: 23px;
   display: grid;
   grid-template-columns: 30px 18px minmax(0, 1fr);
   align-items: center;
@@ -6176,7 +6153,6 @@ input[type='number']::-webkit-outer-spin-button {
   grid-template-columns: 30px 18px minmax(0, 1fr);
   align-items: center;
   gap: 4px;
-  min-height: 23px;
 }
 
 .global-forgemagie-list {
@@ -7084,11 +7060,6 @@ input[type='number']::-webkit-outer-spin-button {
   gap: var(--space-8);
 }
 
-.item-set-add-action.frost-action {
-  font-size: 12px;
-  font-weight: 760;
-}
-
 /* Les deux zones du dialogue appartiennent au même Frost Overlay. Le bas ne
    reçoit donc aucune teinte de panneau secondaire. */
 .item-set-piece-section,
@@ -7218,10 +7189,8 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 750;
-  line-height: 1;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-label);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -7351,10 +7320,8 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 750;
-  line-height: 1;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-label);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -7513,10 +7480,8 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 750;
-  line-height: 1;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-label);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
