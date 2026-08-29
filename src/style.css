@@ -137,6 +137,15 @@ body,
 body {
   overflow: hidden;
   background: var(--window);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable]:not([contenteditable='false']) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* Liquid Glass port — the original layout stays untouched.  The three structural
@@ -195,6 +204,26 @@ body {
 #app {
   position: relative;
   z-index: 1;
+}
+
+/* La transparence native ne sert qu'aux pixels hors de la silhouette Tauri. */
+:root[data-tauri-window-shell='true'],
+:root[data-tauri-window-shell='true'] body,
+:root[data-tauri-window-shell='true'] #app {
+  background: transparent;
+}
+
+:root[data-tauri-window-shell='true'] #app > :first-child {
+  background: var(--window);
+  border: 0;
+  border-radius: var(--dc-radius-liquid);
+  box-shadow: none;
+  clip-path: inset(0 round var(--dc-radius-liquid));
+}
+
+:root[data-tauri-window-shell='true'][data-tauri-window-maximized='true'] #app > :first-child {
+  border-radius: 0;
+  clip-path: none;
 }
 
 button,

@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
+import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
 import {
   ALLOCATABLE_CHARACTERISTICS,
   BUILD_SLOTS,
@@ -163,6 +164,8 @@ let slotPickerOverflowFrame: number | undefined
 let panelOverflowFrame: number | undefined
 let itemSearchFilterLayoutFrame: number | undefined
 let itemSearchFilterResizeObserver: ResizeObserver | undefined
+let removeTauriWindowShellListeners: Array<() => void> = []
+let tauriAppWindow: TauriWindow | undefined
 let slotHoverPreviewTimer: number | undefined
 
 const quantityFormatter = new Intl.NumberFormat('fr-FR')
@@ -1486,6 +1489,98 @@ const syncDownloadDetails = computed(() => {
 
 function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+}
+
+const TAURI_WINDOW_INTERACTIVE_SELECTOR = [
+  'a',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  'summary',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]:not([tabindex="-1"])',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="menu"]',
+  '[role="menuitem"]',
+  '[role="tab"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[role="switch"]',
+  '[role="option"]',
+  '[role="dialog"]',
+  '[role="tooltip"]',
+  '[aria-controls]',
+  '[aria-expanded]',
+  '[aria-haspopup]',
+  '[aria-pressed]',
+  '.slot-card',
+  '.dc-scroll-area',
+  '.dc-scroll-area *',
+  '[data-app-tooltip]',
+  '[data-app-tooltip-icon]',
+].join(', ')
+
+// Ces états sont précisément les surfaces qui se ferment déjà par un clic
+// extérieur dans le shell. Tant que l'une d'elles est ouverte, le shell doit
+// laisser le clic atteindre sa fermeture historique avant de proposer un drag.
+const hasDismissibleSurfaceOpen = computed(() => Boolean(
+  activeSlotKey.value
+  || searchOpen.value
+  || itemSearchFiltersOpen.value
+  || clearBuildMenuOpen.value
+  || allocationQuickActionsOpen.value
+  || savedBuildMenuOpen.value
+  || exoticCharacteristicPickerOpen.value
+  || buildLibraryOpen.value
+  || conditionIssueDialogOpen.value
+  || buildNameDialogOpen.value
+  || unsavedBuildDialogOpen.value
+  || deleteBuildDialogOpen.value
+  || importBuildDialogOpen.value
+  || activeItemSet.value
+  || pendingItemSetAddition.value
+  || pendingEquipmentReplacement.value,
+))
+
+function isTauriStructuralShellDragTarget(target: Element, shell: EventTarget | null): boolean {
+  if (!(shell instanceof Element)) return false
+
+  // Les seules régions de drag réservées sont le fond extérieur du shell et
+  // les vrais interstices de sa grille principale, jamais les vides internes
+  // d'une surface Liquid.
+  return target === shell || target.matches('.build-workspace')
+}
+
+function handleTauriWindowPointerDown(event: MouseEvent): void {
+  if (event.button !== 0 || !tauriAppWindow || !(event.target instanceof Element)) return
+  if (event.target.closest(TAURI_WINDOW_INTERACTIVE_SELECTOR)) return
+
+  if (isTauriStructuralShellDragTarget(event.target, event.currentTarget)) {
+    void tauriAppWindow.startDragging()
+    return
+  }
+
+  if (hasDismissibleSurfaceOpen.value) return
+
+  void tauriAppWindow.startDragging()
+}
+
+async function enableTauriWindowShell(): Promise<void> {
+  if (!isTauriRuntime()) return
+
+  document.documentElement.dataset.tauriWindowShell = 'true'
+  tauriAppWindow = getCurrentWindow()
+  const syncMaximizedState = async () => {
+    document.documentElement.dataset.tauriWindowMaximized = (await tauriAppWindow!.isMaximized()) ? 'true' : 'false'
+  }
+
+  await syncMaximizedState()
+  removeTauriWindowShellListeners = [
+    await tauriAppWindow.onResized(() => { void syncMaximizedState() }),
+  ]
 }
 
 function isSmokeMode(): boolean {
@@ -5085,6 +5180,7 @@ function hideAppTooltip(event?: MouseEvent | FocusEvent): void {
 }
 
 onMounted(async () => {
+  await enableTauriWindowShell()
   window.addEventListener('beforeunload', persistBuildState)
   window.addEventListener('resize', handleCharacterRendererResize)
   window.addEventListener('buildplanner:applied-buffs-change', handleAppliedBuffChange)
@@ -5131,6 +5227,11 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  removeTauriWindowShellListeners.forEach((remove) => remove())
+  removeTauriWindowShellListeners = []
+  tauriAppWindow = undefined
+  delete document.documentElement.dataset.tauriWindowShell
+  delete document.documentElement.dataset.tauriWindowMaximized
   window.removeEventListener('beforeunload', persistBuildState)
   window.removeEventListener('resize', handleCharacterRendererResize)
   window.removeEventListener('buildplanner:applied-buffs-change', handleAppliedBuffChange)
@@ -5155,7 +5256,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-shell" @click="handleAppShellClick">
+  <div class="app-shell" @mousedown="handleTauriWindowPointerDown" @click="handleAppShellClick">
     <LiquidGlassLayer />
     <div v-if="loading" class="app-loading-overlay" role="status" aria-live="polite">
       <div class="app-loading-card glass-surface">
