@@ -6133,7 +6133,6 @@ onBeforeUnmount(() => {
           </DcFrostPanel>
         </div>
         <DcFrostPanel class="stat-group global-forgemagie-panel">
-          <h3>Forgemagie globale</h3>
           <p v-if="!globalForgemagieBonuses.length" class="empty-state compact">Aucun bonus de forgemagie.</p>
           <div ref="globalForgemagieList" class="global-forgemagie-list" :class="{ 'two-columns': globalForgemagieUsesTwoColumns }">
             <article v-for="entry in globalForgemagieEntries" :key="`${entry.bonus.tone}-${entry.bonus.key}`" class="global-forgemagie-row" :class="`tone-${entry.bonus.tone}`" :style="entry.position">

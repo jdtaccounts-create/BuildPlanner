@@ -6166,17 +6166,11 @@ input[type='number']::-webkit-outer-spin-button {
 .global-forgemagie-panel {
   min-height: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 4px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
   margin: 0 var(--scroll-edge) var(--scroll-edge);
   padding: 8px;
   overflow: hidden;
-}
-
-.global-forgemagie-panel > h3 {
-  padding: 0 1px;
-  line-height: 1;
-  text-align: center;
 }
 
 .global-forgemagie-row {
