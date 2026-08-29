@@ -16,6 +16,21 @@ Le design system est la seule source d’autorité pour les matériaux, les rayo
 les espacements, les couleurs de surface, les contours, les halos, la
 typographie UI et les états interactifs.
 
+## Audit de conformité complète
+
+Pour toute demande d’« audit de conformité complète », appliquer la définition
+détaillée du playbook. Une valeur runtime ressemblant à une valeur canonique ne
+suffit pas : l’audit vérifie le rendu, le câblage vers la source de vérité et
+tous les états pertinents de l’arbre UI utile. Une coque seule ne permet de
+conclure qu’à « **COQUE COVERED** » ; « **COMPOSITION COVERED** » exige aussi
+l’audit conforme de ses descendants participants.
+
+Classer chaque propriété auditée : **A. CANONIQUE** (valeur et provenance
+canoniques), **B. LOCAL JUSTIFIÉ** (raison structurelle démontrée), **C.
+LEGACY / NON CONFORME** (duplication, alias, hack ou valeur sans justification)
+ou **D. DÉCISION HUMAINE REQUISE**. Ne jamais créer un token, une variante ou
+une promotion COVERED/STABLE à partir d’une simple répétition visuelle.
+
 ## Règle de décision
 
 - Utiliser une primitive `@dofus-companion/ui` lorsqu’elle couvre le besoin.
