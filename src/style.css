@@ -5619,7 +5619,7 @@ input[type='number']::-webkit-outer-spin-button {
   padding: var(--scroll-edge);
   display: grid;
   align-content: start;
-  gap: 7px;
+  gap: var(--dc-space-panel);
   overflow-y: auto;
   scrollbar-gutter: auto;
 }
@@ -5640,7 +5640,7 @@ input[type='number']::-webkit-outer-spin-button {
   padding: var(--scroll-edge);
   display: grid;
   align-content: start;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   overflow-y: auto;
   scrollbar-gutter: auto;
 }
@@ -6051,7 +6051,7 @@ input[type='number']::-webkit-outer-spin-button {
   gap: 4px;
 }
 
-.stat-group + .stat-group {
+.stat-group + .stat-group:not(.stat-board-group) {
   margin-top: 8px;
 }
 
@@ -6103,10 +6103,6 @@ input[type='number']::-webkit-outer-spin-button {
 .stat-board-group {
   gap: 4px;
   padding: 8px;
-}
-
-.stat-board-group + .stat-board-group {
-  margin-top: 6px;
 }
 
 .stat-board-columns {
