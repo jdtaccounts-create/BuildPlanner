@@ -19,7 +19,7 @@ test('DcMenuAction is the single compact, non-descriptive action line contract',
   assert.match(primitive, /icon\?: string/)
   assert.match(primitive, /destructive\?: boolean/)
   assert.match(material, /\.dc-menu-action \{[\s\S]*?height: 34px;[\s\S]*?border-radius: var\(--dc-radius-action\);[\s\S]*?box-shadow: none;[\s\S]*?font: var\(--dc-type-content\);/)
-  assert.match(material, /\.dc-menu-action:not\(:disabled\):hover,[\s\S]*?background-color: var\(--dc-frost-selected-base\);/)
+  assert.match(material, /\.dc-menu-action:not\(:disabled\):hover,[\s\S]*?background-color: var\(--dc-gray-050-230\);/)
   assert.match(material, /\.dc-menu-action--destructive \{\s+color: var\(--dc-danger\);/)
   assert.match(material, /\.dc-menu-action:disabled \{[\s\S]*?opacity: var\(--dc-disabled-opacity\) !important;[\s\S]*?pointer-events: none;/)
   assert.match(material, /transition-property: background-color, border-color, color, opacity;/)

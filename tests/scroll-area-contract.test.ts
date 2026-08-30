@@ -52,9 +52,10 @@ test('DcScrollArea creates visual rails only on true overflow and derives an int
   assert.match(primitive, /case 'Home':/)
   assert.match(primitive, /@pointerdown="startDrag\('vertical', \$event\)"/)
   assert.match(primitive, /@pointerdown="startDrag\('horizontal', \$event\)"/)
+  assert.match(primitive, /defineExpose\(\{[\s\S]*?get viewportElement\(\)/)
 })
 
-test('Conditions is the first COVERED application occurrence of the stable common scroll', () => {
+test('Conditions and global forgemagie use the stable common scroll in their canonical gaps', () => {
   const app = read('src/App.vue')
   const catalog = read('packages/dofus-companion-ui/src/catalog/UiCatalog.vue')
   const entry = UI_CATALOG_BY_ID.get('scroll-area')
@@ -62,7 +63,8 @@ test('Conditions is the first COVERED application occurrence of the stable commo
   assert.deepEqual(entry?.variants, ['vertical-gap-8', 'vertical-gap-14', 'horizontal-gap-8', 'horizontal-gap-14'])
   assert.ok(entry?.foundationRefs.includes('scroll-geometry'))
   assert.match(app, /<DcScrollArea class="condition-issues-list" axis="vertical" :gap="14" label="Liste des problèmes de conditions">/)
-  assert.equal((app.match(/<DcScrollArea/g) ?? []).length, 1)
+  assert.match(app, /<DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8" label="Bonus de forgemagie globale">/)
+  assert.equal((app.match(/<DcScrollArea/g) ?? []).length, 2)
   assert.match(catalog, /name="DcScrollArea"/)
   assert.doesNotMatch(catalog, /DcScrollArea — témoin expérimental/)
   assert.match(catalog, /Vertical · gap 8 · overflow/)

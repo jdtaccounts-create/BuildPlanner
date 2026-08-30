@@ -92,9 +92,9 @@ test('the stable Frost accent contract remains autonomous and generic', () => {
   assert.doesNotMatch(coloredMaterial, /::(?:before|after)|(?:^|[;{]\s*)mask(?:-image)?\s*:|border-image\s*:|box-shadow\s*:[^;}]*\binset\b/m)
 
   // Le focus remplace ce même rim ; il n'ajoute ni outline ni seconde arête.
-  assert.match(coloredMaterial, /\.dc-frost-colored:not\(\.frost-colored\):focus-visible[\s\S]*?border-color: var\(--dc-focus\) !important/)
-  assert.match(coloredMaterial, /dc-frost-colored--preset-gradient:not\(\.frost-colored\):focus-visible[\s\S]*?--dc-frost-colored-preset-rim: linear-gradient\(var\(--dc-focus\), var\(--dc-focus\)\) border-box;[\s\S]*?border-color: transparent !important;/)
-  assert.match(coloredMaterial, /\.dc-frost-colored\.dc-frost-colored--danger:not\(\.frost-colored\):focus-visible \{[\s\S]*?border-color: var\(--dc-focus\) !important/)
+  assert.match(coloredMaterial, /\.dc-frost-colored:not\(\.frost-colored\):focus-visible[\s\S]*?border-color: var\(--dc-gray-255-000\) !important/)
+  assert.match(coloredMaterial, /dc-frost-colored--preset-gradient:not\(\.frost-colored\):focus-visible[\s\S]*?--dc-frost-colored-preset-rim: linear-gradient\(var\(--dc-gray-255-000\), var\(--dc-gray-255-000\)\) border-box;[\s\S]*?border-color: transparent !important;/)
+  assert.match(coloredMaterial, /\.dc-frost-colored\.dc-frost-colored--danger:not\(\.frost-colored\):focus-visible \{[\s\S]*?border-color: var\(--dc-gray-255-000\) !important/)
 })
 
 test('the covered pilot equipment grid is derived only from slotSize and the functional gap', () => {
@@ -141,8 +141,8 @@ test('the stable dense data composition stays autonomous and exposes only its re
   assert.match(catalog, /href="#foundation-numeric-tabular"/)
   assert.doesNotMatch(catalog, /Laboratoire DA — données denses et compteurs/)
   assert.doesNotMatch(catalog, /A — repères compacts|B — en-têtes affirmés|C — lignes affirmées/)
-  assert.match(composition, /\.dc-dense-data-heading[\s\S]*?color: var\(--dc-text\);[\s\S]*?font: var\(--dc-type-label\);/)
-  assert.match(composition, /\.dc-dense-data-label,[\s\S]*?color: var\(--dc-text-muted\);[\s\S]*?font: var\(--dc-type-content\);/)
+  assert.match(composition, /\.dc-dense-data-heading[\s\S]*?color: var\(--dc-gray-245-005\);[\s\S]*?font: var\(--dc-type-label\);/)
+  assert.match(composition, /\.dc-dense-data-label,[\s\S]*?color: var\(--dc-gray-165-045\);[\s\S]*?font: var\(--dc-type-content\);/)
   assert.match(composition, /\.dc-dense-data-value,[\s\S]*?font-variant-numeric: tabular-nums;/)
   assert.doesNotMatch(composition, /BuildPlanner/)
 })
@@ -200,6 +200,7 @@ test('only real common foundations are navigable from component contracts', () =
   assert.match(UI_CATALOG_CONTRACTS.actionText.find((line) => line.label === 'Gap icône / libellé')?.value ?? '', /sans en consommer la sémantique/)
   assert.match(UI_CATALOG_CONTRACTS.contextMenu.find((line) => line.label === 'Position')?.value ?? '', /non liée au groupe fonctionnel compact/)
   assert.match(UI_CATALOG_CONTRACTS.compactRack.find((line) => line.label === 'Inset visuel enfant')?.value ?? '', /1 px \+ padding CSS 2 px/)
+  assert.match(UI_CATALOG_CONTRACTS.denseStatReadout.find((line) => line.label === 'Micro-gap inline partagé')?.value ?? '', /--dc-dense-inline-gap: 4 px[\s\S]*Allocation[\s\S]*sans devenir une fondation globale/)
   assert.equal(UI_FOUNDATION_BY_ID.get('space-dense'), undefined)
   assert.equal(UI_FOUNDATION_BY_ID.get('space-content')?.token, '--dc-space-content')
 })
@@ -230,7 +231,7 @@ test('canonical typography, Action shadow, Frost Overlay opacity and tooltip com
   assert.match(tokens, /--dc-type-content: 700 12px\/1 var\(--dc-font-ui\)/)
   assert.match(tokens, /--dc-frost-action-shadow: 0 3px 8px rgb\(0 0 0 \/ 6%\)/)
   assert.match(tokens, /--dc-frost-overlay-opacity: \.90/)
-  assert.match(material, /color-mix\(in srgb, var\(--dc-frost-stacked-base\) calc\(var\(--dc-frost-overlay-opacity\) \* 100%\), transparent\)/)
+  assert.match(material, /color-mix\(in srgb, var\(--dc-gray-030-240\) calc\(var\(--dc-frost-overlay-opacity\) \* 100%\), transparent\)/)
   assert.match(material, /:root\[data-theme='light'\] \.dc-frost-panel:not\(\.frost-subpanel\)[\s\S]*?box-shadow: 0 4px 11px rgb\(0 0 0 \/ 8%\)/)
   assert.match(material, /\.dc-frost-tooltip:not\(\.frost-tooltip\) \{[\s\S]*?font: var\(--dc-type-content\);[\s\S]*?line-height: 1\.5;/)
   assert.match(catalogContracts, /Hérite actuellement de DcFrostPanel/)

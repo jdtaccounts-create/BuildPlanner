@@ -14,9 +14,19 @@ const commonCss = [
   read('packages/dofus-companion-ui/src/tokens/theme.css'),
   read('packages/dofus-companion-ui/src/materials/frost.css'),
   read('packages/dofus-companion-ui/src/compositions/denseData.css'),
+  read('packages/dofus-companion-ui/src/compositions/denseStatReadout.css'),
 ].join('\n')
 
 const stableIds = UI_CATALOG.filter((entry) => entry.status === 'stable').map((entry) => entry.id).sort()
+const deprecatedRoleAliases = [
+  '--dc-text',
+  '--dc-text-muted',
+  '--dc-frost-base',
+  '--dc-frost-stacked-base',
+  '--dc-frost-selected-base',
+  '--dc-frost-rim',
+  '--dc-focus',
+] as const
 
 test('every stable registry entry owns exactly one runtime certification derived from its contract', () => {
   assert.deepEqual(RUNTIME_CERTIFICATION_MATRIX.map((entry) => entry.componentId).sort(), stableIds)
@@ -51,6 +61,24 @@ test('the common package stays independent and the catalogue host is only an int
   assert.doesNotMatch(validatorConfig, /runtimeCertification\.ts/)
 })
 
+test('stable common recipes and registry entries do not consume deprecated role aliases', () => {
+  const recipes = [
+    read('packages/dofus-companion-ui/src/materials/frost.css'),
+    read('packages/dofus-companion-ui/src/compositions/denseData.css'),
+    read('packages/dofus-companion-ui/src/compositions/denseStatReadout.css'),
+  ]
+
+  for (const alias of deprecatedRoleAliases) {
+    assert.ok(recipes.every((recipe) => !recipe.includes(`var(${alias})`)), `${alias} remains consumed by a stable common recipe`)
+  }
+
+  for (const entry of UI_CATALOG.filter((candidate) => candidate.status === 'stable')) {
+    for (const tokenRef of entry.tokenRefs) {
+      assert.ok(!deprecatedRoleAliases.includes(tokenRef as typeof deprecatedRoleAliases[number]), `${entry.id} still declares ${tokenRef}`)
+    }
+  }
+})
+
 test('the simple teleported tooltip consumes DcTooltip while rich tooltip composition remains legacy', () => {
   const app = read('src/App.vue')
   const material = read('packages/dofus-companion-ui/src/materials/frost.css')
@@ -59,7 +87,7 @@ test('the simple teleported tooltip consumes DcTooltip while rich tooltip compos
   assert.match(app, /DcTooltip/)
   assert.match(app, /:is="appTooltip\.text\.includes\('\\n'\) \? 'div' : DcTooltip"/)
   assert.match(app, /'frost-tooltip': appTooltip\.text\.includes\('\\n'\)/)
-  assert.match(material, /\.dc-frost-tooltip:not\(\.frost-tooltip\) \{[\s\S]*?background: var\(--dc-frost-base\);[\s\S]*?border: var\(--dc-material-border-width\) solid var\(--dc-frost-rim\);/)
+  assert.match(material, /\.dc-frost-tooltip:not\(\.frost-tooltip\) \{[\s\S]*?border: var\(--dc-material-border-width\) solid var\(--dc-gray-040-235\);[\s\S]*?background: var\(--dc-gray-024-243\);/)
   assert.match(legacyStyles, /\.frost-tooltip\.is-rich/)
 })
 
@@ -92,7 +120,7 @@ test('neutral DcAction foreground is isolated from a colored parent while destru
       const colors = await page.evaluate(`(async () => {
         const root = document.documentElement
         root.dataset.theme = ${JSON.stringify(theme === 'light' ? 'light' : '')}
-        root.style.setProperty('--dc-text', 'rgb(12 34 56)')
+        root.style.setProperty('--dc-gray-245-005', 'rgb(12 34 56)')
         root.style.setProperty('--dc-danger', 'rgb(78 90 12)')
         await new Promise((resolve) => setTimeout(resolve, 550))
         const read = (id) => {
@@ -140,7 +168,7 @@ test('Danger pressed keeps its single Danger rim above every colored Frost profi
       const styles = await page.evaluate(`(async () => {
         const root = document.documentElement
         root.dataset.theme = ${JSON.stringify(theme === 'light' ? 'light' : '')}
-        await new Promise((resolve) => setTimeout(resolve, 180))
+        await new Promise((resolve) => setTimeout(resolve, 550))
         return ['neutral', 'tinted', 'asserted', 'icon-dominant', 'preset-gradient'].map((id) => {
           const style = getComputedStyle(document.getElementById(id))
           return { id, border: style.borderTopColor, background: style.backgroundImage, shadow: style.boxShadow }
@@ -184,7 +212,7 @@ test('stable DcColoredFrost resolves its Frost and Danger foundations in both th
         root.style.setProperty('--dc-accent-color-2', 'rgb(90 120 190)')
         root.style.setProperty('--dc-accent-color-3', 'rgb(140 160 210)')
         root.style.setProperty('--dc-danger', 'rgb(200 111 3)')
-        await new Promise((resolve) => setTimeout(resolve, 180))
+        await new Promise((resolve) => setTimeout(resolve, 550))
         const read = (id) => {
           const element = document.getElementById(id)
           const style = getComputedStyle(element)
@@ -192,7 +220,7 @@ test('stable DcColoredFrost resolves its Frost and Danger foundations in both th
         }
         const beforeFocus = read('danger')
         root.style.setProperty('--dc-danger', 'rgb(17 31 201)')
-        await new Promise((resolve) => setTimeout(resolve, 180))
+        await new Promise((resolve) => setTimeout(resolve, 550))
         return {
           tinted: read('tinted'),
           asserted: read('asserted'),
@@ -261,7 +289,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
       const result = await page.evaluate(`(async () => {
         const theme = ${JSON.stringify(theme)}
         const root = document.documentElement
-        for (const token of ['--dc-frost-base', '--dc-frost-rim', '--dc-frost-stacked-base', '--dc-frost-selected-base', '--dc-danger', '--dc-disabled-opacity', '--dc-radius-action', '--dc-radius-compact', '--dc-type-label', '--dc-type-content', '--dc-focus']) root.style.removeProperty(token)
+        for (const token of ['--dc-gray-024-243', '--dc-gray-040-235', '--dc-gray-030-240', '--dc-gray-050-230', '--dc-gray-245-005', '--dc-gray-165-045', '--dc-gray-255-000', '--dc-danger', '--dc-disabled-opacity', '--dc-radius-action', '--dc-radius-compact', '--dc-type-label', '--dc-type-content']) root.style.removeProperty(token)
         root.dataset.theme = theme === 'light' ? 'light' : ''
         root.dataset.dcInputModality = 'keyboard'
         document.activeElement?.blur()
@@ -279,7 +307,6 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
             lineHeight: style.lineHeight,
             height: style.height,
             numeric: style.fontVariantNumeric,
-            frostBase: style.getPropertyValue('--dc-frost-base').trim(),
             transitionProperty: style.transitionProperty,
             transitionDuration: style.transitionDuration,
             transitionTimingFunction: style.transitionTimingFunction,
@@ -290,19 +317,19 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         const before = {
           panel: readStyle('panel'), overlay: readStyle('overlay'), action: readStyle('action'), actionActive: readStyle('action-active'), danger: readStyle('danger'), actionColored: readStyle('action-colored'), search: readStyle('search'), text: readStyle('text'), number: readStyle('number'), segmented: readStyle('segmented'), segmentedSelected: readStyle('segmented-selected'), labelledNumber: readStyle('labelled-number'), labelledNumberLabel: readStyle('labelled-number-label'), labelledNumberInput: readStyle('labelled-number-input'), compact: readStyle('compact'), stacked: readStyle('compact-stacked'), compactSelected: readStyle('compact-selected'), rack: readStyle('rack'), tooltip: readStyle('tooltip'), menuAction: readStyle('menu-action'), denseHeading: readStyle('dense-heading'), denseLabel: readStyle('dense-label'), denseValue: readStyle('dense-value'), denseFooter: readStyle('dense-footer'), denseBudget: readStyle('dense-budget'),
         }
-        root.style.setProperty('--dc-frost-base', 'rgb(1 222 137)')
+        root.style.setProperty('--dc-gray-024-243', 'rgb(1 222 137)')
         await settle()
         const frostBase = ['panel', 'action', 'search', 'text', 'number', 'segmented', 'labelled-number', 'compact', 'rack', 'tooltip', 'menu-action'].map(readStyle)
-        root.style.setProperty('--dc-frost-rim', 'rgb(222 1 137)')
+        root.style.setProperty('--dc-gray-040-235', 'rgb(222 1 137)')
         await settle()
         const rim = ['panel', 'overlay', 'action', 'search', 'text', 'number', 'labelled-number', 'compact', 'rack', 'tooltip', 'menu-action'].map(readStyle)
         root.style.setProperty('--dc-frost-colored-base', 'rgb(15 101 211)')
         await settle()
         const segmentedColor = readStyle('segmented-selected')
-        root.style.setProperty('--dc-frost-stacked-base', 'rgb(14 88 201)')
+        root.style.setProperty('--dc-gray-030-240', 'rgb(14 88 201)')
         await settle()
         const stacked = [readStyle('overlay'), readStyle('compact-stacked')]
-        root.style.setProperty('--dc-frost-selected-base', 'rgb(96 31 200)')
+        root.style.setProperty('--dc-gray-050-230', 'rgb(96 31 200)')
         await settle()
         const selected = [readStyle('action-active'), readStyle('compact-selected')]
         root.style.setProperty('--dc-danger', 'rgb(200 111 3)')
@@ -322,8 +349,8 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         root.style.setProperty('--dc-type-content', '700 18px/1 Arial')
         await settle()
         const typography = [readStyle('action'), readStyle('action-colored'), readStyle('search'), readStyle('text'), readStyle('number'), readStyle('tooltip'), readStyle('labelled-number-label'), readStyle('labelled-number-input'), readStyle('dense-heading'), readStyle('dense-label'), readStyle('dense-value'), readStyle('dense-footer'), readStyle('dense-budget'), readStyle('compact')]
-        root.style.setProperty('--dc-text', 'rgb(10 88 188)')
-        root.style.setProperty('--dc-text-muted', 'rgb(188 88 10)')
+        root.style.setProperty('--dc-gray-245-005', 'rgb(10 88 188)')
+        root.style.setProperty('--dc-gray-165-045', 'rgb(188 88 10)')
         await settle()
         const denseData = { heading: readStyle('dense-heading'), label: readStyle('dense-label'), value: readStyle('dense-value'), footer: readStyle('dense-footer'), budget: readStyle('dense-budget') }
         document.getElementById('action')?.focus()
@@ -332,7 +359,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         document.getElementById('number')?.focus()
         const fieldFocusVisible = document.getElementById('number')?.matches(':focus-visible')
         const fieldFocusBorder = readStyle('number').border
-        root.style.setProperty('--dc-focus', 'rgb(4 55 211)')
+        root.style.setProperty('--dc-gray-255-000', 'rgb(4 55 211)')
         await settle()
         const numberFocusBorder = readStyle('number').border
         document.getElementById('action')?.focus()

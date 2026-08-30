@@ -10,7 +10,7 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     consumerId: 'overview-frost-panels',
     contractId: 'frost-panel',
     sourceFile: 'src/App.vue',
-    marker: '<DcFrostPanel class="overview-stats-card overview-stats-top">',
+    marker: '<DcFrostPanel class="overview-stats-card overview-stats-top dc-dense-stat-readout dc-dense-stat-readout__grid">',
   },
   {
     consumerId: 'library-quasar-actions',
@@ -25,10 +25,25 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     marker: '<DcField',
   },
   {
-    consumerId: 'library-and-active-tags',
+    consumerId: 'library-tag-controls',
     contractId: 'frost-compact-control',
     sourceFile: 'src/App.vue',
-    marker: '<DcCompactControl',
+    marker: 'class="build-tag-control frost-button dc-library-tag-control"',
+  },
+  // Tags actifs est une composition applicative STABLE / COVERED : sa coque
+  // et ses contrôles consomment les contrats communs sans créer de primitive
+  // package propre à cette grille métier.
+  {
+    consumerId: 'active-build-tags-shell',
+    contractId: 'frost-panel',
+    sourceFile: 'src/App.vue',
+    marker: '<DcFrostPanel class="active-build-tags-panel">',
+  },
+  {
+    consumerId: 'active-build-tags-controls',
+    contractId: 'frost-compact-control',
+    sourceFile: 'src/App.vue',
+    marker: 'class="build-tag-control dc-active-build-tag-control"',
   },
   {
     consumerId: 'library-filter-rack',
@@ -71,6 +86,54 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     contractId: 'dense-data',
     sourceFile: 'src/App.vue',
     marker: 'dc-dense-data-heading',
+  },
+  // Allocation est une composition applicative STABLE / COVERED assemblée
+  // depuis ces contrats communs. Elle ne crée pas de contrat package propre et
+  // ne consomme pas le contrat complet dense-stat-readout.
+  {
+    consumerId: 'characteristic-allocation-shell',
+    contractId: 'frost-panel',
+    sourceFile: 'src/App.vue',
+    marker: '<DcFrostPanel class="characteristic-allocation">',
+  },
+  {
+    consumerId: 'characteristic-allocation-dense-data',
+    contractId: 'dense-data',
+    sourceFile: 'src/App.vue',
+    marker: 'class="allocation-column-heading dc-dense-data-heading"',
+  },
+  {
+    consumerId: 'characteristic-allocation-number-fields',
+    contractId: 'frost-field',
+    sourceFile: 'src/App.vue',
+    marker: 'class="allocation-input"',
+  },
+  {
+    consumerId: 'characteristic-allocation-quick-action',
+    contractId: 'frost-action',
+    sourceFile: 'src/App.vue',
+    marker: 'class="allocation-quick-actions-trigger"',
+  },
+  {
+    consumerId: 'four-dense-stat-readouts',
+    contractId: 'dense-stat-readout',
+    sourceFile: 'src/App.vue',
+    marker: 'dc-dense-stat-readout',
+  },
+  // Forgemagie globale est une composition applicative COVERED : sa coque et
+  // son scroll réemploient les contrats communs, tandis que ses états Exo /
+  // Overmage / Undermage demeurent des sémantiques métier BuildPlanner.
+  {
+    consumerId: 'global-forgemagie-shell',
+    contractId: 'frost-panel',
+    sourceFile: 'src/App.vue',
+    marker: '<DcFrostPanel class="stat-group global-forgemagie-panel">',
+  },
+  {
+    consumerId: 'global-forgemagie-scroll',
+    contractId: 'scroll-area',
+    sourceFile: 'src/App.vue',
+    marker: '<DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8"',
   },
   {
     consumerId: 'quick-exotic-toggles-colored-frost',

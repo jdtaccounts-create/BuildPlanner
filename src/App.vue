@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
@@ -150,7 +150,7 @@ const slotPickerList = ref<HTMLElement | null>(null)
 const slotPickerHasScroll = ref(false)
 const characteristicPanel = ref<HTMLElement | null>(null)
 const statBoardList = ref<HTMLElement | null>(null)
-const globalForgemagieList = ref<HTMLElement | null>(null)
+const globalForgemagieScrollArea = ref<{ readonly viewportElement: HTMLElement | null } | null>(null)
 const characteristicPanelHasScroll = ref(false)
 const statBoardListHasScroll = ref(false)
 const globalForgemagieColumnCapacity = ref(0)
@@ -922,6 +922,10 @@ const statByKeyword = computed(() => new Map(stats.value.map((stat) => [stat.key
 const characteristicPointBudget = computed(() => characteristicPointsForLevel(characterLevel.value))
 const characteristicAllocationSpent = computed(() => characteristicAllocationTotal(build.value.characteristicAllocation))
 const characteristicPointsRemaining = computed(() => characteristicPointBudget.value - characteristicAllocationSpent.value)
+const characteristicBudgetState = computed(() => resolveDcDenseStatState({
+  value: characteristicPointsRemaining.value,
+  buffModified: false,
+}))
 const characteristicAllocationRows = computed(() => ALLOCATABLE_CHARACTERISTICS.map((key) => {
   const characteristic = characteristicByKeyword.value.get(key)
   const allocation = Math.max(0, Math.trunc(Number(build.value.characteristicAllocation?.[key]) || 0))
@@ -929,6 +933,19 @@ const characteristicAllocationRows = computed(() => ALLOCATABLE_CHARACTERISTICS.
   const equipment = statByKeyword.value.get(key)?.value || 0
   const receivesPower = key === 'strength' || key === 'intelligence' || key === 'chance' || key === 'agility'
   const total = allocation + scroll + equipment
+  const totalState = resolveDcDenseStatState({
+    value: total,
+    buffModified: appliedBuildModifiers.value.some((modifier) => modifier.statKey === key && modifier.count > 0),
+  })
+  const equipmentWithPower = receivesPower ? total + statValue('damagePercent') : null
+  const equipmentWithPowerState = equipmentWithPower === null
+    ? null
+    : resolveDcDenseStatState({
+        value: equipmentWithPower,
+        buffModified: appliedBuildModifiers.value.some((modifier) => (
+          (modifier.statKey === key || modifier.statKey === 'damagePercent') && modifier.count > 0
+        )),
+      })
   return {
     key,
     label: characteristic?.name || key,
@@ -939,8 +956,10 @@ const characteristicAllocationRows = computed(() => ALLOCATABLE_CHARACTERISTICS.
     allocation,
     scroll,
     equipment,
-    equipmentWithPower: receivesPower ? total + statValue('damagePercent') : null,
+    equipmentWithPower,
+    equipmentWithPowerState,
     total,
+    totalState,
   }
 }))
 const highestEquippedItemLevel = computed(() => equipped.value.reduce((highest, item) => Math.max(highest, Number(item.level) || 0), 0))
@@ -1692,6 +1711,11 @@ function formatQuantity(value: number): string {
 
 function formatEffectNumber(value: number): string {
   return quantityFormatter.format(Math.round(Number(value) || 0))
+}
+
+function formatGlobalForgemagieAmount(value: number): string {
+  const rounded = Math.round(Number(value) || 0)
+  return quantityFormatter.format(rounded)
 }
 
 function formatStatBoardValue(value: number): string {
@@ -4997,11 +5021,20 @@ function scheduleItemSearchFilterLayout(): void {
 function updateScrollablePanelOverflow(): void {
   const characteristicContent = characteristicPanel.value
   const boardList = statBoardList.value
-  const forgemagieList = globalForgemagieList.value
+  const forgemagieViewport = globalForgemagieScrollArea.value?.viewportElement
+  const forgemagieList = forgemagieViewport?.querySelector<HTMLElement>('.global-forgemagie-list')
+  const forgemagieRow = forgemagieList?.querySelector<HTMLElement>('.global-forgemagie-row')
   characteristicPanelHasScroll.value = Boolean(characteristicContent && characteristicContent.scrollHeight > characteristicContent.clientHeight + 1)
   statBoardListHasScroll.value = Boolean(boardList && boardList.scrollHeight > boardList.clientHeight + 1)
-  globalForgemagieColumnCapacity.value = forgemagieList
-    ? Math.max(1, Math.floor((forgemagieList.clientHeight + 4) / 28))
+  if (!forgemagieViewport || !forgemagieList || !forgemagieRow) {
+    globalForgemagieColumnCapacity.value = 0
+    return
+  }
+
+  const rowGap = Number.parseFloat(getComputedStyle(forgemagieList).rowGap) || 0
+  const rowPitch = forgemagieRow.getBoundingClientRect().height + rowGap
+  globalForgemagieColumnCapacity.value = rowPitch > 0
+    ? Math.max(1, Math.floor((forgemagieViewport.clientHeight + rowGap) / rowPitch))
     : 0
 }
 
@@ -5285,9 +5318,9 @@ onBeforeUnmount(() => {
     <main class="build-workspace">
       <aside class="stats-panel build-left-panel glass-surface" data-liquid-panel>
         <div ref="characteristicPanel" class="characteristic-panel-content" :class="{ 'has-scroll': characteristicPanelHasScroll }">
-          <DcFrostPanel class="overview-stats-card overview-stats-top">
-            <div v-for="(column, columnIndex) in overviewTopColumns" :key="columnIndex" class="overview-stats-column">
-              <article v-for="stat in column" :key="stat.key" class="overview-stat-row" :class="{ capped: stat.maximum !== undefined && stat.value > stat.maximum, 'buff-modified': overviewStatHasBuff(stat) }" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
+          <DcFrostPanel class="overview-stats-card overview-stats-top dc-dense-stat-readout dc-dense-stat-readout__grid">
+            <div v-for="(column, columnIndex) in overviewTopColumns" :key="columnIndex" class="overview-stats-column dc-dense-stat-readout__column">
+              <article v-for="stat in column" :key="stat.key" class="overview-stat-row dc-dense-stat-readout__row" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: overviewStatHasBuff(stat), maximum: stat.maximum })" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
                 <strong class="dc-dense-data-value">{{ formatEffectNumber(stat.value) }}</strong>
                 <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
                 <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
@@ -5329,12 +5362,12 @@ onBeforeUnmount(() => {
               <span>Parcho</span>
             </span>
           </div>
-          <article v-for="row in characteristicAllocationRows" :key="row.key" class="allocation-row" :class="{ 'buff-modified': appliedBuffSources(row.key).length }" :title="characteristicTooltipTitle(row.key)" :data-app-tooltip-icon="allocationIconUrl(row)">
-            <strong class="dc-dense-data-value">{{ formatEffectNumber(row.total) }}</strong>
+          <article v-for="row in characteristicAllocationRows" :key="row.key" class="allocation-row" :title="characteristicTooltipTitle(row.key)" :data-app-tooltip-icon="allocationIconUrl(row)">
+            <strong class="dc-dense-data-value" :data-allocation-value-state="row.totalState">{{ formatEffectNumber(row.total) }}</strong>
             <img v-if="allocationIconUrl(row)" :src="allocationIconUrl(row)" alt="">
             <span v-else class="stat-dot"></span>
             <span class="allocation-label dc-dense-data-label">{{ row.label }}</span>
-            <strong v-if="row.equipmentWithPower !== null && row.equipmentWithPower !== 0" class="allocation-equipment-total dc-dense-data-value">{{ formatEffectNumber(row.equipmentWithPower) }}</strong>
+            <strong v-if="row.equipmentWithPower !== null && row.equipmentWithPower !== 0" class="allocation-equipment-total dc-dense-data-value" :data-allocation-value-state="row.equipmentWithPowerState">{{ formatEffectNumber(row.equipmentWithPower) }}</strong>
             <span v-else class="allocation-equipment-total"></span>
             <span class="allocation-edit-fields">
               <DcField
@@ -5369,9 +5402,9 @@ onBeforeUnmount(() => {
             </span>
           </article>
           <section class="allocation-budget-bottom">
-            <span class="allocation-budget-label dc-dense-data-footer-label" :class="{ 'allocation-budget-state--negative': characteristicPointsRemaining < 0 }">Points à répartir</span>
+            <span class="allocation-budget-label dc-dense-data-footer-label">Points à répartir</span>
             <span class="allocation-footer-controls">
-              <strong class="dc-dense-data-budget" :class="{ 'allocation-budget-state--negative': characteristicPointsRemaining < 0 }">{{ formatEffectNumber(characteristicPointsRemaining) }} / {{ formatQuantity(characteristicPointBudget) }}</strong>
+              <strong class="dc-dense-data-budget" :data-allocation-value-state="characteristicBudgetState">{{ formatEffectNumber(characteristicPointsRemaining) }} / {{ formatQuantity(characteristicPointBudget) }}</strong>
               <DcQuasarActionAdapter
                 class="allocation-quick-actions-trigger"
                 density="dense"
@@ -5385,9 +5418,9 @@ onBeforeUnmount(() => {
             </span>
           </section>
           </DcFrostPanel>
-          <DcFrostPanel class="overview-stats-card overview-stats-bottom">
-            <div v-for="(column, columnIndex) in overviewBottomColumns" :key="columnIndex" class="overview-stats-column">
-              <article v-for="stat in column" :key="stat.key" class="overview-stat-row" :class="{ capped: stat.maximum !== undefined && stat.value > stat.maximum, 'buff-modified': overviewStatHasBuff(stat) }" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
+          <DcFrostPanel class="overview-stats-card overview-stats-bottom dc-dense-stat-readout dc-dense-stat-readout__grid">
+            <div v-for="(column, columnIndex) in overviewBottomColumns" :key="columnIndex" class="overview-stats-column dc-dense-stat-readout__column">
+              <article v-for="stat in column" :key="stat.key" class="overview-stat-row dc-dense-stat-readout__row" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: overviewStatHasBuff(stat), maximum: stat.maximum })" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
                 <strong class="dc-dense-data-value">{{ formatEffectNumber(stat.value) }}</strong>
                 <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
                 <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
@@ -5397,16 +5430,15 @@ onBeforeUnmount(() => {
             </div>
           </DcFrostPanel>
           <DcFrostPanel class="active-build-tags-panel">
-            <header>
-              <small v-if="!activeSavedBuild">Sauvegarde le build pour ajouter des tags</small>
+            <header v-if="!activeSavedBuild">
+              <small>Sauvegarde le build pour ajouter des tags</small>
             </header>
-            <div v-if="activeSavedBuild" class="active-build-tag-groups">
+            <div v-else class="active-build-tag-groups">
               <section v-for="group in BUILD_TAG_GROUPS" :key="group.id" class="active-build-tag-group" :class="`active-build-tag-group-${group.id}`">
                 <div>
                   <DcCompactControl
                     v-for="tag in group.tags"
                     :key="tag.id"
-                    depth="stacked"
                     type="button"
                     class="build-tag-control dc-active-build-tag-control"
                     :class="{ 'text-tag': !buildTagIconUrl(tag.id) && !buildTagMaterialIcon(tag.id) }"
@@ -6237,10 +6269,10 @@ onBeforeUnmount(() => {
 
       <aside class="stats-panel build-right-panel glass-surface" data-liquid-panel>
         <div ref="statBoardList" class="stats-list" :class="{ 'has-scroll': statBoardListHasScroll }">
-          <DcFrostPanel v-for="group in statBoardGroups" :key="group.key" class="stat-group stat-board-group">
-            <div class="stat-board-columns">
-              <div v-for="(column, index) in group.columns" :key="index" class="stat-board-column">
-                <article v-for="stat in column" :key="stat.keyword" class="stat-board-row" :class="{ negative: stat.value < 0, capped: statBoardMaximum(stat) !== null && stat.value > statBoardMaximum(stat)!, 'buff-modified': appliedBuffSources(stat.keyword).length }" :title="statTooltipTitle(stat.name, stat.keyword)" :data-app-tooltip-icon="statBoardIconUrl(stat)">
+          <DcFrostPanel v-for="group in statBoardGroups" :key="group.key" class="stat-group stat-board-group dc-dense-stat-readout">
+            <div class="stat-board-columns dc-dense-stat-readout__grid">
+              <div v-for="(column, index) in group.columns" :key="index" class="stat-board-column dc-dense-stat-readout__column">
+                <article v-for="stat in column" :key="stat.keyword" class="stat-board-row dc-dense-stat-readout__row" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: appliedBuffSources(stat.keyword).length > 0, maximum: statBoardMaximum(stat) })" :title="statTooltipTitle(stat.name, stat.keyword)" :data-app-tooltip-icon="statBoardIconUrl(stat)">
                   <strong class="dc-dense-data-value">{{ formatStatBoardValue(stat.value) }}</strong>
                   <img v-if="statBoardIconUrl(stat)" :src="statBoardIconUrl(stat)" alt="">
                   <span v-else class="stat-dot"></span>
@@ -6251,15 +6283,17 @@ onBeforeUnmount(() => {
           </DcFrostPanel>
         </div>
         <DcFrostPanel class="stat-group global-forgemagie-panel">
-          <p v-if="!globalForgemagieBonuses.length" class="empty-state compact">Aucun bonus de forgemagie.</p>
-          <div ref="globalForgemagieList" class="global-forgemagie-list" :class="{ 'two-columns': globalForgemagieUsesTwoColumns }">
-            <article v-for="entry in globalForgemagieEntries" :key="`${entry.bonus.tone}-${entry.bonus.key}`" class="global-forgemagie-row" :class="`tone-${entry.bonus.tone}`" :style="entry.position">
-              <strong class="dc-dense-data-value">{{ entry.bonus.amount > 0 ? '+' : '' }}{{ entry.bonus.amount }}</strong>
-              <img v-if="globalForgemagieIconUrl(entry.bonus.iconFile)" :src="globalForgemagieIconUrl(entry.bonus.iconFile)" alt="">
-              <span v-else class="global-forgemagie-icon-placeholder" aria-hidden="true"></span>
-              <span class="dc-dense-data-label">{{ entry.bonus.label }}</span>
-            </article>
-          </div>
+          <DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8" label="Bonus de forgemagie globale">
+            <p v-if="!globalForgemagieBonuses.length" class="empty-state compact">Aucun bonus de forgemagie.</p>
+            <div v-else class="global-forgemagie-list" :class="{ 'two-columns': globalForgemagieUsesTwoColumns }">
+              <article v-for="entry in globalForgemagieEntries" :key="`${entry.bonus.tone}-${entry.bonus.key}`" class="global-forgemagie-row" :class="`tone-${entry.bonus.tone}`" :style="entry.position">
+                <strong class="dc-dense-data-value">{{ formatGlobalForgemagieAmount(entry.bonus.amount) }}</strong>
+                <img v-if="globalForgemagieIconUrl(entry.bonus.iconFile)" :src="globalForgemagieIconUrl(entry.bonus.iconFile)" alt="">
+                <span v-else class="global-forgemagie-icon-placeholder" aria-hidden="true"></span>
+                <span class="dc-dense-data-label">{{ entry.bonus.label }}</span>
+              </article>
+            </div>
+          </DcScrollArea>
         </DcFrostPanel>
       </aside>
     </main>

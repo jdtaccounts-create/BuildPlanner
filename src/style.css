@@ -19,6 +19,11 @@
   --accent: #0a84ff;
   --success: #34c759;
   --count: #ffd60a;
+  /* États métier de la Forgemagie globale. Ces pigments partagent parfois une
+     couleur avec les états de donnée génériques, jamais leur sémantique. */
+  --bp-forgemagie-state-exo: oklch(70% 0.17 250);
+  --bp-forgemagie-state-overmage: oklch(70% 0.17 145);
+  --bp-forgemagie-state-undermage: oklch(70% 0.17 25);
   --button: rgba(255, 255, 255, .07);
   --search: rgba(255, 255, 255, .08);
   /* Frost résolu : ces pigments sont opaques. La matière ne dépend donc plus
@@ -905,9 +910,7 @@ input {
 .slot-picker-list,
 .stats-list,
 .characteristic-panel-content,
-.equipped-slot-item-card,
-.global-forgemagie-panel,
-.global-forgemagie-list {
+.equipped-slot-item-card {
   scrollbar-color: color-mix(in srgb, var(--text) 34%, transparent) transparent;
   scrollbar-width: thin;
 }
@@ -920,9 +923,7 @@ input {
 .slot-picker-list::-webkit-scrollbar,
 .stats-list::-webkit-scrollbar,
 .characteristic-panel-content::-webkit-scrollbar,
-.equipped-slot-item-card::-webkit-scrollbar,
-.global-forgemagie-panel::-webkit-scrollbar,
-.global-forgemagie-list::-webkit-scrollbar {
+.equipped-slot-item-card::-webkit-scrollbar {
   width: var(--scrollbar-size);
   height: var(--scrollbar-size);
 }
@@ -935,9 +936,7 @@ input {
 .slot-picker-list::-webkit-scrollbar-track,
 .stats-list::-webkit-scrollbar-track,
 .characteristic-panel-content::-webkit-scrollbar-track,
-.equipped-slot-item-card::-webkit-scrollbar-track,
-.global-forgemagie-panel::-webkit-scrollbar-track,
-.global-forgemagie-list::-webkit-scrollbar-track {
+.equipped-slot-item-card::-webkit-scrollbar-track {
   background: transparent;
 }
 
@@ -949,9 +948,7 @@ input {
 .slot-picker-list::-webkit-scrollbar-thumb,
 .stats-list::-webkit-scrollbar-thumb,
 .characteristic-panel-content::-webkit-scrollbar-thumb,
-.equipped-slot-item-card::-webkit-scrollbar-thumb,
-.global-forgemagie-panel::-webkit-scrollbar-thumb,
-.global-forgemagie-list::-webkit-scrollbar-thumb {
+.equipped-slot-item-card::-webkit-scrollbar-thumb {
   min-height: 48px;
   border-color: transparent;
   border-style: solid;
@@ -969,9 +966,7 @@ input {
 .slot-picker-list::-webkit-scrollbar-button,
 .stats-list::-webkit-scrollbar-button,
 .characteristic-panel-content::-webkit-scrollbar-button,
-.equipped-slot-item-card::-webkit-scrollbar-button,
-.global-forgemagie-panel::-webkit-scrollbar-button,
-.global-forgemagie-list::-webkit-scrollbar-button {
+.equipped-slot-item-card::-webkit-scrollbar-button {
   display: none;
 }
 
@@ -5645,7 +5640,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .stats-list {
   min-height: 0;
-  padding: var(--scroll-edge);
+  padding: var(--dc-space-panel);
   display: grid;
   align-content: start;
   gap: var(--dc-space-panel);
@@ -5666,7 +5661,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .characteristic-panel-content {
   min-height: 0;
-  padding: var(--scroll-edge);
+  padding: var(--dc-space-panel);
   display: grid;
   align-content: start;
   gap: var(--dc-space-panel);
@@ -5698,53 +5693,17 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   /* Hauteur intrinsèque : la colonne Tags, explicitement flexible, absorbe
      l'espace restant. Les relations visuelles ne servent jamais de calage. */
-  grid-template-rows: repeat(8, 28px);
+  grid-template-rows: repeat(8, var(--dc-control-compact-height));
   gap: var(--dc-space-content);
   padding: var(--dc-space-content);
 }
 
-.overview-stats-card {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Same horizontal rhythm as the two-column statistic groups on the right. */
-  gap: 4px 16px;
-  /* Inset Frost unique : 8 px depuis l'arête intérieure du liseré. */
-  padding: 8px;
+.characteristic-allocation [data-allocation-value-state='negative'] {
+  color: var(--dc-data-state-negative);
 }
 
-/* Les deux relevés suivent désormais leur hauteur intrinsèque canonique.
-   Les panneaux extensibles Tags et FM globale absorbent le surplus vertical
-   de leurs colonnes respectives. */
-.overview-stats-column {
-  min-width: 0;
-  display: grid;
-  align-content: start;
-  gap: 4px;
-}
-
-.overview-stat-row {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 30px 18px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 4px;
-}
-
-.overview-stat-row > strong {
-  text-align: right;
-}
-
-.overview-stat-row.capped > strong,
-.stat-board-row.capped > strong {
-  color: #e39a48;
-}
-
-.overview-stat-row.buff-modified > strong,
-.stat-board-row.buff-modified > strong,
-.allocation-row.buff-modified > strong:first-child {
-  color: var(--success);
-  text-shadow: 0 0 9px color-mix(in srgb, var(--success) 32%, transparent);
+.characteristic-allocation [data-allocation-value-state='buff'] {
+  color: var(--dc-data-state-buff);
 }
 
 .overview-stat-row > img,
@@ -5759,41 +5718,33 @@ input[type='number']::-webkit-outer-spin-button {
   font-size: 17px;
 }
 
-.overview-stat-row > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .active-build-tags-panel {
   width: 100%;
   box-sizing: border-box;
   min-height: 0;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   padding: var(--dc-space-content);
   display: grid;
-  gap: var(--dc-space-content);
-  color: var(--text);
 }
 
 .build-left-panel .active-build-tags-panel {
-  flex: 1 0 160px;
+  flex: 1 0 auto;
 }
 
 .active-build-tags-panel > header {
   min-width: 0;
   display: grid;
   justify-items: center;
+  align-self: start;
   gap: 0;
   line-height: 1;
 }
 
 .active-build-tags-panel > header > small {
   min-width: 0;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-content);
+  line-height: 1;
   text-align: center;
 }
 
@@ -5801,56 +5752,63 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
-  gap: var(--dc-space-content);
+  column-gap: var(--dc-space-content);
 }
 
 .active-build-tag-group {
   min-width: 0;
   display: grid;
-  align-content: center;
 }
 
 .active-build-tag-group > div {
   display: grid;
-  justify-content: center;
-  grid-template-columns: repeat(3, 28px);
+  justify-self: center;
+  inline-size: max-content;
+  grid-template-columns: repeat(3, var(--dc-control-compact-height));
   gap: var(--dc-space-content);
 }
 
 .active-build-tag-group-elements > div {
-  grid-template-columns: 28px;
+  grid-template-columns: var(--dc-control-compact-height);
 }
 
 .active-build-tag-group-usage > div {
-  /* Les deux tags Usage sont des contrôles textuels 56 px : une seule colonne
-     les garde dans le même rythme fonctionnel de 8 px que les autres groupes. */
-  grid-template-columns: 56px;
+  /* La largeur commune vient du libellé le plus large, des deux paddings et
+     des bordures. Le snap pair conserve x et largeur entiers quand cette
+     sous-grille est centrée dans sa piste paire de 112 px au témoin desktop. */
+  inline-size: calc-size(max-content, round(up, size, 2px));
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
 }
 
 .allocation-budget-bottom {
   min-height: 0;
-  height: 28px;
   padding: 0;
   display: grid;
-  grid-template-columns: 36px 24px minmax(0, 1fr) 42px 104px;
-  column-gap: 4px;
   align-items: center;
 }
 
 .allocation-budget-label {
-  grid-column: 1 / 5;
+  grid-column: total-start / power-end;
+}
+
+.allocation-input-headings,
+.allocation-edit-fields,
+.allocation-footer-controls {
+  display: grid;
+  grid-template-columns: repeat(2, var(--dc-field-number-dense-capacity-3-width));
+  gap: var(--dc-space-content);
 }
 
 .allocation-footer-controls {
-  grid-column: 5;
-  display: grid;
-  grid-template-columns: repeat(2, 48px);
+  grid-column: base-start / parcho-end;
   align-items: center;
-  gap: var(--dc-space-content);
 }
 
 .allocation-footer-controls > strong {
   min-width: 0;
+  inline-size: max-content;
+  justify-self: center;
   text-align: center;
   white-space: nowrap;
 }
@@ -5859,27 +5817,30 @@ input[type='number']::-webkit-outer-spin-button {
   justify-self: end;
 }
 
-.allocation-budget-label.allocation-budget-state--negative,
-.dc-dense-data-budget.allocation-budget-state--negative {
-  color: var(--danger, #ff4d5f);
-}
-
 .allocation-column-heading,
-.allocation-row {
+.allocation-row,
+.allocation-budget-bottom {
   min-width: 0;
   display: grid;
-  grid-template-columns: 36px 24px minmax(0, 1fr) 42px 104px;
+  grid-template-columns:
+    [total-start] var(--dc-dense-stat-value-track-width) [total-end]
+    var(--dc-dense-inline-gap)
+    [icon-start] 24px [icon-end]
+    var(--dc-dense-inline-gap)
+    [label-start] minmax(0, 1fr) [label-end]
+    var(--dc-space-content)
+    [power-start] var(--dc-dense-stat-value-track-width) [power-end]
+    var(--dc-space-content)
+    [base-start] var(--dc-field-number-dense-capacity-3-width) [base-end]
+    var(--dc-space-content)
+    [parcho-start] var(--dc-field-number-dense-capacity-3-width) [parcho-end];
   align-items: center;
-  column-gap: 4px;
-}
-
-.allocation-column-heading {
-  min-height: 22px;
+  column-gap: 0;
 }
 
 .allocation-column-heading > span:first-child {
   /* Même piste que la valeur Total : pas de marge ni compensation locale. */
-  grid-column: 1 / 2;
+  grid-column: total-start / total-end;
   text-align: right;
 }
 
@@ -5887,21 +5848,14 @@ input[type='number']::-webkit-outer-spin-button {
   text-align: center;
 }
 
-.allocation-input-headings,
-.allocation-edit-fields {
-  display: grid;
-  grid-template-columns: repeat(2, 48px);
-  gap: var(--space-8);
-}
-
 /* Le header consomme les mêmes pistes explicites que les lignes : Base/Parcho
    ne dépendent jamais de l'auto-placement après la correction de Total. */
 .allocation-power-heading {
-  grid-column: 4;
+  grid-column: power-start / power-end;
 }
 
 .allocation-input-headings {
-  grid-column: 5;
+  grid-column: base-start / parcho-end;
 }
 
 .allocation-input-headings > span {
@@ -5931,13 +5885,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .allocation-row {
-  min-height: 28px;
-  height: 28px;
   padding: 0;
-  border-bottom: 0;
-}
-
-.allocation-row:last-child {
   border-bottom: 0;
 }
 
@@ -5945,8 +5893,13 @@ input[type='number']::-webkit-outer-spin-button {
   text-align: right;
 }
 
+.allocation-row > strong:first-child {
+  grid-column: total-start / total-end;
+}
+
 .allocation-row > img,
 .allocation-row > .stat-dot {
+  grid-column: icon-start / icon-end;
   width: 24px;
   height: 24px;
 }
@@ -5958,6 +5911,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .allocation-label {
+  grid-column: label-start / label-end;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5965,9 +5919,13 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .allocation-equipment-total {
+  grid-column: power-start / power-end;
   min-width: 0;
   text-align: right;
-  padding-right: 10px;
+}
+
+.allocation-edit-fields {
+  grid-column: base-start / parcho-end;
 }
 
 
@@ -6129,33 +6087,6 @@ input[type='number']::-webkit-outer-spin-button {
   font-weight: 700;
 }
 
-.stat-board-group {
-  gap: 4px;
-  padding: 8px;
-}
-
-.stat-board-columns {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
-}
-
-.stat-board-column {
-  min-width: 0;
-  display: grid;
-  align-content: start;
-  gap: 4px;
-}
-
-.stat-board-row {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 30px 18px minmax(0, 1fr);
-  align-items: center;
-  column-gap: 4px;
-}
-
 .stat-board-row img,
 .stat-board-row .stat-dot {
   width: 18px;
@@ -6166,21 +6097,6 @@ input[type='number']::-webkit-outer-spin-button {
   width: 12px;
   height: 12px;
   margin-left: 3px;
-}
-
-.stat-board-row strong {
-  text-align: right;
-}
-
-.stat-board-row.negative strong {
-  color: var(--danger, #ff4d5f);
-}
-
-.stat-board-row span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .stat-dot {
@@ -6197,17 +6113,29 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
-  margin: 0 var(--scroll-edge) var(--scroll-edge);
-  padding: 8px;
+  margin: 0 var(--dc-space-panel) var(--dc-space-panel);
+  padding: 0;
   overflow: hidden;
+}
+
+.global-forgemagie-scroll {
+  min-width: 0;
+  min-height: 0;
+}
+
+.global-forgemagie-scroll .dc-scroll-area__content {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .global-forgemagie-row {
   min-width: 0;
   display: grid;
-  grid-template-columns: 30px 18px minmax(0, 1fr);
+  /* Capacité tabulaire dense commune : 99 999 / -9 999 tient dans 36 px. */
+  grid-template-columns: var(--dc-dense-stat-value-track-width) 18px minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
+  /* Même relation sémantique que les relevés denses : valeur → icône → libellé. */
+  column-gap: var(--dc-dense-inline-gap);
 }
 
 .global-forgemagie-list {
@@ -6215,18 +6143,29 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 4px 10px;
-  overflow-y: auto;
-  scrollbar-gutter: auto;
+  /* Le rythme vertical 4 px reste propre à FM ; les colonnes voisines
+     consomment désormais le gap fonctionnel canonique. */
+  row-gap: 4px;
+  column-gap: var(--dc-space-content);
+}
+
+.global-forgemagie-panel .empty-state.compact {
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-content);
+  line-height: 1.5;
 }
 
 .global-forgemagie-list.two-columns {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.global-forgemagie-row img {
+.global-forgemagie-row img,
+.global-forgemagie-icon-placeholder {
   width: 18px;
   height: 18px;
+}
+
+.global-forgemagie-row img {
   object-fit: contain;
 }
 
@@ -6243,15 +6182,15 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .global-forgemagie-row.tone-exotic strong {
-  color: var(--accent);
+  color: var(--bp-forgemagie-state-exo);
 }
 
 .global-forgemagie-row.tone-overmage strong {
-  color: #84e35b;
+  color: var(--bp-forgemagie-state-overmage);
 }
 
 .global-forgemagie-row.tone-undermage strong {
-  color: var(--danger, #ff4d5f);
+  color: var(--bp-forgemagie-state-undermage);
 }
 
 .quick-exotic-panel {
@@ -6450,11 +6389,14 @@ input[type='number']::-webkit-outer-spin-button {
 /* Les tags actifs conservent uniquement leur géométrie métier : leur matière,
    états et sélection appartiennent à DcCompactControl. */
 .active-build-tag-group > div > .dc-active-build-tag-control {
-  width: 28px;
-  min-width: 28px;
-  padding: 0;
   display: grid;
   place-items: center;
+}
+
+.active-build-tag-group > div > .dc-active-build-tag-control:not(.text-tag) {
+  width: var(--dc-control-compact-height);
+  min-width: var(--dc-control-compact-height);
+  padding: 0;
 }
 
 .active-build-tag-group > div > .dc-active-build-tag-control > img,
@@ -6467,9 +6409,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .active-build-tag-group > div > .dc-active-build-tag-control.text-tag {
-  width: 56px;
-  min-width: 56px;
-  padding: 0 5px;
+  padding: 0 var(--dc-space-content);
 }
 
 /* Les icônes de tags issues d'une police (aujourd'hui le glyphe Material
@@ -6477,13 +6417,7 @@ input[type='number']::-webkit-outer-spin-button {
    Elles emploient donc le même foreground secondaire stable dans tous les
    états du contrôle, sans filtre ni teinte propre à un tag. */
 .build-tag-control > .build-tag-material-glyph {
-  color: var(--dc-text-muted);
-}
-
-/* The budget is text, not a second framed card.  Keeping the last allocation
-   divider on its own avoids the doubled horizontal separator below the rows. */
-.characteristic-allocation > .allocation-row:last-of-type {
-  border-bottom: 0;
+  color: var(--dc-gray-165-045);
 }
 
 .search-result.too-high,

@@ -62,28 +62,43 @@ test('DcAction icon dense retains the action contract with only its dense shell 
   assert.match(styles, /\.allocation-quick-actions-trigger \{\s+justify-self: end;/)
 })
 
-test('the negative allocation budget colors only its semantic label and ratio, never its neutral dense action', () => {
+test('allocation resolves Buff and Negative from the shared data-state pigments without glow', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
+  const tokens = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/tokens/theme.css'), 'utf8')
 
-  assert.match(app, /allocation-budget-label dc-dense-data-footer-label" :class="\{ 'allocation-budget-state--negative': characteristicPointsRemaining < 0 \}"/)
-  assert.match(app, /dc-dense-data-budget" :class="\{ 'allocation-budget-state--negative': characteristicPointsRemaining < 0 \}"/)
-  assert.doesNotMatch(app, /allocation-budget-bottom" :class="\{ negative:/)
-  assert.match(styles, /\.allocation-budget-label\.allocation-budget-state--negative,\s+\.dc-dense-data-budget\.allocation-budget-state--negative \{\s+color: var\(--danger, #ff4d5f\);/)
-  assert.doesNotMatch(styles, /\.allocation-budget-bottom\.negative span/)
+  assert.match(app, /const characteristicBudgetState = computed\(\(\) => resolveDcDenseStatState\(\{\s+value: characteristicPointsRemaining\.value,\s+buffModified: false,/)
+  assert.match(app, /const totalState = resolveDcDenseStatState\(\{\s+value: total,\s+buffModified:/)
+  assert.match(app, /const equipmentWithPowerState = equipmentWithPower === null[\s\S]*?resolveDcDenseStatState\(\{[\s\S]*?value: equipmentWithPower,[\s\S]*?modifier\.statKey === 'damagePercent'/)
+  assert.match(app, /dc-dense-data-value" :data-allocation-value-state="row\.totalState"/)
+  assert.match(app, /allocation-equipment-total dc-dense-data-value" :data-allocation-value-state="row\.equipmentWithPowerState"/)
+  assert.match(app, /dc-dense-data-budget" :data-allocation-value-state="characteristicBudgetState"/)
+  assert.match(app, /allocation-budget-label dc-dense-data-footer-label">Points à répartir/)
+  assert.match(styles, /\.characteristic-allocation \[data-allocation-value-state='negative'\] \{\s+color: var\(--dc-data-state-negative\);/)
+  assert.match(styles, /\.characteristic-allocation \[data-allocation-value-state='buff'\] \{\s+color: var\(--dc-data-state-buff\);/)
+  assert.match(tokens, /--dc-data-state-negative:\s*oklch\(70% 0\.17 25\);/)
+  assert.match(tokens, /--dc-data-state-buff:\s*oklch\(70% 0\.17 145\);/)
+  assert.doesNotMatch(styles, /\.allocation-row\.buff-modified|allocation-budget-state--negative/)
+  assert.doesNotMatch(styles, /\.characteristic-allocation[^}]*text-shadow|\.allocation-row[^}]*text-shadow/)
+  assert.doesNotMatch(styles, /data-allocation-value-state[^}]*var\(--(?:success|danger)/)
 })
 
 test('covered dense statistics use their intrinsic 18px icon-led row height without a legacy minimum', () => {
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
-  const statBoardRow = styles.match(/\.stat-board-row \{[\s\S]*?\n\}/)?.[0] ?? ''
+  const denseStatStyles = readFileSync(
+    resolve(projectRoot, 'packages/dofus-companion-ui/src/compositions/denseStatReadout.css'),
+    'utf8',
+  )
+  const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
+  const denseStatRow = denseStatStyles.match(/\.dc-dense-stat-readout__row \{[\s\S]*?\n\}/)?.[0] ?? ''
   const forgemagieRow = styles.match(/\.global-forgemagie-row \{[\s\S]*?\n\}/)?.[0] ?? ''
-  const overviewRow = styles.match(/\.overview-stat-row \{[\s\S]*?\n\}/)?.[0] ?? ''
 
-  assert.match(overviewRow, /grid-template-columns: 30px 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
+  assert.match(denseStatRow, /grid-template-columns: [^;]+ 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
+  assert.match(app, /overview-stat-row dc-dense-stat-readout__row/)
+  assert.match(app, /stat-board-row dc-dense-stat-readout__row/)
   assert.match(styles, /\.overview-stat-row > img,[\s\S]*?width: 18px;[\s\S]*?height: 18px;/)
-  assert.match(statBoardRow, /grid-template-columns: 30px 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
-  assert.match(forgemagieRow, /grid-template-columns: 30px 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
-  assert.doesNotMatch(statBoardRow, /min-height|height|padding/)
+  assert.match(forgemagieRow, /grid-template-columns: [^;]+ 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
+  assert.doesNotMatch(denseStatRow, /min-height|height|padding/)
   assert.doesNotMatch(forgemagieRow, /min-height|height|padding/)
 })
 
@@ -101,12 +116,12 @@ test('DcAction owns its neutral material without becoming a cursor-lit Frost pan
   const adapter = readFileSync(resolve(projectRoot, 'src/adapters/ui/DcQuasarActionAdapter.vue'), 'utf8')
 
   assert.match(material, /\.dc-frost-action:not\(\.frost-action\)/)
-  assert.match(material, /background: var\(--dc-frost-base\)/)
+  assert.match(material, /background: var\(--dc-gray-024-243\)/)
   assert.match(material, /box-shadow: var\(--dc-frost-action-shadow\)/)
   assert.match(material, /\.dc-frost-panel:not\(\.frost-subpanel\)[\s\S]*?box-shadow: 0 4px 11px/)
   assert.match(material, /:root\[data-theme='light'\] \.dc-frost-panel:not\(\.frost-subpanel\)[\s\S]*?box-shadow: 0 4px 11px rgb\(0 0 0 \/ 8%\)/)
   assert.match(material, /background: var\(--dc-frost-action-pressed-bg\)/)
-  assert.match(material, /:root\[data-dc-input-modality='keyboard'\] \.dc-frost-action:not\(\.frost-action\):not\(:disabled\):not\(\.q-btn--disabled\):focus-visible\s*\{\s*border-color: var\(--dc-focus\);\s*outline: none;/)
+  assert.match(material, /:root\[data-dc-input-modality='keyboard'\] \.dc-frost-action:not\(\.frost-action\):not\(:disabled\):not\(\.q-btn--disabled\):focus-visible\s*\{\s*border-color: var\(--dc-gray-255-000\);\s*outline: none;/)
   assert.doesNotMatch(material, /\.dc-frost-action:not\(\.frost-action\)[^{]*:hover/)
   assert.match(primitive, /DC_ACTION_ICON_CLASS/)
   assert.match(primitive, /DC_ACTION_TEXT_CLASS/)
@@ -137,7 +152,7 @@ test('DcAction owns its neutral material without becoming a cursor-lit Frost pan
   assert.match(tokens, /--dc-action-destructive-foreground: var\(--dc-danger\)/)
   assert.doesNotMatch(tokens, /--dc-danger:.*(?:q-negative|c10015)/i)
   assert.match(tokens, /--dc-disabled-opacity: \.50/)
-  assert.match(tokens, /--dc-frost-action-pressed-bg: var\(--dc-frost-selected-base\)/)
+  assert.match(tokens, /--dc-frost-action-pressed-bg: var\(--dc-gray-050-230\)/)
   assert.match(tokens, /--dc-gray-255-000: rgb\(255 255 255\)/)
   assert.match(tokens, /--dc-gray-255-000: rgb\(0 0 0\)/)
   assert.match(tokens, /--dc-focus: var\(--dc-gray-255-000\)/)
