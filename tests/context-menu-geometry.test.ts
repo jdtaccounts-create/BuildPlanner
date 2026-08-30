@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
-import { positionDcContextMenu, snapDcContextMenuSize } from '../packages/dofus-companion-ui/src/templates/contextMenuGeometry'
+import { positionDcContextMenu, snapDcContextMenuSize } from '@dofus-companion/ui'
 
 const projectRoot = resolve(import.meta.dirname, '..')
+const require = createRequire(import.meta.url)
 const read = (path: string) => readFileSync(resolve(projectRoot, path), 'utf8')
 const commonCss = [
-  read('packages/dofus-companion-ui/src/tokens/theme.css'),
-  read('packages/dofus-companion-ui/src/materials/liquid.css'),
-  read('packages/dofus-companion-ui/src/materials/frost.css'),
+  readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8'),
   read('src/style.css'),
 ].join('\n')
 
@@ -47,14 +47,10 @@ const menuMarkup = (fixture: MenuFixture) => `
     ${fixture.labels.map((label, index) => `<button class="dc-menu-action${label === 'Tout effacer' || label === 'Supprimer' ? ' dc-menu-action--destructive' : ''}">${fixture.icons?.[index] ? `<span class="material-icons">${fixture.icons[index]}</span>` : ''}<span class="dc-menu-action__label">${label}</span></button>`).join('')}
   </section>`
 
-test('DcContextMenu snaps all covered natural-width compositions to a whole-pixel rectangle', async () => {
-  const template = read('packages/dofus-companion-ui/src/templates/DcContextMenu.vue')
+test('BuildPlanner context menus snap all covered natural-width compositions to whole pixels', async () => {
   const app = read('src/App.vue')
-  const liquidMaterial = read('packages/dofus-companion-ui/src/materials/liquid.css')
   const appStyle = read('src/style.css')
-  assert.match(template, /snapDcContextMenuSize/)
   assert.match(app, /positionDcContextMenu/)
-  assert.match(liquidMaterial, /\.dc-liquid-overlay\s*\{[\s\S]*?box-sizing:\s*border-box;[\s\S]*?border:\s*0;[\s\S]*?border-radius:\s*var\(--dc-radius-liquid\);[\s\S]*?background:\s*transparent;[\s\S]*?box-shadow:\s*none;[\s\S]*?overflow:\s*hidden;/)
   const localMenuShell = appStyle.match(/\.clear-build-menu-card\.dc-liquid-overlay\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
   assert.doesNotMatch(localMenuShell, /\b(?:border|background|box-shadow|overflow|box-sizing)\s*:/, 'BuildPlanner keeps only contextual layout; the common template owns the shell')
 

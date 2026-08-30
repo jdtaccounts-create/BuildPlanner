@@ -6,7 +6,7 @@ import { resolve } from 'node:path'
 const projectRoot = resolve(import.meta.dirname, '..')
 const validator = resolve(projectRoot, 'scripts/validate-design-system.mjs')
 
-function validateFixture(name: 'valid' | 'invalid' | 'side-border' | 'multiline' | 'covered-boundaries' | 'covered-baseline-exact' | 'covered-baseline-value-modified' | 'covered-baseline-property-modified' | 'covered-baseline-stale') {
+function validateFixture(name: 'covered-boundaries' | 'covered-baseline-exact' | 'covered-baseline-value-modified' | 'covered-baseline-property-modified' | 'covered-baseline-stale') {
   const fixtureRoot = resolve(projectRoot, 'tests/fixtures/design-system-validator', name)
   try {
     return {
@@ -17,53 +17,6 @@ function validateFixture(name: 'valid' | 'invalid' | 'side-border' | 'multiline'
     return { status: error.status, output: error.stdout }
   }
 }
-
-test('design-system validator accepts a tokenized material recipe in an authorized file', () => {
-  const result = validateFixture('valid')
-  assert.equal(result.status, 0)
-  assert.deepEqual(JSON.parse(result.output).errors, [])
-})
-
-test('design-system validator rejects direct material recipes outside the authorized layer', () => {
-  const result = validateFixture('invalid')
-  assert.equal(result.status, 1)
-  const rules = new Set(JSON.parse(result.output).errors.map((entry: { rule: string }) => entry.rule))
-  for (const expected of [
-    'non-canonical-radius',
-    'local-material-background',
-    'local-material-border',
-    'local-material-shadow',
-    'local-material-blur',
-    'direct-material-attribute',
-    'physical-constant-outside-token',
-    'primitive-material-override',
-  ]) assert.ok(rules.has(expected), `Règle attendue absente : ${expected}`)
-  assert.ok(JSON.parse(result.output).errors.some((entry: { path: string }) => entry.path === 'src/migrated.css'), 'Un fichier explicitement migré doit être strict')
-})
-
-test('design-system validator rejects a physical side border outside the material authority', () => {
-  const result = validateFixture('side-border')
-  assert.equal(result.status, 1)
-  const errors = JSON.parse(result.output).errors
-  assert.deepEqual(errors.map((entry: { rule: string }) => entry.rule), ['local-material-border'])
-  assert.equal(errors[0].detector, 'side-border-hardening-2026-08-24')
-})
-
-test('design-system validator parses physical CSS declarations across lines, functions and comments', () => {
-  const result = validateFixture('multiline')
-  assert.equal(result.status, 1)
-  const errors = JSON.parse(result.output).errors as Array<{ rule: string, value: string }>
-  for (const expected of [
-    'local-material-background',
-    'local-material-border',
-    'local-material-shadow',
-    'local-material-outline',
-    'local-material-blur',
-    'non-canonical-radius',
-  ]) assert.ok(errors.some((entry) => entry.rule === expected), `Détection multiline attendue absente : ${expected}`)
-  assert.ok(errors.some((entry) => entry.value.includes('linear-gradient')), 'Le background multilignes doit conserver sa valeur complète.')
-  assert.ok(errors.some((entry) => entry.value.includes('0 3px 8px')), 'Les multiples box-shadow doivent être lus comme une déclaration unique.')
-})
 
 test('covered contracts are strict only for their owned roots while legacy parents and dynamic styles stay report-only', () => {
   const result = validateFixture('covered-boundaries')

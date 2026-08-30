@@ -2,36 +2,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
-import { UI_CATALOG_BY_ID } from '../packages/dofus-companion-ui/src/catalog/registry'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 
-test('DcField exposes search, text and dense numeric capacity 3 as stable contracts', () => {
-  const field = UI_CATALOG_BY_ID.get('frost-field')
-  assert.ok(field)
-  assert.deepEqual(field.variants, ['search', 'text', 'number-dense-capacity-3'])
-  assert.deepEqual(field.allowedProps, ['modelValue', 'type', 'variant'])
-  assert.deepEqual(field.states, ['idle', 'hover', 'focus-visible'])
-  assert.ok(field.tokenRefs.includes('--dc-type-content'))
-  assert.ok(field.tokenRefs.includes('--dc-field-number-dense-capacity-3-width'))
-  assert.ok(field.foundationRefs.includes('numeric-tabular'))
-})
-
-test('number dense capacity 3 owns 48 × 28 geometry without a rest shadow or cursor light', () => {
-  const material = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
-  const tokens = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/tokens/theme.css'), 'utf8')
+test('BuildPlanner allocation uses the public dense numeric field contract without local geometry', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
-  assert.match(tokens, /font-variant-numeric: tabular-nums;/)
-  assert.match(tokens, /--dc-control-compact-height: 28px;/)
-  assert.match(tokens, /--dc-field-number-dense-height: var\(--dc-control-compact-height\);/)
-  assert.match(tokens, /--dc-field-number-dense-capacity-3-width: 48px;/)
-  assert.match(tokens, /--dc-field-number-dense-padding-inline: 8px;/)
-  assert.match(material, /input\.dc-frost-field--number-dense \{[\s\S]*?width: var\(--dc-field-number-dense-capacity-3-width\);[\s\S]*?height: var\(--dc-control-compact-height\);[\s\S]*?padding: 0 var\(--dc-field-number-dense-padding-inline\);[\s\S]*?border-radius: var\(--dc-radius-compact\);[\s\S]*?box-shadow: none;[\s\S]*?font: var\(--dc-type-content\);[\s\S]*?text-align: center;/)
-  assert.match(tokens, /:root,\s*:root \* \{\s+font-variant-numeric: tabular-nums !important;/)
-  assert.match(material, /:root\[data-dc-input-modality='keyboard'\] input\.dc-frost-field--number-dense:focus-visible \{\s+border-color: var\(--dc-gray-255-000\);/)
-  assert.match(material, /dc-frost-field--number-dense::-webkit-outer-spin-button/)
   assert.equal((app.match(/variant="number-dense"/g) ?? []).length, 2)
   assert.match(styles, /\.characteristic-allocation \{[\s\S]*?grid-template-rows: repeat\(8, var\(--dc-control-compact-height\)\);[\s\S]*?gap: var\(--dc-space-content\);/)
   assert.match(app, /@update:model-value="updateCharacteristicAllocationDraft\(row\.key, \$event\)"/)
@@ -40,7 +17,6 @@ test('number dense capacity 3 owns 48 × 28 geometry without a rest shadow or cu
 
 test('the compact labelled number keeps its own single-shell contract', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
-  const material = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
   assert.match(app, /<DcCompactLabeledNumber class="character-header-level">[\s\S]*?<input[\s\S]*?class="character-header-level-input"[\s\S]*?type="number"[\s\S]*?min="1"[\s\S]*?max="200"[\s\S]*?:value="characterLevelInputValue"/)
@@ -48,15 +24,12 @@ test('the compact labelled number keeps its own single-shell contract', () => {
   assert.match(app, /function handleCharacterLevelInput\(value: string\): void \{[\s\S]*?characterLevelDraft\.value = value/)
   assert.match(app, /function handleCharacterLevelInputEvent\(event: Event\): void \{[\s\S]*?handleCharacterLevelInput/)
   assert.match(styles, /\.character-header-level \{[\s\S]*?width: 114px;/)
-  assert.match(material, /\.dc-compact-labeled-number \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) var\(--dc-field-number-dense-capacity-3-width\);[\s\S]*?height: var\(--dc-control-compact-height\);[\s\S]*?border: var\(--dc-material-border-width\) solid var\(--dc-gray-040-235\);[\s\S]*?box-shadow: none;/)
-  assert.match(material, /\.dc-compact-labeled-number > input \{[\s\S]*?width: var\(--dc-field-number-dense-capacity-3-width\);[\s\S]*?border: 0;[\s\S]*?text-align: center;/)
 })
 
 test('the character header is a covered BuildPlanner composition of stable primitives', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
   const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
-  const material = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
 
   assert.match(app, /class="character-header"[\s\S]*?class="character-header-group"[\s\S]*?<DcSegmentedChoice[\s\S]*?class="character-header-gender"[\s\S]*?<DcField[\s\S]*?class="character-header-build-name"[\s\S]*?variant="text"[\s\S]*?<DcCompactLabeledNumber class="character-header-level">/)
   assert.doesNotMatch(app, /data-liquid-emitter="gender"/)
@@ -76,27 +49,15 @@ test('the character header is a covered BuildPlanner composition of stable primi
   assert.match(styles, /\.character-class-row \{[\s\S]*?grid-template-areas: 'condition classes actions';/)
   assert.match(styles, /@media \(max-width: 1450px\) \{[\s\S]*?grid-template-areas:\s*'condition \. actions'\s*'classes classes classes';/)
   assert.doesNotMatch(styles, /\.build-condition-alert \{[^}]*position: absolute;/)
-  assert.match(material, /\.dc-segmented-choice \{[\s\S]*?border: var\(--dc-material-border-width\) solid color-mix\(in srgb, var\(--dc-frost-colored-accent\) var\(--dc-frost-colored-asserted-rim-accent-weight\), var\(--dc-frost-colored-asserted-rim-neutral\)\);[\s\S]*?box-shadow: 0 4px 11px rgb\(0 0 0 \/ 11%\);/)
-  assert.match(material, /\.dc-segmented-choice__option--selected \{[\s\S]*?radial-gradient\(var\(--dc-frost-colored-rest-radial-size\)/)
-  assert.match(material, /\.dc-segmented-choice:focus-within \{\s+border-color: var\(--dc-gray-255-000\);/)
   assert.match(coveredContracts, /consumerId: 'character-header-build-name'/)
   assert.match(coveredContracts, /consumerId: 'character-header-gender'/)
   assert.match(coveredContracts, /consumerId: 'character-header-level'/)
   assert.match(coveredContracts, /consumerId: 'character-condition-issues-trigger'/)
 })
 
-test('search field material and Quasar adapter share the same stable contract', () => {
-  const material = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
-  const adapter = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/adapters/DcQuasarFieldAdapter.vue'), 'utf8')
-  assert.match(material, /--dc-field-search-height: 40px/)
-  assert.match(material, /--dc-field-search-radius: var\(--dc-radius-action\)/)
-  assert.match(material, /input\.dc-frost-field--search \{[\s\S]*?font: var\(--dc-type-content\);[\s\S]*?line-height: 1;/)
-  assert.match(material, /\.dc-quasar-field-adapter\.dc-frost-field--search \.q-field__control-container \{\s+align-items: center;/)
-  assert.match(material, /\.dc-quasar-field-adapter\.dc-frost-field--search \.q-field__native,[\s\S]*?height: auto;[\s\S]*?padding-block: 0;/)
-  assert.doesNotMatch(material, /font:\s*14px\/28px\s+var\(--dc-font-ui\)/)
-  assert.match(material, /\.dc-quasar-field-adapter\.dc-frost-field--search \.q-field__control/)
-  assert.match(material, /\.q-field--focused \.q-field__control/)
-  assert.match(adapter, /QInput/)
-  assert.match(adapter, /DC_FIELD_SEARCH_CLASS/)
-  assert.match(adapter, /defineExpose\(\{ focus, blur \}\)/)
+test('both BuildPlanner search workflows use the public Quasar field adapter', () => {
+  const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
+  assert.match(app, /<DcQuasarFieldAdapter\s+ref="searchField"\s+v-model="query"\s+variant="search"/)
+  assert.match(app, /<DcQuasarFieldAdapter\s+v-model="librarySearchQuery"\s+variant="search"/)
+  assert.equal((app.match(/<DcQuasarFieldAdapter\b/g) ?? []).length, 2)
 })

@@ -7,10 +7,19 @@ ci-dessous.
 
 Avant toute modification frontend pertinente, lire dans cet ordre :
 
-1. `packages/dofus-companion-ui/docs/DOFUS_APP_DESIGN_SYSTEM.md`
-2. `packages/dofus-companion-ui/src/catalog/registry.ts` et `docs/CATALOG.md`
-3. `packages/dofus-companion-ui/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md`
-4. `packages/dofus-companion-ui/docs/IMPLEMENTATION_STATUS.md`
+1. [DOFUS_APP_DESIGN_SYSTEM.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_DESIGN_SYSTEM.md)
+2. [registry.ts](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/src/catalog/registry.ts) et [CATALOG.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/CATALOG.md)
+3. [DOFUS_APP_FRONTEND_PLAYBOOK.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md)
+4. [IMPLEMENTATION_STATUS.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md)
+
+Les contrats communs appartiennent au dépôt externe privé
+[`DofusCompanionUI`](https://github.com/jdtaccounts-create/DofusCompanionUI).
+BuildPlanner les consomme uniquement par les exports publics du package
+`@dofus-companion/ui`. Ne jamais recréer un workspace local
+`packages/dofus-companion-ui`, importer `@dofus-companion/ui/src/*` ni traiter
+`node_modules` comme une source éditable. Toute évolution commune est validée,
+commitée et poussée dans le dépôt UI avant la mise à jour du SHA verrouillé par
+BuildPlanner.
 
 Le design system est la seule source d’autorité pour les matériaux, les rayons,
 les espacements, les couleurs de surface, les contours, les halos, la

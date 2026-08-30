@@ -1,93 +1,32 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
-import { UI_CATALOG_CONTRACTS } from '../packages/dofus-companion-ui/src/catalog/contracts'
-import { RUNTIME_CERTIFICATION_MATRIX } from '../packages/dofus-companion-ui/src/catalog/runtimeCertification'
-import { UI_CATALOG } from '../packages/dofus-companion-ui/src/catalog/registry'
+import { RUNTIME_CERTIFICATION_MATRIX } from '@dofus-companion/ui/catalog'
 import { BUILDPLANNER_COVERED_CONTRACTS } from '../src/adapters/ui/coveredContracts'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(resolve(projectRoot, path), 'utf8')
-const commonCss = [
-  read('packages/dofus-companion-ui/src/tokens/theme.css'),
-  read('packages/dofus-companion-ui/src/materials/frost.css'),
-  read('packages/dofus-companion-ui/src/compositions/denseData.css'),
-  read('packages/dofus-companion-ui/src/compositions/denseStatReadout.css'),
-].join('\n')
-
-const stableIds = UI_CATALOG.filter((entry) => entry.status === 'stable').map((entry) => entry.id).sort()
-const deprecatedRoleAliases = [
-  '--dc-text',
-  '--dc-text-muted',
-  '--dc-frost-base',
-  '--dc-frost-stacked-base',
-  '--dc-frost-selected-base',
-  '--dc-frost-rim',
-  '--dc-focus',
-] as const
-
-test('every stable registry entry owns exactly one runtime certification derived from its contract', () => {
-  assert.deepEqual(RUNTIME_CERTIFICATION_MATRIX.map((entry) => entry.componentId).sort(), stableIds)
-  for (const entry of RUNTIME_CERTIFICATION_MATRIX) {
-    assert.ok(['CERTIFIED', 'FIXED_AND_CERTIFIED', 'BLOCKED_NOT_CERTIFIED'].includes(entry.status))
-    assert.ok(entry.selector && entry.implementation)
-    assert.ok(entry.foundations.length > 0, `${entry.componentId} has no derived foundation links`)
-    for (const link of entry.foundations) {
-      assert.match(link.selector, /^\./)
-      assert.ok(link.implementation)
-      assert.ok(link.foundationId)
-    }
-  }
-  assert.equal(RUNTIME_CERTIFICATION_MATRIX.find((entry) => entry.componentId === 'frost-tooltip')?.status, 'FIXED_AND_CERTIFIED')
-  assert.equal(RUNTIME_CERTIFICATION_MATRIX.some((entry) => entry.status === 'BLOCKED_NOT_CERTIFIED'), false)
-})
+const commonCss = readFileSync(fileURLToPath(import.meta.resolve('@dofus-companion/ui/styles.css')), 'utf8')
 
 test('the common package stays independent and the catalogue host is only an integration', () => {
-  const boundaryGuard = read('scripts/validate-ui-package-boundaries.mjs')
-  const validatorConfig = read('design-system.allowlist.json')
   const main = read('src/main.ts')
-  const packageIndex = read('packages/dofus-companion-ui/src/index.ts')
-  const catalogHarness = read('packages/dofus-companion-ui/src/catalog/UiCatalogHarness.vue')
 
-  assert.match(boundaryGuard, /Dépendance inverse interdite/)
-  assert.match(boundaryGuard, /packages\/dofus-companion-ui\/src/)
   assert.match(main, /UiCatalogHarness/)
   assert.doesNotMatch(main, /\bUiCatalog\b(?!Harness)/)
-  assert.match(packageIndex, /UiCatalogHarness/)
-  assert.match(catalogHarness, /<UiCatalog\s*\/>/)
-  assert.doesNotMatch(validatorConfig, /materialAttributeReferencePaths/)
-  assert.doesNotMatch(validatorConfig, /runtimeCertification\.ts/)
-})
-
-test('stable common recipes and registry entries do not consume deprecated role aliases', () => {
-  const recipes = [
-    read('packages/dofus-companion-ui/src/materials/frost.css'),
-    read('packages/dofus-companion-ui/src/compositions/denseData.css'),
-    read('packages/dofus-companion-ui/src/compositions/denseStatReadout.css'),
-  ]
-
-  for (const alias of deprecatedRoleAliases) {
-    assert.ok(recipes.every((recipe) => !recipe.includes(`var(${alias})`)), `${alias} remains consumed by a stable common recipe`)
-  }
-
-  for (const entry of UI_CATALOG.filter((candidate) => candidate.status === 'stable')) {
-    for (const tokenRef of entry.tokenRefs) {
-      assert.ok(!deprecatedRoleAliases.includes(tokenRef as typeof deprecatedRoleAliases[number]), `${entry.id} still declares ${tokenRef}`)
-    }
-  }
+  assert.match(main, /from '@dofus-companion\/ui'/)
+  assert.doesNotMatch(main, /packages\/dofus-companion-ui\/src/)
 })
 
 test('the simple teleported tooltip consumes DcTooltip while rich tooltip composition remains legacy', () => {
   const app = read('src/App.vue')
-  const material = read('packages/dofus-companion-ui/src/materials/frost.css')
   const legacyStyles = read('src/style.css')
 
   assert.match(app, /DcTooltip/)
   assert.match(app, /:is="appTooltip\.text\.includes\('\\n'\) \? 'div' : DcTooltip"/)
   assert.match(app, /'frost-tooltip': appTooltip\.text\.includes\('\\n'\)/)
-  assert.match(material, /\.dc-frost-tooltip:not\(\.frost-tooltip\) \{[\s\S]*?border: var\(--dc-material-border-width\) solid var\(--dc-gray-040-235\);[\s\S]*?background: var\(--dc-gray-024-243\);/)
   assert.match(legacyStyles, /\.frost-tooltip\.is-rich/)
 })
 
@@ -408,15 +347,5 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
     }
   } finally {
     await browser.close()
-  }
-})
-
-test('the runtime matrix remains tied to the catalog contract source rather than a copied foundation list', () => {
-  const linesByFoundation = new Map<string, number>()
-  for (const lines of Object.values(UI_CATALOG_CONTRACTS)) {
-    for (const line of lines) if (line.foundationId) linesByFoundation.set(line.foundationId, (linesByFoundation.get(line.foundationId) || 0) + 1)
-  }
-  for (const entry of RUNTIME_CERTIFICATION_MATRIX) {
-    for (const link of entry.foundations) assert.ok(linesByFoundation.has(link.foundationId), `${entry.componentId}/${link.foundationId} is not declared by a catalog contract`)
   }
 })

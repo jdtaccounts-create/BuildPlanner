@@ -3,9 +3,6 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": [
-    "packages/*"
-  ],
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
@@ -18,10 +15,10 @@
     "tauri": "tauri",
     "ui:validate": "node scripts/validate-design-system.mjs",
     "ui:validate:strict": "node scripts/validate-design-system.mjs --strict",
-    "ui:boundaries": "node scripts/validate-ui-package-boundaries.mjs"
+    "ui:boundaries": "node scripts/validate-ui-package-boundaries.mjs --require-external"
   },
   "dependencies": {
-    "@dofus-companion/ui": "workspace:*",
+    "@dofus-companion/ui": "git+https://github.com/jdtaccounts-create/DofusCompanionUI.git#e2d5ff12833e945dced9148e5fbe53f04cb9a259",
     "@quasar/extras": "^1.18.0",
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-process": "^2.3.1",

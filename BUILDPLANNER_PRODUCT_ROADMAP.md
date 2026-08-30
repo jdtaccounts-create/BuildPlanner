@@ -10,7 +10,7 @@ Cette roadmap est le point de reprise produit maître. Les détails fonctionnels
 
 ## 2. Priorité globale
 
-1. **Phase 1 — frontend :** terminer la conformité frontend de BuildPlanner selon le [frontend playbook](packages/dofus-companion-ui/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md), le [status](packages/dofus-companion-ui/docs/IMPLEMENTATION_STATUS.md), le design system et son registre.
+1. **Phase 1 — frontend :** terminer la conformité frontend de BuildPlanner selon le [frontend playbook](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md), le [status](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md), le design system et son registre.
 2. **Phase 2 — finition fonctionnelle :** une fois le frontend déclaré conforme selon sa définition de DONE, terminer les travaux combat, sorts, dégâts et zones encore ouverts.
 3. **Phase 3 — renderer personnage :** reprendre ensuite le renderer 3D animé des personnages.
 
@@ -53,7 +53,7 @@ Le [SPELL_RULEBOOK.md](SPELL_RULEBOOK.md) reste le contrat fonctionnel ; il ne t
 
 ## 5. Frontend / design system — Phase 1 active
 
-L’avancement détaillé est exclusivement dans [IMPLEMENTATION_STATUS.md](packages/dofus-companion-ui/docs/IMPLEMENTATION_STATUS.md). La méthode, la validation humaine et le DONE frontend sont dans le [frontend playbook](packages/dofus-companion-ui/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md). Cette roadmap ne les recopie pas.
+L’avancement détaillé est exclusivement dans [IMPLEMENTATION_STATUS.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md). La méthode, la validation humaine et le DONE frontend sont dans le [frontend playbook](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md). Cette roadmap ne les recopie pas.
 
 ## 6. Renderer personnage — Phase 3 / Deferred
 
@@ -79,7 +79,7 @@ Le chantier est **DEFERRED** uniquement par ordre produit volontaire : frontend 
 | [SPELL_IN_GAME_CHECKLIST.md](SPELL_IN_GAME_CHECKLIST.md) | Validations en jeu restantes. |
 | [SPELL_FOLLOWUP_ISSUES.md](SPELL_FOLLOWUP_ISSUES.md) | Cas ciblés de données/parsing non résolus. |
 | [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md) | Snapshot produit/technique utile ; ses règles frontend historiques sont remplacées par le système commun. |
-| Frontend docs | Sources spécialisées de la Phase 1. |
+| [Frontend docs](https://github.com/jdtaccounts-create/DofusCompanionUI/tree/master/docs) | Sources spécialisées de la Phase 1. |
 | [POC renderer](research/dofus-renderer-poc/README.md) et [note de permission](LICENSE_REQUEST_DRAFT.md) | Sources spécialisées de la Phase 3. |
 | Rapports d’audit, changelog et ancien README | Archives ou présentation ; ils ne prévalent pas sur une source plus récente. |
 

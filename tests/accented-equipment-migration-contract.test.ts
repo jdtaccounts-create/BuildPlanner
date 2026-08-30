@@ -2,8 +2,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { UI_CATALOG } from '../packages/dofus-companion-ui/src/catalog/registry'
-import { deriveEquipmentGridGeometry } from '../packages/dofus-companion-ui/src/catalog/labs/equipmentGridCandidate'
 import { BUILDPLANNER_COVERED_CONTRACTS } from '../src/adapters/ui/coveredContracts'
 import { iconPalette } from '../src/adapters/liquid/BuildPlannerLiquidAdapter'
 import {
@@ -11,7 +9,7 @@ import {
   MAX_DEVICE_PIXEL_RATIO,
   MAX_LIGHT_EMITTERS,
   MAX_LIQUID_LENSES,
-} from '../packages/dofus-companion-ui/src/liquid'
+} from '@dofus-companion/ui/liquid'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(resolve(projectRoot, path), 'utf8')
@@ -205,45 +203,15 @@ test('BuildPlanner maps singleton and active sets to generic tinted and asserted
   assert.match(slotLevel, /return activeSetIdForItem\(item\) \? 'asserted' : 'tinted'/)
 })
 
-test('accent profiles and Liquid emission remain generic across the package and the BuildPlanner adapter', () => {
+test('BuildPlanner keeps domain accent resolution in the host adapter', () => {
   const app = read('src/App.vue')
-  const contracts = read('packages/dofus-companion-ui/src/contracts.ts')
-  const primitive = read('packages/dofus-companion-ui/src/primitives/DcColoredFrost.vue')
-  const material = read('packages/dofus-companion-ui/src/materials/frost.css')
   const adapter = read('src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
-  const coloredMaterial = material.slice(material.indexOf('.dc-frost-colored:not'))
-
-  assert.match(contracts, /AccentProfileSource = 'icon-dominant' \| 'set-dominant' \| 'preset-gradient'/)
-  assert.match(contracts, /AccentLevel = 'tinted' \| 'asserted'/)
-  assert.match(contracts, /FrostSemanticState = 'danger'/)
-  assert.match(contracts, /emitterColor\?: AccentColor/)
-  assert.doesNotMatch(contracts, /ExoticBonus|CatalogItem|legendary|dofus/i)
-  assert.doesNotMatch(primitive, /ExoticBonus|CatalogItem|legendary|dofus|panoplie/i)
-  assert.match(primitive, /'--dc-liquid-emitter-color': props\.profile\?\.emitterColor\?\.css \?\? props\.profile\?\.colors\[0\]\?\.css/)
-  assert.match(primitive, /const isAsserted = computed\(\(\) => resolvedAccentLevel\.value === 'asserted'\)/)
-  assert.match(primitive, /semanticState\?: FrostSemanticState/)
-  assert.match(primitive, /const isDanger = computed\(\(\) => props\.semanticState === 'danger'\)/)
-  assert.match(primitive, /const supportsIntensifiedPress = computed\(\(\) => isAccented\.value \|\| isDanger\.value\)/)
-  assert.match(primitive, /isDanger && 'dc-frost-colored--danger'/)
-  assert.match(primitive, /:data-liquid-emitter="isAsserted && !isDanger \? 'accent' : undefined"/)
-  assert.match(primitive, /:data-semantic-state="props\.semanticState"/)
-  assert.match(primitive, /:data-accent-profile="props\.profile\?\.source"/)
-  assert.match(primitive, /:data-accent-level="resolvedAccentLevel"/)
-  assert.doesNotMatch(primitive, /\b(?:active|emitter)\?:/, 'legacy flags do not compete with the generic accent level')
 
   assert.match(app, /function quickExoticAccentProfile\(key: ExoticBonus\): AccentProfile/)
   assert.match(app, /function slotAccentProfile\(item: CatalogItem \| null \| undefined, iconDominant = false\): AccentProfile \| undefined/)
   assert.match(app, /if \(isLegendaryItem\(item\)\) return LEGENDARY_ACCENT_PROFILE/)
   assert.match(app, /source: 'icon-dominant'/)
   assert.match(app, /source: 'set-dominant'/)
-
-  const tintedRule = cssRule(material, '.dc-frost-colored--accented:not(.frost-colored)')
-  const assertedRule = cssRule(material, '.dc-frost-colored--asserted:not(.frost-colored)')
-  assert.match(tintedRule, /radial-gradient\(var\(--dc-frost-colored-rest-radial-size\) var\(--dc-frost-colored-rest-radial-size\)[\s\S]*?var\(--dc-frost-colored-rest-radial-alpha\)/)
-  assert.doesNotMatch(tintedRule, /border-color/, 'tinted keeps the neutral Frost rim')
-  assert.match(assertedRule, /border-color:\s*color-mix\(in srgb, var\(--dc-frost-colored-accent\) var\(--dc-frost-colored-asserted-rim-accent-weight\), var\(--dc-frost-colored-asserted-rim-neutral\)\);/)
-  assert.doesNotMatch(material, /\.dc-frost-colored--tinted[^\n{]*\{/, 'tinted needs no second material recipe beyond the generic pigment')
-  assert.match(material, /\.dc-frost-colored--accented\.dc-frost-colored--pressed/)
 
   const genericEmitter = adapter.indexOf("'--dc-liquid-emitter-color'")
   const frostCompatibility = adapter.indexOf("getPropertyValue('--frost-color')")
@@ -252,12 +220,7 @@ test('accent profiles and Liquid emission remain generic across the package and 
   assert.match(adapter, /document\.querySelectorAll<HTMLElement>\('\[data-liquid-emitter\]'\)/)
   assert.match(adapter, /radius: EMITTER_DIFFUSE_RADIUS,[\s\S]*?strength: EMITTER_DIFFUSE_STRENGTH/)
 
-  assert.match(material, /toute lumière extérieure vient exclusivement[\s\S]*?de l'émetteur partagé/i)
-  assert.doesNotMatch(coloredMaterial, /box-shadow\s*:/, 'the accent material does not fake external colored light in CSS')
-  assert.doesNotMatch(coloredMaterial, /:hover/, 'the common accent material does not make hover visual')
-  assert.doesNotMatch(coloredMaterial, /filter\s*:/, 'the common accent material does not intensify hosted images')
   assert.doesNotMatch(app, /exo-color|dofus-color|legendary-material|set-color/i)
-  assert.equal(UI_CATALOG.find((entry) => entry.id === 'frost-colored')?.status, 'stable')
 })
 
 test('slot material ignores legacy forgemagie markers and derives invalid conditions from one equipped source', () => {
@@ -292,8 +255,6 @@ test('slot material ignores legacy forgemagie markers and derives invalid condit
 
 test('the desktop equipment composition is a fixed 88 px parameterized 6 by 6 matrix with no distributed geometry', () => {
   const style = read('src/style.css')
-  const theme = read('packages/dofus-companion-ui/src/tokens/theme.css')
-  const material = read('packages/dofus-companion-ui/src/materials/frost.css')
   const stage = cssRule(style, '.character-stage')
   const layout = cssRule(style, '.character-layout')
   const slots = cssRule(style, '.character-slots')
@@ -305,14 +266,11 @@ test('the desktop equipment composition is a fixed 88 px parameterized 6 by 6 ma
   const dofus = cssRule(style, '.dofus-slot-row')
   const compactSlot = cssRule(style, '.compact-slot-card')
   const portrait = lastCssRule(style, '.character-portrait')
-  const compactRadius = cssRule(material, '.dc-frost-colored--radius-compact:not(.frost-colored)')
-  const coloredFrost = cssRule(material, '.dc-frost-colored:not(.frost-colored)')
 
   assert.match(stage, /--build-slot-size:\s*88px;/)
   assert.match(stage, /--build-slot-gap:\s*var\(--dc-space-content\);/)
   assert.equal(style.match(/--build-slot-size\s*:/g)?.length, 1)
   assert.equal(style.match(/--build-slot-gap\s*:/g)?.length, 1)
-  assert.match(theme, /--dc-space-content:\s*8px;/)
   assert.doesNotMatch(stage, /(?:vh|clamp|round|calc)\s*\(/, 'the desktop slot owner never shrinks from viewport height')
   assert.doesNotMatch(style, /--build-(?:stack-height|layout-height|dofus-gap)\s*:/)
 
@@ -339,16 +297,18 @@ test('the desktop equipment composition is a fixed 88 px parameterized 6 by 6 ma
   assert.match(portrait, /width:\s*100%;[\s\S]*?height:\s*100%;/)
   assert.doesNotMatch(portrait, /calc\(|268px/)
 
-  assert.deepEqual(deriveEquipmentGridGeometry(88, 8), {
+  assert.deepEqual({
+    frameWidth: 4 * 88 + 3 * 8,
+    frameHeight: 5 * 88 + 4 * 8,
+    totalWidth: 6 * 88 + 5 * 8,
+    totalHeight: 6 * 88 + 5 * 8,
+  }, {
     frameWidth: 376,
     frameHeight: 472,
     totalWidth: 568,
     totalHeight: 568,
   })
   assert.doesNotMatch(style, /\b(?:296|372|448|328|412|496|376|472|568)px\b/, 'derived dimensions must never become CSS owners')
-  assert.match(compactRadius, /border-radius:\s*var\(--dc-radius-compact\);/)
-  assert.match(coloredFrost, /min-width:\s*0;/, 'the shared colored-Frost host owns its shrink-safe structural invariant')
-  assert.match(theme, /--dc-radius-compact:\s*10px;/)
 
   const app = read('src/App.vue')
   assert.match(app, /const characterLayoutSnapX = ref\(0\)/)

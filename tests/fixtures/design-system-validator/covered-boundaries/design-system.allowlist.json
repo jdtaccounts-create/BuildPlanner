@@ -1,7 +1,7 @@
 {
-  "sourceRoots": ["src", "packages/dofus-companion-ui/src"],
-  "strictPaths": ["packages/dofus-companion-ui"],
-  "materialAuthorityPaths": ["packages/dofus-companion-ui/src/materials"],
-  "primitivePaths": ["packages/dofus-companion-ui/src/primitives"],
+  "sourceRoots": ["src"],
+  "strictPaths": [],
+  "materialAuthorityPaths": [],
+  "primitivePaths": [],
   "coveredSlotGeometryClasses": ["slot-card"]
 }

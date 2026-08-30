@@ -1,19 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 import {
   DC_DENSE_STAT_VALUE_ENVELOPE,
   resolveDcDenseStatState,
-} from '../packages/dofus-companion-ui/src/compositions/denseStatReadoutContract'
+} from '@dofus-companion/ui'
 
 const projectRoot = resolve(import.meta.dirname, '..')
+const require = createRequire(import.meta.url)
 const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
-const tokens = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/tokens/theme.css'), 'utf8')
-const denseStatStyles = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/compositions/denseStatReadout.css'), 'utf8')
-const registry = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/catalog/registry.ts'), 'utf8')
+const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
 
 function cssRule(source: string, selector: string): string {
@@ -32,31 +32,11 @@ test('stat-board siblings use the structural spacing token exactly once', () => 
   assert.match(styles, /\.stat-group\s*\+\s*\.stat-group:not\(\.stat-board-group\)\s*\{[\s\S]*?margin-top:\s*8px;/)
 })
 
-test('the four dense-stat panels consume one stable content-driven grid contract', () => {
-  const root = cssRule(denseStatStyles, '.dc-dense-stat-readout')
-  const grid = cssRule(denseStatStyles, '.dc-dense-stat-readout__grid')
-  const column = cssRule(denseStatStyles, '.dc-dense-stat-readout__column')
-  const row = cssRule(denseStatStyles, '.dc-dense-stat-readout__row')
-
-  assert.match(root, /--dc-dense-stat-row-gap:\s*4px;/)
-  assert.match(tokens, /--dc-dense-inline-gap:\s*4px;/)
-  assert.match(root, /padding:\s*var\(--dc-space-content\);/)
-  assert.match(grid, /grid-template-columns:\s*repeat\(var\(--dc-dense-stat-column-count, 2\), minmax\(0, 1fr\)\);/)
-  assert.match(grid, /column-gap:\s*var\(--dc-space-content\);/)
-  assert.doesNotMatch(grid, /(?:min-)?width:\s*\d+px/)
-  assert.match(column, /gap:\s*var\(--dc-dense-stat-row-gap\);/)
-  assert.doesNotMatch(column, /gap:\s*4px;/)
-  assert.doesNotMatch(tokens, /--dc-dense-stat-row-gap/)
-  assert.doesNotMatch(column, /(?:min-)?height\s*:/)
-  assert.match(row, /grid-template-columns:\s*var\(--dc-dense-stat-value-track-width\) 18px minmax\(0, 1fr\);/)
-  assert.match(row, /column-gap:\s*var\(--dc-dense-inline-gap\);/)
-  assert.doesNotMatch(row, /column-gap:\s*4px;/)
-  assert.doesNotMatch(row, /(?:min-)?height\s*:/)
-  assert.doesNotMatch(denseStatStyles, /30px|5ch/)
-
+test('the four BuildPlanner dense-stat panels consume the public readout classes', () => {
   assert.equal((app.match(/dc-dense-stat-readout__grid/g) || []).length, 3, 'top, bottom and the shared board grid consume the common layout')
   assert.equal((app.match(/dc-dense-stat-readout__column/g) || []).length, 3, 'the three templates cover all runtime columns')
   assert.equal((app.match(/dc-dense-stat-readout__row/g) || []).length, 3, 'the three row templates cover all four runtime panels')
+  assert.match(coveredContracts, /consumerId:\s*'four-dense-stat-readouts'[\s\S]*?contractId:\s*'dense-stat-readout'/)
 })
 
 test('the numeric track is derived from the approved fr-FR Roboto envelope', async () => {
@@ -64,7 +44,6 @@ test('the numeric track is derived from the approved fr-FR Roboto envelope', asy
   const negative = new Intl.NumberFormat('fr-FR').format(DC_DENSE_STAT_VALUE_ENVELOPE.negativeMinimum)
   assert.equal(positive, '99\u202f999')
   assert.equal(negative, '-9\u202f999')
-  assert.match(tokens, /--dc-dense-stat-value-track-width:\s*36px;/)
 
   const font = readFileSync(resolve(projectRoot, 'node_modules/@quasar/extras/roboto-font/web-font/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjalmUiAw.woff')).toString('base64')
   const browser = await chromium.launch({
@@ -75,7 +54,7 @@ test('the numeric track is derived from the approved fr-FR Roboto envelope', asy
     const page = await browser.newPage({ deviceScaleFactor: 1 })
     await page.setContent(`
       <style>
-        ${tokens}
+        ${uiStyles}
         @font-face { font-family: RobotoMeasured; font-style: normal; font-weight: 700; src: url(data:font/woff;base64,${font}) format('woff'); }
         .value { box-sizing: border-box; width: var(--dc-dense-stat-value-track-width); font: 700 12px/1 RobotoMeasured; font-variant-numeric: tabular-nums; white-space: nowrap; }
       </style>
@@ -114,13 +93,6 @@ test('dense-stat value states resolve one colour with Negative > Buff > Capped >
   assert.equal(resolveDcDenseStatState({ value: 101, buffModified: false, maximum: 100 }), 'capped')
   assert.equal(resolveDcDenseStatState({ value: 100, buffModified: false, maximum: 100 }), 'normal')
 
-  assert.match(tokens, /--dc-data-state-negative:\s*oklch\(70% 0\.17 25\);/)
-  assert.match(tokens, /--dc-data-state-capped:\s*oklch\(70% 0\.17 55\);/)
-  assert.match(tokens, /--dc-data-state-buff:\s*oklch\(70% 0\.17 145\);/)
-  assert.match(denseStatStyles, /data-dense-stat-state='negative'[\s\S]*?color:\s*var\(--dc-data-state-negative\);/)
-  assert.match(denseStatStyles, /data-dense-stat-state='buff'[\s\S]*?color:\s*var\(--dc-data-state-buff\);/)
-  assert.match(denseStatStyles, /data-dense-stat-state='capped'[\s\S]*?color:\s*var\(--dc-data-state-capped\);/)
-  assert.doesNotMatch(denseStatStyles, /(?:text-)?shadow|glow/)
   assert.equal((app.match(/:data-dense-stat-state="resolveDcDenseStatState/g) || []).length, 3)
   assert.doesNotMatch(app, /class="(?:overview-stat-row|stat-board-row)"\s+:class="\{[^\n]*(?:capped|buff-modified|negative)/)
 })
@@ -133,7 +105,7 @@ test('the dense-stat grid and state tokens resolve identically in dark and light
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
     await page.setContent(`
-      <style>${tokens}\n${denseStatStyles}</style>
+      <style>${uiStyles}</style>
       ${['dark', 'light'].map((theme) => `
         <section id="${theme}" class="dc-theme-${theme}">
           <div class="dc-dense-stat-readout dc-dense-stat-readout__grid" style="width:368px">
@@ -194,9 +166,6 @@ test('the dense-stat grid and state tokens resolve identically in dark and light
 })
 
 test('the promoted readout contract declares its exact scope and application coverage', () => {
-  assert.match(registry, /id:\s*'dense-stat-readout'[\s\S]*?status:\s*'stable'/)
-  assert.match(registry, /id:\s*'dense-stat-readout'[\s\S]*?tokenRefs:\s*\[[^\]]*'--dc-dense-inline-gap'/)
-  assert.match(registry, /foundationRefs:\s*\[[^\]]*'data-state-negative'[^\]]*'data-state-capped'[^\]]*'data-state-buff'/)
   assert.match(coveredContracts, /consumerId:\s*'four-dense-stat-readouts'[\s\S]*?contractId:\s*'dense-stat-readout'/)
   assert.match(coveredContracts, /consumerId:\s*'four-dense-stat-readouts'[\s\S]*?marker:\s*'dc-dense-stat-readout'/)
 })

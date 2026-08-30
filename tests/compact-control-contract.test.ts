@@ -1,36 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { chromium } from 'playwright-core'
-import { UI_CATALOG_BY_ID } from '../packages/dofus-companion-ui/src/catalog/registry'
 
 const projectRoot = resolve(import.meta.dirname, '..')
-
-test('DcCompactControl exposes only the canonical depth and selected contracts', () => {
-  const compactControl = UI_CATALOG_BY_ID.get('frost-compact-control')
-  assert.ok(compactControl)
-  assert.deepEqual(compactControl.allowedProps, ['type', 'depth'])
-  assert.ok(compactControl.states.includes('selected'))
-  assert.ok(compactControl.tokenRefs.includes('--dc-gray-050-230'))
-  assert.ok(compactControl.tokenRefs.includes('--dc-type-content'))
-  assert.ok(compactControl.tokenRefs.includes('--dc-control-compact-height'))
-  assert.ok(compactControl.foundationRefs.includes('control-compact-height'))
-  assert.ok(compactControl.foundationRefs.includes('type-content-ui'))
-})
-
-test('compact-control material owns stacked depth and aria-pressed selection', () => {
-  const source = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
-  assert.match(source, /\.dc-frost-compact-button\.dc-frost-depth-stacked/)
-  assert.match(source, /\[aria-pressed='true'\]/)
-  assert.match(source, /background: var\(--dc-gray-050-230\)/)
-  assert.match(source, /\.dc-frost-compact-button:not\(\.frost-control\) \{[\s\S]*?height: var\(--dc-control-compact-height\);[\s\S]*?font: var\(--dc-type-content\);/)
-})
-
-test('compact rack owns its fixed 34 px border-box geometry', () => {
-  const source = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
-  assert.match(source, /\.dc-frost-compact-rack:not\(\.frost-compact-rack\)\s*\{[\s\S]*?box-sizing: border-box;[\s\S]*?height: 34px;[\s\S]*?min-height: 34px;[\s\S]*?padding: 2px;/)
-})
+const require = createRequire(import.meta.url)
+const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 
 test('library tag and budget controls use the shared compact-control contract', () => {
   const source = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
@@ -104,8 +81,6 @@ test('allocation headings share the same explicit grid tracks as their values an
 
 test('allocation resolves the validated 352 px axes without moving Base, Parcho or the right edge', async () => {
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
-  const tokens = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/tokens/theme.css'), 'utf8')
-  const denseData = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/compositions/denseData.css'), 'utf8')
   const browser = await chromium.launch({
     executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
     headless: true,
@@ -113,7 +88,7 @@ test('allocation resolves the validated 352 px axes without moving Base, Parcho 
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
     await page.setContent(`
-      <style>${tokens}\n${denseData}\n${styles}\nbody { margin: 0; }</style>
+      <style>${uiStyles}\n${styles}\nbody { margin: 0; }</style>
       <main class="characteristic-allocation" style="display:block;padding:0;width:352px;--dc-data-state-buff:rgb(1 2 3);--dc-data-state-negative:rgb(4 5 6)">
         <div class="allocation-column-heading dc-dense-data-heading" style="width:352px">
           <span>Total</span>
@@ -247,8 +222,6 @@ test('active build tags use the shared compact-control contract and functional s
 
 test('active build tags derive centered subgrids, equal usage controls and intrinsic panel heights', async () => {
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
-  const tokens = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/tokens/theme.css'), 'utf8')
-  const frost = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/frost.css'), 'utf8')
   const browser = await chromium.launch({
     executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
     headless: true,
@@ -260,7 +233,7 @@ test('active build tags derive centered subgrids, equal usage controls and intri
     )).join('')
 
     await page.setContent(`
-      <style>${tokens}\n${frost}\n${styles}\nbody { margin: 0; }</style>
+      <style>${uiStyles}\n${styles}\nbody { margin: 0; }</style>
       <main class="active-build-tags-panel dc-frost-panel" data-normal style="width:370px">
         <div class="active-build-tag-groups">
           <section class="active-build-tag-group active-build-tag-group-elements"><div>${controls(4)}</div></section>

@@ -1,121 +1,12 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 import {
   FRAGMENT_SHADER_SOURCE,
-  LIQUID_MATERIAL,
-  LIQUID_SHADER_REFERENCE_HASHES,
-  MAX_DEVICE_PIXEL_RATIO,
-  MAX_LIGHT_EMITTERS,
-  MAX_LIQUID_LENSES,
-  MAX_LIQUID_OCCLUDERS,
   OVERLAY_FRAGMENT_SHADER_SOURCE,
   VERTEX_SHADER_SOURCE,
-  liquidDevicePixelRatio,
-  packLiquidEmitters,
-  packLiquidOccluders,
-  partitionLiquidOverlaySurfaces,
-  packLiquidSurfaces,
-} from '../packages/dofus-companion-ui/src/liquid'
+} from '@dofus-companion/ui/liquid'
 import { orderBuildPlannerLiquidPanels } from '../src/adapters/liquid/BuildPlannerLiquidAdapter'
-
-const digest = (source: string) => createHash('sha256').update(source).digest('hex')
-
-test('Liquid shader sources remain byte-for-byte equivalent to the extracted reference', () => {
-  assert.equal(digest(VERTEX_SHADER_SOURCE), LIQUID_SHADER_REFERENCE_HASHES.vertex)
-  assert.equal(digest(FRAGMENT_SHADER_SOURCE), LIQUID_SHADER_REFERENCE_HASHES.fragment)
-  assert.equal(digest(OVERLAY_FRAGMENT_SHADER_SOURCE), LIQUID_SHADER_REFERENCE_HASHES.overlay)
-})
-
-test('Liquid geometry keeps viewport coordinates, fractional values, DPR cap and 6/22 packing', () => {
-  assert.equal(MAX_LIQUID_LENSES, 6)
-  assert.equal(MAX_LIGHT_EMITTERS, 22)
-  assert.equal(MAX_LIQUID_OCCLUDERS, 22)
-  assert.equal(MAX_DEVICE_PIXEL_RATIO, 2)
-  assert.equal(liquidDevicePixelRatio(3), 2)
-  assert.equal(liquidDevicePixelRatio(1.5), 1.5)
-
-  const surfaces = Array.from({ length: 7 }, (_, index) => ({
-    id: `surface-${index}`,
-    composition: 'structural' as const,
-    rect: { x: 10.5 + index, y: 20.25, width: 100, height: 40 },
-    radius: 18,
-    exteriorRimOnly: index === 0,
-  }))
-  const packedSurfaces = packLiquidSurfaces(surfaces, 2, 900)
-  assert.equal(packedSurfaces.visible.length, 6)
-  assert.deepEqual(packedSurfaces.bounds.slice(0, 4), [21, 1679.5, 200, 80])
-  assert.equal(packedSurfaces.radii[0], 36)
-  assert.equal(packedSurfaces.exteriorRims[0], 1)
-
-  const emitters = Array.from({ length: 23 }, (_, index) => ({
-    id: `emitter-${index}`,
-    rect: { x: index, y: 10, width: 20, height: 30 },
-    cornerRadius: 10,
-    radius: 184,
-    strength: .56,
-    color: [1, .5, 0] as [number, number, number],
-    depth: 0 as const,
-  }))
-  const packedEmitters = packLiquidEmitters(emitters, 2, 900)
-  assert.equal(packedEmitters.visible.length, 22)
-  assert.equal(packedEmitters.params.length, 88)
-  assert.equal(packedEmitters.bounds[1], 1720)
-
-  const occluders = Array.from({ length: 23 }, (_, index) => ({
-    id: `occluder-${index}`,
-    rect: { x: index, y: 10, width: 20, height: 30 },
-    radius: 10,
-    depth: 1 as const,
-    transmission: 0 as const,
-  }))
-  const packedOccluders = packLiquidOccluders(occluders, 2, 900)
-  assert.equal(packedOccluders.visible.length, 22)
-  assert.equal(packedOccluders.params.length, 88)
-  assert.deepEqual(Array.from(packedOccluders.params.slice(0, 4)), [20, 1, 0, 0])
-})
-
-test('contextual Overlay surfaces render in one high pass without lifting or duplicating base surfaces', () => {
-  const baseSurface = {
-    id: 'library',
-    composition: 'overlay' as const,
-    rect: { x: 217, y: 180, width: 1486, height: 720 },
-    radius: 18,
-    exteriorRimOnly: false,
-    overlayPlane: 'base' as const,
-  }
-  const contextualSurface = {
-    id: 'saved-build-menu',
-    composition: 'overlay' as const,
-    rect: { x: 1379, y: 125, width: 163, height: 188 },
-    radius: 18,
-    exteriorRimOnly: false,
-    overlayPlane: 'contextual' as const,
-  }
-
-  const planes = partitionLiquidOverlaySurfaces([baseSurface, contextualSurface])
-  assert.deepEqual(planes.base.map((surface) => surface.id), ['library'])
-  assert.deepEqual(planes.contextual.map((surface) => surface.id), ['saved-build-menu'])
-  assert.throws(() => partitionLiquidOverlaySurfaces([baseSurface, { ...baseSurface, overlayPlane: 'contextual' }]))
-})
-
-test('Liquid uses one material contract and exposes Structural and Overlay only as composition modes', () => {
-  assert.deepEqual(LIQUID_MATERIAL, {
-    radius: 18,
-    sdf: { edgeAA: 1 },
-    bevel: { near: .5, far: 11.5 },
-    rim: { outer: 1.35, inner: .10 },
-    cursor: { diffuseRadius: 250, focusedRadius: 50 },
-    emitter: { diffuseRadius: 184, strength: .56 },
-  })
-  assert.match(FRAGMENT_SHADER_SOURCE, /float lensRadius = 18\.0;/)
-  assert.match(FRAGMENT_SHADER_SOURCE, /float edgeAA = 1\.0;/)
-  assert.match(FRAGMENT_SHADER_SOURCE, /smoothstep\(0\.5, 11\.5, -d\)/)
-  assert.match(FRAGMENT_SHADER_SOURCE, /smoothstep\(1\.35, 0\.1, abs\(d\)\)/)
-  assert.match(OVERLAY_FRAGMENT_SHADER_SOURCE, /outColor = overlayAlpha == 0\.0 \? vec4\(0\.0\) : vec4\(glass, overlayAlpha\);/)
-  assert.match(OVERLAY_FRAGMENT_SHADER_SOURCE, /float edgeAA = 1\.0;/)
-})
 
 test('BuildPlanner compatibility adapter preserves historical ordering before the 6-surface cap', () => {
   const panels = [

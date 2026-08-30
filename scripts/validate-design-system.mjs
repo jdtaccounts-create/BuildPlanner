@@ -12,7 +12,7 @@ const configPath = join(root, 'design-system.allowlist.json')
 if (!existsSync(configPath)) throw new Error(`Configuration introuvable : ${configPath}`)
 
 const config = JSON.parse(readFileSync(configPath, 'utf8'))
-const sourceRoots = config.sourceRoots ?? ['src', 'packages/dofus-companion-ui/src']
+const sourceRoots = config.sourceRoots ?? ['src']
 const strictPaths = config.strictPaths ?? []
 const migratedFiles = config.migratedFiles ?? []
 const materialAuthorityPaths = config.materialAuthorityPaths ?? []
@@ -291,10 +291,9 @@ const coveredContracts = parseCoveredContracts()
 const coveredSelectorsByFile = collectCoveredSelectors(coveredContracts)
 
 function coveredOccurrencesForSelector(path, selector) {
-  // La certification du package est déjà strictement contrôlée par son propre
-  // périmètre. Cette couche supplémentaire ne vise que les recettes locales
-  // BuildPlanner posées au-dessus d'un consommateur COVERED.
-  if (startsWithin(path, ['packages/dofus-companion-ui'])) return new Map()
+  // Cette couche vise uniquement les recettes locales BuildPlanner posées
+  // au-dessus d'un consommateur COVERED. Le package externe certifie son propre
+  // périmètre dans son dépôt ; aucun de ses fichiers source n'est scanné ici.
   // Le CSS BuildPlanner est encore principalement centralisé dans style.css
   // alors que les marqueurs COVERED résident dans App.vue. La protection doit
   // suivre l'occurrence, pas imposer prématurément une co-localisation CSS.
@@ -435,18 +434,6 @@ for (const path of sourceRoots.flatMap(filesIn).filter((file) => ['.css', '.vue'
     if (covered.length && isMaterialAttribute(match[0])) add('strict', path, line, 'covered-contract-forbidden-material-marker', match[0], { detector: 'covered-contract-protection-2026-08-24', contracts: covered })
     else if (!primitiveSource) add(scopeForPath(path), path, line, 'direct-material-attribute', match[0])
   }
-}
-
-const registryPath = join(root, 'packages/dofus-companion-ui/src/catalog/registry.ts')
-if (existsSync(registryPath)) {
-  const registry = readFileSync(registryPath, 'utf8')
-  const ids = new Set()
-  for (const id of registry.matchAll(/id:\s*'([^']+)'/g)) {
-    if (ids.has(id[1])) add('strict', normalize(relative(root, registryPath)), 0, 'duplicate-catalog-id', id[1])
-    ids.add(id[1])
-  }
-  const itemCardEntry = registry.match(/\{\s*id:\s*'item-card',[\s\S]*?\n\s*\},/)
-  if (!itemCardEntry || !/status:\s*'experimental'/.test(itemCardEntry[0])) add('strict', normalize(relative(root, registryPath)), 0, 'item-card-must-remain-experimental', 'item-card')
 }
 
 const observedCoveredOverridesByFingerprint = new Map(

@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 
 const projectRoot = resolve(import.meta.dirname, '..')
+const require = createRequire(import.meta.url)
 const read = (path: string) => readFileSync(resolve(projectRoot, path), 'utf8')
 const styles = read('src/style.css')
-const tokens = read('packages/dofus-companion-ui/src/tokens/theme.css')
-const designSystem = read('packages/dofus-companion-ui/docs/DOFUS_APP_DESIGN_SYSTEM.md')
+const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 
 function cssRule(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -27,7 +28,6 @@ test('the desktop app shell has one tokenized source of truth for side panels an
   assert.match(workspace, /gap:\s*var\(--dc-space-panel\);/)
   assert.doesNotMatch(workspace, /(?:400px|1064px|14px)/)
   assert.match(styles, /@media \(max-width: 1280px\)\s*\{\s*\.build-workspace\s*\{\s*grid-template-columns: minmax\(250px, 320px\) minmax\(520px, 1fr\) minmax\(270px, 330px\);/)
-  assert.match(designSystem, /1920 − 2 × 400 − 4 × 14 = 1064 px/)
 })
 
 test('the desktop shell keeps sides and gaps fixed while the center absorbs viewport width', async () => {
@@ -39,7 +39,7 @@ test('the desktop shell keeps sides and gaps fixed while the center absorbs view
     for (const [width, expectedCenter] of [[1920, 1064], [1600, 744]] as const) {
       const page = await browser.newPage({ viewport: { width, height: 1080 } })
       await page.setContent(`
-        <style>${tokens}\n${styles}</style>
+        <style>${uiStyles}\n${styles}</style>
         <div id="app"><section class="app-shell"><main class="build-workspace">
           <aside id="left"></aside><section id="center"></section><aside id="right"></aside>
         </main></section></div>

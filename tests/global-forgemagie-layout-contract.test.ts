@@ -1,14 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const projectRoot = resolve(import.meta.dirname, '..')
+const require = createRequire(import.meta.url)
 const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
 const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
-const scrollStyles = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/materials/scroll.css'), 'utf8')
-const tokens = readFileSync(resolve(projectRoot, 'packages/dofus-companion-ui/src/tokens/theme.css'), 'utf8')
+const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 const roboto700 = readFileSync(resolve(projectRoot, 'node_modules/@quasar/extras/roboto-font/web-font/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjalmUiAw.woff')).toString('base64')
 
 function cssRule(selector: string): string {
@@ -124,7 +125,7 @@ test('global forgemagie test fixture certifies one/two columns and overflow with
         ${rail ? '<div class="dc-scroll-area__rail dc-scroll-area__rail--vertical"><div class="dc-scroll-area__thumb dc-scroll-area__thumb--vertical"></div></div>' : ''}
       </section>`
     await page.setContent(`
-      <style>${tokens}\n${scrollStyles}\n${styles}
+      <style>${uiStyles}\n${styles}
         @font-face { font-family:Roboto; font-style:normal; font-weight:700; src:url(data:font/woff;base64,${roboto700}) format('woff'); }
         .global-forgemagie-scroll { width:368px; height:656px; }
         .global-forgemagie-row { height:18px; }
@@ -183,7 +184,7 @@ test('global forgemagie empty state fills and centers in the real scroll content
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
     await page.setContent(`
-      <style>${tokens}\n${scrollStyles}\n${styles}</style>
+      <style>${uiStyles}\n${styles}</style>
       <section class="stat-group global-forgemagie-panel" style="width:370px;height:742px;margin:0">
         <section class="dc-scroll-area global-forgemagie-scroll" data-axis="vertical" data-gap="8">
           <div class="dc-scroll-area__viewport">

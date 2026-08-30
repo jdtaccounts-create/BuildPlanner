@@ -1,20 +1,12 @@
 {
   "version": 1,
   "sourceRoots": [
-    "src",
-    "packages/dofus-companion-ui/src"
+    "src"
   ],
-  "strictPaths": [
-    "packages/dofus-companion-ui"
-  ],
+  "strictPaths": [],
   "migratedFiles": [],
   "coveredOverrideBaseline": "design-system.covered-baseline.json",
   "coveredSlotGeometryClasses": ["slot-card"],
-  "materialAuthorityPaths": [
-    "packages/dofus-companion-ui/src/tokens",
-    "packages/dofus-companion-ui/src/materials"
-  ],
-  "primitivePaths": [
-    "packages/dofus-companion-ui/src/primitives"
-  ]
+  "materialAuthorityPaths": [],
+  "primitivePaths": []
 }

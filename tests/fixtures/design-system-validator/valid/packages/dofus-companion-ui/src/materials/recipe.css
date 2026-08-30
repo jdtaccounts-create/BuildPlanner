@@ -1,6 +1,0 @@
-.dc-fixture-material {
-  border: 1px solid var(--dc-frost-rim);
-  border-radius: var(--dc-radius-action);
-  background: var(--dc-frost-base);
-  box-shadow: var(--dc-frost-shadow);
-}
