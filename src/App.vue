@@ -160,6 +160,7 @@ const exoticCharacteristicDraft = ref<number | null>(null)
 const exoticValueDraft = ref('')
 const exoticCharacteristicPickerOpen = ref(false)
 let saveStateTimer: number | undefined
+let buildWorkspaceHydrated = false
 let slotPickerOverflowFrame: number | undefined
 let panelOverflowFrame: number | undefined
 let itemSearchFilterLayoutFrame: number | undefined
@@ -3948,15 +3949,21 @@ function buildId(): string {
 }
 
 function saveWorkspace(): void {
+  if (!buildWorkspaceHydrated) return
   const workspace: BuildLibraryWorkspace = {
     ...buildWorkspace.value,
     activeBuildId: activeBuildId.value,
     draft: cloneBuildState(build.value),
   }
   buildWorkspace.value = workspace
-  void saveBuildLibraryWorkspace(workspace)
-  // Keep the former single-build key during the transition so no existing local work is lost.
-  void savePlannerState(workspace.draft)
+  void Promise.all([
+    saveBuildLibraryWorkspace(workspace),
+    // Keep the former single-build key during the transition so no existing local work is lost.
+    savePlannerState(workspace.draft),
+  ]).catch((error) => {
+    status.value = `Sauvegarde locale impossible : ${String(error)}`
+    Notify.create({ type: 'negative', message: 'Impossible de sauvegarder le build sur cet appareil.' })
+  })
 }
 
 function resetTransientBuildUi(): void {
@@ -5181,7 +5188,6 @@ function hideAppTooltip(event?: MouseEvent | FocusEvent): void {
 
 onMounted(async () => {
   await enableTauriWindowShell()
-  window.addEventListener('beforeunload', persistBuildState)
   window.addEventListener('resize', handleCharacterRendererResize)
   window.addEventListener('buildplanner:applied-buffs-change', handleAppliedBuffChange)
   document.addEventListener('pointerover', showAppTooltip, true)
@@ -5196,12 +5202,12 @@ onMounted(async () => {
   observeItemSearchFilterLayout()
   theme.value = localStorage.getItem('buildplanner-theme') === 'light' ? 'light' : 'dark'
   document.documentElement.dataset.theme = theme.value
+
+  // Hydrate the durable workspace before any catalogue/network await can give
+  // HMR or beforeunload a chance to persist the initial empty refs.
   try {
-    const loadedFromSharedSync = !isSmokeMode() && await waitForStartupSharedSync()
-    if (!loadedFromSharedSync || !data.value) await reloadLocalData()
-    setAppliedBuildModifiers(await loadSharedJson<AppliedBuildModifier[]>('spell-applied-build-modifiers').catch(() => []))
     const legacyDraft = normalizeBuildState(await loadPlannerState().catch(() => null))
-    const loadedWorkspace = await loadBuildLibraryWorkspace().catch(() => null)
+    const loadedWorkspace = await loadBuildLibraryWorkspace()
     buildWorkspace.value = createBuildLibraryWorkspace(legacyDraft)
     if (loadedWorkspace) {
       const normalizedWorkspace = normalizeBuildLibraryWorkspace(loadedWorkspace, legacyDraft)
@@ -5211,6 +5217,17 @@ onMounted(async () => {
     } else {
       build.value = legacyDraft
     }
+    buildWorkspaceHydrated = true
+    window.addEventListener('beforeunload', persistBuildState)
+  } catch (error) {
+    status.value = `Bibliothèque locale illisible : ${String(error)}`
+    Notify.create({ type: 'negative', message: 'La bibliothèque locale est illisible et a été conservée sans être écrasée.' })
+  }
+
+  try {
+    const loadedFromSharedSync = !isSmokeMode() && await waitForStartupSharedSync()
+    if (!loadedFromSharedSync || !data.value) await reloadLocalData()
+    setAppliedBuildModifiers(await loadSharedJson<AppliedBuildModifier[]>('spell-applied-build-modifiers').catch(() => []))
     await Promise.all([ensureVisibleCachedImageUrls(), ensureVisibleStatIconUrls(), ensureVisibleEffectIconUrls()])
     status.value = catalogLoadedStatus()
   } catch (error) {

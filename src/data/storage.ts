@@ -1,9 +1,11 @@
+import { BUILD_LIBRARY_VERSION } from '../domain/library'
 import type { BuildLibraryWorkspace, BuildState, CatalogData } from '../domain/types'
 
 const DB_NAME = 'buildplanner'
 const DB_VERSION = 2
 const STORE_NAME = 'json'
 const IMAGE_STORE_NAME = 'images'
+export const BUILD_LIBRARY_STORAGE_KEY = 'buildplanner-library-workspace'
 
 type SharedImageRow = {
   item_id: number
@@ -337,15 +339,22 @@ export async function savePlannerState(state: BuildState): Promise<void> {
   localStorage.setItem('buildplanner-state', JSON.stringify(state))
 }
 
-export async function loadBuildLibraryWorkspace(): Promise<BuildLibraryWorkspace | null> {
-  try {
-    return JSON.parse(localStorage.getItem('buildplanner-library-workspace') || 'null')
-  } catch {
-    return null
+type BuildLibraryStorage = Pick<Storage, 'getItem' | 'setItem'>
+
+export async function loadBuildLibraryWorkspace(storage: BuildLibraryStorage = localStorage): Promise<BuildLibraryWorkspace | null> {
+  const serialized = storage.getItem(BUILD_LIBRARY_STORAGE_KEY)
+  if (serialized === null) return null
+
+  const parsed: unknown = JSON.parse(serialized)
+  if (!parsed || typeof parsed !== 'object') throw new Error('Bibliothèque de builds locale invalide')
+  const version = (parsed as { version?: unknown }).version
+  if (version !== BUILD_LIBRARY_VERSION) {
+    throw new Error(`Version de bibliothèque de builds non prise en charge : ${String(version)}`)
   }
+  return parsed as BuildLibraryWorkspace
 }
 
-export async function saveBuildLibraryWorkspace(workspace: BuildLibraryWorkspace): Promise<void> {
-  localStorage.setItem('buildplanner-library-workspace', JSON.stringify(workspace))
+export async function saveBuildLibraryWorkspace(workspace: BuildLibraryWorkspace, storage: BuildLibraryStorage = localStorage): Promise<void> {
+  storage.setItem(BUILD_LIBRARY_STORAGE_KEY, JSON.stringify(workspace))
 }
 
