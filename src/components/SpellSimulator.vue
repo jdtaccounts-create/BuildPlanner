@@ -2155,12 +2155,16 @@ function buffApplicationMaximum(entry: BuffLibraryEntry): number {
 function persistAppliedBuffs(): void {
   // Vue exposes a reactive proxy. Keep the shared snapshot cloneable by
   // serialising a plain object.
-  void saveSharedJson('spell-applied-buffs', { ...appliedBuffCounts.value })
+  void saveSharedJson('spell-applied-buffs', { ...appliedBuffCounts.value }).catch((error) => {
+    console.error('Impossible de sauvegarder les buffs appliqués.', error)
+  })
 }
 
 function publishAppliedBuildModifiers(modifiers: AppliedBuildModifier[]): void {
   const snapshot = modifiers.map((modifier) => ({ ...modifier }))
-  void saveSharedJson('spell-applied-build-modifiers', snapshot)
+  void saveSharedJson('spell-applied-build-modifiers', snapshot).catch((error) => {
+    console.error('Impossible de sauvegarder les modificateurs de build.', error)
+  })
   window.dispatchEvent(new CustomEvent<AppliedBuildModifier[]>('buildplanner:applied-buffs-change', { detail: snapshot }))
 }
 
@@ -2243,7 +2247,8 @@ onMounted(async () => {
       loadSharedJson<EffectDefinition[]>('effects'),
       loadEffectIcons(DAMAGE_ICON_FILES),
       loadEffectIcons(BUFF_ICON_FILES),
-      loadSharedJson<string[] | Record<string, number>>('spell-applied-buffs'),
+      // A missing optional snapshot must never disconnect the spell catalogue.
+      loadSharedJson<string[] | Record<string, number>>('spell-applied-buffs').catch(() => null),
     ])
     const build: BuildState = props.build || createEmptyBuildState()
     activeBuild.value = build

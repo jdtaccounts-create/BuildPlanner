@@ -330,6 +330,12 @@ fn shared_json_path(key: &str) -> Result<std::path::PathBuf, String> {
         "sync-manifest" => ["catalog", "sync-manifest.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
+        "spell-applied-buffs" => ["buildplanner", "spell-applied-buffs.json"]
+            .iter()
+            .collect::<std::path::PathBuf>(),
+        "spell-applied-build-modifiers" => ["buildplanner", "spell-applied-build-modifiers.json"]
+            .iter()
+            .collect::<std::path::PathBuf>(),
         _ => return Err("Clé de données commune non autorisée".to_string()),
     };
     Ok(shared_data_dir()?.join(relative))
