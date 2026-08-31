@@ -1,7 +1,7 @@
-# Inventaire des conteneurs — BuildPlanner
+# Inventaire historique des conteneurs — BuildPlanner
 
-> Ce document est l'inventaire de BuildPlanner. Les règles communes de design
-> sont désormais centralisées dans `D:\GitHub\DOFUS_APP_DESIGN_SYSTEM.md`.
+> **Snapshot de recherche, non normatif.** Les règles communes de design sont
+> dans le [design system DofusCompanionUI](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_DESIGN_SYSTEM.md) ; l'état frontend BuildPlanner est dans [FRONTEND_IMPLEMENTATION_STATUS.md](../../FRONTEND_IMPLEMENTATION_STATUS.md). Les valeurs et recommandations ci-dessous décrivent l'inventaire à sa date de rédaction et ne doivent pas guider une migration actuelle.
 
 Source inspectée : `src/App.vue` et `src/style.css`.
 

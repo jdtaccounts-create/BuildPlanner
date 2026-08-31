@@ -1,16 +1,25 @@
-# BuildPlanner — règles de contribution frontend
+# BuildPlanner — point d'entrée des agents
 
-Pour tout travail produit BuildPlanner qui dépasse une maintenance locale,
-consulter d'abord `BUILDPLANNER_PRODUCT_ROADMAP.md` : elle définit l'ordre
-global des phases. Cette règle ne remplace pas l'ordre de lecture frontend
-ci-dessous.
+Le dépôt est la mémoire durable de BuildPlanner : une conversation ou un
+handoff ne crée jamais seul une décision durable.
 
-Avant toute modification frontend pertinente, lire dans cet ordre :
+Avant tout chantier substantiel :
+
+1. confirmer que la racine Git est exactement `D:\GitHub\BuildPlanner` ;
+2. exécuter `npm run agent:startup` ;
+3. lire [PROJECT_STATE.md](PROJECT_STATE.md) ;
+4. lire [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md)
+   pour tout travail produit ;
+5. lire la source spécialisée du chantier ;
+6. annoncer brièvement les sources effectivement chargées avant d'agir.
+
+Avant toute modification frontend pertinente, lire ensuite dans cet ordre :
 
 1. [DOFUS_APP_DESIGN_SYSTEM.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_DESIGN_SYSTEM.md)
 2. [registry.ts](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/src/catalog/registry.ts) et [CATALOG.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/CATALOG.md)
 3. [DOFUS_APP_FRONTEND_PLAYBOOK.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md)
-4. [IMPLEMENTATION_STATUS.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md)
+4. [IMPLEMENTATION_STATUS.md](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md), pour le package commun uniquement ;
+5. [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md), pour les occurrences et compositions BuildPlanner.
 
 Les contrats communs appartiennent au dépôt externe privé
 [`DofusCompanionUI`](https://github.com/jdtaccounts-create/DofusCompanionUI).
@@ -92,3 +101,19 @@ s'il est explicitement décidé dans une passe DA, validé humainement puis prom
 dans le contrat canonique. Ne pas supprimer de CSS legacy sans migration
 explicitement validée. Une famille en généralisation n'est jamais considérée
 comme terminée sans son audit de clôture exhaustif.
+
+## Portée et sécurité
+
+- L'ordre produit est frontend, puis finition fonctionnelle, puis renderer.
+- QuestPlanner et ses données curatées sont hors périmètre. Sync, renderer,
+  Launcher, releases et versions ne sont touchés que par chantier explicite.
+- Préserver tout changement utilisateur non lié. Ne jamais utiliser `git add .`,
+  `git add -A`, `git reset --hard`, `git clean -fd` ou un force push.
+- Lorsqu'un jalon évolue, mettre à jour dans la même passe la source spécialisée
+  et `PROJECT_STATE.md`, puis valider avant un commit explicite.
+
+## Fonctionnement Codex
+
+La répartition ChatGPT / Codex main / sous-agents, la politique de modèles,
+l'interdiction de Fast, les règles de délégation et le protocole de reprise sont
+dans [docs/AGENT_OPERATING_MODEL.md](docs/AGENT_OPERATING_MODEL.md).

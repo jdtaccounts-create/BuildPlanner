@@ -1,20 +1,22 @@
-# Contrat de continuité BuildPlanner
+# Snapshot historique — BuildPlanner
 
-> **Statut documentaire : snapshot produit/technique historique utile.**
-> [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md) prévaut
-> pour l'ordre produit actuel. Les anciennes sections et règles visuelles de ce
-> document ont été remplacées par le design system commun, son registre, le
-> frontend playbook et l'implementation status ; elles ne doivent plus servir à
-> créer ou migrer du frontend. Le contenu fonctionnel et technique restant
-> demeure utile comme snapshot, sauf contradiction avec une source spécialisée
-> plus récente.
+> **Document d'archive, non normatif.** Aucune section ci-dessous ne doit servir
+> à décider, créer ou migrer du frontend actuel. Les impératifs et valeurs
+> conservés sont des observations de leur époque, pas des règles applicables.
 
-Ce document conserve un point de reprise historique. Les faits opérationnels
-qu'il décrit étaient vérifiés dans le code à sa rédaction, mais il ne constitue
-pas l'autorité actuelle de roadmap produit ni de frontend : suivre le bandeau
-ci-dessus et les sources spécialisées qu'il désigne.
+| Besoin actuel | Autorité à lire |
+| --- | --- |
+| Ordre produit | [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md) |
+| Point de reprise | [PROJECT_STATE.md](PROJECT_STATE.md) |
+| Occurrences frontend BuildPlanner | [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md) |
+| Contrat UI commun, méthode et statut package | Design system, registre, playbook et status DofusCompanionUI, dans l'ordre de [AGENTS.md](AGENTS.md) |
+| Sorts et combat | [SPELL_RULEBOOK.md](SPELL_RULEBOOK.md), puis les listes actives qu'il désigne |
 
-## Projet et validation
+Les faits fonctionnels, techniques et renderer ci-dessous sont préservés comme
+snapshot lorsqu'ils n'ont pas d'équivalent plus récent. Ils ne prévalent jamais
+sur les sources ci-dessus.
+
+## Snapshot technique
 
 - Répertoire : `D:\GitHub\BuildPlanner`.
 - Stack : Vue 3, TypeScript, Quasar, Vite, Tauri 2.
@@ -41,7 +43,7 @@ ci-dessus et les sources spécialisées qu'il désigne.
   dégâts/effets d'armes restent une catégorie distincte, affichée avant les
   effets normaux. Une arme légendaire peut contenir les deux catégories.
 
-## Contrat visuel
+## Archive des règles visuelles antérieures — non normative
 
 ### Base
 
@@ -83,7 +85,7 @@ ci-dessus et les sources spécialisées qu'il désigne.
   hauteur disponible. Les aperçus au survol n'ont pas de limite artificielle
   de hauteur : ils doivent afficher leur contenu entier.
 
-## Comportements UI stabilisés
+## Comportements UI observés au snapshot
 
 - Un clic hors d'une recherche la ferme et vide son texte, sauf lors d'un flux
   où le filtre de slot doit rester actif. La croix dans le champ vide le texte
@@ -105,7 +107,7 @@ ci-dessus et les sources spécialisées qu'il désigne.
   valeur requise verte ou rouge. Le bouton Conditions n'affecte pas la mise en
   page des panneaux.
 
-## Règles de calcul et d'affichage
+## Règles de calcul et d'affichage au snapshot
 
 - Jet affiché par défaut : meilleur jet réel. Pour un malus `-5 à -4`, le
   meilleur jet est `-4`, pas `-5`.
@@ -122,7 +124,7 @@ ci-dessus et les sources spécialisées qu'il désigne.
 - L'ordre de présentation des statistiques est intentionnel (effets, dégâts,
   résistances) et réutilisé dans la FM globale et les bonus de panoplie.
 
-## État actuel du produit
+## État du produit au snapshot
 
 - Build local complet : équipement, jets max, forgemagie, over/exo, bonus de
   panoplie, conditions, bibliothèque locale, sauvegarde/duplication, tags,
@@ -181,7 +183,11 @@ sources d'équipement et une ventilation complète base/parcho/stuff au survol.
 7. Conserver comme travaux reportés les modèles 3D et équipements visibles :
    les aperçus 2D actuels restent le fallback jusqu'à une solution fiable.
 
-## État actif : où reprendre
+## Ancien point de reprise — obsolète
+
+> Ne pas reprendre un chantier depuis cette section. Utiliser `PROJECT_STATE.md`,
+> la roadmap et le statut spécialisé actuel ; ce texte est conservé pour le
+> contexte de son snapshot uniquement.
 
 Le référentiel fonctionnel et visuel des cartes reste `SPELL_RULEBOOK.md`.
 Le catalogue de sorts, le panneau **Buffs appliqués**, les sources de stat au
