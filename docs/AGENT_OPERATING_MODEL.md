@@ -18,9 +18,16 @@ handoff collé.
 
 ## Politique modèle et Fast
 
-### Politique utilisateur
+### Configuration par défaut recommandée
 
-- Codex main : `gpt-5.6-terra`, effort **high**.
+- Codex main pour le travail BuildPlanner ordinaire : `gpt-5.6-terra`, effort
+  **high**.
+- L'utilisateur peut volontairement choisir un autre modèle ou effort pour une
+  session ou un chantier, par exemple `gpt-5.6-sol` avec un effort supérieur
+  (dont **ultra**) ou Terra avec `xhigh`. Cet override est légitime : ce n'est
+  ni une violation de gouvernance, ni un warning, ni une configuration à
+  corriger automatiquement. Il ne change ni les règles BuildPlanner, ni les
+  sources de vérité, ni la politique de délégation.
 - Sous-agent de lecture/inventaire : `gpt-5.6-luna` de préférence.
 - Sous-agent Terra : seulement si son raisonnement autonome le justifie ; ne
   jamais escalader automatiquement vers Sol.
@@ -35,10 +42,10 @@ handoff collé.
 - Le CLI local accepte un modèle et des overrides de configuration par
   invocation. Aucun réglage persistant propre à ce dépôt n'a été trouvé ; la
   configuration locale de Codex est globale et n'a pas été modifiée.
-- La configuration globale lue annonce Terra avec effort `xhigh`, pas `high`.
-  Elle ne prouve pas le réglage de la conversation Desktop active. Pour un
-  chantier BuildPlanner, l'utilisateur doit choisir manuellement **Terra** puis
-  **High** dans Codex avant le départ ; le repo ne peut pas l'imposer.
+- La configuration globale lue annonce Terra avec effort `xhigh`. Elle ne
+  prouve pas le réglage de la conversation Desktop active et reste une
+  configuration valide si l'utilisateur l'a choisie. Le repo ne peut ni imposer
+  Terra High, ni corriger automatiquement le modèle ou l'effort du main.
 - Fast est techniquement une capacité de l'application. Cette politique interdit
   toute sélection contrôlable par le projet ou l'agent, mais ne prétend pas
   contrôler une couche serveur non exposée.
@@ -51,6 +58,12 @@ aussi l'effort de raisonnement explicite. Voir [Model guidance](https://develope
 
 Par défaut : **0 sous-agent**. Avant toute délégation, le main formule le gain
 indépendant attendu. Sans réponse claire, il ne délègue pas.
+
+Le modèle d'un sous-agent dépend de sa tâche, pas du modèle ou de l'effort du
+main. Lorsqu'un choix explicite est disponible, ne pas recopier automatiquement
+le modèle du main : Luna reste adapté à une grosse lecture/inventaire même avec
+un main Sol, et Terra peut traiter un sous-problème indépendant plus exigeant
+si cela est justifié.
 
 | Cas | Fan-out par défaut |
 | --- | --- |
