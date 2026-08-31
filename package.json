@@ -15,7 +15,9 @@
     "tauri": "tauri",
     "ui:validate": "node scripts/validate-design-system.mjs",
     "ui:validate:strict": "node scripts/validate-design-system.mjs --strict",
-    "ui:boundaries": "node scripts/validate-ui-package-boundaries.mjs --require-external"
+    "ui:boundaries": "node scripts/validate-ui-package-boundaries.mjs --require-external",
+    "agent:startup": "node scripts/agent-startup.mjs",
+    "governance:check": "node scripts/validate-project-governance.mjs"
   },
   "dependencies": {
     "@dofus-companion/ui": "git+https://github.com/jdtaccounts-create/DofusCompanionUI.git#e2d5ff12833e945dced9148e5fbe53f04cb9a259",
