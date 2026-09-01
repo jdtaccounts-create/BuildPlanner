@@ -11,16 +11,26 @@
   [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
 - **Chantier ouvert :** Bonus Pano. L'audit du 30 août est complet sur son
   périmètre déterministe, mais la composition reste non promue.
-- **Prochain jalon :** décision humaine sur D1–D5 de Bonus Pano, puis seulement
-  la migration conforme, les mesures et l'audit de clôture qui en découlent.
+- **Prochain jalon :** D3 Bonus Pano — composition interne, groupement et
+  spacing. Sa première sous-décision est validée humainement :
+  `icône → valeur → libellé`, `capacity-4` commune 30 px, signe dans cette piste,
+  micro-gap dense commun et `% ` porté par le libellé selon le mapping actuel.
+  Les autres décisions D3, puis D4–D5, restent ouvertes. La ligne d’effet
+  consomme maintenant la micro-composition commune `dense-stat-line` en
+  dense/capacity-4 ; l’icône 18 px et la piste 30 px sont validées
+  perceptuellement. Le groupement/spacing restant, D4 largeur/wrap et D5
+  accès vertical restent ouverts.
 
 ## Bloqueurs et décisions humaines
 
-- Bonus Pano : surface/états, typographie et sens du signe, groupement
-  intérieur, largeur/wrap et stratégie d'accès vertical restent à décider.
-- Le pont DEV local de comparaison de surface UI est conditionnel et désactivé
-  par défaut. Il ne devient pas une voie de consommation admise sans décision
-  humaine explicite ; ne pas le généraliser.
+- Bonus Pano : D1 surface/états et D2 typographie/signes sont fermés après
+  validation humaine Tauri sur les vraies cartes ; Negative a aussi été observé
+  et validé. D3 groupement intérieur reste ouvert, sauf sa première
+  sous-décision validée `icône → valeur → libellé`; D4 largeur/wrap et D5 accès
+  vertical restent à décider. La composition reste non promue et non COVERED.
+- Le garde-fou DEV Bonus Pano est conditionnel et désactivé par défaut ; il
+  suspend Sync et l’updater pendant un comparatif sans modifier la résolution
+  Git canonique du package UI.
 - Ne pas commencer les minima natifs de fenêtre avant les décisions Bonus Pano.
 
 ## Lire pour ce chantier

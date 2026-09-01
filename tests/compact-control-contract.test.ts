@@ -7,7 +7,13 @@ import { chromium } from 'playwright-core'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
-const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
+const uiWorkspace = resolve(projectRoot, '..', 'DofusCompanionUI')
+const uiStyles = [
+  readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/tokens/theme.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/compositions/denseData.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatLine.css'), 'utf8'),
+].join('\n')
 
 test('library tag and budget controls use the shared compact-control contract', () => {
   const source = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
@@ -36,40 +42,37 @@ test('allocation headings share the same explicit grid tracks as their values an
   const sharedAllocationGrid = styles.match(/\.allocation-column-heading,\s*\.allocation-row,\s*\.allocation-budget-bottom \{([^}]*)\}/)?.[1]
   assert.ok(sharedAllocationGrid, 'allocation heading, rows, and footer must share one grid rule-set')
   assert.match(sharedAllocationGrid, /display: grid;/)
-  assert.match(sharedAllocationGrid, /\[total-start\] var\(--dc-dense-stat-value-track-width\) \[total-end\]/)
-  assert.match(sharedAllocationGrid, /\[icon-start\] 24px \[icon-end\]/)
-  assert.match(sharedAllocationGrid, /\[label-start\] minmax\(0, 1fr\) \[label-end\]/)
-  assert.match(sharedAllocationGrid, /\[power-start\] var\(--dc-dense-stat-value-track-width\) \[power-end\]/)
+  assert.match(sharedAllocationGrid, /\[primary-start\] minmax\(0, 1fr\) \[primary-end\]/)
+  assert.match(sharedAllocationGrid, /\[power-start\] var\(--dc-data-value-track-capacity-5\) \[power-end\]/)
   assert.match(sharedAllocationGrid, /\[base-start\] var\(--dc-field-number-dense-capacity-3-width\) \[base-end\]/)
   assert.match(sharedAllocationGrid, /\[parcho-start\] var\(--dc-field-number-dense-capacity-3-width\) \[parcho-end\]/)
-  assert.equal((sharedAllocationGrid.match(/var\(--dc-dense-inline-gap\)/g) || []).length, 2)
+  assert.equal((sharedAllocationGrid.match(/var\(--dc-dense-inline-gap\)/g) || []).length, 0)
   assert.equal((sharedAllocationGrid.match(/var\(--dc-space-content\)/g) || []).length, 3)
   assert.match(sharedAllocationGrid, /column-gap: 0;/)
   assert.doesNotMatch(sharedAllocationGrid, /\b(?:36|42)px\b/)
   const footerOnlyRule = styles.match(/\.allocation-budget-bottom \{([^}]*)\}/)?.[1] ?? ''
   assert.doesNotMatch(footerOnlyRule, /column-gap:/)
-  assert.match(styles, /\.allocation-column-heading > span:first-child \{[\s\S]*?grid-column: total-start \/ total-end;[\s\S]*?text-align: right;/)
+  assert.match(styles, /\.allocation-primary-heading \{[\s\S]*?grid-column: primary-start \/ primary-end;[\s\S]*?var\(--dc-data-icon-track-size-roomy\)[\s\S]*?var\(--dc-data-value-track-capacity-5\)/)
   assert.match(styles, /\.allocation-input-headings,\s*\.allocation-edit-fields,\s*\.allocation-footer-controls \{[\s\S]*?grid-template-columns: repeat\(2, var\(--dc-field-number-dense-capacity-3-width\)\);[\s\S]*?gap: var\(--dc-space-content\);/)
   assert.match(styles, /\.allocation-power-heading \{\s*grid-column: power-start \/ power-end;/)
   assert.match(styles, /\.allocation-input-headings \{\s*grid-column: base-start \/ parcho-end;/)
-  assert.match(styles, /\.allocation-row > strong:first-child \{\s*grid-column: total-start \/ total-end;/)
-  assert.match(styles, /\.allocation-row > img,\s*\.allocation-row > \.stat-dot \{\s*grid-column: icon-start \/ icon-end;/)
-  assert.match(styles, /\.allocation-label \{\s*grid-column: label-start \/ label-end;/)
+  assert.match(styles, /\.allocation-primary-triplet \{\s*grid-column: primary-start \/ primary-end;/)
   const labelRule = styles.match(/\.allocation-label \{([^}]*)\}/)?.[1] ?? ''
   assert.doesNotMatch(labelRule, /(?:min-|max-)?width:\s*130px|inline-size:\s*130px/)
   assert.match(styles, /\.allocation-equipment-total \{\s*grid-column: power-start \/ power-end;/)
   assert.doesNotMatch(styles, /\.allocation-equipment-total\s*\{[^}]*padding-right:\s*10px;/)
   assert.match(styles, /\.allocation-edit-fields \{\s*grid-column: base-start \/ parcho-end;/)
-  assert.match(styles, /\.allocation-budget-label \{\s*grid-column: total-start \/ power-end;/)
+  assert.match(styles, /\.allocation-budget-label \{\s*grid-column: primary-start \/ power-end;/)
   assert.match(styles, /\.allocation-footer-controls \{\s*grid-column: base-start \/ parcho-end;/)
   assert.match(styles, /\.allocation-footer-controls > strong \{[\s\S]*?inline-size: max-content;[\s\S]*?justify-self: center;[\s\S]*?white-space: nowrap;/)
 
   const usefulWidth = 352
-  const fixedTracks = 36 + 24 + 36 + 48 + 48
-  const gaps = 4 + 4 + 8 + 8 + 8
-  const labelWidth = usefulWidth - fixedTracks - gaps
+  const fixedTracks = 36 + 48 + 48
+  const gaps = 8 + 8 + 8
+  const primaryWidth = usefulWidth - fixedTracks - gaps
+  const labelWidth = primaryWidth - (24 + 4 + 36 + 4)
   assert.equal(labelWidth, 128)
-  assert.equal(36 + 4 + 24 + 4 + labelWidth + 8 + 36 + 8, 248, 'Base keeps its existing start axis')
+  assert.equal(primaryWidth + 8 + 36 + 8, 248, 'Base keeps its existing start axis')
   assert.equal(248 + 48 + 8, 304, 'Parcho keeps its existing start axis')
   assert.equal(304 + 48, usefulWidth, 'Parcho keeps the useful right edge')
   assert.match(coveredContracts, /consumerId: 'characteristic-allocation-shell'[\s\S]*?contractId: 'frost-panel'/)
@@ -91,14 +94,12 @@ test('allocation resolves the validated 352 px axes without moving Base, Parcho 
       <style>${uiStyles}\n${styles}\nbody { margin: 0; }</style>
       <main class="characteristic-allocation" style="display:block;padding:0;width:352px;--dc-data-state-buff:rgb(1 2 3);--dc-data-state-negative:rgb(4 5 6)">
         <div class="allocation-column-heading dc-dense-data-heading" style="width:352px">
-          <span>Total</span>
+          <span class="allocation-primary-heading"><span>Total</span></span>
           <span class="allocation-power-heading">+</span>
           <span class="allocation-input-headings"><span>Base</span><span>Parcho</span></span>
         </div>
         <article class="allocation-row" style="width:352px">
-          <strong class="dc-dense-data-value" data-allocation-value-state="buff">0</strong>
-          <img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==">
-          <span class="allocation-label dc-dense-data-label">Vitalité</span>
+          <span class="allocation-primary-triplet dc-dense-stat-line" data-dense-stat-line-icon-track="roomy" data-dense-stat-line-value-capacity="capacity-5"><span class="dc-dense-stat-line__icon"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="></span><strong class="dc-dense-data-value dc-dense-stat-line__value" data-allocation-value-state="buff">0</strong><span class="allocation-label dc-dense-data-label dc-dense-stat-line__label">Vitalité</span></span>
           <strong class="allocation-equipment-total dc-dense-data-value" data-allocation-value-state="negative">-1</strong>
           <span class="allocation-edit-fields"><i style="height:28px"></i><i style="height:28px"></i></span>
         </article>
@@ -118,18 +119,20 @@ test('allocation resolves the validated 352 px axes without moving Base, Parcho 
       const origin = row.getBoundingClientRect().x
       const fields = row.querySelector<HTMLElement>('.allocation-edit-fields')!
       const footerControls = footer.querySelector<HTMLElement>('.allocation-footer-controls')!
-      const totalRect = row.children[0].getBoundingClientRect()
-      const iconRect = row.children[1].getBoundingClientRect()
-      const labelRect = row.children[2].getBoundingClientRect()
-      const powerRect = row.children[3].getBoundingClientRect()
+      const primary = row.querySelector<HTMLElement>('.allocation-primary-triplet')!
+      const [iconElement, totalElement, labelElement] = [...primary.children] as HTMLElement[]
+      const totalRect = totalElement.getBoundingClientRect()
+      const iconRect = iconElement.getBoundingClientRect()
+      const labelRect = labelElement.getBoundingClientRect()
+      const powerRect = row.children[1].getBoundingClientRect()
       const fieldsRect = fields.getBoundingClientRect()
       const baseRect = fields.children[0].getBoundingClientRect()
       const parchoRect = fields.children[1].getBoundingClientRect()
       const footerLabelRect = footer.children[0].getBoundingClientRect()
       const counterRect = footerControls.children[0].getBoundingClientRect()
       const actionRect = footerControls.children[1].getBoundingClientRect()
-      const totalStyle = getComputedStyle(row.children[0])
-      const powerStyle = getComputedStyle(row.children[3])
+      const totalStyle = getComputedStyle(totalElement)
+      const powerStyle = getComputedStyle(row.children[1])
       const counterStyle = getComputedStyle(footerControls.children[0])
       return {
         columns: getComputedStyle(row).gridTemplateColumns,
@@ -154,9 +157,9 @@ test('allocation resolves the validated 352 px axes without moving Base, Parcho 
       }
     })
 
-    assert.match(geometry.columns, /\[total-start\] 36px \[total-end\] 4px \[icon-start\] 24px \[icon-end\] 4px \[label-start\] 128px \[label-end\] 8px \[power-start\] 36px \[power-end\] 8px \[base-start\] 48px \[base-end\] 8px \[parcho-start\] 48px \[parcho-end\]/)
-    assert.deepEqual(geometry.total, { x: 0, width: 36, right: 36, center: 18 })
-    assert.deepEqual(geometry.icon, { x: 40, width: 24, right: 64, center: 52 })
+    assert.match(geometry.columns, /\[primary-start\] 196px \[primary-end\] 8px \[power-start\] 36px \[power-end\] 8px \[base-start\] 48px \[base-end\] 8px \[parcho-start\] 48px \[parcho-end\]/)
+    assert.deepEqual(geometry.icon, { x: 0, width: 24, right: 24, center: 12 })
+    assert.deepEqual(geometry.total, { x: 28, width: 36, right: 64, center: 46 })
     assert.deepEqual(geometry.label, { x: 68, width: 128, right: 196, center: 132 })
     assert.deepEqual(geometry.power, { x: 204, width: 36, right: 240, center: 222 })
     assert.deepEqual(geometry.fields, { x: 248, width: 104, right: 352, center: 300 })

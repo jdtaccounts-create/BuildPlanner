@@ -20,11 +20,11 @@
 
 | Composition BuildPlanner | Statut actuel | Preuves BuildPlanner |
 | --- | --- | --- |
-| Stats principales et secondaires | COMPOSITION COVERED | `overview-frost-panels`, `four-dense-stat-readouts`, `dense-data-panels-contract.test.ts` |
-| Allocation | COMPOSITION COVERED | `characteristic-allocation-*`, `compact-control-contract.test.ts`, `field-contract.test.ts` |
+| Stats principales et secondaires | COMPOSITION COVERED | DOM réel `icône → valeur → libellé` via `dense-stat-line` dense/capacity-5, certifié avec le package Git UI `a970f7aa`. `overview-frost-panels`, `four-dense-stat-readouts`, `dense-data-panels-contract.test.ts` |
+| Allocation | COMPOSITION COVERED | Seul le premier triplet consomme `dense-stat-line` roomy/capacity-5, validé humainement ; bonus équipement, Base et Parcho restent inchangés. `characteristic-allocation-*`, `compact-control-contract.test.ts`, `field-contract.test.ts` |
 | Tags actifs | COMPOSITION COVERED | `active-build-tags-*`, `compact-control-contract.test.ts` |
-| Dommages et résistances | COMPOSITION COVERED | `four-dense-stat-readouts`, `dense-data-panels-contract.test.ts` |
-| Forgemagie globale | COMPOSITION COVERED | `global-forgemagie-*`, `global-forgemagie-layout-contract.test.ts`, `scroll-area-contract.test.ts` |
+| Dommages et résistances | COMPOSITION COVERED | DOM réel `icône → valeur → libellé` via `dense-stat-line` dense/capacity-5, certifié avec le package Git UI `a970f7aa`. `four-dense-stat-readouts`, `dense-data-panels-contract.test.ts` |
+| Forgemagie globale | COMPOSITION COVERED | DOM réel `icône → valeur → libellé` via `dense-stat-line` dense/capacity-5 ; Exo/Overmage/Undermage locaux conservés et package Git UI `a970f7aa` certifié. `global-forgemagie-*`, `global-forgemagie-layout-contract.test.ts`, `scroll-area-contract.test.ts` |
 | Conditions | COMPOSITION COVERED | `character-condition-issues-*`, `condition-issue-grid-contract.test.ts`, `liquid-overlay-geometry-contract.test.ts` |
 
 Ces statuts décrivent le périmètre explicitement enregistré et testé, pas tous
@@ -35,7 +35,7 @@ les sources citées ; aucune baseline COVERED n'est actuellement nécessaire.
 
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
-| Bonus Pano | LEGACY / DÉCISION HUMAINE REQUISE | L'audit [BONUS_PANO_AUDIT_2026-08-30.md](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md) prouve les corrections déterministes et inventorie D1–D5. La carte ne consomme pas encore directement une primitive de surface commune et n'est pas COVERED. Décider D1–D5, puis remesurer et auditer la migration. |
+| Bonus Pano | LEGACY / D3 ACTIF, D4–D5 OUVERTS | D1 surface/états et D2 typo/pigments sont fermés après validation humaine Tauri sur les vraies cartes, y compris Negative. La première sous-décision D3 `icône → valeur → libellé` est validée avec `dense-stat-line` dense/capacity-4 (`30 px`, icône `18 px`) ; `% ` reste dans le libellé selon le mapping actuel. Groupement/spacing, D4 largeur/wrap et D5 accès vertical restent ouverts. La composition demeure non promue et non COVERED. Voir [BONUS_PANO_AUDIT_2026-08-30.md](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md). |
 | Item cards riches et tooltips riches | EXPERIMENTAL / DEFERRED | Hors des contrats `item-card` et `frost-tooltip` stables ; ne pas les promouvoir par analogie. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver du corpus Bonus Pano avant la décision de composition et d'overflow. |
 

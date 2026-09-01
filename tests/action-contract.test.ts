@@ -43,7 +43,7 @@ test('allocation resolves Buff and Negative from the shared data-state pigments 
   assert.match(app, /const characteristicBudgetState = computed\(\(\) => resolveDcDenseStatState\(\{\s+value: characteristicPointsRemaining\.value,\s+buffModified: false,/)
   assert.match(app, /const totalState = resolveDcDenseStatState\(\{\s+value: total,\s+buffModified:/)
   assert.match(app, /const equipmentWithPowerState = equipmentWithPower === null[\s\S]*?resolveDcDenseStatState\(\{[\s\S]*?value: equipmentWithPower,[\s\S]*?modifier\.statKey === 'damagePercent'/)
-  assert.match(app, /dc-dense-data-value" :data-allocation-value-state="row\.totalState"/)
+  assert.match(app, /dc-dense-data-value dc-dense-stat-line__value" :data-allocation-value-state="row\.totalState"/)
   assert.match(app, /allocation-equipment-total dc-dense-data-value" :data-allocation-value-state="row\.equipmentWithPowerState"/)
   assert.match(app, /dc-dense-data-budget" :data-allocation-value-state="characteristicBudgetState"/)
   assert.match(app, /allocation-budget-label dc-dense-data-footer-label">Points à répartir/)
@@ -61,9 +61,11 @@ test('covered BuildPlanner statistics keep icon-led rows free of host minimum he
 
   assert.match(app, /overview-stat-row dc-dense-stat-readout__row/)
   assert.match(app, /stat-board-row dc-dense-stat-readout__row/)
-  assert.match(styles, /\.overview-stat-row > img,[\s\S]*?width: 18px;[\s\S]*?height: 18px;/)
-  assert.match(forgemagieRow, /grid-template-columns: [^;]+ 18px minmax\(0, 1fr\);[\s\S]*?align-items: center;/)
-  assert.doesNotMatch(forgemagieRow, /min-height|height|padding/)
+  assert.match(app, /overview-stat-row dc-dense-stat-readout__row dc-dense-stat-line/)
+  assert.match(app, /stat-board-row dc-dense-stat-readout__row dc-dense-stat-line/)
+  assert.match(app, /global-forgemagie-row dc-dense-stat-line/)
+  assert.match(app, /dc-dense-stat-line__icon/)
+  assert.doesNotMatch(forgemagieRow, /grid-template-columns|min-height|height|padding/)
 })
 
 test('the BuildPlanner Quasar adapter delegates neutral actions without local material overrides', () => {

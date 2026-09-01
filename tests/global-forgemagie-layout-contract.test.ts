@@ -9,7 +9,13 @@ const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
 const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
 const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
-const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
+const uiWorkspace = resolve(projectRoot, '..', 'DofusCompanionUI')
+const uiStyles = [
+  readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/tokens/theme.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/compositions/denseData.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatLine.css'), 'utf8'),
+].join('\n')
 const roboto700 = readFileSync(resolve(projectRoot, 'node_modules/@quasar/extras/roboto-font/web-font/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjalmUiAw.woff')).toString('base64')
 
 function cssRule(selector: string): string {
@@ -50,23 +56,18 @@ test('global forgemagie derives column capacity from the rendered row pitch', ()
   assert.match(app, /getComputedStyle\(forgemagieList\)\.rowGap/)
   assert.match(app, /forgemagieRow\.getBoundingClientRect\(\)\.height \+ rowGap/)
   assert.doesNotMatch(app, /Math\.floor\(\(forgemagieList\.clientHeight \+ 4\) \/ 28\)/)
-  const iconGeometry = cssRule('.global-forgemagie-row img,\n.global-forgemagie-icon-placeholder')
-  const row = cssRule('.global-forgemagie-row')
   const list = cssRule('.global-forgemagie-list')
-  assert.match(row, /column-gap:\s*var\(--dc-dense-inline-gap\);/)
+  assert.match(app, /class="global-forgemagie-row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5"/)
   assert.match(list, /row-gap:\s*4px;/)
   assert.match(list, /column-gap:\s*var\(--dc-space-content\);/)
   assert.doesNotMatch(list, /--dc-dense-stat-row-gap/)
-  assert.match(iconGeometry, /width:\s*18px;/)
-  assert.match(iconGeometry, /height:\s*18px;/)
 })
 
-test('global forgemagie shares the unsigned dense value capacity without a local 43px track', async () => {
-  const row = cssRule('.global-forgemagie-row')
+test('global forgemagie shares capacity-5 without a local 43px track', async () => {
   assert.match(app, /function formatGlobalForgemagieAmount\(value: number\)/)
   assert.match(app, /formatGlobalForgemagieAmount\(entry\.bonus\.amount\)/)
   assert.doesNotMatch(app, /rounded > 0 \? '\+' : ''/)
-  assert.match(row, /grid-template-columns:\s*var\(--dc-dense-stat-value-track-width\) 18px minmax\(0, 1fr\);/)
+  assert.match(app, /data-dense-stat-line-value-capacity="capacity-5"/)
   assert.doesNotMatch(styles, /--bp-global-forgemagie-value-track-width|43px/)
 
   const browser = await chromium.launch({
@@ -102,6 +103,53 @@ test('global forgemagie shares the unsigned dense value capacity without a local
     assert.equal(metrics.negative, 33.765625)
     assert.equal(Math.ceil(Math.max(metrics.positive, metrics.negative)), 36)
     assert.ok(metrics.tracks.every(({ client, scroll }) => scroll <= client))
+  } finally {
+    await browser.close()
+  }
+})
+
+test('global forgemagie uses the real icon-first DOM without a DEV projection', async () => {
+  assert.doesNotMatch(app, /denseStatIconFirstPrototypeEnabled|data-dense-stat-icon-first-prototype/)
+  assert.match(app, /class="global-forgemagie-row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5"/)
+
+  const browser = await chromium.launch({
+    executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    headless: true,
+  })
+  try {
+    const page = await browser.newPage({ deviceScaleFactor: 1 })
+    await page.setContent(`
+      <style>${uiStyles}\n${styles}</style>
+      <main class="build-workspace">
+        <article class="global-forgemagie-row dc-dense-stat-line tone-undermage" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" style="width:172px;height:18px">
+          <span class="dc-dense-stat-line__icon"><span class="global-forgemagie-icon-placeholder"></span></span><strong class="dc-dense-stat-line__value">-50</strong><span class="dc-dense-stat-line__label">Résistance critique</span>
+        </article>
+      </main>
+    `)
+    const geometry = await page.evaluate(() => {
+      const row = document.querySelector<HTMLElement>('.global-forgemagie-row')!
+      const [icon, value, label] = [...row.children].map((element) => element.getBoundingClientRect())
+      return {
+        tracks: getComputedStyle(row).gridTemplateColumns,
+        gap: getComputedStyle(row).columnGap,
+        value: { x: value.x, width: value.width, center: value.top + value.height / 2 },
+        icon: { x: icon.x, width: icon.width, center: icon.top + icon.height / 2 },
+        label: { x: label.x, width: label.width, center: label.top + label.height / 2 },
+      }
+    })
+
+    assert.equal(geometry.tracks, '18px 36px 110px')
+    assert.equal(geometry.gap, '4px')
+    assert.deepEqual(
+      [geometry.icon.x, geometry.value.x, geometry.label.x],
+      [0, 22, 62],
+    )
+    assert.deepEqual(
+      [geometry.icon.width, geometry.value.width, geometry.label.width],
+      [18, 36, 110],
+    )
+    assert.equal(geometry.icon.center, geometry.value.center)
+    assert.equal(geometry.value.center, geometry.label.center)
   } finally {
     await browser.close()
   }

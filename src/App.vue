@@ -38,6 +38,9 @@ import DofusCharacterRenderer from './components/DofusCharacterRenderer.vue'
 import LiquidGlassLayer from './components/LiquidGlassLayer.vue'
 import SpellSimulator from './components/SpellSimulator.vue'
 import { deriveConditionIssueColumns, deriveConditionIssueGridLayout } from './compositions/conditionIssueGrid'
+import { packMeasuredSetBonusCards } from './compositions/setBonusLayout'
+// Temporary D1 comparison; disabled unless explicitly requested by the DEV process.
+import { bonusSurfaceComparisonEnabled } from './dev/bonusPanoSurfaceComparison'
 import { checkCatalogStatus, ESTIMATED_IMAGE_BYTES, type SyncEndpoint, type SyncProgressEvent } from './data/sync'
 import {
   acquireSharedSyncLock,
@@ -357,17 +360,30 @@ const QUICK_EXOTIC_ACCENTS: Record<ExoticBonus, string> = {
   movementPoints: 'rgb(104 216 108)',
   range: 'rgb(44 190 176)',
 }
-const LEGENDARY_ACCENT_PROFILE: AccentProfile = {
-  source: 'preset-gradient',
-  colors: [
-    { css: 'rgb(43 214 255)' },
-    { css: 'rgb(255 255 255)' },
-    { css: 'rgb(255 88 193)' },
-  ],
-  /* Le renderer historique émettait une lumière blanc optique, distincte du
-     premier pigment cyan qui compose le liseré et les radials. */
-  emitterColor: { css: 'rgb(248 252 255)' },
+function legendaryAccentProfile(): AccentProfile {
+  return {
+    source: 'preset-gradient',
+    colors: [
+      { css: 'var(--dc-legendary-cyan)' },
+      { css: 'var(--dc-legendary-neutral)' },
+      { css: 'var(--dc-legendary-pink)' },
+    ],
+  }
 }
+// Slots ordinaires : profil historique inchangé. Les choix du comparatif DEV
+// n'affectent jamais leur surface.
+const LEGENDARY_ACCENT_PROFILE = legendaryAccentProfile()
+
+/** La dominante est calculée par l'adaptateur depuis les pièces réelles, puis
+ * consommée par le contrat Frost coloré ; la carte Bonus Pano ne possède pas
+ * de recette matérielle propre. */
+function setBonusAccentProfile(): AccentProfile {
+  return {
+    source: 'set-dominant',
+    colors: [{ css: 'var(--bp-accent-color, var(--set-accent))' }],
+  }
+}
+const SET_BONUS_ACCENT_PROFILE = setBonusAccentProfile()
 
 type BuildClearScope = 'items' | 'stats' | 'forgemagie' | 'all'
 type LibraryBudgetFilterKey = 'exos' | 'premiumDofus' | 'legendary'
@@ -742,6 +758,8 @@ const singletonSetPaletteCards = computed(() => equippedSetIds.value
       .map((itemId) => data.value?.items[String(itemId)] || null)
       .filter((item): item is CatalogItem => Boolean(item)),
   })))
+// Le mode DEV ne remplace jamais le build : les Bonus Pano restent dérivés du
+// même équipement réel que toutes les autres surfaces de l'application.
 const setBonusCards = computed(() => setBonuses.value.map((bonus) => ({
   ...bonus,
   accentClass: setAccentClassForSet(bonus.itemSet.id),
@@ -754,24 +772,70 @@ const setBonusCards = computed(() => setBonuses.value.map((bonus) => ({
     .filter((effect) => Number.isFinite(effect.characteristic) && effect.characteristic > 0 && effectValue(effect) !== 0)
     .sort(compareEffectsByDisplayOrder),
 })))
-/* Les cartes de bonus ne sont jamais alternées arbitrairement. On répartit
-   d'abord les plus hautes afin d'éviter un scroll dans une colonne pendant que
-   l'autre conserve de la place sous le personnage. */
+const setBonusMeasurements = shallowRef<{ heights: Map<number, number>; gap: number } | null>(null)
+let setBonusResizeObserver: ResizeObserver | undefined
+let setBonusMeasurementFrame = 0
+/* Même répartition en deux piles, plus hautes cartes d'abord, mais à partir
+   du DOM réel : largeur, titres wrappés, grille des pièces et police chargée. */
 const setBonusColumns = computed(() => {
-  const columns = [[], []] as [typeof setBonusCards.value, typeof setBonusCards.value]
-  const heights = [0, 0]
-  const estimateHeight = (bonus: typeof setBonusCards.value[number]) => 86 + (bonus.items.length * 10) + (bonus.effects.length * 21)
-  ;[...setBonusCards.value]
-    .sort((left, right) => estimateHeight(right) - estimateHeight(left))
-    .forEach((bonus) => {
-      const target = heights[0] <= heights[1] ? 0 : 1
-      columns[target].push(bonus)
-      heights[target] += estimateHeight(bonus) + 8
-    })
-  return columns
+  const measurements = setBonusMeasurements.value
+  // Monter tout le contenu avant la première mesure post-render, sans inventer
+  // de hauteur de secours ni supprimer une carte pour la faire tenir.
+  if (!measurements || setBonusCards.value.some((bonus) => !measurements.heights.has(bonus.itemSet.id))) {
+    return [[...setBonusCards.value], []] as [typeof setBonusCards.value, typeof setBonusCards.value]
+  }
+  return packMeasuredSetBonusCards(
+    setBonusCards.value,
+    (bonus) => measurements.heights.get(bonus.itemSet.id)!,
+    measurements.gap,
+  )
 })
 const leftSetBonusCards = computed(() => setBonusColumns.value[0])
 const rightSetBonusCards = computed(() => setBonusColumns.value[1])
+
+function measureSetBonusCards(): void {
+  const layout = characterLayout.value
+  const stack = layout?.querySelector<HTMLElement>('.set-bonus-stack')
+  if (!layout || !stack) return
+  const gap = Number.parseFloat(getComputedStyle(stack).rowGap)
+  if (!Number.isFinite(gap) || gap < 0) return
+  const heights = new Map(Array.from(layout.querySelectorAll<HTMLElement>('.set-bonus-card'), (card) => [
+    Number(card.dataset.setId), card.getBoundingClientRect().height,
+  ]))
+  const previous = setBonusMeasurements.value
+  if (previous?.gap === gap && previous.heights.size === heights.size
+    && [...heights].every(([id, height]) => previous.heights.get(id) === height)) return
+  const focusedCard = document.activeElement instanceof HTMLElement
+    && document.activeElement.matches('.set-bonus-card') && layout.contains(document.activeElement)
+    ? document.activeElement : null
+  setBonusMeasurements.value = { heights, gap }
+  if (focusedCard) void nextTick(() => {
+    // Changer de pile recrée le nœud Vue : conserver le focus par identité,
+    // sans voler celui d'un contrôle activé entre-temps ni scroller la scène.
+    if (focusedCard.isConnected || document.activeElement !== document.body) return
+    Array.from(layout.querySelectorAll<HTMLElement>('.set-bonus-card'))
+      .find((card) => card.dataset.setId === focusedCard.dataset.setId)?.focus({ preventScroll: true })
+  })
+}
+
+function scheduleSetBonusMeasurement(): void {
+  if (setBonusMeasurementFrame) return
+  setBonusMeasurementFrame = requestAnimationFrame(() => {
+    setBonusMeasurementFrame = 0
+    measureSetBonusCards()
+  })
+}
+
+function observeSetBonusCards(): void {
+  setBonusResizeObserver?.disconnect()
+  const layout = characterLayout.value
+  if (!layout) return
+  setBonusResizeObserver?.observe(layout)
+  layout.querySelectorAll<HTMLElement>('.set-bonus-card').forEach((card) => setBonusResizeObserver?.observe(card))
+  measureSetBonusCards()
+}
+
+watch([setBonusCards, setBonusColumns, characterLayout], observeSetBonusCards, { flush: 'post' })
 const slotItems = computed(() => Object.fromEntries(BUILD_SLOTS.map((slot) => {
   const itemId = build.value.slots[slot.key]
   return [slot.key, itemId && data.value ? data.value.items[String(itemId)] || null : null]
@@ -2257,6 +2321,15 @@ function effectUsesPercent(effect: ItemEffect): boolean {
     || keyword === 'criticalHit'
     || keyword.startsWith('dealtDamageMultiplier')
     || keyword.startsWith('receivedDamageMultiplier')
+}
+
+function setBonusEffectDisplayAmount(effect: ItemEffect): string {
+  return effect.effectId === 795 ? '' : formatEffectNumber(effectValue(effect))
+}
+
+function setBonusEffectDisplayName(effect: ItemEffect): string {
+  const prefix = effectUsesPercent(effect) ? '% ' : ''
+  return `${prefix}${effectDisplayName(effect)}`
 }
 
 function effectDisplayAmount(effect: ItemEffect, value = effectValue(effect)): string {
@@ -5220,6 +5293,8 @@ function hideAppTooltip(event?: MouseEvent | FocusEvent): void {
 }
 
 onMounted(async () => {
+  setBonusResizeObserver = new ResizeObserver(scheduleSetBonusMeasurement)
+  observeSetBonusCards()
   await enableTauriWindowShell()
   window.addEventListener('resize', handleCharacterRendererResize)
   window.addEventListener('buildplanner:applied-buffs-change', handleAppliedBuffChange)
@@ -5258,7 +5333,7 @@ onMounted(async () => {
   }
 
   try {
-    const loadedFromSharedSync = !isSmokeMode() && await waitForStartupSharedSync()
+    const loadedFromSharedSync = !bonusSurfaceComparisonEnabled && !isSmokeMode() && await waitForStartupSharedSync()
     if (!loadedFromSharedSync || !data.value) await reloadLocalData()
     setAppliedBuildModifiers(await loadSharedJson<AppliedBuildModifier[]>('spell-applied-build-modifiers').catch(() => []))
     await Promise.all([ensureVisibleCachedImageUrls(), ensureVisibleStatIconUrls(), ensureVisibleEffectIconUrls()])
@@ -5268,8 +5343,10 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  if (!isSmokeMode()) await synchronizeCatalogIfNeeded()
-  await checkAppUpdate()
+  if (!bonusSurfaceComparisonEnabled) {
+    if (!isSmokeMode()) await synchronizeCatalogIfNeeded()
+    await checkAppUpdate()
+  }
   await nextTick()
   snapCharacterLayoutToPixel()
   scheduleScrollablePanelOverflowUpdate()
@@ -5277,6 +5354,8 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  setBonusResizeObserver?.disconnect()
+  if (setBonusMeasurementFrame) cancelAnimationFrame(setBonusMeasurementFrame)
   removeTauriWindowShellListeners.forEach((remove) => remove())
   removeTauriWindowShellListeners = []
   tauriAppWindow = undefined
@@ -5320,12 +5399,14 @@ onBeforeUnmount(() => {
         <div ref="characteristicPanel" class="characteristic-panel-content" :class="{ 'has-scroll': characteristicPanelHasScroll }">
           <DcFrostPanel class="overview-stats-card overview-stats-top dc-dense-stat-readout dc-dense-stat-readout__grid">
             <div v-for="(column, columnIndex) in overviewTopColumns" :key="columnIndex" class="overview-stats-column dc-dense-stat-readout__column">
-              <article v-for="stat in column" :key="stat.key" class="overview-stat-row dc-dense-stat-readout__row" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: overviewStatHasBuff(stat), maximum: stat.maximum })" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
-                <strong class="dc-dense-data-value">{{ formatEffectNumber(stat.value) }}</strong>
-                <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
-                <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
-                <span v-else class="stat-dot"></span>
-                <span class="dc-dense-data-label">{{ stat.label }}</span>
+              <article v-for="stat in column" :key="stat.key" class="overview-stat-row dc-dense-stat-readout__row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: overviewStatHasBuff(stat), maximum: stat.maximum })" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
+                <span class="dc-dense-stat-line__icon">
+                  <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
+                  <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
+                  <span v-else class="stat-dot"></span>
+                </span>
+                <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ formatEffectNumber(stat.value) }}</strong>
+                <span class="dc-dense-data-label dc-dense-stat-line__label">{{ stat.label }}</span>
               </article>
             </div>
           </DcFrostPanel>
@@ -5351,7 +5432,7 @@ onBeforeUnmount(() => {
           </section>
           <DcFrostPanel class="characteristic-allocation">
           <div class="allocation-column-heading dc-dense-data-heading" aria-hidden="true">
-            <span>Total</span>
+            <span class="allocation-primary-heading"><span>Total</span></span>
             <span class="allocation-power-heading">
               <b>+</b>
               <img v-if="overviewIconUrl(STAT_ICON_FILES.damagePercent)" :src="overviewIconUrl(STAT_ICON_FILES.damagePercent)" alt="">
@@ -5363,10 +5444,14 @@ onBeforeUnmount(() => {
             </span>
           </div>
           <article v-for="row in characteristicAllocationRows" :key="row.key" class="allocation-row" :title="characteristicTooltipTitle(row.key)" :data-app-tooltip-icon="allocationIconUrl(row)">
-            <strong class="dc-dense-data-value" :data-allocation-value-state="row.totalState">{{ formatEffectNumber(row.total) }}</strong>
-            <img v-if="allocationIconUrl(row)" :src="allocationIconUrl(row)" alt="">
-            <span v-else class="stat-dot"></span>
-            <span class="allocation-label dc-dense-data-label">{{ row.label }}</span>
+            <span class="allocation-primary-triplet dc-dense-stat-line" data-dense-stat-line-icon-track="roomy" data-dense-stat-line-value-capacity="capacity-5">
+              <span class="dc-dense-stat-line__icon">
+                <img v-if="allocationIconUrl(row)" :src="allocationIconUrl(row)" alt="">
+                <span v-else class="stat-dot"></span>
+              </span>
+              <strong class="dc-dense-data-value dc-dense-stat-line__value" :data-allocation-value-state="row.totalState">{{ formatEffectNumber(row.total) }}</strong>
+              <span class="allocation-label dc-dense-data-label dc-dense-stat-line__label">{{ row.label }}</span>
+            </span>
             <strong v-if="row.equipmentWithPower !== null && row.equipmentWithPower !== 0" class="allocation-equipment-total dc-dense-data-value" :data-allocation-value-state="row.equipmentWithPowerState">{{ formatEffectNumber(row.equipmentWithPower) }}</strong>
             <span v-else class="allocation-equipment-total"></span>
             <span class="allocation-edit-fields">
@@ -5420,12 +5505,14 @@ onBeforeUnmount(() => {
           </DcFrostPanel>
           <DcFrostPanel class="overview-stats-card overview-stats-bottom dc-dense-stat-readout dc-dense-stat-readout__grid">
             <div v-for="(column, columnIndex) in overviewBottomColumns" :key="columnIndex" class="overview-stats-column dc-dense-stat-readout__column">
-              <article v-for="stat in column" :key="stat.key" class="overview-stat-row dc-dense-stat-readout__row" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: overviewStatHasBuff(stat), maximum: stat.maximum })" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
-                <strong class="dc-dense-data-value">{{ formatEffectNumber(stat.value) }}</strong>
-                <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
-                <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
-                <span v-else class="stat-dot"></span>
-                <span class="dc-dense-data-label">{{ stat.label }}</span>
+              <article v-for="stat in column" :key="stat.key" class="overview-stat-row dc-dense-stat-readout__row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: overviewStatHasBuff(stat), maximum: stat.maximum })" :title="overviewStatTitle(stat)" :data-app-tooltip-icon="overviewIconUrl(stat.iconFile)">
+                <span class="dc-dense-stat-line__icon">
+                  <img v-if="overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
+                  <q-icon v-else-if="stat.materialIcon" class="overview-level-icon" :name="stat.materialIcon" />
+                  <span v-else class="stat-dot"></span>
+                </span>
+                <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ formatEffectNumber(stat.value) }}</strong>
+                <span class="dc-dense-data-label dc-dense-stat-line__label">{{ stat.label }}</span>
               </article>
             </div>
           </DcFrostPanel>
@@ -6045,7 +6132,7 @@ onBeforeUnmount(() => {
             :style="{ '--build-layout-snap-x': `${characterLayoutSnapX}px` }"
           >
             <aside v-if="leftSetBonusCards.length" class="set-bonus-stack left" aria-label="Bonus de panoplie">
-              <article v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" class="set-bonus-card frost-subpanel frost-colored" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" :data-liquid-emitter="bonus.accentClass ? 'set' : null" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)">
+              <DcColoredFrost v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
                 <header>
                   <h3>{{ bonus.itemSet.name }}</h3>
                   <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
@@ -6064,14 +6151,16 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <div class="set-bonus-effects">
-                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" :class="`tone-${effectToneForValue(effectValue(effect))}`">
-                    <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
-                    <i v-else class="stat-dot"></i>
-                    <strong>{{ effectDisplayAmount(effect) }}</strong>
-                    <b>{{ effectDisplayName(effect) }}</b>
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                    <span class="dc-dense-stat-line__icon">
+                      <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
+                      <i v-else class="stat-dot"></i>
+                    </span>
+                    <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ setBonusEffectDisplayAmount(effect) }}</strong>
+                    <b class="dc-dense-data-label dc-dense-stat-line__label">{{ setBonusEffectDisplayName(effect) }}</b>
                   </span>
                 </div>
-              </article>
+              </DcColoredFrost>
             </aside>
             <div class="character-slots left">
               <div
@@ -6192,7 +6281,7 @@ onBeforeUnmount(() => {
             </div>
 
             <aside v-if="rightSetBonusCards.length" class="set-bonus-stack right" aria-label="Bonus de panoplie">
-              <article v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" class="set-bonus-card frost-subpanel frost-colored" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" :data-liquid-emitter="bonus.accentClass ? 'set' : null" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)">
+              <DcColoredFrost v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
                 <header>
                   <h3>{{ bonus.itemSet.name }}</h3>
                   <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
@@ -6211,14 +6300,16 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
                 <div class="set-bonus-effects">
-                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" :class="`tone-${effectToneForValue(effectValue(effect))}`">
-                    <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
-                    <i v-else class="stat-dot"></i>
-                    <strong>{{ effectDisplayAmount(effect) }}</strong>
-                    <b>{{ effectDisplayName(effect) }}</b>
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                    <span class="dc-dense-stat-line__icon">
+                      <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
+                      <i v-else class="stat-dot"></i>
+                    </span>
+                    <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ setBonusEffectDisplayAmount(effect) }}</strong>
+                    <b class="dc-dense-data-label dc-dense-stat-line__label">{{ setBonusEffectDisplayName(effect) }}</b>
                   </span>
                 </div>
-              </article>
+              </DcColoredFrost>
             </aside>
 
             <div class="dofus-slot-row" aria-label="Slots Dofus et trophées">
@@ -6272,11 +6363,13 @@ onBeforeUnmount(() => {
           <DcFrostPanel v-for="group in statBoardGroups" :key="group.key" class="stat-group stat-board-group dc-dense-stat-readout">
             <div class="stat-board-columns dc-dense-stat-readout__grid">
               <div v-for="(column, index) in group.columns" :key="index" class="stat-board-column dc-dense-stat-readout__column">
-                <article v-for="stat in column" :key="stat.keyword" class="stat-board-row dc-dense-stat-readout__row" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: appliedBuffSources(stat.keyword).length > 0, maximum: statBoardMaximum(stat) })" :title="statTooltipTitle(stat.name, stat.keyword)" :data-app-tooltip-icon="statBoardIconUrl(stat)">
-                  <strong class="dc-dense-data-value">{{ formatStatBoardValue(stat.value) }}</strong>
-                  <img v-if="statBoardIconUrl(stat)" :src="statBoardIconUrl(stat)" alt="">
-                  <span v-else class="stat-dot"></span>
-                  <span class="dc-dense-data-label">{{ stat.name }}</span>
+                <article v-for="stat in column" :key="stat.keyword" class="stat-board-row dc-dense-stat-readout__row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" :data-dense-stat-state="resolveDcDenseStatState({ value: stat.value, buffModified: appliedBuffSources(stat.keyword).length > 0, maximum: statBoardMaximum(stat) })" :title="statTooltipTitle(stat.name, stat.keyword)" :data-app-tooltip-icon="statBoardIconUrl(stat)">
+                  <span class="dc-dense-stat-line__icon">
+                    <img v-if="statBoardIconUrl(stat)" :src="statBoardIconUrl(stat)" alt="">
+                    <span v-else class="stat-dot"></span>
+                  </span>
+                  <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ formatStatBoardValue(stat.value) }}</strong>
+                  <span class="dc-dense-data-label dc-dense-stat-line__label">{{ stat.name }}</span>
                 </article>
               </div>
             </div>
@@ -6286,11 +6379,13 @@ onBeforeUnmount(() => {
           <DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8" label="Bonus de forgemagie globale">
             <p v-if="!globalForgemagieBonuses.length" class="empty-state compact">Aucun bonus de forgemagie.</p>
             <div v-else class="global-forgemagie-list" :class="{ 'two-columns': globalForgemagieUsesTwoColumns }">
-              <article v-for="entry in globalForgemagieEntries" :key="`${entry.bonus.tone}-${entry.bonus.key}`" class="global-forgemagie-row" :class="`tone-${entry.bonus.tone}`" :style="entry.position">
-                <strong class="dc-dense-data-value">{{ formatGlobalForgemagieAmount(entry.bonus.amount) }}</strong>
-                <img v-if="globalForgemagieIconUrl(entry.bonus.iconFile)" :src="globalForgemagieIconUrl(entry.bonus.iconFile)" alt="">
-                <span v-else class="global-forgemagie-icon-placeholder" aria-hidden="true"></span>
-                <span class="dc-dense-data-label">{{ entry.bonus.label }}</span>
+              <article v-for="entry in globalForgemagieEntries" :key="`${entry.bonus.tone}-${entry.bonus.key}`" class="global-forgemagie-row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" :class="`tone-${entry.bonus.tone}`" :style="entry.position">
+                <span class="dc-dense-stat-line__icon">
+                  <img v-if="globalForgemagieIconUrl(entry.bonus.iconFile)" :src="globalForgemagieIconUrl(entry.bonus.iconFile)" alt="">
+                  <span v-else class="global-forgemagie-icon-placeholder" aria-hidden="true"></span>
+                </span>
+                <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ formatGlobalForgemagieAmount(entry.bonus.amount) }}</strong>
+                <span class="dc-dense-data-label dc-dense-stat-line__label">{{ entry.bonus.label }}</span>
               </article>
             </div>
           </DcScrollArea>

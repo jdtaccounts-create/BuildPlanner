@@ -4018,7 +4018,7 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   place-items: start center;
-  padding-bottom: var(--space-14);
+  padding-bottom: var(--dc-space-panel);
   overflow: visible;
 }
 
@@ -4029,7 +4029,7 @@ input[type='number']::-webkit-outer-spin-button {
   max-width: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 0 var(--scroll-edge);
+  padding: 0 var(--dc-space-panel);
   display: grid;
   grid-template-columns: minmax(148px, 198px) repeat(6, var(--build-slot-size)) minmax(148px, 198px);
   grid-template-rows: repeat(6, var(--build-slot-size));
@@ -4234,15 +4234,7 @@ input[type='number']::-webkit-outer-spin-button {
   align-content: start;
   gap: 7px;
   padding: 9px;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-md);
-  background: var(--item);
   cursor: pointer;
-}
-
-.set-bonus-card.set-accent {
-  border-color: color-mix(in srgb, var(--set-accent) 78%, var(--stroke));
-  box-shadow: none;
 }
 
 .set-bonus-card > header {
@@ -4253,21 +4245,18 @@ input[type='number']::-webkit-outer-spin-button {
   gap: 7px;
 }
 
-.set-bonus-card h3,
+.set-bonus-card h3 {
+  min-width: 0;
+  margin: 0;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-label);
+}
+
 .set-bonus-card header > span {
   min-width: 0;
   margin: 0;
-  font-size: 12px;
-  line-height: 1.15;
-  font-weight: 900;
-}
-
-.set-bonus-card h3 {
-  color: var(--text);
-}
-
-.set-bonus-card header > span {
-  color: var(--count);
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-content);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -4281,7 +4270,6 @@ input[type='number']::-webkit-outer-spin-button {
 
 .set-bonus-items {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
 }
 
 .set-bonus-items > span {
@@ -4317,49 +4305,21 @@ input[type='number']::-webkit-outer-spin-button {
   font-weight: 900;
 }
 
-.set-bonus-effects b {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .set-bonus-effects {
+  /* Bonus Pano : corpus + formatter fr-FR + Contenu UI tabulaire.
+     La mesure canonique chargée de 2 500 est 29,030273 px : le rôle commun
+     capacity-4 l'arrondit à 30 px; le % reste dans le libellé. */
   padding-top: 6px;
   border-top: 1px solid color-mix(in srgb, var(--stroke) 78%, transparent);
 }
 
-.set-bonus-effects > span {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 17px auto minmax(0, 1fr);
-  align-items: center;
-  gap: 4px;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 750;
-}
-
-.set-bonus-effects img,
-.set-bonus-effects .stat-dot {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-}
-
-.set-bonus-effects .stat-dot {
+.set-bonus-effects .dc-dense-stat-line__icon .stat-dot {
   width: 11px;
   height: 11px;
-  margin-left: 2px;
-}
-
-.set-bonus-effects strong {
-  color: #84e35b;
-  font-variant-numeric: tabular-nums;
 }
 
 .set-bonus-effects .tone-negative strong {
-  color: var(--danger, #ff4d5f);
+  color: var(--dc-data-state-negative);
 }
 
 .character-center {
@@ -5706,14 +5666,7 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--dc-data-state-buff);
 }
 
-.overview-stat-row > img,
-.overview-stat-row > .stat-dot,
-.overview-stat-row > .overview-level-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.overview-stat-row > .overview-level-icon {
+.overview-stat-row .overview-level-icon {
   color: #78bb50;
   font-size: 17px;
 }
@@ -5789,7 +5742,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .allocation-budget-label {
-  grid-column: total-start / power-end;
+  grid-column: primary-start / power-end;
 }
 
 .allocation-input-headings,
@@ -5823,13 +5776,9 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   display: grid;
   grid-template-columns:
-    [total-start] var(--dc-dense-stat-value-track-width) [total-end]
-    var(--dc-dense-inline-gap)
-    [icon-start] 24px [icon-end]
-    var(--dc-dense-inline-gap)
-    [label-start] minmax(0, 1fr) [label-end]
+    [primary-start] minmax(0, 1fr) [primary-end]
     var(--dc-space-content)
-    [power-start] var(--dc-dense-stat-value-track-width) [power-end]
+    [power-start] var(--dc-data-value-track-capacity-5) [power-end]
     var(--dc-space-content)
     [base-start] var(--dc-field-number-dense-capacity-3-width) [base-end]
     var(--dc-space-content)
@@ -5838,9 +5787,16 @@ input[type='number']::-webkit-outer-spin-button {
   column-gap: 0;
 }
 
-.allocation-column-heading > span:first-child {
-  /* Même piste que la valeur Total : pas de marge ni compensation locale. */
-  grid-column: total-start / total-end;
+.allocation-primary-heading {
+  grid-column: primary-start / primary-end;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--dc-data-icon-track-size-roomy) var(--dc-dense-inline-gap) var(--dc-data-value-track-capacity-5) var(--dc-dense-inline-gap) minmax(0, 1fr);
+  align-items: center;
+}
+
+.allocation-primary-heading > span {
+  grid-column: 3;
   text-align: right;
 }
 
@@ -5893,29 +5849,13 @@ input[type='number']::-webkit-outer-spin-button {
   text-align: right;
 }
 
-.allocation-row > strong:first-child {
-  grid-column: total-start / total-end;
+.allocation-primary-triplet {
+  grid-column: primary-start / primary-end;
 }
 
-.allocation-row > img,
-.allocation-row > .stat-dot {
-  grid-column: icon-start / icon-end;
-  width: 24px;
-  height: 24px;
-}
-
-.allocation-row > .stat-dot {
+.allocation-primary-triplet .stat-dot {
   width: 12px;
   height: 12px;
-  margin-left: 6px;
-}
-
-.allocation-label {
-  grid-column: label-start / label-end;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .allocation-equipment-total {
@@ -6096,7 +6036,6 @@ input[type='number']::-webkit-outer-spin-button {
 .stat-board-row .stat-dot {
   width: 12px;
   height: 12px;
-  margin-left: 3px;
 }
 
 .stat-dot {
@@ -6128,16 +6067,6 @@ input[type='number']::-webkit-outer-spin-button {
   grid-template-rows: minmax(0, 1fr);
 }
 
-.global-forgemagie-row {
-  min-width: 0;
-  display: grid;
-  /* Capacité tabulaire dense commune : 99 999 / -9 999 tient dans 36 px. */
-  grid-template-columns: var(--dc-dense-stat-value-track-width) 18px minmax(0, 1fr);
-  align-items: center;
-  /* Même relation sémantique que les relevés denses : valeur → icône → libellé. */
-  column-gap: var(--dc-dense-inline-gap);
-}
-
 .global-forgemagie-list {
   min-height: 0;
   display: grid;
@@ -6159,15 +6088,6 @@ input[type='number']::-webkit-outer-spin-button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.global-forgemagie-row img,
-.global-forgemagie-icon-placeholder {
-  width: 18px;
-  height: 18px;
-}
-
-.global-forgemagie-row img {
-  object-fit: contain;
-}
 
 .global-forgemagie-row strong,
 .global-forgemagie-row span {
@@ -6569,7 +6489,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .app-global-tooltip-source.legendary {
-  background: linear-gradient(135deg, #2bd6ff 0%, #f8fcff 48%, #ff58c1 100%);
+  background: linear-gradient(135deg, var(--dc-legendary-cyan) 0%, var(--dc-legendary-neutral) 48%, var(--dc-legendary-pink) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -6758,7 +6678,7 @@ input[type='number']::-webkit-outer-spin-button {
 .item-set-conflict-option.legendary {
   position: relative;
   isolation: isolate;
-  border-color: rgba(255, 255, 255, .86);
+  border-color: color-mix(in srgb, var(--dc-legendary-neutral) 86%, transparent);
   box-shadow:
     0 0 12px rgba(97, 204, 255, .18),
     0 0 12px rgba(255, 79, 189, .14);
@@ -6769,9 +6689,9 @@ input[type='number']::-webkit-outer-spin-button {
 .equipped-slot-item-card.legendary,
 .item-set-conflict-option.legendary {
   background:
-    radial-gradient(112px 96px at 4% 96%, rgba(43, 214, 255, .12), transparent 76%),
-    radial-gradient(78px 78px at 50% 42%, rgba(255, 255, 255, .07), transparent 74%),
-    radial-gradient(112px 96px at 96% 4%, rgba(255, 88, 193, .10), transparent 76%),
+    radial-gradient(112px 96px at 4% 96%, color-mix(in srgb, var(--dc-legendary-cyan) 12%, transparent), transparent 76%),
+    radial-gradient(78px 78px at 50% 42%, color-mix(in srgb, var(--dc-legendary-neutral) 7%, transparent), transparent 74%),
+    radial-gradient(112px 96px at 96% 4%, color-mix(in srgb, var(--dc-legendary-pink) 10%, transparent), transparent 76%),
     var(--frost-surface);
 }
 
@@ -6788,13 +6708,13 @@ input[type='number']::-webkit-outer-spin-button {
   pointer-events: none;
   background: conic-gradient(
     from 218deg,
-    rgba(43, 214, 255, .92),
-    rgba(255, 255, 255, .98) 14%,
-    rgba(255, 255, 255, .98) 42%,
-    rgba(255, 88, 193, .88) 58%,
-    rgba(255, 255, 255, .98) 74%,
-    rgba(43, 214, 255, .92) 91%,
-    rgba(43, 214, 255, .92) 100%
+    color-mix(in srgb, var(--dc-legendary-cyan) 92%, transparent),
+    color-mix(in srgb, var(--dc-legendary-neutral) 98%, transparent) 14%,
+    color-mix(in srgb, var(--dc-legendary-neutral) 98%, transparent) 42%,
+    color-mix(in srgb, var(--dc-legendary-pink) 88%, transparent) 58%,
+    color-mix(in srgb, var(--dc-legendary-neutral) 98%, transparent) 74%,
+    color-mix(in srgb, var(--dc-legendary-cyan) 92%, transparent) 91%,
+    color-mix(in srgb, var(--dc-legendary-cyan) 92%, transparent) 100%
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -6816,28 +6736,10 @@ input[type='number']::-webkit-outer-spin-button {
 :root[data-theme='light'] .equipped-slot-item-card.legendary,
 :root[data-theme='light'] .item-set-conflict-option.legendary {
   background:
-    radial-gradient(112px 96px at 4% 96%, rgba(43, 214, 255, .07), transparent 76%),
-    radial-gradient(78px 78px at 50% 42%, rgba(255, 255, 255, .17), transparent 74%),
-    radial-gradient(112px 96px at 96% 4%, rgba(255, 88, 193, .06), transparent 76%),
+    radial-gradient(112px 96px at 4% 96%, color-mix(in srgb, var(--dc-legendary-cyan) 7%, transparent), transparent 76%),
+    radial-gradient(78px 78px at 50% 42%, color-mix(in srgb, var(--dc-legendary-neutral) 17%, transparent), transparent 74%),
+    radial-gradient(112px 96px at 96% 4%, color-mix(in srgb, var(--dc-legendary-pink) 6%, transparent), transparent 76%),
     var(--frost-surface);
-}
-
-.set-bonus-card.set-accent {
-  border-color: color-mix(in srgb, var(--set-accent) 76%, white 24%);
-  background:
-    radial-gradient(190px 132px at 50% 42%, color-mix(in srgb, var(--set-accent) 12%, transparent), transparent 74%),
-    var(--item);
-  box-shadow:
-    0 0 19px color-mix(in srgb, var(--set-accent) 15%, transparent);
-}
-
-:root[data-theme='light'] .set-bonus-card.set-accent {
-  border-color: color-mix(in srgb, var(--set-accent) 62%, rgba(29, 29, 31, .34));
-  background:
-    radial-gradient(190px 132px at 50% 42%, color-mix(in srgb, var(--set-accent) 9%, transparent), transparent 74%),
-    var(--item);
-  box-shadow:
-    0 0 16px color-mix(in srgb, var(--set-accent) 10%, transparent);
 }
 
 /* Contrat Frost coloré — une seule recette pour toute couleur non sémantique.
@@ -6850,25 +6752,7 @@ input[type='number']::-webkit-outer-spin-button {
 .frost-colored.legendary {
   /* La rareté n'analyse jamais l'icône : son seul socle neutre est le blanc
      optique du triptyque cyan / blanc / rose. */
-  --frost-color: rgb(248 252 255);
-}
-
-.set-bonus-card.frost-subpanel.frost-colored {
-  border-color: color-mix(in srgb, var(--frost-color) 76%, white 24%);
-  background:
-    radial-gradient(190px 132px at 50% 42%, color-mix(in srgb, var(--frost-color) 15%, transparent), transparent 74%),
-    var(--frost-surface);
-  box-shadow:
-    0 4px 11px rgba(0, 0, 0, .11);
-}
-
-:root[data-theme='light'] .set-bonus-card.frost-subpanel.frost-colored {
-  border-color: color-mix(in srgb, var(--frost-color) 64%, rgba(29, 29, 31, .34));
-  background:
-    radial-gradient(190px 132px at 50% 42%, color-mix(in srgb, var(--frost-color) 12%, transparent), transparent 74%),
-    var(--frost-surface);
-  box-shadow:
-    0 4px 11px rgba(32, 42, 54, .08);
+  --frost-color: var(--dc-legendary-neutral);
 }
 
 /* Un état sélectionné est blanc : il se lit aussi bien dans la matière sombre

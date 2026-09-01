@@ -1,0 +1,359 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { packMeasuredSetBonusCards } from '../src/compositions/setBonusLayout'
+
+const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
+const styles = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
+
+function sourceRegion(source: string, start: string, end: string): string {
+  const startIndex = source.indexOf(start)
+  const endIndex = source.indexOf(end, startIndex + start.length)
+  assert.ok(startIndex >= 0 && endIndex > startIndex, `Missing source region: ${start} ... ${end}`)
+  return source.slice(startIndex, endIndex)
+}
+
+function cssRule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = styles.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, 'm'))
+  assert.ok(match, `Missing CSS rule: ${selector}`)
+  return match[1]
+}
+
+function setBonusCardTags(): string[] {
+  const tags = app.match(/<(?:article|component|DcColoredFrost)\b[^>]*class="[^"\n]*\bset-bonus-card\b[^"\n]*"[^>]*>/g) || []
+  assert.equal(tags.length, 2, 'Both set-bonus stack occurrences must remain covered by these guards.')
+  return tags
+}
+
+test('empty input returns two distinct empty stacks', () => {
+  const columns = packMeasuredSetBonusCards([], () => assert.fail('Nothing should be measured.'), 8)
+  assert.deepEqual(columns, [[], []])
+  assert.notStrictEqual(columns[0], columns[1])
+})
+
+test('a single card remains the same object in the left stack', () => {
+  const card = { id: 'only', height: 321 }
+  const columns = packMeasuredSetBonusCards([card], (entry) => entry.height, 8)
+  assert.deepEqual(columns, [[card], []])
+  assert.strictEqual(columns[0][0], card)
+})
+
+test('measures once per input entry and packs tallest first without changing input order', () => {
+  const cards = Object.freeze([
+    Object.freeze({ id: 'short', height: 4 }),
+    Object.freeze({ id: 'tall', height: 10 }),
+    Object.freeze({ id: 'shortest', height: 3 }),
+    Object.freeze({ id: 'second', height: 8 }),
+  ])
+  const measured: string[] = []
+  const columns = packMeasuredSetBonusCards(cards, (card) => {
+    measured.push(card.id)
+    return card.height
+  }, 2)
+
+  assert.deepEqual(measured, ['short', 'tall', 'shortest', 'second'])
+  assert.deepEqual(columns, [[cards[1], cards[2]], [cards[3], cards[0]]])
+  assert.deepEqual(cards.map((card) => card.id), ['short', 'tall', 'shortest', 'second'])
+})
+
+test('equal measured heights preserve input order and equal stack heights choose left', () => {
+  const cards = ['a', 'b', 'c', 'd', 'e']
+  assert.deepEqual(packMeasuredSetBonusCards(cards, () => 5, 2), [
+    ['a', 'c', 'e'],
+    ['b', 'd'],
+  ])
+})
+
+test('a height tie chooses left even when the other stack contains more cards', () => {
+  assert.deepEqual(packMeasuredSetBonusCards([10, 6, 4, 3], (height) => height, 0), [
+    [10, 3],
+    [6, 4],
+  ])
+})
+
+test('the supplied CSS gap influences which stack is actually shorter', () => {
+  const cards = [10, 4, 3, 2, 1]
+  assert.deepEqual(packMeasuredSetBonusCards(cards, (height) => height, 0), [
+    [10],
+    [4, 3, 2, 1],
+  ])
+  assert.deepEqual(packMeasuredSetBonusCards(cards, (height) => height, 5), [
+    [10, 2],
+    [4, 3, 1],
+  ])
+})
+
+test('zero heights are valid and there is no fictitious gap after the last card', () => {
+  assert.deepEqual(packMeasuredSetBonusCards(['a', 'b', 'c'], () => 0, 5), [
+    ['a', 'b'],
+    ['c'],
+  ])
+  assert.deepEqual(packMeasuredSetBonusCards(['a', 'b', 'c'], () => 0, 0), [
+    ['a', 'b', 'c'],
+    [],
+  ])
+})
+
+test('fractional measured heights and gaps are not rounded or clamped', () => {
+  assert.deepEqual(packMeasuredSetBonusCards([10.5, 10, 0.75, 0.25], (height) => height, 0.25), [
+    [10.5, 0.25],
+    [10, 0.75],
+  ])
+})
+
+test('large overflowing cards and their content are kept intact without a height budget', () => {
+  const tall = Object.freeze({
+    id: 'tall',
+    height: 1_000_000,
+    items: Object.freeze(['piece-a', 'piece-b', 'piece-c', 'piece-d', 'piece-e']),
+    effects: Object.freeze(['effect-a', 'effect-b']),
+  })
+  const short = Object.freeze({ id: 'short', height: 1, items: Object.freeze([]), effects: Object.freeze([]) })
+  const columns = packMeasuredSetBonusCards(Object.freeze([short, tall]), (card) => card.height, 8)
+
+  assert.strictEqual(columns[0][0], tall)
+  assert.strictEqual(columns[1][0], short)
+  assert.strictEqual(columns[0][0].items, tall.items)
+  assert.strictEqual(columns[0][0].effects, tall.effects)
+  assert.equal(columns[0][0].height, 1_000_000)
+})
+
+test('repeated object references are preserved as separate input entries', () => {
+  const card = { id: 'same-reference', height: 5 }
+  const columns = packMeasuredSetBonusCards([card, card, card], (entry) => entry.height, 1)
+  assert.equal(columns.flat().length, 3)
+  assert.ok(columns.flat().every((entry) => entry === card))
+})
+
+test('packing is deterministic and conserves every card across varied input sizes', () => {
+  for (let count = 0; count <= 40; count += 1) {
+    const cards = Object.freeze(Array.from({ length: count }, (_, index) => Object.freeze({
+      id: index,
+      height: ((index * 17) % 23) / 2,
+    })))
+    const first = packMeasuredSetBonusCards(cards, (card) => card.height, 3)
+    const second = packMeasuredSetBonusCards(cards, (card) => card.height, 3)
+    assert.deepEqual(first, second)
+    const packed = first.flat()
+    assert.equal(packed.length, cards.length)
+    for (const card of cards) {
+      assert.equal(packed.filter((entry) => entry === card).length, 1)
+    }
+  }
+})
+
+test('invalid gaps fail explicitly, including for empty input', () => {
+  for (const gap of [-1, NaN, Infinity, -Infinity, undefined, null, '8']) {
+    assert.throws(
+      () => packMeasuredSetBonusCards([], () => 0, gap as number),
+      { name: 'RangeError', message: 'Set bonus stack gap must be a finite non-negative number.' },
+    )
+  }
+})
+
+test('invalid or missing measurements fail explicitly instead of using an estimate', () => {
+  for (const height of [-1, NaN, Infinity, -Infinity, undefined, null, '12']) {
+    assert.throws(
+      () => packMeasuredSetBonusCards(['valid', 'invalid'], (card) => card === 'valid' ? 10 : height as number, 8),
+      { name: 'RangeError', message: 'Set bonus card height at index 1 must be a finite non-negative number.' },
+    )
+  }
+})
+
+test('measurement failures propagate without replacing the missing measurement', () => {
+  const failure = new Error('Measurement unavailable')
+  assert.throws(() => packMeasuredSetBonusCards(['card'], () => { throw failure }, 8), (error) => error === failure)
+})
+
+test('numeric overflow fails explicitly rather than producing incomparable stack heights', () => {
+  assert.throws(
+    () => packMeasuredSetBonusCards([Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE], (height) => height, 0),
+    { name: 'RangeError', message: 'Measured set bonus stack height exceeds the finite numeric range.' },
+  )
+})
+
+test('both set-bonus occurrences share the canonical radius and dense inline gap sources', () => {
+  const tags = setBonusCardTags()
+  assert.ok(tags.some((tag) => /v-for="bonus in leftSetBonusCards"/.test(tag)))
+  assert.ok(tags.some((tag) => /v-for="bonus in rightSetBonusCards"/.test(tag)))
+  for (const tag of tags) {
+    assert.match(tag, /^<DcColoredFrost\b/)
+    assert.match(tag, /as="article"/)
+    assert.match(tag, /radius="action"/)
+    assert.match(tag, /\spressable(?:\s|>)/)
+    assert.match(tag, /:profile="SET_BONUS_ACCENT_PROFILE"/)
+    assert.match(tag, /accent-level="asserted"/)
+    assert.doesNotMatch(tag, /frost-subpanel|frost-colored|data-liquid-emitter/)
+  }
+  assert.doesNotMatch(cssRule('.set-bonus-card'), /border|border-radius|background|box-shadow/)
+  assert.equal((app.match(/class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"/g) || []).length, 2)
+  assert.match(cssRule('.character-layout'), /padding:\s*0 var\(--dc-space-panel\);/)
+  assert.doesNotMatch(cssRule('.character-layout'), /var\(--scroll-edge\)/)
+  assert.match(cssRule('.character-stage'), /padding-bottom:\s*var\(--dc-space-panel\);/)
+})
+
+test('the view delegates packing to measured heights and the resolved CSS gap without a legacy estimator', () => {
+  const layout = sourceRegion(app, 'const setBonusMeasurements =', 'const slotItems =')
+  const columns = sourceRegion(layout, 'const setBonusColumns =', 'const leftSetBonusCards =')
+  const measure = sourceRegion(layout, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
+
+  assert.match(app, /import\s*\{\s*packMeasuredSetBonusCards\s*\}\s*from\s*'\.\/compositions\/setBonusLayout'/)
+  assert.match(columns, /packMeasuredSetBonusCards\(\s*setBonusCards\.value,\s*\(bonus\)\s*=>\s*measurements\.heights\.get\(bonus\.itemSet\.id\)!,\s*measurements\.gap,?\s*\)/)
+  assert.match(measure, /getComputedStyle\(stack\)\.rowGap/)
+  assert.match(measure, /Number\(card\.dataset\.setId\),\s*card\.getBoundingClientRect\(\)\.height/)
+  assert.doesNotMatch(layout, /estimateHeight|bonus\.items\.length\s*\*|bonus\.effects\.length\s*\*/)
+})
+
+test('bootstrap mounts every card while any rendered measurement is missing', () => {
+  const columns = sourceRegion(app, 'const setBonusColumns =', 'const leftSetBonusCards =')
+  assert.match(columns, /!measurements\s*\|\|\s*setBonusCards\.value\.some\(\(bonus\)\s*=>\s*!measurements\.heights\.has\(bonus\.itemSet\.id\)\)/)
+  assert.match(columns, /return\s*\[\[\.\.\.setBonusCards\.value\],\s*\[\]\]/)
+  assert.doesNotMatch(columns, /\.slice\(|\.splice\(|maxHeight|heightBudget/)
+})
+
+test('post-render observation follows both stacks and reattaches to reparented cards', () => {
+  const observe = sourceRegion(app, 'function observeSetBonusCards()', 'const slotItems =')
+  const mounted = sourceRegion(app, 'onMounted(async () => {', 'onBeforeUnmount(() => {')
+  assert.match(mounted, /setBonusResizeObserver\s*=\s*new ResizeObserver\(scheduleSetBonusMeasurement\)/)
+  assert.match(mounted, /observeSetBonusCards\(\)/)
+  assert.match(observe, /setBonusResizeObserver\?\.disconnect\(\)/)
+  assert.match(observe, /setBonusResizeObserver\?\.observe\(layout\)/)
+  assert.match(observe, /querySelectorAll<HTMLElement>\('\.set-bonus-card'\)\.forEach\(\(card\)\s*=>\s*setBonusResizeObserver\?\.observe\(card\)\)/)
+  assert.match(observe, /watch\(\[setBonusCards,\s*setBonusColumns,\s*characterLayout\],\s*observeSetBonusCards,\s*\{\s*flush:\s*'post'\s*\}\)/)
+})
+
+test('measurement feedback is coalesced and observer work is cancelled on unmount', () => {
+  const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
+  const schedule = sourceRegion(app, 'function scheduleSetBonusMeasurement()', 'function observeSetBonusCards()')
+  const unmount = sourceRegion(app, 'onBeforeUnmount(() => {', '</script>')
+  assert.match(measure, /previous\?\.gap\s*===\s*gap\s*&&\s*previous\.heights\.size\s*===\s*heights\.size/)
+  assert.match(measure, /\.every\(\(\[id,\s*height\]\)\s*=>\s*previous\.heights\.get\(id\)\s*===\s*height\)\)\s*return/)
+  assert.match(schedule, /if\s*\(setBonusMeasurementFrame\)\s*return/)
+  assert.match(schedule, /setBonusMeasurementFrame\s*=\s*requestAnimationFrame\(\(\)\s*=>\s*\{\s*setBonusMeasurementFrame\s*=\s*0\s*measureSetBonusCards\(\)/)
+  assert.match(unmount, /setBonusResizeObserver\?\.disconnect\(\)/)
+  assert.match(unmount, /if\s*\(setBonusMeasurementFrame\)\s*cancelAnimationFrame\(setBonusMeasurementFrame\)/)
+})
+
+test('both cards preserve click and Enter activation while supporting Space without window drag', () => {
+  for (const tag of setBonusCardTags()) {
+    assert.match(tag, /role="button"/)
+    assert.match(tag, /tabindex="0"/)
+    assert.match(tag, /@click\.stop="openItemSet\(bonus\.itemSet\.id\)"/)
+    assert.match(tag, /@keydown\.enter\.prevent="openItemSet\(bonus\.itemSet\.id\)"/)
+    assert.match(tag, /@keydown\.space\.prevent(?:\s|>)/)
+    assert.match(tag, /@keyup\.space\.prevent="openItemSet\(bonus\.itemSet\.id\)"/)
+  }
+  const dragSelectors = sourceRegion(app, 'const TAURI_WINDOW_INTERACTIVE_SELECTOR =', 'const hasDismissibleSurfaceOpen =')
+  const dragHandler = sourceRegion(app, 'function handleTauriWindowPointerDown(', 'async function enableTauriWindowShell(')
+  assert.match(dragSelectors, /'\[role="button"\]'/)
+  assert.match(dragHandler, /if\s*\(event\.target\.closest\(TAURI_WINDOW_INTERACTIVE_SELECTOR\)\)\s*return/)
+})
+
+test('real Bonus Pano cards resolve their dynamic set colour through the generic Frost profile', () => {
+  const profile = sourceRegion(app, 'function setBonusAccentProfile()', 'type BuildClearScope =')
+  assert.match(profile, /source: 'set-dominant'/)
+  assert.match(profile, /css: 'var\(--bp-accent-color, var\(--set-accent\)\)'/)
+  assert.doesNotMatch(profile, /rgb\(|background|border|box-shadow|radius|strength|emitter/i)
+  assert.doesNotMatch(styles, /\.set-bonus-card\.frost-subpanel\.frost-colored/)
+})
+
+test('Bonus Pano D2 consumes the canonical text roles without changing its layout contract', () => {
+  const title = cssRule('.set-bonus-card h3')
+  const counter = cssRule('.set-bonus-card header > span')
+  const negativeValue = cssRule('.set-bonus-effects .tone-negative strong')
+  const formatNumber = sourceRegion(app, 'function formatEffectNumber(', 'function formatGlobalForgemagieAmount(')
+  const formatAmount = sourceRegion(app, 'function effectDisplayAmount(', 'function effectRangeLabel(')
+
+  assert.match(title, /color:\s*var\(--dc-gray-245-005\);/)
+  assert.match(title, /font:\s*var\(--dc-type-label\);/)
+  assert.doesNotMatch(title, /font-size|font-weight|line-height|var\(--text\)/)
+
+  assert.match(counter, /color:\s*var\(--dc-gray-165-045\);/)
+  assert.match(counter, /font:\s*var\(--dc-type-content\);/)
+  assert.match(counter, /font-variant-numeric:\s*tabular-nums;/)
+  assert.match(counter, /white-space:\s*nowrap;/)
+  assert.doesNotMatch(counter, /font-size|font-weight|line-height|var\(--count\)/)
+
+  assert.match(app, /class="dc-dense-data-value dc-dense-stat-line__value">\{\{ setBonusEffectDisplayAmount\(effect\) \}\}<\/strong>/)
+  assert.match(app, /class="dc-dense-data-label dc-dense-stat-line__label">\{\{ setBonusEffectDisplayName\(effect\) \}\}<\/b>/)
+  assert.match(negativeValue, /color:\s*var\(--dc-data-state-negative\);/)
+  assert.doesNotMatch(negativeValue, /danger|#ff4d5f/i)
+
+  assert.match(formatNumber, /quantityFormatter\.format\(Math\.round\(Number\(value\) \|\| 0\)\)/)
+  assert.doesNotMatch(formatNumber, /['"]\+['"]|\+\$\{/)
+  assert.match(formatAmount, /const suffix = effectUsesPercent\(effect\) \? '%' : ''/)
+  assert.match(formatAmount, /return `\$\{formatEffectNumber\(value\)\}\$\{suffix\}`/)
+  assert.match(app, /function effectToneForValue\(value: number\): string \{\s*return value < 0 \? 'negative' : 'positive'/)
+})
+
+test('Bonus Pano D3 uses capacity-4 and the shared icon-first grammar with no sign placeholder', () => {
+  const effectRows = [...app.matchAll(/<div class="set-bonus-effects">\s*<span[^>]*>([\s\S]*?)<\/span>\s*<\/div>/g)]
+
+  assert.equal(effectRows.length, 2, 'Both rendered set-bonus stacks must retain the same D3 row structure.')
+  for (const [, row] of effectRows) {
+    const iconIndex = row.indexOf('<span class="dc-dense-stat-line__icon">')
+    const fallbackIndex = row.indexOf('<i v-else class="stat-dot"></i>')
+    const valueIndex = row.indexOf('<strong class="dc-dense-data-value dc-dense-stat-line__value">{{ setBonusEffectDisplayAmount(effect) }}</strong>')
+    const labelIndex = row.indexOf('<b class="dc-dense-data-label dc-dense-stat-line__label">{{ setBonusEffectDisplayName(effect) }}</b>')
+    assert.ok(iconIndex >= 0 && fallbackIndex > iconIndex && valueIndex > fallbackIndex && labelIndex > valueIndex)
+    assert.doesNotMatch(row, /effectDisplayAmount|effectDisplayName/)
+    assert.doesNotMatch(row, /sign|minus|padding-left|margin-left|::before|&nbsp;/i)
+  }
+
+  const formatNumber = sourceRegion(app, 'function formatEffectNumber(', 'function formatGlobalForgemagieAmount(')
+  const percentRule = sourceRegion(app, 'function effectUsesPercent(', 'function setBonusEffectDisplayAmount(')
+  const bonusAmount = sourceRegion(app, 'function setBonusEffectDisplayAmount(', 'function setBonusEffectDisplayName(')
+  const bonusLabel = sourceRegion(app, 'function setBonusEffectDisplayName(', 'function effectDisplayAmount(')
+  const effectBlockStart = styles.lastIndexOf('\n.set-bonus-effects {')
+  const effectBlock = styles.slice(effectBlockStart, styles.indexOf('}', effectBlockStart) + 1)
+
+  assert.ok(effectBlockStart >= 0, 'Missing the dedicated Bonus Pano effects block.')
+  assert.match(effectBlock, /2 500 est 29,030273 px/)
+  assert.match(app, /data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"/)
+  assert.doesNotMatch(styles, /grid-template-columns:\s*16px\s+(?:27px|30px)/)
+  assert.doesNotMatch(styles, /--dc-dense-stat-value-track-width|--bp-set-bonus-value-track-width/)
+  assert.match(app, /const quantityFormatter = new Intl\.NumberFormat\('fr-FR'\)/)
+  assert.match(formatNumber, /quantityFormatter\.format\(Math\.round\(Number\(value\) \|\| 0\)\)/)
+  assert.match(bonusAmount, /return effect\.effectId === 795 \? '' : formatEffectNumber\(effectValue\(effect\)\)/)
+  assert.doesNotMatch(bonusAmount, /%|effectUsesPercent|is_in_percent/)
+  assert.match(bonusLabel, /const prefix = effectUsesPercent\(effect\) \? '% ' : ''/)
+  assert.match(bonusLabel, /return `\$\{prefix\}\$\{effectDisplayName\(effect\)\}`/)
+  assert.doesNotMatch(bonusLabel, /is_in_percent/)
+  assert.match(percentRule, /keyword\.endsWith\('ElementResistPercent'\)/)
+  assert.match(percentRule, /keyword === 'criticalHit'/)
+  assert.match(percentRule, /keyword\.startsWith\('dealtDamageMultiplier'\)/)
+  assert.match(percentRule, /keyword\.startsWith\('receivedDamageMultiplier'\)/)
+  const negativeAmount = new Intl.NumberFormat('fr-FR').format(-60)
+  assert.equal(negativeAmount, '-60')
+  assert.deepEqual([...negativeAmount].map((character) => character.codePointAt(0)), [0x2D, 0x36, 0x30])
+})
+
+test('the three-colour legendary profile stays inside the common DcColoredFrost material pipeline', () => {
+  const profiles = sourceRegion(app, 'function legendaryAccentProfile(', 'type BuildClearScope =')
+  const slotProfiles = sourceRegion(app, 'function slotAccentProfile(', 'function slotAccentLevel(')
+  assert.match(profiles, /var\(--dc-legendary-cyan\)[\s\S]*?var\(--dc-legendary-neutral\)[\s\S]*?var\(--dc-legendary-pink\)/)
+  assert.match(slotProfiles, /if \(isLegendaryItem\(item\)\) return LEGENDARY_ACCENT_PROFILE/)
+  assert.doesNotMatch(profiles, /rimTopology|perimeter|renderer|mask/i)
+  assert.doesNotMatch(slotProfiles, /rimTopology|perimeter|renderer|mask/i)
+  assert.doesNotMatch(app, /BonusPanoSurfaceComparison|BonusLegendaryRimTopology|perimeter-continuous|perimeter-pieces/)
+})
+
+test('the DEV bridge never substitutes witness equipment, catalogue data, or Bonus Pano material', () => {
+  const comparison = sourceRegion(app, 'const setBonusCards = computed', 'const setBonusMeasurements =')
+  const candidates = readFileSync(new URL('../src/dev/bonusPanoSurfaceComparison.ts', import.meta.url), 'utf8')
+  assert.match(comparison, /setBonuses\.value\.map/)
+  assert.match(comparison, /equipped\.value\.some/)
+  assert.doesNotMatch(app, /bonusSurfaceEquipment|bonusSurfaceBonuses|bonusSurfaceSampleItems|loadBonusSurfaceComparisonCatalog|bonusSurfaceProps|bonusSurfaceUsesCanonical/)
+  assert.doesNotMatch(candidates, /sampleItemIds|CatalogData|CatalogItem|loadStoredCatalog|applyCuratedOverrides|BONUS_MULTI_EMISSION_STRENGTH_SCALE/)
+})
+
+test('reparenting restores only the lost card focus by identity after render without stealing focus or scrolling', () => {
+  const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
+  assert.match(measure, /document\.activeElement instanceof HTMLElement/)
+  assert.match(measure, /document\.activeElement\.matches\('\.set-bonus-card'\)\s*&&\s*layout\.contains\(document\.activeElement\)/)
+  assert.ok(measure.indexOf('const focusedCard =') < measure.indexOf('setBonusMeasurements.value = { heights, gap }'))
+  assert.match(measure, /if\s*\(focusedCard\)\s*void nextTick\(\(\)\s*=>/)
+  assert.match(measure, /if\s*\(focusedCard\.isConnected\s*\|\|\s*document\.activeElement\s*!==\s*document\.body\)\s*return/)
+  assert.match(measure, /\.find\(\(card\)\s*=>\s*card\.dataset\.setId\s*===\s*focusedCard\.dataset\.setId\)\?\.focus\(\{\s*preventScroll:\s*true\s*\}\)/)
+})

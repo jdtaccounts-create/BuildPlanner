@@ -87,7 +87,7 @@ test('neutral DcAction foreground is isolated from a colored parent while destru
   }
 })
 
-test('Danger pressed keeps its single Danger rim above every colored Frost profile', async () => {
+test('Danger pressed keeps its single Danger rim and homogeneous field above every colored Frost profile', async () => {
   const browser = await chromium.launch({
     executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
     headless: true,
@@ -118,7 +118,7 @@ test('Danger pressed keeps its single Danger rim above every colored Frost profi
       for (const style of styles) {
         assert.equal(style.border, reference.border, `${theme}/${style.id}: Danger pressed retains the shared rim`)
         assert.equal(style.background, reference.background, `${theme}/${style.id}: Danger pressed retains the shared radial topology`)
-        assert.equal((style.background.match(/radial-gradient/g) ?? []).length, 1, `${theme}/${style.id}: one Danger radial only`)
+        assert.equal((style.background.match(/radial-gradient/g) ?? []).length, 0, `${theme}/${style.id}: Danger masks every profile radial`)
       }
     }
   } finally {
@@ -160,22 +160,26 @@ test('stable DcColoredFrost resolves its Frost and Danger foundations in both th
         const beforeFocus = read('danger')
         root.style.setProperty('--dc-danger', 'rgb(17 31 201)')
         await new Promise((resolve) => setTimeout(resolve, 550))
-        return {
+        const beforeBaseMutation = {
           tinted: read('tinted'),
           asserted: read('asserted'),
           preset: read('preset'),
           danger: beforeFocus,
           mutatedDanger: read('danger'),
         }
+        root.style.setProperty('--dc-frost-colored-base', 'rgb(34 45 56)')
+        await new Promise((resolve) => setTimeout(resolve, 550))
+        return { ...beforeBaseMutation, mutatedBase: { tinted: read('tinted'), asserted: read('asserted') } }
       })()`)
 
-      assert.equal(result.tinted.backgroundColor, 'rgb(1, 222, 137)', `${theme}: tinted consumes the shared opaque pigment`)
-      assert.equal(result.asserted.backgroundColor, 'rgb(1, 222, 137)', `${theme}: asserted consumes the shared opaque pigment`)
+      assert.equal(result.tinted.backgroundColor, result.asserted.backgroundColor, `${theme}: tinted and asserted consume one opaque pigment source`)
+      assert.notEqual(result.mutatedBase.tinted.backgroundColor, result.tinted.backgroundColor, `${theme}: tinted consumes the shared opaque pigment`)
+      assert.notEqual(result.mutatedBase.asserted.backgroundColor, result.asserted.backgroundColor, `${theme}: asserted consumes the shared opaque pigment`)
       assert.match(result.preset.background, /radial-gradient/g, `${theme}: preset keeps its resolved topology outside Danger`)
-      assert.equal((result.preset.background.match(/radial-gradient/g) ?? []).length, 3, `${theme}: preset owns exactly three radials outside Danger`)
-      assert.notEqual(result.mutatedDanger.background, result.danger.background, `${theme}: Danger consumes its semantic pigment`)
+      assert.equal((result.preset.background.match(/radial-gradient/g) ?? []).length, 4, `${theme}: preset owns its field and rim topology outside Danger`)
+      assert.notEqual(result.mutatedDanger.backgroundColor, result.danger.backgroundColor, `${theme}: Danger consumes its semantic pigment`)
       assert.notEqual(result.mutatedDanger.border, result.danger.border, `${theme}: Danger rim consumes its semantic pigment`)
-      assert.equal((result.danger.background.match(/radial-gradient/g) ?? []).length, 1, `${theme}: Danger masks the preset topology`)
+      assert.equal((result.danger.background.match(/radial-gradient/g) ?? []).length, 0, `${theme}: Danger masks the preset topology`)
     }
   } finally {
     await browser.close()

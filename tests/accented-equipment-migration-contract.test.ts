@@ -139,7 +139,10 @@ test('the three quick Exos consume DcColoredFrost without adopting the slot pres
 test('all sixteen equipment slots use three DcColoredFrost loops and preserve their domain workflows', () => {
   const app = read('src/App.vue')
   const layout = region(app, 'ref="characterLayout"', '<q-btn\n            class="spell-preview-action"')
-  const components = [...layout.matchAll(/<DcColoredFrost\b[\s\S]*?<\/DcColoredFrost>/g)].map((entry) => entry[0])
+  const legendaryProfile = region(app, 'function legendaryAccentProfile()', '// Slots ordinaires')
+  const components = [...layout.matchAll(/<DcColoredFrost\b[\s\S]*?<\/DcColoredFrost>/g)]
+    .map((entry) => entry[0])
+    .filter((component) => /slotAccentProfile\(slotItems\[slot\.key\]/.test(component))
   const left = stringArray(app, 'LEFT_CHARACTER_SLOT_KEYS')
   const right = stringArray(app, 'RIGHT_CHARACTER_SLOT_KEYS')
   const bottom = stringArray(app, 'DOFUS_SLOT_KEYS')
@@ -162,6 +165,7 @@ test('all sixteen equipment slots use three DcColoredFrost loops and preserve th
   assert.equal(components.filter((component) => /:semantic-state="slotHasConditionIssues\(slot\.key\) \? 'danger' : undefined"/.test(component)).length, 3)
   assert.ok(components.every((component) => !/\s:pressed=|\spressed(?:\s|>)/.test(component)))
   assert.ok(components.every((component) => !/frost-subpanel|frost-control/.test(component)))
+  assert.ok(components.every((component) => !/rimTopology|perimeter|mask|<svg/.test(component)), 'a slot provides a profile only; DcColoredFrost remains the sole material owner')
   assert.ok(components.every((component) => !/<button\b/.test(component)), 'the common button never nests a second button')
   assert.equal(layout.match(/class="icon-slot-item"/g)?.length, 3, 'the slot image wrapper no longer borrows the legacy build-item-card recipe')
   assert.doesNotMatch(layout, /class="item-card build-item-card icon-slot-item"/)
@@ -175,6 +179,10 @@ test('all sixteen equipment slots use three DcColoredFrost loops and preserve th
   assert.equal(layout.match(/:accent-level="slotAccentLevel\(slotItems\[slot\.key\], true\)"/g)?.length, 1)
   assert.equal(layout.match(/:data-set-id="itemSetIdForItem\(slotItems\[slot\.key\]\)"/g)?.length, 2)
   assert.match(layout, /'iconic-relic': Boolean\(slotItems\[slot\.key\]\)/)
+  assert.match(legendaryProfile, /source: 'preset-gradient'/)
+  assert.match(legendaryProfile, /var\(--dc-legendary-cyan\)[\s\S]*?var\(--dc-legendary-neutral\)[\s\S]*?var\(--dc-legendary-pink\)/)
+  assert.doesNotMatch(legendaryProfile, /rgb\(|#(?:2bd6ff|f8fcff|ff58c1)/i)
+  assert.doesNotMatch(legendaryProfile, /emitter|rim|border|mask|svg/i)
   assert.ok(BUILDPLANNER_COVERED_CONTRACTS.some((entry) => entry.consumerId === 'character-equipment-item-slots-colored-frost' && entry.contractId === 'frost-colored'))
 })
 
@@ -218,7 +226,8 @@ test('BuildPlanner keeps domain accent resolution in the host adapter', () => {
   const setCompatibility = adapter.indexOf("getPropertyValue('--set-accent')", frostCompatibility)
   assert.ok(genericEmitter >= 0 && genericEmitter < frostCompatibility && frostCompatibility < setCompatibility)
   assert.match(adapter, /document\.querySelectorAll<HTMLElement>\('\[data-liquid-emitter\]'\)/)
-  assert.match(adapter, /radius: EMITTER_DIFFUSE_RADIUS,[\s\S]*?strength: EMITTER_DIFFUSE_STRENGTH/)
+  assert.match(adapter, /radius: EMITTER_DIFFUSE_RADIUS,[\s\S]*?strength: EMITTER_DIFFUSE_STRENGTH,/)
+  assert.doesNotMatch(adapter, /emitterStrengthFromStyles|dc-liquid-emitter-strength-scale|strength\s*\/\s*2/)
 
   assert.doesNotMatch(app, /exo-color|dofus-color|legendary-material|set-color/i)
 })

@@ -13,7 +13,14 @@ const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
 const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
-const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
+const uiWorkspace = resolve(projectRoot, '..', 'DofusCompanionUI')
+const uiStyles = [
+  readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/tokens/theme.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/compositions/denseData.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatLine.css'), 'utf8'),
+  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatReadout.css'), 'utf8'),
+].join('\n')
 const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
 
 function cssRule(source: string, selector: string): string {
@@ -40,10 +47,14 @@ test('the four BuildPlanner dense-stat panels consume the public readout classes
 })
 
 test('the numeric track is derived from the approved fr-FR Roboto envelope', async () => {
-  const positive = new Intl.NumberFormat('fr-FR').format(DC_DENSE_STAT_VALUE_ENVELOPE.positiveMaximum)
-  const negative = new Intl.NumberFormat('fr-FR').format(DC_DENSE_STAT_VALUE_ENVELOPE.negativeMinimum)
-  assert.equal(positive, '99\u202f999')
-  assert.equal(negative, '-9\u202f999')
+  const capacities = [
+    { token: '--dc-data-value-track-capacity-4', positive: 9_999, negative: -999, expectedCeil: 30, expectedMaximumWidth: 29.0302734375 },
+    { token: '--dc-data-value-track-capacity-5', positive: DC_DENSE_STAT_VALUE_ENVELOPE.positiveMaximum, negative: DC_DENSE_STAT_VALUE_ENVELOPE.negativeMinimum, expectedCeil: 36, expectedMaximumWidth: 35.9150390625 },
+  ]
+  assert.equal(new Intl.NumberFormat('fr-FR').format(capacities[0].positive), '9\u202f999')
+  assert.equal(new Intl.NumberFormat('fr-FR').format(capacities[0].negative), '-999')
+  assert.equal(new Intl.NumberFormat('fr-FR').format(capacities[1].positive), '99\u202f999')
+  assert.equal(new Intl.NumberFormat('fr-FR').format(capacities[1].negative), '-9\u202f999')
 
   const font = readFileSync(resolve(projectRoot, 'node_modules/@quasar/extras/roboto-font/web-font/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjalmUiAw.woff')).toString('base64')
   const browser = await chromium.launch({
@@ -56,30 +67,47 @@ test('the numeric track is derived from the approved fr-FR Roboto envelope', asy
       <style>
         ${uiStyles}
         @font-face { font-family: RobotoMeasured; font-style: normal; font-weight: 700; src: url(data:font/woff;base64,${font}) format('woff'); }
-        .value { box-sizing: border-box; width: var(--dc-dense-stat-value-track-width); font: 700 12px/1 RobotoMeasured; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .value { box-sizing: border-box; display: inline-block; font: 700 12px/1 RobotoMeasured; font-variant-numeric: tabular-nums; white-space: nowrap; }
       </style>
-      <span id="positive" class="value">${positive}</span><span id="negative" class="value">${negative}</span>
+      ${capacities.map(({ token, positive, negative }) => `<span class="value" data-token="${token}" style="width:var(${token})" data-positive="${new Intl.NumberFormat('fr-FR').format(positive)}" data-negative="${new Intl.NumberFormat('fr-FR').format(negative)}"></span>`).join('')}
     `)
-    await page.evaluate(() => document.fonts.ready)
-    const result = await page.evaluate(({ positive, negative }) => {
+    const result = await page.evaluate(async () => {
+      await document.fonts.load('700 12px RobotoMeasured', '9\u202f999-99999\u202f999-9\u202f999')
       const canvas = document.createElement('canvas')
       const context = canvas.getContext('2d')!
       context.font = '700 12px RobotoMeasured'
-      const positiveElement = document.getElementById('positive')!
-      const negativeElement = document.getElementById('negative')!
       return {
-        positiveWidth: context.measureText(positive).width,
-        negativeWidth: context.measureText(negative).width,
-        positiveFits: positiveElement.scrollWidth <= positiveElement.clientWidth,
-        negativeFits: negativeElement.scrollWidth <= negativeElement.clientWidth,
+        fontLoaded: document.fonts.check('700 12px RobotoMeasured', '9\u202f999'),
+        measurements: Array.from(document.querySelectorAll<HTMLElement>('.value'), (element) => {
+        const positive = element.dataset.positive!
+        const negative = element.dataset.negative!
+        const probe = document.createElement('span')
+        probe.textContent = positive
+        element.append(probe)
+        const positiveFits = element.scrollWidth <= element.clientWidth
+        probe.textContent = negative
+        const negativeFits = element.scrollWidth <= element.clientWidth
+        probe.remove()
+        return {
+          token: element.dataset.token!,
+          positiveWidth: context.measureText(positive).width,
+          negativeWidth: context.measureText(negative).width,
+          positiveFits,
+          negativeFits,
+        }
+        }),
       }
-    }, { positive, negative })
+    })
 
-    assert.ok(Math.abs(result.positiveWidth - 35.921875) < 0.01, JSON.stringify(result))
-    assert.ok(Math.abs(result.negativeWidth - 33.75) < 0.01, JSON.stringify(result))
-    assert.equal(Math.ceil(Math.max(result.positiveWidth, result.negativeWidth)), 36)
-    assert.equal(result.positiveFits, true)
-    assert.equal(result.negativeFits, true)
+    assert.equal(result.fontLoaded, true)
+    assert.equal(result.measurements.length, capacities.length)
+    for (const measurement of result.measurements) {
+      const expected = capacities.find((capacity) => capacity.token === measurement.token)!
+      assert.ok(Math.abs(Math.max(measurement.positiveWidth, measurement.negativeWidth) - expected.expectedMaximumWidth) < .01, JSON.stringify(measurement))
+      assert.equal(Math.ceil(Math.max(measurement.positiveWidth, measurement.negativeWidth)), expected.expectedCeil, JSON.stringify(measurement))
+      assert.equal(measurement.positiveFits, true, JSON.stringify(measurement))
+      assert.equal(measurement.negativeFits, true, JSON.stringify(measurement))
+    }
   } finally {
     await browser.close()
   }
@@ -110,10 +138,10 @@ test('the dense-stat grid and state tokens resolve identically in dark and light
         <section id="${theme}" class="dc-theme-${theme}">
           <div class="dc-dense-stat-readout dc-dense-stat-readout__grid" style="width:368px">
             <div class="dc-dense-stat-readout__column">
-              <div class="dc-dense-stat-readout__row" data-dense-stat-state="negative"><strong>-9 999</strong><i style="width:18px;height:18px"></i><span>Libellé</span></div>
+              <div class="dc-dense-stat-readout__row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" data-dense-stat-state="negative"><span class="dc-dense-stat-line__icon"><i style="width:18px;height:18px"></i></span><strong class="dc-dense-stat-line__value">-9 999</strong><span class="dc-dense-stat-line__label">Libellé</span></div>
             </div>
             <div class="dc-dense-stat-readout__column">
-              <div class="dc-dense-stat-readout__row" data-dense-stat-state="buff"><strong>99 999</strong><i style="width:18px;height:18px"></i><span>Libellé</span></div>
+              <div class="dc-dense-stat-readout__row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" data-dense-stat-state="buff"><span class="dc-dense-stat-line__icon"><i style="width:18px;height:18px"></i></span><strong class="dc-dense-stat-line__value">99 999</strong><span class="dc-dense-stat-line__label">Libellé</span></div>
             </div>
           </div>
         </section>
@@ -125,8 +153,8 @@ test('the dense-stat grid and state tokens resolve identically in dark and light
       const grid = host.querySelector<HTMLElement>('.dc-dense-stat-readout__grid')!
       const column = host.querySelector<HTMLElement>('.dc-dense-stat-readout__column')!
       const row = host.querySelector<HTMLElement>('.dc-dense-stat-readout__row')!
-      const negative = host.querySelector<HTMLElement>('[data-dense-stat-state="negative"] > strong')!
-      const buff = host.querySelector<HTMLElement>('[data-dense-stat-state="buff"] > strong')!
+      const negative = host.querySelector<HTMLElement>('[data-dense-stat-state="negative"] > .dc-dense-stat-line__value')!
+      const buff = host.querySelector<HTMLElement>('[data-dense-stat-state="buff"] > .dc-dense-stat-line__value')!
       const gridStyle = getComputedStyle(grid)
       const rowStyle = getComputedStyle(row)
       return {
@@ -146,13 +174,13 @@ test('the dense-stat grid and state tokens resolve identically in dark and light
       assert.equal(geometry.columnGap, '8px')
       assert.equal(geometry.rowGap, '4px')
       assert.equal(geometry.inlineGap, '4px')
-      assert.equal(geometry.rowColumns, '36px 18px 110px')
+      assert.equal(geometry.rowColumns, '18px 36px 110px')
       assert.equal(geometry.rowHeight, 18)
       assert.notEqual(geometry.negative, geometry.buff)
     }
 
     await page.evaluate(() => document.documentElement.style.setProperty('--dc-data-state-negative', 'rgb(13 99 177)'))
-    const after = await page.locator('#dark [data-dense-stat-state="negative"] > strong').evaluate((element) => getComputedStyle(element).color)
+    const after = await page.locator('#dark [data-dense-stat-state="negative"] > .dc-dense-stat-line__value').evaluate((element) => getComputedStyle(element).color)
     assert.equal(after, 'rgb(13, 99, 177)')
 
     await page.evaluate(() => document.documentElement.style.setProperty('--dc-dense-inline-gap', '7px'))
@@ -173,4 +201,51 @@ test('the promoted readout contract declares its exact scope and application cov
 test('lateral Frost hosts and sibling separation consume the structural spacing source', () => {
   assert.match(cssRule(styles, '.stats-list'), /padding:\s*var\(--dc-space-panel\);[\s\S]*?gap:\s*var\(--dc-space-panel\);/)
   assert.match(cssRule(styles, '.characteristic-panel-content'), /padding:\s*var\(--dc-space-panel\);[\s\S]*?gap:\s*var\(--dc-space-panel\);/)
+})
+
+test('the four covered readouts use the real icon-first DOM without a DEV projection', async () => {
+  assert.doesNotMatch(app, /denseStatIconFirstPrototypeEnabled|data-dense-stat-icon-first-prototype/)
+  assert.doesNotMatch(styles, /data-dense-stat-icon-first-prototype/)
+  assert.equal((app.match(/dc-dense-stat-line__icon/g) || []).length >= 4, true)
+
+  const browser = await chromium.launch({
+    executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    headless: true,
+  })
+  try {
+    const page = await browser.newPage({ deviceScaleFactor: 1 })
+    await page.setContent(`
+      <style>${uiStyles}\n${styles}</style>
+      <main class="build-workspace">
+        <div class="dc-dense-stat-readout dc-dense-stat-readout__grid" style="width:368px">
+          <div class="dc-dense-stat-readout__column">
+            <div class="dc-dense-stat-readout__row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" data-dense-stat-state="negative">
+              <span class="dc-dense-stat-line__icon"><i style="width:18px;height:18px"></i></span><strong class="dc-dense-data-value dc-dense-stat-line__value">-9 999</strong><span class="dc-dense-data-label dc-dense-stat-line__label">Libellé</span>
+            </div>
+          </div>
+          <div class="dc-dense-stat-readout__column"></div>
+        </div>
+      </main>
+    `)
+    const geometry = await page.locator('.dc-dense-stat-readout__row').evaluate((row) => {
+      const rowRect = row.getBoundingClientRect()
+      const children = Array.from(row.children).map((child) => child.getBoundingClientRect())
+      const style = getComputedStyle(row)
+      return {
+        columns: style.gridTemplateColumns,
+        gap: style.columnGap,
+        rowWidth: rowRect.width,
+        values: children.map((rect) => ({ x: rect.x - rowRect.x, y: rect.y - rowRect.y, width: rect.width, height: rect.height })),
+        negative: getComputedStyle(row.querySelector('strong')!).color,
+      }
+    })
+    assert.equal(geometry.columns, '18px 36px 110px')
+    assert.equal(geometry.gap, '4px')
+    assert.equal(geometry.rowWidth, 172)
+    assert.deepEqual(geometry.values.map(({ x, width }) => [x, width]), [[0, 18], [22, 36], [62, 110]])
+    assert.deepEqual(geometry.values.map(({ y, height }) => y + height / 2), [9, 9, 9])
+    assert.notEqual(geometry.negative, '')
+  } finally {
+    await browser.close()
+  }
 })
