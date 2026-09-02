@@ -11,21 +11,33 @@
   [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
 - **Chantier ouvert :** Bonus Pano. L'audit du 30 août est complet sur son
   périmètre déterministe, mais la composition reste non promue.
-- **Prochain jalon :** D4 Bonus Pano — largeur / wrap. D3 est fermé : ligne
+- **Jalon fermé :** D4 Bonus Pano est validé perceptuellement dans Tauri. Il
+  fixe des mini-slots locaux `40 × 40 px`, une image locale `32 × 32 px`, une
+  largeur de carte dérivée (`4 × 40 + 3 × 8 + 2 × 8 + 2 × 1 = 202 px`), une
+  hauteur intrinsèque et le titre en wrap naturel. Une pièce non équipée reste
+  `set-dominant` / `tinted` : seul son `img` réel consomme
+  `grayscale(var(--dc-deemphasized-grayscale))`; le shell reste intact. Une
+  pièce équipée reste `set-dominant` / `asserted`, sans désaturation. La
+  fondation provient de `@dofus-companion/ui` verrouillé sur
+  `42294dbcaf91742f43d40f0d4706450e85b662a1`. D3 est fermé : ligne
   `icône → valeur → libellé` dense/capacity-4 (18 / 30 px), baseline
   titre/compteur, gaps fonctionnels 8 px, padding carte 8 px, grille des
   pièces 4 colonnes/gap 8 px, absence de séparateur pièces→effets et rythme
   dense `--dc-dense-stat-row-gap`. D3.7a est validé ; D3.7b (géométrie
-  coque→représentation) est explicitement transféré à D4. D5 accès vertical
-  reste ensuite à décider.
+  coque→représentation) est traité par D4. Le fallback texte sans image,
+  notamment son padding local `3 px`, est une dette explicitement différée au
+  futur chantier transversal des représentations sans asset. **NEXT : D5 Bonus
+  Pano — accès vertical / overflow.**
 
 ## Bloqueurs et décisions humaines
 
-- Bonus Pano : D1 surface/états, D2 typographie/signes et D3 sont fermés après
-  validation humaine Tauri. D3.7a conserve les mini-cases `DcColoredFrost`
-  compactes, équipées `set-dominant` / `asserted`, et l'atténuation générique
-  non équipée ; D3.7b est différé à D4 largeur/wrap. D5 accès vertical reste à
-  décider. La composition reste non promue et non COVERED.
+- Bonus Pano : D1 surface/états, D2 typographie/signes, D3 et D4 sont fermés
+  après validation humaine Tauri. D4 conserve les mini-cases `DcColoredFrost`
+  compactes : non équipé `set-dominant` / `tinted`, image seule désaturée par
+  la fondation UI `--dc-deemphasized-grayscale`; équipé `set-dominant` /
+  `asserted`. Le fallback texte sans image reste différé à un chantier
+  transversal. **D5 accès vertical / overflow est le prochain chantier.** La
+  composition reste non promue et non COVERED.
 - Le garde-fou DEV Bonus Pano est conditionnel et désactivé par défaut ; il
   suspend Sync et l’updater pendant un comparatif sans modifier la résolution
   Git canonique du package UI.

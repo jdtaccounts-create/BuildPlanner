@@ -4010,6 +4010,26 @@ input[type='number']::-webkit-outer-spin-button {
      un chantier distinct ; un contrôle ne rétrécit pas pour y répondre. */
   --build-slot-size: 88px;
   --build-slot-gap: var(--dc-space-content);
+  /* D4 Bonus Pano : largeur de carte dérivée de quatre mini-slots, de leurs
+     trois intervalles, des deux insets et des deux bords matériels. */
+  --bp-set-bonus-mini-slot-size: 40px;
+  --bp-set-bonus-item-image-size: 32px;
+  --bp-set-bonus-mini-grid-width: calc(
+    var(--bp-set-bonus-mini-slot-size)
+    + var(--bp-set-bonus-mini-slot-size)
+    + var(--bp-set-bonus-mini-slot-size)
+    + var(--bp-set-bonus-mini-slot-size)
+    + var(--dc-space-content)
+    + var(--dc-space-content)
+    + var(--dc-space-content)
+  );
+  --bp-set-bonus-card-width: calc(
+    var(--bp-set-bonus-mini-grid-width)
+    + var(--dc-space-content)
+    + var(--dc-space-content)
+    + var(--dc-material-border-width)
+    + var(--dc-material-border-width)
+  );
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -4031,7 +4051,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   padding: 0 var(--dc-space-panel);
   display: grid;
-  grid-template-columns: minmax(148px, 198px) repeat(6, var(--build-slot-size)) minmax(148px, 198px);
+  grid-template-columns: var(--bp-set-bonus-card-width) repeat(6, var(--build-slot-size)) var(--bp-set-bonus-card-width);
   grid-template-rows: repeat(6, var(--build-slot-size));
   justify-content: center;
   align-items: stretch;
@@ -4230,6 +4250,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .set-bonus-card {
+  box-sizing: border-box;
   min-width: 0;
   display: grid;
   align-content: start;
@@ -4269,25 +4290,23 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .set-bonus-items {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, var(--bp-set-bonus-mini-slot-size));
   gap: var(--dc-space-content);
 }
 
 .set-bonus-items > .set-bonus-item {
-  /* D3.7a : DcColoredFrost possède la matière, son unique bord et le rayon
-     compact. D3.7b conserve séparément la géométrie image en parité jusqu'à
-     la décision D4. */
+  /* D4 : DcColoredFrost possède la matière, son unique bord et le rayon
+     compact. La géométrie de la mini-pièce est locale à Bonus Pano. */
+  box-sizing: border-box;
   min-width: 0;
   display: grid;
-  aspect-ratio: 1;
+  inline-size: var(--bp-set-bonus-mini-slot-size);
+  block-size: var(--bp-set-bonus-mini-slot-size);
   place-items: center;
   padding: 3px;
   color: var(--muted);
 }
 
-/* Prototype de parité D3.7 : la miniature image seule conserve exactement
-   l'espace utile créé auparavant par padding 3px, sans promouvoir de ratio
-   ni de taille finale avant D4. Les fallbacks textuels gardent leur padding. */
 .set-bonus-items > .set-bonus-item.set-bonus-item--image {
   padding: 0;
 }
@@ -4299,22 +4318,15 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .set-bonus-items > .set-bonus-item.set-bonus-item--image img {
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
+  width: var(--bp-set-bonus-item-image-size);
+  height: var(--bp-set-bonus-item-image-size);
 }
 
-/* D3.7a validé : la pièce non équipée s'atténue entièrement sans devenir
-   disabled. La fondation physique commune ne change pas sa sémantique métier. */
-.set-bonus-items > .set-bonus-item:not(.equipped) {
-  opacity: var(--dc-deemphasized-opacity);
-  transition: opacity .16s ease;
-}
-
-/* Traitement applicatif de représentation conservé après validation humaine :
-   l'image non équipée reste désaturée, sans opacité enfant ni brightness.
-   Le fallback texte hérite mécaniquement de l'atténuation de sa coque. */
-.set-bonus-items > .set-bonus-item:not(.equipped) > :is(img, b) {
-  filter: grayscale(.82);
+/* D4 test visuel : la pièce non équipée conserve sa surface tinted et son rim
+   neutre. Seule son image réelle consomme l'intensité physique commune de
+   désaturation; le fallback texte reste hors périmètre. */
+.set-bonus-items > .set-bonus-item:not(.equipped).set-bonus-item--image img {
+  filter: grayscale(var(--dc-deemphasized-grayscale));
   transition: filter .16s ease;
 }
 
@@ -6379,9 +6391,6 @@ input[type='number']::-webkit-outer-spin-button {
     grid-template-columns: minmax(250px, 320px) minmax(520px, 1fr) minmax(270px, 330px);
   }
 
-  .character-layout {
-    grid-template-columns: 74px repeat(6, var(--build-slot-size)) 74px;
-  }
 }
 
 @media (max-width: 780px) {

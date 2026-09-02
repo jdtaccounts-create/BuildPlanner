@@ -1,6 +1,6 @@
 # Bonus Pano — audit de composition du 30 août 2026
 
-> **NON PROMUE — DÉCISIONS HUMAINES RESTANTES.**
+> **NON PROMUE — D1 À D4 FERMÉS ; D5 ACCÈS VERTICAL / OVERFLOW RESTE OUVERT.**
 > Snapshot d'audit, pas un nouveau contrat DA. Les valeurs observées ci-dessous
 > ne deviennent ni des tokens ni des minima de fenêtre. Aucun registry,
 > fingerprint, package commun, comportement Sync ou minimum natif n'a été modifié.
@@ -12,8 +12,8 @@
 - Dirty initial : uniquement `BUILDPLANNER_PRODUCT_ROADMAP.md`, modification
   documentaire Sync préexistante, laissée intacte. SHA-256 avant/après :
   `0B2DF7F2234932658A4330172A439607ACFD54A91811B89F6568155A07C58F0A`.
-- Fondation consommée : `@dofus-companion/ui` v0.1.1,
-  SHA `e2d5ff12833e945dced9148e5fbe53f04cb9a259`, inchangée.
+- Fondation consommée à la clôture D4 : `@dofus-companion/ui` v0.1.1,
+  SHA `42294dbcaf91742f43d40f0d4706450e85b662a1`.
 - Références lues : `AGENTS.md`, roadmap, design system, registry, catalogue,
   playbook et implementation status de la fondation, documentation Ganesh/Graphite.
 - Les sept Frost latéraux, Conditions, les minima de fenêtre, Sync et les
@@ -324,8 +324,8 @@ Dark/light, pressed, Danger, Focus et hover suivent les états `DcColoredFrost`
 déjà contractuels. Les réglages pressed ne sont pas rouverts.
 
 **Frontière :** D1 ferme seulement la surface et les états. Bonus Pano reste
-non promu. D2 est désormais fermé; D3 (composition), D4 (largeur/wrap) et D5
-(accès vertical) demeurent ouverts.
+non promu. D2, D3 et D4 sont désormais fermés; seul D5 (accès vertical /
+overflow) demeure ouvert.
 
 **Application produit :** les deux occurrences de `set-bonus-card` consomment
 désormais `DcColoredFrost` en profil `set-dominant`, niveau `asserted`. La
@@ -482,9 +482,9 @@ répartition. Deux witnesses de somme de hauteur ont été ajoutés.
 
 ## F. Legacy conservé et frontières
 
-- **D4–D5 :** D1, D2 et D3 sont validés humainement. D3.7b — géométrie
-  coque→représentation — est explicitement transféré à D4 ; restent la
-  largeur/le wrap et l'absence de contrat d'overflow vertical.
+- **D5 :** D1 à D4 sont validés humainement. D3.7b — géométrie
+  coque→représentation — a été fermé par D4. Reste l'absence de contrat
+  d'accès vertical / overflow.
 - **C hors scope :** responsive global, notamment74 et latéraux320/330 à1280.
 - **Familles différées :** icônes, aperçu d'item/tooltip riche, item-card
   universelle, renderer3D. Leurs interfaces sont inventoriées, pas redessinées.
@@ -589,8 +589,8 @@ est invalidé comme capacité par cette mesure canonique. Le micro-gap reste
 déjà validé. L’icône commune passe de `16 px` à `18 px` ; la piste `30 px` et
 cette icône ont été validées perceptuellement dans Tauri. La clôture D3 ajoute
 le rythme vertical partagé et valide D3.7a ; seule D3.7b est transférée à D4.
-D4 largeur/wrap et D5 overflow restent ouverts ; Bonus Pano reste non promu et
-non COVERED.
+D4 largeur/wrap est fermé après validation humaine Tauri ; D5 overflow reste
+ouvert. Bonus Pano demeure non promu et non COVERED.
 
 ## L. D3 — décisions appliquées et audit ciblé du 1er septembre
 
@@ -657,7 +657,7 @@ hériter de cette profondeur par proximité visuelle.
 appliqués et validés. D3.7b est transféré à D4 largeur/wrap ; D5 overflow n'est
 pas commencé. Bonus Pano demeure non promu et non COVERED.
 
-### D3.7a — coque / matière / états — VALIDÉE HUMAINEMENT
+### D3.7a — coque / matière / états — VALIDÉE HUMAINEMENT, RECETTE TRANSITOIRE
 
 Chaque mini-pièce utilise `DcColoredFrost` avec `radius="compact"` : la
 primitive possède l'unique bord, le fond Frost et le rayon compact. La
@@ -665,8 +665,8 @@ validation humaine D3.7a retient le profil `set-dominant`, `asserted` et
 l'émetteur canonique pour une pièce équipée. Une pièce non équipée reste
 neutre, sans profil ni `accentLevel`, et son shell complet reçoit
 `var(--dc-deemphasized-opacity)` ; ce n'est ni l'état sémantique `disabled` ni
-un contrat Bonus Pano. Son image conserve seulement `grayscale(.82)`, sans
-l'ancienne opacity enfant ni `brightness(.58)`.
+un contrat Bonus Pano. Sa recette locale d'atténuation est entièrement
+remplacée par D4.
 
 La géométrie de l'image n'est pas décidée ici : pour une image disponible,
 elle reste en parité `shell - 8 px` via le mécanisme D3.7 existant. Le fallback
@@ -675,3 +675,38 @@ taille coque → représentation : différée à D4**, après décision largeur/
 
 **D3.5 :** le row-gap dense de `4 px` est fourni par
 `--dc-dense-stat-row-gap` et consommé par les listes répétées Bonus Pano et FM.
+
+### D4 — largeur, mini-cases et atténuation — FERMÉ APRÈS VALIDATION HUMAINE TAURI
+
+La piste latérale Bonus Pano est désormais une largeur locale dérivée, non une
+borne `minmax` : `4 × 40 px` de mini-cases, `3 × 8 px` de gaps contenu,
+`2 × 8 px` d'insets de carte et `2 × 1 px` de bord matériel donnent une carte
+de `202 px` avec les valeurs actuelles. Les sources locales uniques sont
+`--bp-set-bonus-mini-slot-size: 40px` et
+`--bp-set-bonus-item-image-size: 32px`; elles appartiennent à la composition
+BuildPlanner, sans promotion en token UI. La grille a quatre colonnes, donc le
+maximum courant de huit pièces occupe au plus deux rangées. La hauteur de carte
+reste entièrement intrinsèque et le titre conserve son wrap naturel.
+
+Une mini-pièce non équipée consomme `DcColoredFrost` `set-dominant` /
+`tinted`. Son fond et son rim restent non filtrés; seul son `img` réel applique
+`filter: grayscale(var(--dc-deemphasized-grayscale))`. Elle n'est ni disabled
+ni opacity/brightness-traitée. Une pièce équipée reste `set-dominant` /
+`asserted`, sans grayscale : rim accentué et émission canoniques, image couleur
+normale. Cette consommation explicite utilise la fondation physique UI; elle ne
+modifie pas `DcColoredFrost` et ne fait pas du grayscale un état de la primitive.
+
+Le fallback texte sans image conserve son `padding: 3px`. C'est une dette
+connue hors périmètre D4, **DEFERRED** au futur chantier transversal des
+représentations sans asset/fallback : aucune conclusion sur la disponibilité
+des images ni correction isolée ne doit être déduite ici.
+
+**Statut :** conformité mécanique et validation perceptuelle Tauri acquises.
+D4 est fermé. Les deux findings legacy D4,
+`--bp-set-bonus-mini-slot-size: 40px` et
+`--bp-set-bonus-item-image-size: 32px`, sont des dimensions applicatives
+locales justifiées : aucune promotion DS, baseline, fingerprint ou allowlist.
+La largeur `202 px` reste une conséquence de la formule, jamais une constante
+autorisatrice. Aucun responsive ou minimum de fenêtre n'est décidé ici. Bonus
+Pano demeure non promu/non COVERED et **D5 accès vertical / overflow** n'est
+pas commencé.

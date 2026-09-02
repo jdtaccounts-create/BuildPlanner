@@ -262,7 +262,7 @@ test('slot material ignores legacy forgemagie markers and derives invalid condit
   assert.match(adapter, /element\.style\.removeProperty\('--relic-color-c'\)/)
 })
 
-test('the desktop equipment composition is a fixed 88 px parameterized 6 by 6 matrix with no distributed geometry', () => {
+test('the desktop equipment composition keeps its fixed 88 px matrix while Bonus Pano owns a derived D4 card track', () => {
   const style = read('src/style.css')
   const stage = cssRule(style, '.character-stage')
   const layout = cssRule(style, '.character-layout')
@@ -278,12 +278,17 @@ test('the desktop equipment composition is a fixed 88 px parameterized 6 by 6 ma
 
   assert.match(stage, /--build-slot-size:\s*88px;/)
   assert.match(stage, /--build-slot-gap:\s*var\(--dc-space-content\);/)
+  assert.match(stage, /--bp-set-bonus-mini-slot-size:\s*40px;/)
+  assert.match(stage, /--bp-set-bonus-item-image-size:\s*32px;/)
+  assert.match(stage, /--bp-set-bonus-mini-grid-width:\s*calc\([\s\S]*?var\(--bp-set-bonus-mini-slot-size\)[\s\S]*?var\(--dc-space-content\)[\s\S]*?\);/)
+  assert.match(stage, /--bp-set-bonus-card-width:\s*calc\([\s\S]*?var\(--bp-set-bonus-mini-grid-width\)[\s\S]*?var\(--dc-material-border-width\)[\s\S]*?\);/)
   assert.equal(style.match(/--build-slot-size\s*:/g)?.length, 1)
   assert.equal(style.match(/--build-slot-gap\s*:/g)?.length, 1)
-  assert.doesNotMatch(stage, /(?:vh|clamp|round|calc)\s*\(/, 'the desktop slot owner never shrinks from viewport height')
+  assert.doesNotMatch(stage, /--build-slot-size:\s*(?:vh|clamp|round|calc)\s*\(/, 'the desktop slot size never shrinks from viewport height')
   assert.doesNotMatch(style, /--build-(?:stack-height|layout-height|dofus-gap)\s*:/)
 
-  assert.match(layout, /grid-template-columns:\s*minmax\(148px, 198px\) repeat\(6, var\(--build-slot-size\)\) minmax\(148px, 198px\);/)
+  assert.match(layout, /grid-template-columns:\s*var\(--bp-set-bonus-card-width\) repeat\(6, var\(--build-slot-size\)\) var\(--bp-set-bonus-card-width\);/)
+  assert.doesNotMatch(layout, /minmax\(148px, 198px\)|\b74px\b|calc\(/)
   assert.match(layout, /grid-template-rows:\s*repeat\(6, var\(--build-slot-size\)\);/)
   assert.match(layout, /gap:\s*var\(--build-slot-gap\);/)
   assert.match(layout, /left:\s*var\(--build-layout-snap-x, 0px\);/)
