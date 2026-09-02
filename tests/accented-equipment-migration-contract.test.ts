@@ -303,6 +303,8 @@ test('the desktop equipment composition is a fixed 88 px parameterized 6 by 6 ma
   assert.match(dofus, /gap:\s*var\(--build-slot-gap\);/)
   assert.doesNotMatch(dofus, /space-between|gap:\s*0/)
   assert.match(compactSlot, /width:\s*var\(--build-slot-size\);[\s\S]*?height:\s*var\(--build-slot-size\);/)
+  assert.match(compactSlot, /--build-slot-image-track:\s*62px;/)
+  assert.match(compactSlot, /padding:\s*0;/)
   assert.match(portrait, /width:\s*100%;[\s\S]*?height:\s*100%;/)
   assert.doesNotMatch(portrait, /calc\(|268px/)
 
@@ -343,6 +345,25 @@ test('the desktop equipment composition is a fixed 88 px parameterized 6 by 6 ma
   assert.match(emptyIcon, /width:\s*min\(66px, 100%\);/)
   assert.match(emptyIcon, /height:\s*min\(66px, 100%\);/)
   assert.match(emptyIcon, /object-fit:\s*contain;/)
+})
+
+test('image-only equipment shells use explicit centered tracks instead of sizing padding', () => {
+  const style = read('src/style.css')
+  const compactSlot = cssRule(style, '.compact-slot-card')
+  const slotImage = cssRule(style, '.slot-card.filled .icon-slot-item img,\n.slot-card.filled .icon-slot-item .image-fallback')
+  const iconWrapper = cssRule(style, '.icon-slot-item')
+  const conditionSlot = cssRule(style, '.condition-issues-card__slot')
+  const savedImage = cssRule(style, '.saved-build-slot img')
+
+  assert.match(compactSlot, /--build-slot-image-track:\s*62px;/)
+  assert.match(compactSlot, /padding:\s*0;/)
+  assert.match(iconWrapper, /padding:\s*0;/)
+  assert.match(slotImage, /width:\s*var\(--build-slot-image-track\);[\s\S]*?height:\s*var\(--build-slot-image-track\);/)
+  assert.match(conditionSlot, /--build-slot-image-track:\s*90px;/)
+  assert.match(savedImage, /width:\s*32px;[\s\S]*?height:\s*32px;[\s\S]*?padding:\s*0;/)
+  assert.doesNotMatch(compactSlot, /padding:\s*6px;/)
+  assert.doesNotMatch(iconWrapper, /padding:\s*6px;/)
+  assert.doesNotMatch(savedImage, /padding:\s*3px;/)
 })
 
 test('the accent migration does not change the frozen Liquid renderer limits', () => {

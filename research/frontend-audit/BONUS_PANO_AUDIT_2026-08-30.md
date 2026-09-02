@@ -482,9 +482,9 @@ répartition. Deux witnesses de somme de hauteur ont été ajoutés.
 
 ## F. Legacy conservé et frontières
 
-- **D3 restant, D4–D5 :** D2, Negative et la première sous-décision D3
-  `icône → valeur → libellé` sont validés humainement. Restent les relations
-  internes de carte, les bornes148/198 et l'absence de contrat d'overflow.
+- **D4–D5 :** D1, D2 et D3 sont validés humainement. D3.7b — géométrie
+  coque→représentation — est explicitement transféré à D4 ; restent la
+  largeur/le wrap et l'absence de contrat d'overflow vertical.
 - **C hors scope :** responsive global, notamment74 et latéraux320/330 à1280.
 - **Familles différées :** icônes, aperçu d'item/tooltip riche, item-card
   universelle, renderer3D. Leurs interfaces sont inventoriées, pas redessinées.
@@ -587,6 +587,91 @@ relevé historique `26,875 → 27 px` ci-dessus reste une trace de l’audit, ma
 est invalidé comme capacité par cette mesure canonique. Le micro-gap reste
 `--dc-dense-inline-gap`; le pourcentage reste dans le libellé selon le mapping
 déjà validé. L’icône commune passe de `16 px` à `18 px` ; la piste `30 px` et
-cette icône ont été validées perceptuellement dans Tauri. Cette migration
-ne ferme ni D3 groupement/spacing, ni D4 largeur/wrap, ni D5 overflow ; Bonus
-Pano reste non promu et non COVERED.
+cette icône ont été validées perceptuellement dans Tauri. La clôture D3 ajoute
+le rythme vertical partagé et valide D3.7a ; seule D3.7b est transférée à D4.
+D4 largeur/wrap et D5 overflow restent ouverts ; Bonus Pano reste non promu et
+non COVERED.
+
+## L. D3 — décisions appliquées et audit ciblé du 1er septembre
+
+### Décisions appliquées
+
+| Point | Avant | Après | Source |
+| --- | --- | --- | --- |
+| D3.2 header | `gap: 7px`, alignement haut | baseline structurelle, gap `8 px` | `--dc-space-content` + baseline CSS Grid |
+| D3.3 contenu carte | padding `9 px` | padding `8 px` | `--dc-space-content` |
+| D3.4 groupements carte | gap `7 px` | gap `8 px` | `--dc-space-content` |
+| D3.6 grille pièces | 4 colonnes, gap `4 px` | 4 colonnes, gap `8 px` | `--dc-space-content` |
+| D3.8 pièces → effets | bord local et padding haut `6 px` | aucun séparateur ; group gap `8 px` seul | relation fonctionnelle de carte |
+
+Le `4 px` de la liste d'effets relève du rythme vertical de lignes
+`dense-stat-line` répétées ; son câblage commun est clôturé en D3.5 ci-dessous.
+
+### D3.5 — ownership du row-gap
+
+Les trois occurrences ont le même rôle précis : le rythme vertical entre
+lignes `dense-stat-line` répétées, sans rapport avec le micro-gap inline ni
+avec la séparation fonctionnelle des groupes.
+
+| Occurrence | Source actuelle | Rôle |
+| --- | --- | --- |
+| `dense-stat-readout` | `--dc-dense-stat-row-gap: 4px` du package UI | lignes d'une colonne de relevé dense |
+| Forgemagie globale | `row-gap: var(--dc-dense-stat-row-gap)` | lignes `dense-stat-line` de la liste FM |
+| Bonus Pano | `gap: var(--dc-dense-stat-row-gap)` | lignes `dense-stat-line` de la liste d'effets |
+
+Le nom recommandé reste `--dc-dense-stat-row-gap` : il décrit une
+micro-géométrie dense de ligne, sans la limiter au wrapper
+`dense-stat-readout`. Il ne devient pas un spacing global et ne couvre ni
+Allocation, ni Tags, ni `--dc-dense-inline-gap`.
+
+La fondation a été promue dans DofusCompanionUI, puis BuildPlanner a été repinné
+sur `d3be9e161d4c5f22977849fedf1f48e695b422f1`. Les consommateurs FM et Bonus
+Pano consomment désormais cette source sans étendre son rôle à Allocation,
+Tags ou au micro-gap inline.
+
+### D3.7 — mini-cases, mesures et résultat
+
+| Surface | Taille extérieure | Inset image | Taille utile | Source / statut |
+| --- | ---: | ---: | ---: | --- |
+| Slot principal | `88 px` | `6 px` coque, puis `6 px` du wrapper image | `64 px` image dans la chaîne actuelle | slot d'équipement `DcColoredFrost`, composition distincte |
+| Mini-case Bonus Pano avant D3.6 à carte 198 | `41.5 px` | `3 px` | `35.5 px` | CSS local legacy |
+| Mini-case Bonus Pano après D3.6 à carte 198 | `39 px` | `3 px` | `33 px` | CSS local legacy ; quatre colonnes, gap8 |
+| Preview build sauvegardé | `40 px` | `3 px` | `34 px` | miniature proportionnelle legacy documentée |
+
+La relation `88 / 6` et `40 / 3` ne suffit pas à dériver le `3 px` Bonus
+Pano : les tailles, les chaînes de wrappers et les rôles diffèrent. Le
+padding3 Bonus Pano est classé **C — invariant local legacy non justifié**,
+pas `--dc-space-compact-inset`, dont l'ownership reste le Rack compact.
+
+Le rayon compact `10 px` est désormais porté par `DcColoredFrost` : une seule
+arête matérielle et une matière neutre non équipée. La validation humaine D3.7a
+retient pour une pièce équipée le profil `set-dominant`, le niveau `asserted`
+et l'émetteur canonique ; elle ne retient aucune recette locale de fond, bord
+ou émission.
+
+`stacked` n'est pas applicable : il appartient aujourd'hui à `DcCompactControl`
+dans un Rack et ne décrit pas une mini-case d'item. La mini-case ne doit pas
+hériter de cette profondeur par proximité visuelle.
+
+**Statut après clôture D3 :** D3.2, D3.3, D3.4, D3.5, D3.6, D3.7a et D3.8 sont
+appliqués et validés. D3.7b est transféré à D4 largeur/wrap ; D5 overflow n'est
+pas commencé. Bonus Pano demeure non promu et non COVERED.
+
+### D3.7a — coque / matière / états — VALIDÉE HUMAINEMENT
+
+Chaque mini-pièce utilise `DcColoredFrost` avec `radius="compact"` : la
+primitive possède l'unique bord, le fond Frost et le rayon compact. La
+validation humaine D3.7a retient le profil `set-dominant`, `asserted` et
+l'émetteur canonique pour une pièce équipée. Une pièce non équipée reste
+neutre, sans profil ni `accentLevel`, et son shell complet reçoit
+`var(--dc-deemphasized-opacity)` ; ce n'est ni l'état sémantique `disabled` ni
+un contrat Bonus Pano. Son image conserve seulement `grayscale(.82)`, sans
+l'ancienne opacity enfant ni `brightness(.58)`.
+
+La géométrie de l'image n'est pas décidée ici : pour une image disponible,
+elle reste en parité `shell - 8 px` via le mécanisme D3.7 existant. Le fallback
+texte conserve son padding et ne consomme pas cette règle d'image. **D3.7b —
+taille coque → représentation : différée à D4**, après décision largeur/wrap.
+
+**D3.5 :** le row-gap dense de `4 px` est fourni par
+`--dc-dense-stat-row-gap` et consommé par les listes répétées Bonus Pano et FM.

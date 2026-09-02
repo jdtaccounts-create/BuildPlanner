@@ -58,9 +58,9 @@ test('global forgemagie derives column capacity from the rendered row pitch', ()
   assert.doesNotMatch(app, /Math\.floor\(\(forgemagieList\.clientHeight \+ 4\) \/ 28\)/)
   const list = cssRule('.global-forgemagie-list')
   assert.match(app, /class="global-forgemagie-row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5"/)
-  assert.match(list, /row-gap:\s*4px;/)
+  assert.match(list, /row-gap:\s*var\(--dc-dense-stat-row-gap\);/)
   assert.match(list, /column-gap:\s*var\(--dc-space-content\);/)
-  assert.doesNotMatch(list, /--dc-dense-stat-row-gap/)
+  assert.doesNotMatch(list, /row-gap:\s*4px;/)
 })
 
 test('global forgemagie shares capacity-5 without a local 43px track', async () => {

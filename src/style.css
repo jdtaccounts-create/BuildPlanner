@@ -4104,13 +4104,14 @@ input[type='number']::-webkit-outer-spin-button {
 .set-accent-bronze { --set-accent: #b7835d; }
 
 .compact-slot-card {
+  --build-slot-image-track: 62px;
   position: relative;
   width: var(--build-slot-size);
   height: var(--build-slot-size);
   display: grid;
   grid-template-rows: 1fr;
   place-items: center;
-  padding: 6px;
+  padding: 0;
 }
 
 .build-item-card {
@@ -4135,7 +4136,7 @@ input[type='number']::-webkit-outer-spin-button {
   grid-template-columns: 1fr;
   place-items: center;
   gap: 0;
-  padding: 6px;
+  padding: 0;
   border-radius: 12px;
 }
 
@@ -4151,8 +4152,8 @@ input[type='number']::-webkit-outer-spin-button {
 
 .slot-card.filled .icon-slot-item img,
 .slot-card.filled .icon-slot-item .image-fallback {
-  width: 100%;
-  height: 100%;
+  width: var(--build-slot-image-track);
+  height: var(--build-slot-image-track);
 }
 
 .build-item-card img,
@@ -4232,8 +4233,8 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   display: grid;
   align-content: start;
-  gap: 7px;
-  padding: 9px;
+  gap: var(--dc-space-content);
+  padding: var(--dc-space-content);
   cursor: pointer;
 }
 
@@ -4241,8 +4242,8 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 7px;
+  align-items: baseline;
+  gap: var(--dc-space-content);
 }
 
 .set-bonus-card h3 {
@@ -4265,38 +4266,56 @@ input[type='number']::-webkit-outer-spin-button {
 .set-bonus-effects {
   min-width: 0;
   display: grid;
-  gap: 4px;
 }
 
 .set-bonus-items {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dc-space-content);
 }
 
-.set-bonus-items > span {
+.set-bonus-items > .set-bonus-item {
+  /* D3.7a : DcColoredFrost possède la matière, son unique bord et le rayon
+     compact. D3.7b conserve séparément la géométrie image en parité jusqu'à
+     la décision D4. */
   min-width: 0;
   display: grid;
   aspect-ratio: 1;
   place-items: center;
   padding: 3px;
-  border: 1px solid color-mix(in srgb, var(--stroke) 78%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel-soft) 74%, transparent);
   color: var(--muted);
-  filter: grayscale(.82) brightness(.58);
-  opacity: .48;
-  transition: filter .16s ease, opacity .16s ease, border-color .16s ease;
 }
 
-.set-bonus-items > span.equipped.set-accent {
-  border-color: color-mix(in srgb, var(--set-accent) 78%, var(--stroke));
-  filter: none;
-  opacity: 1;
+/* Prototype de parité D3.7 : la miniature image seule conserve exactement
+   l'espace utile créé auparavant par padding 3px, sans promouvoir de ratio
+   ni de taille finale avant D4. Les fallbacks textuels gardent leur padding. */
+.set-bonus-items > .set-bonus-item.set-bonus-item--image {
+  padding: 0;
 }
 
 .set-bonus-items img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.set-bonus-items > .set-bonus-item.set-bonus-item--image img {
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+}
+
+/* D3.7a validé : la pièce non équipée s'atténue entièrement sans devenir
+   disabled. La fondation physique commune ne change pas sa sémantique métier. */
+.set-bonus-items > .set-bonus-item:not(.equipped) {
+  opacity: var(--dc-deemphasized-opacity);
+  transition: opacity .16s ease;
+}
+
+/* Traitement applicatif de représentation conservé après validation humaine :
+   l'image non équipée reste désaturée, sans opacité enfant ni brightness.
+   Le fallback texte hérite mécaniquement de l'atténuation de sa coque. */
+.set-bonus-items > .set-bonus-item:not(.equipped) > :is(img, b) {
+  filter: grayscale(.82);
+  transition: filter .16s ease;
 }
 
 .set-bonus-items b {
@@ -4309,8 +4328,7 @@ input[type='number']::-webkit-outer-spin-button {
   /* Bonus Pano : corpus + formatter fr-FR + Contenu UI tabulaire.
      La mesure canonique chargée de 2 500 est 29,030273 px : le rôle commun
      capacity-4 l'arrondit à 30 px; le % reste dans le libellé. */
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--stroke) 78%, transparent);
+  gap: var(--dc-dense-stat-row-gap);
 }
 
 .set-bonus-effects .dc-dense-stat-line__icon .stat-dot {
@@ -5036,10 +5054,10 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .saved-build-slot img {
-  width: 100%;
-  height: 100%;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
-  padding: 3px;
+  padding: 0;
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .22));
 }
 
@@ -5134,6 +5152,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .condition-issues-card__slot {
+  --build-slot-image-track: 90px;
   grid-column: 1;
   width: 116px;
   height: 116px;
@@ -6072,9 +6091,9 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  /* Le rythme vertical 4 px reste propre à FM ; les colonnes voisines
-     consomment désormais le gap fonctionnel canonique. */
-  row-gap: 4px;
+  /* Rythme vertical entre dense-stat-line répétées ; les colonnes voisines
+     conservent le gap fonctionnel canonique. */
+  row-gap: var(--dc-dense-stat-row-gap);
   column-gap: var(--dc-space-content);
 }
 

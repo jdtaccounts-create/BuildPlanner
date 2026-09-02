@@ -6138,17 +6138,22 @@ onBeforeUnmount(() => {
                   <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
                 </header>
                 <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
-                  <span
+                  <DcColoredFrost
                     v-for="entry in bonus.items"
                     :key="entry.item.id"
-                    :class="[bonus.accentClass, { equipped: entry.equipped }]"
+                    as="span"
+                    class="set-bonus-item"
+                    radius="compact"
+                    :profile="entry.equipped ? SET_BONUS_ACCENT_PROFILE : undefined"
+                    :accent-level="entry.equipped ? 'asserted' : undefined"
+                    :class="[bonus.accentClass, { equipped: entry.equipped, 'set-bonus-item--image': Boolean(imageUrl(entry.item)) }]"
                     :data-set-id="bonus.itemSet.id"
                     @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
                     @mouseleave="hideSlotHoverPreview"
                   >
                     <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
                     <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
-                  </span>
+                  </DcColoredFrost>
                 </div>
                 <div class="set-bonus-effects">
                   <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
@@ -6287,17 +6292,22 @@ onBeforeUnmount(() => {
                   <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
                 </header>
                 <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
-                  <span
+                  <DcColoredFrost
                     v-for="entry in bonus.items"
                     :key="entry.item.id"
-                    :class="[bonus.accentClass, { equipped: entry.equipped }]"
+                    as="span"
+                    class="set-bonus-item"
+                    radius="compact"
+                    :profile="entry.equipped ? SET_BONUS_ACCENT_PROFILE : undefined"
+                    :accent-level="entry.equipped ? 'asserted' : undefined"
+                    :class="[bonus.accentClass, { equipped: entry.equipped, 'set-bonus-item--image': Boolean(imageUrl(entry.item)) }]"
                     :data-set-id="bonus.itemSet.id"
                     @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
                     @mouseleave="hideSlotHoverPreview"
                   >
                     <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
                     <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
-                  </span>
+                  </DcColoredFrost>
                 </div>
                 <div class="set-bonus-effects">
                   <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">

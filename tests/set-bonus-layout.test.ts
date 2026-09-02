@@ -20,6 +20,13 @@ function cssRule(selector: string): string {
   return match[1]
 }
 
+function lastCssRule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const matches = [...styles.matchAll(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, 'gm'))]
+  assert.ok(matches.length, `Missing CSS rule: ${selector}`)
+  return matches.at(-1)![1]
+}
+
 function setBonusCardTags(): string[] {
   const tags = app.match(/<(?:article|component|DcColoredFrost)\b[^>]*class="[^"\n]*\bset-bonus-card\b[^"\n]*"[^>]*>/g) || []
   assert.equal(tags.length, 2, 'Both set-bonus stack occurrences must remain covered by these guards.')
@@ -327,6 +334,51 @@ test('Bonus Pano D3 uses capacity-4 and the shared icon-first grammar with no si
   const negativeAmount = new Intl.NumberFormat('fr-FR').format(-60)
   assert.equal(negativeAmount, '-60')
   assert.deepEqual([...negativeAmount].map((character) => character.codePointAt(0)), [0x2D, 0x36, 0x30])
+})
+
+test('Bonus Pano keeps the validated D3 geometry and D3.7a Frost material states', () => {
+  const card = cssRule('.set-bonus-card')
+  const header = cssRule('.set-bonus-card > header')
+  const items = cssRule('.set-bonus-items')
+  const effects = lastCssRule('.set-bonus-effects')
+  const miniCase = cssRule('.set-bonus-items > .set-bonus-item')
+  const imageMiniCase = cssRule('.set-bonus-items > .set-bonus-item.set-bonus-item--image')
+  const image = cssRule('.set-bonus-items > .set-bonus-item.set-bonus-item--image img')
+  const attenuatedShell = cssRule('.set-bonus-items > .set-bonus-item:not(.equipped)')
+  const attenuatedRepresentation = cssRule('.set-bonus-items > .set-bonus-item:not(.equipped) > :is(img, b)')
+  const miniCases = [...app.matchAll(/<DcColoredFrost\s+v-for="entry in bonus\.items"[\s\S]*?<\/DcColoredFrost>/g)].map(([caseMarkup]) => caseMarkup)
+
+  assert.match(card, /gap:\s*var\(--dc-space-content\);/)
+  assert.match(card, /padding:\s*var\(--dc-space-content\);/)
+  assert.match(header, /align-items:\s*baseline;/)
+  assert.match(header, /gap:\s*var\(--dc-space-content\);/)
+  assert.match(items, /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\);/)
+  assert.match(items, /gap:\s*var\(--dc-space-content\);/)
+  const removedLegacyToken = '--dc-' + 'disabled' + '-opacity'
+  assert.match(effects, /gap:\s*var\(--dc-dense-stat-row-gap\);/)
+  assert.doesNotMatch(effects, /(?:gap|row-gap):\s*4px;/)
+  assert.doesNotMatch(effects, /border-top|padding-top/)
+
+  assert.match(miniCase, /D3\.7a : DcColoredFrost possède la matière/)
+  assert.match(miniCase, /padding:\s*3px;/)
+  assert.doesNotMatch(miniCase, /\b(?:border|background|border-radius|box-shadow)\s*:/)
+  assert.match(imageMiniCase, /padding:\s*0;/)
+  assert.match(image, /width:\s*calc\(100% - 6px\);[\s\S]*?height:\s*calc\(100% - 6px\);/)
+  assert.match(attenuatedShell, /opacity:\s*var\(--dc-deemphasized-opacity\);/)
+  assert.ok(!styles.includes(removedLegacyToken))
+  assert.match(attenuatedRepresentation, /filter:\s*grayscale\(\.82\);/)
+  assert.doesNotMatch(attenuatedRepresentation, /brightness\(\.58\)|opacity:\s*\.48;/)
+  assert.equal(miniCases.length, 2, 'Both Bonus Pano stacks must use the same D3.7a Frost shell.')
+  for (const miniCaseMarkup of miniCases) {
+    assert.match(miniCaseMarkup, /as="span"/)
+    assert.match(miniCaseMarkup, /class="set-bonus-item"/)
+    assert.match(miniCaseMarkup, /radius="compact"/)
+    assert.match(miniCaseMarkup, /:profile="entry\.equipped \? SET_BONUS_ACCENT_PROFILE : undefined"/)
+    assert.match(miniCaseMarkup, /:accent-level="entry\.equipped \? 'asserted' : undefined"/)
+    assert.match(miniCaseMarkup, /set-bonus-item--image/)
+    assert.doesNotMatch(miniCaseMarkup, /(?:\bdisabled\b|aria-disabled)/)
+  }
+  assert.doesNotMatch(styles, /--dc-space-compact-inset/)
 })
 
 test('the three-colour legendary profile stays inside the common DcColoredFrost material pipeline', () => {

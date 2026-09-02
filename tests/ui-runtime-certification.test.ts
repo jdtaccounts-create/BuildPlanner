@@ -232,7 +232,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
       const result = await page.evaluate(`(async () => {
         const theme = ${JSON.stringify(theme)}
         const root = document.documentElement
-        for (const token of ['--dc-gray-024-243', '--dc-gray-040-235', '--dc-gray-030-240', '--dc-gray-050-230', '--dc-gray-245-005', '--dc-gray-165-045', '--dc-gray-255-000', '--dc-danger', '--dc-disabled-opacity', '--dc-radius-action', '--dc-radius-compact', '--dc-type-label', '--dc-type-content']) root.style.removeProperty(token)
+        for (const token of ['--dc-gray-024-243', '--dc-gray-040-235', '--dc-gray-030-240', '--dc-gray-050-230', '--dc-gray-245-005', '--dc-gray-165-045', '--dc-gray-255-000', '--dc-danger', '--dc-deemphasized-opacity', '--dc-radius-action', '--dc-radius-compact', '--dc-type-label', '--dc-type-content']) root.style.removeProperty(token)
         root.dataset.theme = theme === 'light' ? 'light' : ''
         root.dataset.dcInputModality = 'keyboard'
         document.activeElement?.blur()
@@ -278,7 +278,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         root.style.setProperty('--dc-danger', 'rgb(200 111 3)')
         await settle()
         const danger = [readStyle('danger'), readStyle('menu-action-danger'), readStyle('action-colored')]
-        root.style.setProperty('--dc-disabled-opacity', '.37')
+        root.style.setProperty('--dc-deemphasized-opacity', '.37')
         await settle()
         const disabled = [readStyle('action-disabled'), readStyle('compact-disabled'), readStyle('menu-action-disabled')]
         root.style.setProperty('--dc-radius-action', '17px')

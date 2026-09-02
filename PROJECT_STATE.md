@@ -1,6 +1,6 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 31 août 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 2 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
@@ -11,23 +11,21 @@
   [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
 - **Chantier ouvert :** Bonus Pano. L'audit du 30 août est complet sur son
   périmètre déterministe, mais la composition reste non promue.
-- **Prochain jalon :** D3 Bonus Pano — composition interne, groupement et
-  spacing. Sa première sous-décision est validée humainement :
-  `icône → valeur → libellé`, `capacity-4` commune 30 px, signe dans cette piste,
-  micro-gap dense commun et `% ` porté par le libellé selon le mapping actuel.
-  Les autres décisions D3, puis D4–D5, restent ouvertes. La ligne d’effet
-  consomme maintenant la micro-composition commune `dense-stat-line` en
-  dense/capacity-4 ; l’icône 18 px et la piste 30 px sont validées
-  perceptuellement. Le groupement/spacing restant, D4 largeur/wrap et D5
-  accès vertical restent ouverts.
+- **Prochain jalon :** D4 Bonus Pano — largeur / wrap. D3 est fermé : ligne
+  `icône → valeur → libellé` dense/capacity-4 (18 / 30 px), baseline
+  titre/compteur, gaps fonctionnels 8 px, padding carte 8 px, grille des
+  pièces 4 colonnes/gap 8 px, absence de séparateur pièces→effets et rythme
+  dense `--dc-dense-stat-row-gap`. D3.7a est validé ; D3.7b (géométrie
+  coque→représentation) est explicitement transféré à D4. D5 accès vertical
+  reste ensuite à décider.
 
 ## Bloqueurs et décisions humaines
 
-- Bonus Pano : D1 surface/états et D2 typographie/signes sont fermés après
-  validation humaine Tauri sur les vraies cartes ; Negative a aussi été observé
-  et validé. D3 groupement intérieur reste ouvert, sauf sa première
-  sous-décision validée `icône → valeur → libellé`; D4 largeur/wrap et D5 accès
-  vertical restent à décider. La composition reste non promue et non COVERED.
+- Bonus Pano : D1 surface/états, D2 typographie/signes et D3 sont fermés après
+  validation humaine Tauri. D3.7a conserve les mini-cases `DcColoredFrost`
+  compactes, équipées `set-dominant` / `asserted`, et l'atténuation générique
+  non équipée ; D3.7b est différé à D4 largeur/wrap. D5 accès vertical reste à
+  décider. La composition reste non promue et non COVERED.
 - Le garde-fou DEV Bonus Pano est conditionnel et désactivé par défaut ; il
   suspend Sync et l’updater pendant un comparatif sans modifier la résolution
   Git canonique du package UI.
