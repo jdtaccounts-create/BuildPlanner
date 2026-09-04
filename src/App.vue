@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import { DcExperimentalEdgeBlurScrollArea } from '@dofus-companion/ui/experimental'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
@@ -6131,11 +6132,13 @@ onBeforeUnmount(() => {
             class="character-layout"
             :style="{ '--build-layout-snap-x': `${characterLayoutSnapX}px` }"
           >
-            <aside v-if="leftSetBonusCards.length" class="set-bonus-stack left" aria-label="Bonus de panoplie">
+            <div class="set-bonus-host left">
+              <DcExperimentalEdgeBlurScrollArea class="set-bonus-edge-blur-viewport" label="Bonus de panoplie gauche" :edge-depth="32" :max-blur="4" :edge-fade-depth="12">
+                <aside v-if="leftSetBonusCards.length" class="set-bonus-stack left" aria-label="Bonus de panoplie">
               <DcColoredFrost v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
                 <header>
-                  <h3>{{ bonus.itemSet.name }}</h3>
-                  <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
+                  <h3 data-dc-experimental-edge-blur-fragment>{{ bonus.itemSet.name }}</h3>
+                  <span data-dc-experimental-edge-blur-fragment>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
                 </header>
                 <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
                   <DcColoredFrost
@@ -6151,12 +6154,14 @@ onBeforeUnmount(() => {
                     @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
                     @mouseleave="hideSlotHoverPreview"
                   >
-                    <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
-                    <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
+                    <span v-if="imageUrl(entry.item)" class="set-bonus-item-fragment" data-dc-experimental-edge-blur-fragment>
+                      <img :src="imageUrl(entry.item)" alt="">
+                    </span>
+                    <b v-else data-dc-experimental-edge-blur-fragment>{{ entry.item.name.slice(0, 1) }}</b>
                   </DcColoredFrost>
                 </div>
                 <div class="set-bonus-effects">
-                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dc-experimental-edge-blur-fragment data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
                     <span class="dc-dense-stat-line__icon">
                       <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
                       <i v-else class="stat-dot"></i>
@@ -6166,7 +6171,9 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
               </DcColoredFrost>
-            </aside>
+                </aside>
+              </DcExperimentalEdgeBlurScrollArea>
+            </div>
             <div class="character-slots left">
               <div
                 v-for="slot in leftCharacterSlots"
@@ -6285,11 +6292,13 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <aside v-if="rightSetBonusCards.length" class="set-bonus-stack right" aria-label="Bonus de panoplie">
+            <div class="set-bonus-host right">
+              <DcExperimentalEdgeBlurScrollArea class="set-bonus-edge-blur-viewport" label="Bonus de panoplie droite" :edge-depth="32" :max-blur="4" :edge-fade-depth="12">
+                <aside v-if="rightSetBonusCards.length" class="set-bonus-stack right" aria-label="Bonus de panoplie">
               <DcColoredFrost v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
                 <header>
-                  <h3>{{ bonus.itemSet.name }}</h3>
-                  <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
+                  <h3 data-dc-experimental-edge-blur-fragment>{{ bonus.itemSet.name }}</h3>
+                  <span data-dc-experimental-edge-blur-fragment>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
                 </header>
                 <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
                   <DcColoredFrost
@@ -6305,12 +6314,14 @@ onBeforeUnmount(() => {
                     @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
                     @mouseleave="hideSlotHoverPreview"
                   >
-                    <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
-                    <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
+                    <span v-if="imageUrl(entry.item)" class="set-bonus-item-fragment" data-dc-experimental-edge-blur-fragment>
+                      <img :src="imageUrl(entry.item)" alt="">
+                    </span>
+                    <b v-else data-dc-experimental-edge-blur-fragment>{{ entry.item.name.slice(0, 1) }}</b>
                   </DcColoredFrost>
                 </div>
                 <div class="set-bonus-effects">
-                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dc-experimental-edge-blur-fragment data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
                     <span class="dc-dense-stat-line__icon">
                       <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
                       <i v-else class="stat-dot"></i>
@@ -6320,7 +6331,9 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
               </DcColoredFrost>
-            </aside>
+                </aside>
+              </DcExperimentalEdgeBlurScrollArea>
+            </div>
 
             <div class="dofus-slot-row" aria-label="Slots Dofus et trophées">
               <DcColoredFrost

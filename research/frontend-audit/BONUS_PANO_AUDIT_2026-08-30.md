@@ -1,6 +1,6 @@
 # Bonus Pano — audit de composition du 30 août 2026
 
-> **NON PROMUE — D1 À D4 FERMÉS ; D5 ACCÈS VERTICAL / OVERFLOW RESTE OUVERT.**
+> **NON PROMUE / NON COVERED — D1 À D5 FERMÉS APRÈS VALIDATION HUMAINE TAURI.**
 > Snapshot d'audit, pas un nouveau contrat DA. Les valeurs observées ci-dessous
 > ne deviennent ni des tokens ni des minima de fenêtre. Aucun registry,
 > fingerprint, package commun, comportement Sync ou minimum natif n'a été modifié.
@@ -13,7 +13,8 @@
   documentaire Sync préexistante, laissée intacte. SHA-256 avant/après :
   `0B2DF7F2234932658A4330172A439607ACFD54A91811B89F6568155A07C58F0A`.
 - Fondation consommée à la clôture D4 : `@dofus-companion/ui` v0.1.1,
-  SHA `42294dbcaf91742f43d40f0d4706450e85b662a1`.
+  SHA `42294dbcaf91742f43d40f0d4706450e85b662a1`. D5 consomme l'API
+  expérimentale du SHA `1e0ad50f5f23bc09f12b348cc2eb003f75e7c33c`.
 - Références lues : `AGENTS.md`, roadmap, design system, registry, catalogue,
   playbook et implementation status de la fondation, documentation Ganesh/Graphite.
 - Les sept Frost latéraux, Conditions, les minima de fenêtre, Sync et les
@@ -323,9 +324,9 @@ coque, rayon, arête et états restent ceux de Frost coloré.
 Dark/light, pressed, Danger, Focus et hover suivent les états `DcColoredFrost`
 déjà contractuels. Les réglages pressed ne sont pas rouverts.
 
-**Frontière :** D1 ferme seulement la surface et les états. Bonus Pano reste
-non promu. D2, D3 et D4 sont désormais fermés; seul D5 (accès vertical /
-overflow) demeure ouvert.
+**Frontière historique D1 :** D1 a fermé seulement la surface et les états;
+les décisions D2 à D5 ont été traitées dans des passes ultérieures. Bonus Pano
+reste non promu.
 
 **Application produit :** les deux occurrences de `set-bonus-card` consomment
 désormais `DcColoredFrost` en profil `set-dominant`, niveau `asserted`. La
@@ -482,9 +483,9 @@ répartition. Deux witnesses de somme de hauteur ont été ajoutés.
 
 ## F. Legacy conservé et frontières
 
-- **D5 :** D1 à D4 sont validés humainement. D3.7b — géométrie
-  coque→représentation — a été fermé par D4. Reste l'absence de contrat
-  d'accès vertical / overflow.
+- **D5 :** fermé après validation humaine Tauri; voir la section dédiée à la
+  fin de ce document. D3.7b — géométrie coque→représentation — reste fermé par
+  D4.
 - **C hors scope :** responsive global, notamment74 et latéraux320/330 à1280.
 - **Familles différées :** icônes, aperçu d'item/tooltip riche, item-card
   universelle, renderer3D. Leurs interfaces sont inventoriées, pas redessinées.
@@ -589,8 +590,8 @@ est invalidé comme capacité par cette mesure canonique. Le micro-gap reste
 déjà validé. L’icône commune passe de `16 px` à `18 px` ; la piste `30 px` et
 cette icône ont été validées perceptuellement dans Tauri. La clôture D3 ajoute
 le rythme vertical partagé et valide D3.7a ; seule D3.7b est transférée à D4.
-D4 largeur/wrap est fermé après validation humaine Tauri ; D5 overflow reste
-ouvert. Bonus Pano demeure non promu et non COVERED.
+D4 largeur/wrap est fermé après validation humaine Tauri. D5 est fermé dans la
+section dédiée ci-dessous. Bonus Pano demeure non promu et non COVERED.
 
 ## L. D3 — décisions appliquées et audit ciblé du 1er septembre
 
@@ -654,8 +655,8 @@ dans un Rack et ne décrit pas une mini-case d'item. La mini-case ne doit pas
 hériter de cette profondeur par proximité visuelle.
 
 **Statut après clôture D3 :** D3.2, D3.3, D3.4, D3.5, D3.6, D3.7a et D3.8 sont
-appliqués et validés. D3.7b est transféré à D4 largeur/wrap ; D5 overflow n'est
-pas commencé. Bonus Pano demeure non promu et non COVERED.
+appliqués et validés. D3.7b est transféré à D4 largeur/wrap; D5 est fermé dans
+la section dédiée ci-dessous. Bonus Pano demeure non promu et non COVERED.
 
 ### D3.7a — coque / matière / états — VALIDÉE HUMAINEMENT, RECETTE TRANSITOIRE
 
@@ -708,5 +709,50 @@ D4 est fermé. Les deux findings legacy D4,
 locales justifiées : aucune promotion DS, baseline, fingerprint ou allowlist.
 La largeur `202 px` reste une conséquence de la formule, jamais une constante
 autorisatrice. Aucun responsive ou minimum de fenêtre n'est décidé ici. Bonus
-Pano demeure non promu/non COVERED et **D5 accès vertical / overflow** n'est
-pas commencé.
+Pano demeure non promu/non COVERED. D5 accès vertical / overflow est documenté
+dans la section dédiée ci-dessous.
+
+### D5 — accès vertical / overflow — FERMÉ APRÈS VALIDATION HUMAINE TAURI
+
+Chaque pile latérale est désormais accueillie par son viewport local et
+indépendant. Les deux instances de
+`DcExperimentalEdgeBlurScrollArea` consomment exactement `edgeDepth=32`,
+`maxBlur=4` et `edgeFadeDepth=12`. Elles rendent l'accès à l'intégralité du
+contenu de chaque pile sans déplacer le personnage, les slots ou les Dofus. Le
+test humain a couvert le débordement simultané des deux piles.
+
+Le mécanisme masque tout rail et thumb. Dans les zones terminales, les
+fragments de contenu marqués sont progressivement floutés puis estompés; la
+zone centrale reste nette. Les coques Frost des cartes ne sont pas des
+fragments et restent nettes. La représentation de mini-pièce demeure isolée
+par son wrapper : l'image non équipée conserve son grayscale D4 sans modifier
+le fond ou le rim `tinted` de `DcColoredFrost`.
+
+La géométrie conserve les colonnes D4. Les hosts gauche et droit occupent les
+colonnes une et huit de `character-layout`; le layout s'étend sur la première
+ligne jusqu'au footer afin que les deux viewports atteignent toute la hauteur
+utile du stage. Le stage ne porte qu'une colonne explicite : le layout et le
+footer y sont explicitement placés, ce qui évite toute piste implicite et tout
+décalage horizontal. L'inset bas structurel n'est pas perdu : le stage reste
+pleinement disponible pour les hosts et le footer porte sa marge basse de
+`var(--dc-space-panel)`. Aucun hardcode de hauteur, aucune barre de défilement
+natif visible et aucune compensation locale de scrollbar ne sont introduits.
+
+| Élément D5 | Classification | Statut factuel |
+| --- | --- | --- |
+| `--dc-space-panel` pour l'inset bas du footer | A — canonique | Fondation structurelle stable consommée telle quelle; D5 ne lui attribue aucune nouvelle valeur ni sémantique. |
+| Deux hosts et deux scrolls indépendants gauche/droite | B — local justifié | Géométrie et besoin d'accès propres à la composition Bonus Pano, validés humainement. |
+| Placement des hosts sur les grid lines BuildPlanner et hauteur utile complète | B — local justifié | Construction structurelle locale; l'inset bas est porté par le footer sans hardcode de hauteur. |
+| Consommation de `DcExperimentalEdgeBlurScrollArea` | B — local justifié | Choix d'intégration BuildPlanner validé; l'API UI demeure explicitement **EXPERIMENTAL** et ne remplace pas `DcScrollArea`. |
+| Fragments titre, compteur, wrapper image/fallback et `dense-stat-line` | B — local justifié | Choix métier explicite des fragments qui doivent être affectés sans flouter les coques Frost. |
+| Wrapper image composant grayscale D4 et blur | B — local justifié | Préserve structurellement la désaturation D4 de l'image sans filtrer le shell `tinted`. |
+| `edgeDepth=32`, `maxBlur=4`, `edgeFadeDepth=12` | B — local justifié | Réglages expérimentaux validés pour Bonus Pano, mais ni tokens stables ni valeurs globales. |
+| Fallback texte sans asset et `padding: 3px` | C — legacy / non conforme | Hors périmètre D5; dette conservée et différée au chantier transversal de représentation sans asset. |
+| Décision humaine D5 restante | D — décision humaine requise | **Aucun élément restant** : toutes les décisions produit/DA D5 ont été validées dans Tauri. |
+
+**Statut final :** D1 à D5 sont fermés comme décisions produit locales,
+validées dans Tauri. Bonus Pano reste **NON PROMOTED / NON COVERED** : aucun
+registre BuildPlanner, token stable, baseline ni certification de composition
+n'est ajouté. L'API Edge Blur demeure expérimentale; sa promotion, son éventuel
+remplacement de `DcScrollArea` et les valeurs 32/4/12 exigeraient une décision
+et un chantier séparés.

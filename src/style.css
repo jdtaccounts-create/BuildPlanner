@@ -4036,30 +4036,72 @@ input[type='number']::-webkit-outer-spin-button {
   width: 100%;
   height: 100%;
   display: grid;
+  /* Le layout et le footer partagent volontairement la deuxième row : une
+     colonne unique explicite interdit à l'auto-placement de créer une piste
+     horizontale pour le footer. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   place-items: start center;
-  padding-bottom: var(--dc-space-panel);
+  padding-bottom: 0;
   overflow: visible;
 }
 
 .character-layout {
   position: relative;
+  grid-column: 1;
+  grid-row: 1 / -1;
   left: var(--build-layout-snap-x, 0px);
   width: 100%;
   max-width: 100%;
   min-width: 0;
   min-height: 0;
+  height: 100%;
   padding: 0 var(--dc-space-panel);
   display: grid;
   grid-template-columns: var(--bp-set-bonus-card-width) repeat(6, var(--build-slot-size)) var(--bp-set-bonus-card-width);
   grid-template-rows: repeat(6, var(--build-slot-size));
   justify-content: center;
   align-items: stretch;
+  align-content: start;
   align-self: start;
   gap: var(--build-slot-gap);
   margin-top: 0;
   overflow: visible;
   transform: translateY(0);
+}
+
+.set-bonus-host {
+  position: absolute;
+  grid-row: auto;
+  top: 0;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  width: stretch;
+  height: inherit;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: auto;
+  overflow: visible;
+}
+
+.set-bonus-host.left {
+  grid-column: 1 / 2;
+}
+
+.set-bonus-host.right {
+  grid-column: 8 / 9;
+}
+
+.set-bonus-edge-blur-viewport {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
 .q-notification.build-copy-notice {
@@ -4229,9 +4271,6 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .set-bonus-stack {
-  /* Les bonus utilisent aussi la ligne Dofus inutilisée sur les côtés. Cela
-     évite un scroll local et laisse la répartition équilibrée remplir l'espace. */
-  grid-row: 1 / -1;
   min-width: 0;
   min-height: 0;
   display: grid;
@@ -4239,14 +4278,6 @@ input[type='number']::-webkit-outer-spin-button {
   gap: var(--build-slot-gap);
   padding: 0;
   overflow: visible;
-}
-
-.set-bonus-stack.left {
-  grid-column: 1;
-}
-
-.set-bonus-stack.right {
-  grid-column: 8;
 }
 
 .set-bonus-card {
@@ -4320,6 +4351,15 @@ input[type='number']::-webkit-outer-spin-button {
 .set-bonus-items > .set-bonus-item.set-bonus-item--image img {
   width: var(--bp-set-bonus-item-image-size);
   height: var(--bp-set-bonus-item-image-size);
+}
+
+/* D5 experimental edge blur filters this wrapper while the nested raster
+   retains its independent D4 grayscale filter. */
+.set-bonus-item-fragment {
+  width: var(--bp-set-bonus-item-image-size);
+  height: var(--bp-set-bonus-item-image-size);
+  display: grid;
+  place-items: center;
 }
 
 /* D4 test visuel : la pièce non équipée conserve sa surface tinted et son rim
@@ -6617,11 +6657,15 @@ input[type='number']::-webkit-outer-spin-button {
 .spell-preview-action {
   position: relative;
   isolation: isolate;
+  grid-column: 1;
   grid-row: 2;
   justify-self: center;
   width: min(280px, calc(100% - (var(--scroll-edge) * 2)));
   height: 34px;
   min-height: 34px;
+  /* L'inset bas appartient au footer central : les hosts Bonus latéraux
+     utilisent ainsi toute la hauteur intérieure du stage. */
+  margin-bottom: var(--dc-space-panel);
   padding: 0 16px;
   /* Comme les grands panneaux, le bouton ne garde aucune couche CSS : son
      contour et sa matière viennent uniquement de la lentille WebGL. */
