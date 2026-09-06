@@ -16,80 +16,166 @@ handoff collé.
 | Codex main | Audit factuel, intégration, modifications, validations, statut canonique et opérations Git finales. |
 | Sous-agent | Inventaire ou analyse isolable, par défaut en lecture seule. Son rapport est une preuve auxiliaire, jamais une autorité finale. |
 
-## Politique modèle et Fast
+## Politique durable V2 — décision humaine du 6 septembre 2026
 
-### Configuration par défaut recommandée
+La politique optimise qualité, quota, vitesse utile, traçabilité et simplicité.
+Elle recommande des choix sans modifier les réglages Codex de l'utilisateur.
 
-- Codex main pour le travail BuildPlanner ordinaire : `gpt-5.6-terra`, effort
-  **high**.
-- L'utilisateur peut volontairement choisir un autre modèle ou effort pour une
-  session ou un chantier, par exemple `gpt-5.6-sol` avec un effort supérieur
-  (dont **ultra**) ou Terra avec `xhigh`. Cet override est légitime : ce n'est
-  ni une violation de gouvernance, ni un warning, ni une configuration à
-  corriger automatiquement. Il ne change ni les règles BuildPlanner, ni les
-  sources de vérité, ni la politique de délégation.
-- Sous-agent de lecture/inventaire : `gpt-5.6-luna` de préférence.
-- Sous-agent Terra : seulement si son raisonnement autonome le justifie ; ne
-  jamais escalader automatiquement vers Sol.
-- **Fast : interdit.** Ne jamais sélectionner Fast, le demander comme fallback
-  ou déléguer pour la seule vitesse.
+### Modèle du main et liberté utilisateur
 
-### Capacité réellement observée le 31 août 2026
+- **Gros chantier substantiel ou complexe : GPT-6 Astra
+  (`gpt-6-astra`), effort xhigh / très élevé, recommandé, jamais imposé.**
+  Exemples : architecture, chantier transverse, migration complexe, audit
+  ambigu, gros refactor avec vue globale ou intégration de résultats indépendants.
+- **Travail ordinaire : GPT-5.6 Terra (`gpt-5.6-terra`), effort high.**
+  Approprié pour l'implémentation classique, le refactor local et un correctif
+  exigeant mais borné qui ne nécessite pas Astra.
+- L'utilisateur reste libre de choisir Astra, Terra, Luna ou un autre modèle
+  disponible, avec tout effort exposé et approprié. Un changement de modèle ou
+  d'effort n'est ni une violation, ni un warning, ni un réglage à corriger
+  automatiquement. Il ne change ni la gouvernance, ni les sources de vérité,
+  ni la politique des sous-agents.
+- **Fast : toujours interdit.** Ne jamais le sélectionner, le demander,
+  l'utiliser comme fallback ou déléguer via Fast pour gagner du temps. Cette
+  interdiction porte sur les choix contrôlables par le projet ou l'agent ; elle
+  ne prétend pas contrôler une couche serveur non exposée.
 
-- L'environnement expose des sous-agents, le choix explicite Terra/Luna et les
-  efforts de raisonnement pour les sous-agents ; sans choix, un sous-agent
-  hérite du modèle et du contexte du main.
-- Le CLI local accepte un modèle et des overrides de configuration par
-  invocation. Aucun réglage persistant propre à ce dépôt n'a été trouvé ; la
-  configuration locale de Codex est globale et n'a pas été modifiée.
-- La configuration globale lue annonce Terra avec effort `xhigh`. Elle ne
-  prouve pas le réglage de la conversation Desktop active et reste une
-  configuration valide si l'utilisateur l'a choisie. Le repo ne peut ni imposer
-  Terra High, ni corriger automatiquement le modèle ou l'effort du main.
-- Fast est techniquement une capacité de l'application. Cette politique interdit
-  toute sélection contrôlable par le projet ou l'agent, mais ne prétend pas
-  contrôler une couche serveur non exposée.
+### Diagnostic de délégation
 
-La documentation officielle OpenAI décrit Terra comme le compromis
-intelligence/coût et Luna comme l'option efficace pour le volume ; elle rend
-aussi l'effort de raisonnement explicite. Voir [Model guidance](https://developers.openai.com/api/docs/guides/latest-model).
+**Avant toute tâche substantielle, le main évalue brièvement s'il existe un
+sous-problème réellement indépendant qui gagnerait à être délégué.** Il prend
+en compte la preuve attendue, le coût de contexte et le travail d'intégration.
+Le diagnostic ne requiert ni long exposé, ni raisonnement privé détaillé.
 
-## Politique de sous-agents
+**0 sous-agent est un résultat parfaitement valide**, notamment pour une tâche
+locale ou séquentielle. Ne pas déléguer sans gain indépendant identifiable ; ne
+pas omettre le diagnostic au motif que le main peut tout réaliser seul.
 
-Par défaut : **0 sous-agent**. Avant toute délégation, le main formule le gain
-indépendant attendu. Sans réponse claire, il ne délègue pas.
+### Routage des enfants
 
-Le modèle d'un sous-agent dépend de sa tâche, pas du modèle ou de l'effort du
-main. Lorsqu'un choix explicite est disponible, ne pas recopier automatiquement
-le modèle du main : Luna reste adapté à une grosse lecture/inventaire même avec
-un main Sol, et Terra peut traiter un sous-problème indépendant plus exigeant
-si cela est justifié.
+Lorsqu'une délégation est utile et qu'un modèle explicite peut être choisi,
+choisir le modèle et l'effort selon la tâche. Ne pas laisser un enfant hériter
+du main coûteux par simple commodité ; ne pas escalader automatiquement.
 
-| Cas | Fan-out par défaut |
+| Sous-problème indépendant | Modèle recommandé | Effort recommandé |
+| --- | --- | --- |
+| Lecture massive, recherche de références, inventaire filesystem/documentaire, extraction de faits, cartographie, historique simple, classification mécanique, comparaison volumineuse peu ambiguë | `gpt-5.6-luna` | medium ou high selon volume/complexité ; pas xhigh par défaut |
+| Analyse intermédiaire, compréhension de code non triviale, comparaison architecturale bornée, diagnostic de tests ou hypothèse technique à raisonner | `gpt-5.6-terra` | high |
+| Problème réellement indépendant et difficile dont le gain justifie le coût Astra | `gpt-6-astra`, exceptionnellement | Choix explicite et justifié selon la difficulté ; aucun héritage automatique |
+
+Un main Astra ne justifie jamais, à lui seul, un enfant Astra. Les recommandations
+restent subordonnées aux modèles, efforts et outils réellement disponibles.
+
+### Contexte et contrat de délégation
+
+Chaque demande transmet seulement le contexte nécessaire : objectif précis,
+question à résoudre, fichiers/dossiers autorisés, contraintes, lecture ou
+écriture, interdictions, format attendu et incertitudes pertinentes. Éviter la
+copie automatique de tout l'historique du main ; préférer un contexte réduit
+lorsque l'outil le permet.
+
+**Isolation de contexte ne signifie pas isolation filesystem.** Les enfants
+peuvent partager le workspace : les protections d'écriture s'appliquent même
+avec un fork de contexte isolé.
+
+Le rapport d'un enfant emploie : `FACTS`, `EVIDENCE path:line`, `INFERENCES`,
+`DECISION_REQUIRED`, `UNRESOLVED`. Le main relit les fichiers critiques et
+vérifie les éléments nécessaires à sa conclusion ; ce rapport reste une preuve
+auxiliaire, jamais une source de vérité autonome.
+
+### Fan-out et récursion
+
+| Cas | Fan-out indicatif après diagnostic |
 | --- | --- |
-| Tâche locale, moins d'environ cinq fichiers, changement séquentiel | 0 |
-| Gros inventaire ou sous-arbre documentaire indépendant | 1 |
-| Deux périmètres indépendants | 2 |
-| Audit réellement multi-repo ou multi-famille | 3 maximum |
+| Petite modification locale, moins d'environ cinq fichiers réellement pertinents, tâche séquentielle ou aucun sous-problème indépendant | 0 |
+| Gros inventaire, recherche massive ou audit d'un sous-arbre indépendant | 1 |
+| Deux branches réellement indépendantes | 2 |
+| Vrai chantier multi-repo ou multi-famille | 3 maximum habituel |
 
-Plus de trois demande une justification explicite. Ne pas dupliquer les mêmes
-lectures sans contre-audit défini.
+Plus de trois exige une justification explicite du gain par le main, dans les
+limites techniques de la session. Ce ne sont pas des quotas à remplir : aucun
+fan-out massif « au cas où », ni lectures dupliquées sans contre-audit défini.
 
-Ne jamais déléguer décision DA/produit/humaine, commit, push, staging, reset,
-rollback, suppression destructive, migration de données, secrets, release,
-version, conflit Git ou modification concurrente d'un même fichier. QuestPlanner
-curaté ne se délègue jamais sans mandat humain spécifique.
+**Pas de récursion par défaut : un sous-agent ne crée pas ses propres
+sous-agents.** Une exception exige l'autorisation explicite du main, pour un
+sous-problème exceptionnel et borné. Le main fixe le périmètre et le nombre
+total d'enfants, garde la responsabilité de leur coût et les inclut dans la
+trace finale. Cette autorisation ne contourne aucune restriction de la session.
 
-Une écriture par sous-agent est exceptionnelle : scope totalement disjoint,
-changement mécanique, contrat déjà décidé et relecture intégrale du diff par le
-main. Un sous-agent ne commit ni ne push.
+### Frontières et intégration
 
-## Contrat de délégation
+Sous-agents **READ-ONLY par défaut**. Ne jamais leur déléguer décision
+DA/produit/humaine, staging, commit, push, release, changement de version,
+reset, rollback, suppression destructive, migration de données, secrets,
+conflit Git ou modification concurrente d'un même fichier. Les données
+QuestPlanner curatées restent protégées : aucun mandat délégué sans autorisation
+humaine spécifique, aucune autorité finale transférée à un enfant.
 
-Chaque demande précise : objectif, fichiers/dossiers autorisés, lecture ou
-écriture, interdictions, question à résoudre, format attendu et incertitude.
-Le rapport emploie : `FACTS`, `EVIDENCE path:line`, `INFERENCES`,
-`DECISION_REQUIRED`, `UNRESOLVED`.
+Une écriture par sous-agent est exceptionnelle : périmètre totalement disjoint,
+modification mécanique, décision déjà prise, aucun conflit possible et relecture
+intégrale du diff par le main. Un sous-agent ne commit ni ne push.
+
+**Le main reste intégrateur et responsable** de la synthèse, de la lecture des
+fichiers critiques, des décisions techniques permises, des demandes de décisions
+humaines, de la modification finale, des tests, de l'inspection du diff et des
+opérations Git autorisées. Ces responsabilités ne sont pas transférées aux enfants.
+
+### Traçabilité obligatoire
+
+Tout rapport final d'une tâche substantielle contient une courte section
+**Sous-agents**, y compris sans délégation. Pour chaque enfant utilisé, indiquer
+uniquement modèle, effort, scope, motif et utilité effective. Exemples :
+
+- Luna/high — inventaire de 74 fichiers ; motif : lecture indépendante ;
+  utile : références mortes identifiées.
+- Terra/high — audit indépendant du parseur ; motif : diagnostic non trivial ;
+  utile : hypothèse confirmée.
+- Aucun — tâche séquentielle/localisée ; aucun gain de parallélisation attendu.
+
+Ne pas exposer de chain of thought, de raisonnement privé détaillé ni les prompts
+internes complets. La trace décrit les moyens utilisés et leur résultat.
+
+### Tests proportionnés au risque
+
+Pendant une petite itération locale, commencer par les tests ciblés pertinents.
+Ne pas lancer mécaniquement toute la suite si elle n'apporte aucune preuve
+supplémentaire utile.
+
+Prévoir une validation plus large, voire complète selon le périmètre et le
+risque, aux checkpoints, lors d'un changement transverse, de contrat partagé,
+de validateur, d'infrastructure, d'un refactor large ou d'un risque élevé.
+Avant commit, exécuter les contrôles exigés par la gouvernance ou le mandat.
+Une passe purement documentaire peut se limiter aux contrôles documentaires et
+de gouvernance pertinents, sans rebuild produit, sauf exigence contraire.
+
+**Toute validation explicitement imposée par AGENTS.md, un mandat ou une source
+canonique reste obligatoire.** La proportionnalité ne permet ni de sauter un
+contrôle requis, ni d'affaiblir un test, une baseline ou une certification pour
+obtenir un résultat vert.
+
+## Capacités observées — distinctes de la politique
+
+L'audit du 6 septembre 2026 a confirmé Astra et la délégation explicite à Luna
+dans l'environnement de cette tâche. Ce constat daté n'est pas une contrainte
+normative ni une garantie de disponibilité future.
+
+Les versions CLI/Desktop, modèles, efforts, modes de fork et limites simultanées
+changent. Vérifier les capacités exposées lorsqu'une action en dépend ; ne pas
+encoder un numéro de version ou une limite de session comme vérité permanente.
+Une configuration globale, un cache de modèles et les métadonnées effectives
+d'une conversation sont des preuves distinctes, pas interchangeables. Ne pas
+inventer une détection de modèle ni modifier automatiquement la configuration.
+
+Les scripts de startup/gouvernance peuvent vérifier les sources et rappeler
+la politique ; ils ne doivent imposer aucun modèle/effort, échouer selon le
+modèle actif ni considérer zéro sous-agent comme une erreur.
+
+Références officielles consultées le 6 septembre 2026 :
+[modèles](https://learn.chatgpt.com/docs/models),
+[sous-agents et héritage](https://learn.chatgpt.com/docs/agent-configuration/subagents),
+[Astra : délégation et tests proportionnés](https://developers.openai.com/api/docs/guides/latest-model).
+Le routage et les efforts recommandés ci-dessus sont la décision du projet,
+pas une obligation universelle attribuée à OpenAI.
 
 ## Procédure pour une nouvelle conversation ChatGPT
 

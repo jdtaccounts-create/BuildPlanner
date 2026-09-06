@@ -9,8 +9,8 @@
 - **Dernier jalon certifié :** Bonus Pano est **COMPOSITION COVERED**, comme
   les sept compositions Frost latérales et le dialogue Conditions ; voir
   [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
-- **Chantier clôturé localement :** les décisions Bonus Pano D1 à D5 sont
-  validées perceptuellement dans Tauri, puis la composition a été certifiée. D1
+- **Chantier clôturé, checkpoint poussé sur origin/master :** les décisions Bonus
+  Pano D1 à D5 sont validées perceptuellement dans Tauri, puis la composition a été certifiée. D1
   surface/états, D2 typo/signes, D3 ligne `icône → valeur → libellé`, D4
   largeur/wrap et mini-cases, puis D5 accès vertical sont fermés.
 - **Scrolls certifiés :** Recherche, les deux piles Bonus Pano et Conditions

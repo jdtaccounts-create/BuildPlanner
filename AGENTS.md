@@ -114,6 +114,8 @@ comme terminée sans son audit de clôture exhaustif.
 
 ## Fonctionnement Codex
 
-La répartition ChatGPT / Codex main / sous-agents, la politique de modèles,
-l'interdiction de Fast, les règles de délégation et le protocole de reprise sont
-dans [docs/AGENT_OPERATING_MODEL.md](docs/AGENT_OPERATING_MODEL.md).
+Avant toute tâche substantielle, évaluer brièvement l'intérêt d'une délégation
+indépendante et suivre [docs/AGENT_OPERATING_MODEL.md](docs/AGENT_OPERATING_MODEL.md).
+Zéro sous-agent reste valide ; Fast est interdit ; le main reste intégrateur.
+Tout rapport substantiel indique les sous-agents utilisés (modèle, effort,
+scope, motif, utilité), ou l'absence justifiée de délégation.
