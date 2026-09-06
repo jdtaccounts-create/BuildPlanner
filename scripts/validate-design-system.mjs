@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { extname, join, relative, resolve } from 'node:path'
+import { selectorSubjectClasses } from './css-selector-subject.mjs'
 
 const args = process.argv.slice(2)
 const strict = args.includes('--strict')
@@ -98,7 +99,7 @@ function isPhysicalMaterialValue(value) {
 }
 
 function isKnownPrimitiveSelector(selector) {
-  return /\.dc-(?:frost-panel|frost-overlay|frost-action|frost-field|frost-compact-control|frost-compact-rack|frost-tooltip|frost-colored|liquid-panel|liquid-overlay)\b/.test(selector)
+  return selectorSubjectClasses(selector).some((className) => /^dc-(?:frost-panel|frost-overlay|frost-action|frost-field|frost-compact-control|frost-compact-rack|frost-tooltip|frost-colored|liquid-panel|liquid-overlay)\b/.test(className))
 }
 
 function isMaterialBorderProperty(property) {
@@ -300,8 +301,10 @@ function coveredOccurrencesForSelector(path, selector) {
   const classes = coveredSelectorsByFile.get(normalize(path)) ?? coveredSelectorsByFile.get('src/App.vue')
   if (!classes) return new Map()
   const occurrencesByContract = new Map()
-  for (const match of selector.matchAll(/\.([\w-]+)/g)) {
-    for (const [contractId, consumerIds] of classes.get(match[1]) ?? []) {
+  // A class constraining an ancestor is not the owner of the declaration.
+  // Descendants with their own COVERED class are still attributed and audited.
+  for (const className of selectorSubjectClasses(selector)) {
+    for (const [contractId, consumerIds] of classes.get(className) ?? []) {
       if (!occurrencesByContract.has(contractId)) occurrencesByContract.set(contractId, new Set())
       for (const consumerId of consumerIds) occurrencesByContract.get(contractId).add(consumerId)
     }
