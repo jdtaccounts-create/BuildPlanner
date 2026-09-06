@@ -907,7 +907,6 @@ input {
 .choice-list,
 .craft-list,
 .search-results-scroll,
-.slot-picker-list,
 .stats-list,
 .characteristic-panel-content,
 .equipped-slot-item-card {
@@ -920,7 +919,6 @@ input {
 .choice-list::-webkit-scrollbar,
 .craft-list::-webkit-scrollbar,
 .search-results-scroll::-webkit-scrollbar,
-.slot-picker-list::-webkit-scrollbar,
 .stats-list::-webkit-scrollbar,
 .characteristic-panel-content::-webkit-scrollbar,
 .equipped-slot-item-card::-webkit-scrollbar {
@@ -933,7 +931,6 @@ input {
 .choice-list::-webkit-scrollbar-track,
 .craft-list::-webkit-scrollbar-track,
 .search-results-scroll::-webkit-scrollbar-track,
-.slot-picker-list::-webkit-scrollbar-track,
 .stats-list::-webkit-scrollbar-track,
 .characteristic-panel-content::-webkit-scrollbar-track,
 .equipped-slot-item-card::-webkit-scrollbar-track {
@@ -945,7 +942,6 @@ input {
 .choice-list::-webkit-scrollbar-thumb,
 .craft-list::-webkit-scrollbar-thumb,
 .search-results-scroll::-webkit-scrollbar-thumb,
-.slot-picker-list::-webkit-scrollbar-thumb,
 .stats-list::-webkit-scrollbar-thumb,
 .characteristic-panel-content::-webkit-scrollbar-thumb,
 .equipped-slot-item-card::-webkit-scrollbar-thumb {
@@ -963,7 +959,6 @@ input {
 .choice-list::-webkit-scrollbar-button,
 .craft-list::-webkit-scrollbar-button,
 .search-results-scroll::-webkit-scrollbar-button,
-.slot-picker-list::-webkit-scrollbar-button,
 .stats-list::-webkit-scrollbar-button,
 .characteristic-panel-content::-webkit-scrollbar-button,
 .equipped-slot-item-card::-webkit-scrollbar-button {
@@ -3281,13 +3276,13 @@ input[type='number']::-webkit-outer-spin-button {
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   align-content: start;
   gap: 8px;
-  overflow-y: auto;
-  scrollbar-gutter: auto;
 }
 
-.slot-picker-list.has-scroll {
-  margin-right: var(--scroll-right-offset);
-  padding-right: var(--scroll-content-pad);
+.search-results-scroll-viewport {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
 .slot-picker-item {
@@ -4097,7 +4092,7 @@ input[type='number']::-webkit-outer-spin-button {
   grid-column: 8 / 9;
 }
 
-.set-bonus-edge-blur-viewport {
+.set-bonus-scroll-viewport {
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -4335,7 +4330,7 @@ input[type='number']::-webkit-outer-spin-button {
   block-size: var(--bp-set-bonus-mini-slot-size);
   place-items: center;
   padding: 3px;
-  color: var(--muted);
+  color: var(--dc-gray-165-045);
 }
 
 .set-bonus-items > .set-bonus-item.set-bonus-item--image {
@@ -4353,8 +4348,8 @@ input[type='number']::-webkit-outer-spin-button {
   height: var(--bp-set-bonus-item-image-size);
 }
 
-/* D5 experimental edge blur filters this wrapper while the nested raster
-   retains its independent D4 grayscale filter. */
+/* Retained image track: its D4 geometry is independent of the scroll cue
+   and the nested raster retains its grayscale filter. */
 .set-bonus-item-fragment {
   width: var(--bp-set-bonus-item-image-size);
   height: var(--bp-set-bonus-item-image-size);
@@ -4367,13 +4362,12 @@ input[type='number']::-webkit-outer-spin-button {
    désaturation; le fallback texte reste hors périmètre. */
 .set-bonus-items > .set-bonus-item:not(.equipped).set-bonus-item--image img {
   filter: grayscale(var(--dc-deemphasized-grayscale));
-  transition: filter .16s ease;
+  transition: filter var(--dc-state-transition-duration) var(--dc-state-transition-easing);
 }
 
 .set-bonus-items b {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 900;
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-content);
 }
 
 .set-bonus-effects {
@@ -4383,9 +4377,9 @@ input[type='number']::-webkit-outer-spin-button {
   gap: var(--dc-dense-stat-row-gap);
 }
 
-.set-bonus-effects .dc-dense-stat-line__icon .stat-dot {
-  width: 11px;
-  height: 11px;
+.set-bonus-effects .set-bonus-stat-fallback {
+  font: var(--dc-type-content);
+  color: var(--dc-gray-165-045);
 }
 
 .set-bonus-effects .tone-negative strong {
@@ -5175,6 +5169,8 @@ input[type='number']::-webkit-outer-spin-button {
 .condition-issues-list {
   min-height: 0;
   max-height: calc(100vh - (calc(34px + var(--dc-space-panel)) + (2 * var(--dc-liquid-edge-reserve))));
+  /* Inset de composition Conditions, extérieur au scroll et à son masque. */
+  margin-block: var(--dc-space-panel);
 }
 
 .condition-issues-list__content {

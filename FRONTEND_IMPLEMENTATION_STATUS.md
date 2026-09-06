@@ -25,7 +25,8 @@
 | Tags actifs | COMPOSITION COVERED | `active-build-tags-*`, `compact-control-contract.test.ts` |
 | Dommages et résistances | COMPOSITION COVERED | DOM réel `icône → valeur → libellé` via `dense-stat-line` dense/capacity-5, certifié avec le package Git UI `42294db`. `four-dense-stat-readouts`, `dense-data-panels-contract.test.ts` |
 | Forgemagie globale | COMPOSITION COVERED | DOM réel `icône → valeur → libellé` via `dense-stat-line` dense/capacity-5 ; Exo/Overmage/Undermage locaux conservés et package Git UI `42294db` certifié. `global-forgemagie-*`, `global-forgemagie-layout-contract.test.ts`, `scroll-area-contract.test.ts` |
-| Conditions | COMPOSITION COVERED | `character-condition-issues-*`, `condition-issue-grid-contract.test.ts`, `liquid-overlay-geometry-contract.test.ts` |
+| Conditions | COMPOSITION COVERED — RECERTIFIÉE edge-fade | UI `95a886858181bd511513a1b61be49a4ba33e401b`, `character-condition-issues-*` inchangés en identité. `DcScrollArea` stable edge-fade, espacement haut/bas `var(--dc-space-panel)` extérieur au scroll sans inset de rail. Panneau baseline restauré, cartes delta x/y/w/h = 0, overflow accessible, validation humaine Tauri acquise. `condition-issue-grid-contract.test.ts`, `scroll-area-contract.test.ts`, `liquid-overlay-geometry-contract.test.ts`, `ui-runtime-certification.test.ts` et [preuve runtime](research/frontend-audit/EDGE_FADE_CONSUMERS_CERTIFICATION_2026-09-05.md). |
+| Bonus Pano | COMPOSITION COVERED | D1–D5 et C1–C3 fermés, **C=0 / D=0**. UI `623e6d09c71f19ef6c7ef5657d14b30b1626c049` : matériaux/états, dense-stat-line dense/capacity-4, typo/pigments, grayscale image seule, timing160ms/ease, bullet et initiale discrets, edge-fade stable A. Dimensions40/32/202, grille4, hosts/LPT, wrap/hauteur intrinsèque, métier, initiale et padding3 restent B. Registre `bonus-pano-cards`, `bonus-pano-item-shells`, `bonus-pano-stat-lines`, `bonus-pano-scroll-left/right`; `set-bonus-layout.test.ts`, `ui-runtime-certification.test.ts` et [audit complet](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md). L'attribution générique du validateur distingue l'img filtré de sa coque sans filtre; strict vert, sans exception ni nouveau rendu. |
 
 Ces statuts décrivent le périmètre explicitement enregistré et testé, pas tous
 les voisins visuels de `App.vue`. Les détails d'audit restent dans les tests et
@@ -35,9 +36,17 @@ les sources citées ; aucune baseline COVERED n'est actuellement nécessaire.
 
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
-| Bonus Pano | LEGACY / D1–D5 FERMÉS, NON PROMOTED / NON COVERED | D1 surface/états, D2 typo/pigments, D3 et D4 sont fermés après validation humaine Tauri sur les vraies cartes, y compris Negative. D4 fixe localement la mini-case `40 × 40 px`, l'image `32 × 32 px`, la grille à quatre colonnes/gap8 et une carte dérivée à `202 px`; la hauteur reste intrinsèque et le titre wrap naturellement. Les non-équipées consomment `set-dominant` / `tinted` : le fond et le rim restent intacts, seul l'`img` réel consomme `grayscale(var(--dc-deemphasized-grayscale))`. Les équipées restent `set-dominant` / `asserted`, sans désaturation. D5 ferme l'accès vertical avec deux instances indépendantes de `DcExperimentalEdgeBlurScrollArea` (`edgeDepth=32`, `maxBlur=4`, `edgeFadeDepth=12`) : contenu progressivement flouté/estompé aux extrémités, coques Frost nettes, aucun rail ou thumb visible, hauteur utile complète du stage et footer central indépendant. Ces choix sont **B — locaux justifiés**; l'API UI `1e0ad50f5f23bc09f12b348cc2eb003f75e7c33c` reste EXPERIMENTAL, sans token canonique 32/4/12, remplacement de `DcScrollArea` ni statut COVERED. Le fallback texte sans image et son padding local `3 px` restent **C — legacy / non conforme**, explicitement différés au chantier transversal représentation sans asset; aucun D5 ne reste en D. Voir [BONUS_PANO_AUDIT_2026-08-30.md](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md). |
+| Recherche / choix / cartes d'équipement | NEXT PHASE 1 — NON COVERED | Seul le scroll est **A / canonique** : `DcScrollArea` edge-fade stable, pagination par `viewportElement` public, aucun rail/blur/fragment/has-scroll. Validation humaine longue liste acquise. Cartes et composition métier restent le chantier legacy séparé; aucune entrée COVERED ajoutée. `search-edge-blur-scroll.test.ts` (nom historique) et [preuve runtime](research/frontend-audit/EDGE_FADE_CONSUMERS_CERTIFICATION_2026-09-05.md). Ne pas commencer ce chantier pendant la clôture. |
 | Item cards riches et tooltips riches | EXPERIMENTAL / DEFERRED | Hors des contrats `item-card` et `frost-tooltip` stables ; ne pas les promouvoir par analogie. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |
+
+L'ancien `DcExperimentalEdgeBlurScrollArea` demeure EXPERIMENTAL / DEPRECATION
+CANDIDATE dans le package, pas dans le runtime BuildPlanner : zéro import,
+paramètre ou marqueur de fragment expérimental consommé. Edge-fade sera
+privilégié pour les prochains scrolls pertinents; le rail reste le défaut
+historique de `DcScrollArea`. Sync, asset integrity, catalogue/import et Launcher
+restent DEFERRED, hors Phase 1 graphique. Aucun changement de baseline,
+fingerprint ni allowlist pour cette certification.
 
 ## Règles de mise à jour
 

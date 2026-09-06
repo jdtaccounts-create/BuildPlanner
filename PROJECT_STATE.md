@@ -1,54 +1,65 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 4 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 6 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
 
 - **Phase produit :** Phase 1 — conformité frontend BuildPlanner.
-- **Dernier jalon certifié :** les sept compositions Frost latérales et le
-  dialogue Conditions disposent de preuves BuildPlanner actuelles ; voir
+- **Dernier jalon certifié :** Bonus Pano est **COMPOSITION COVERED**, comme
+  les sept compositions Frost latérales et le dialogue Conditions ; voir
   [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
 - **Chantier clôturé localement :** les décisions Bonus Pano D1 à D5 sont
-  validées perceptuellement dans Tauri, sans promotion de la composition. D1
+  validées perceptuellement dans Tauri, puis la composition a été certifiée. D1
   surface/états, D2 typo/signes, D3 ligne `icône → valeur → libellé`, D4
   largeur/wrap et mini-cases, puis D5 accès vertical sont fermés.
-- **D5 fermé :** deux viewports verticaux indépendants, un par pile latérale,
-  accèdent à tout le contenu sans déplacer le personnage, les slots ou les
-  Dofus. Ils consomment `DcExperimentalEdgeBlurScrollArea` avec
-  `edgeDepth=32`, `maxBlur=4` et `edgeFadeDepth=12` : aucun rail ni thumb n'est
-  visible, seuls les fragments de contenu sont progressivement floutés et
-  estompés aux extrémités; les coques Frost restent nettes. Les viewports
-  occupent toute la hauteur utile du stage; le footer central reste indépendant.
-  Cette API UI est explicitement **EXPERIMENTAL**, sans token canonique 32/4/12
-  ni remplacement de `DcScrollArea`. Les hosts, fragments et réglages 32/4/12
-  sont des choix BuildPlanner **B — locaux justifiés** validés humainement; le
-  fallback texte sans image et son padding `3 px` restent **C — legacy / non
-  conforme**, différés au chantier transversal sans asset. Aucun D5 ne reste
-  en **D — décision humaine requise**.
+- **Scrolls certifiés :** Recherche, les deux piles Bonus Pano et Conditions
+  consomment `DcScrollArea` stable `visualCue="edge-fade"` : fade linéaire
+  canonique 32 px, aucun rail, blur ou fragment expérimental. UI verrouillé sur
+  `623e6d09c71f19ef6c7ef5657d14b30b1626c049`. Le rail reste le défaut du package.
+  Les deux hosts Bonus Pano conservent la hauteur utile complète du stage et
+  leur indépendance; le footer central reste indépendant. Conditions est
+  **COMPOSITION COVERED recertifiée** : marge de composition haut/bas
+  `var(--dc-space-panel)` extérieure au scroll, panneau à sa baseline et delta
+  x/y/w/h des cartes nul. Validation humaine Tauri des trois consommateurs
+  acquise; [preuve spécialisée](research/frontend-audit/EDGE_FADE_CONSUMERS_CERTIFICATION_2026-09-05.md).
+  Le scroll Recherche est A / canonique, **pas la composition Recherche**.
 - **Décisions D3/D4 conservées :** mini-slots locaux `40 × 40 px`, image locale
   `32 × 32 px`, largeur de carte dérivée (`4 × 40 + 3 × 8 + 2 × 8 + 2 × 1 =
   202 px`), hauteur intrinsèque et titre en wrap naturel. Une pièce non équipée
   reste `set-dominant` / `tinted` : seul son `img` réel consomme
   `grayscale(var(--dc-deemphasized-grayscale))`; le shell reste intact. Une
-  pièce équipée reste `set-dominant` / `asserted`, sans désaturation. D5 utilise
-  `@dofus-companion/ui` verrouillé sur
-  `1e0ad50f5f23bc09f12b348cc2eb003f75e7c33c`. Le fallback texte sans image,
-  notamment son padding local `3 px`, reste explicitement différé au futur
-  chantier transversal des représentations sans asset. Bonus Pano demeure
-  **non promu et non COVERED**.
-- **Suite réelle :** aucune nouvelle passe frontend n'est ouverte
-  automatiquement par D5. La roadmap conserve la conformité frontend globale
-  comme Phase 1 jusqu'à sa définition de DONE; seulement ensuite son prochain
-  chantier nommé est la Phase 2 — finition fonctionnelle (combat, sorts,
-  dégâts et zones). Ne pas la commencer ici.
+  pièce équipée reste `set-dominant` / `asserted`, sans désaturation. Le fallback
+  texte sans image et son padding `3 px` sont **B — locaux justifiés**, filet
+  défensif exceptionnel autorisé humainement, pas un bloqueur de certification
+  ni un token commun.
+- **Gate Bonus Pano : COMPOSITION COVERED.** D1–D5 restent fermés.
+  **C1 fermé — A CANONIQUE** : la transition `filter` de l'image non équipée
+  consomme `--dc-state-transition-duration/easing`, toujours 160 ms / ease.
+  **C2 fermé** : bullet décoratif `•`, Contenu UI et pigment secondaire
+  canoniques, dans la piste dense 18 px; aucun matériau local ni annonce
+  redondante. **C3 fermé** : l'initiale de secours d'item consomme Contenu UI
+  et le pigment secondaire, décision humaine « initiale discrète ». Le centrage
+  grid reste intact, sans compensation; initiale et padding 3 px restent B.
+  **C=0 / D=0 pour la composition auditée**. Les cartes, mini-coques, lignes de
+  stats et deux scrolls sont enregistrés; strict passe sans exception. Le
+  validateur attribue désormais les propriétés aux classes du nœud ciblé,
+  pas à ses ancêtres : grayscale appartient à l'image, coque Frost sans filtre.
+  Correctif générique testé, aucune allowlist ni baseline Bonus Pano.
+- **NEXT Phase 1 : Recherche / choix / cartes d'équipement.** Ne pas commencer
+  ce chantier dans la passe de certification. Edge-fade sera privilégié lors
+  des futures migrations de scroll pertinentes, sans migration globale implicite.
 
 ## Bloqueurs et décisions humaines
 
-- Bonus Pano : D1 à D5 sont fermés après validation humaine Tauri. D5 est une
-  décision locale qui consomme une API UI expérimentale; il ne constitue ni une
-  promotion de l'API, ni une promotion de Bonus Pano en COVERED. Le fallback
-  texte sans image reste différé à un chantier transversal.
+- Bonus Pano : D1–D5 et C1–C3 fermés; **D : aucun élément restant**.
+  Promotion complète acquise après correction générique de l'attribution
+  cible/ancêtre du validateur. Les overrides directs des coques et les contrats
+  propres des descendants restent protégés. Aucun nouveau rendu ni contrat UI.
+  L'ancienne API Edge Blur reste EXPERIMENTAL / DEPRECATION CANDIDATE dans le
+  package, avec zéro consommation runtime BuildPlanner.
+- Sync, asset integrity, catalogue/import et Launcher restent **DEFERRED**, hors
+  de la Phase 1 graphique; le fallback défensif n'ouvre aucun de ces chantiers.
 - Le garde-fou DEV Bonus Pano est conditionnel et désactivé par défaut ; il
   suspend Sync et l’updater pendant un comparatif sans modifier la résolution
   Git canonique du package UI.

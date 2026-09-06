@@ -1,9 +1,274 @@
 # Bonus Pano — audit de composition du 30 août 2026
 
-> **NON PROMUE / NON COVERED — D1 À D5 FERMÉS APRÈS VALIDATION HUMAINE TAURI.**
-> Snapshot d'audit, pas un nouveau contrat DA. Les valeurs observées ci-dessous
-> ne deviennent ni des tokens ni des minima de fenêtre. Aucun registry,
-> fingerprint, package commun, comportement Sync ou minimum natif n'a été modifié.
+> **ÉTAT ACTUEL — 6 septembre 2026 : D1–D5 FERMÉS, COMPOSITION COVERED.**
+> C1, C2 et C3 fermés. Bullet neutre et initiale discrète sont canoniquement câblés.
+> C=0 / D=0 dans l'arbre audité; enregistrement complet et strict vert après
+> correction générique du validateur (propriété du descendant ≠ celle de sa coque).
+> Le choix de l'initiale et le padding 3 px restent B.
+> Aucun changement de token, baseline, fingerprint ou statut UI commun.
+
+## Gate actuelle — consommateurs edge-fade stables
+
+Autorité : certification du 5 septembre et mandats C1, C2 puis fermeture C3 /
+promotion conditionnelle, puis mandat de correction du validateur du 6 septembre 2026,
+`AGENTS.md`, code du working tree et tests. HEAD BuildPlanner
+`afa94e0da7630ccb9fb45000aa93f24434f6f550`; package, lock et package installé UI
+`623e6d09c71f19ef6c7ef5657d14b30b1626c049`.
+
+La classification est celle de **BuildPlanner** : A canonique; B local justifié;
+C legacy / non conforme; D décision humaine requise. Une décision D1–D5 fermée
+ne certifie pas automatiquement toute la cascade CSS de ses descendants.
+
+### Arbre actuel D1–D5 et provenance
+
+| Zone / état | Valeur et source actuelle | Classe |
+| --- | --- | --- |
+| D1 coque des deux cartes | `DcColoredFrost`, `set-dominant`, `asserted`, rayon `action`, `pressable`; bord unique et émission du package. Profil depuis `setBonusAccentProfile`, couleur résolue par l'adaptateur Liquid à partir des pièces. Aucune recette matérielle de carte locale. | A pour le matériau; B pour l'association métier |
+| D1 interaction carte | `role=button`, tabindex0, clic/Entrée/Espace ouvrent la même panoplie; focus conservé par ID lors du repartitionnement; aucun état disabled ajouté. | B |
+| D2 titre | `--dc-type-label` (Roboto 14/800) et `--dc-gray-245-005`; pas de line-height/poids local sur le titre. | A |
+| D2 compteur | `--dc-type-content` (Roboto 12/700), `--dc-gray-165-045`, tabulaire, nowrap; compteur métier équipé/total, alignement baseline avec le titre. | A pour les sources; B pour le header |
+| D2/D3 effets | `dense-stat-line` : DOM icône → valeur → libellé; dense18, capacity-4 **30 px**, micro-gap `--dc-dense-inline-gap`4; rôles `dc-dense-data-value/label`. Valeur à droite, libellé résiduel mono-ligne/ellipsis. | A |
+| D2 signes / pigments | `Intl.NumberFormat('fr-FR')` sur la valeur arrondie; négatif ASCII `-` U+002D, pas de `+`, `%` en tête du libellé. Normal via dense-data; négatif via `--dc-data-state-negative`, sans glow sur la valeur. | B formatter; A typo/pigments |
+| D3 rythme et insets | Carte, header et grille pièces : `--dc-space-content`8; effets : `--dc-dense-stat-row-gap`4. Aucun séparateur. | A pour les sources; B pour leur composition |
+| D4 dimensions | Sources locales uniques mini-slot40/image32; grille4; carte dérivée `4×40 + 3×8 + 2×8 + 2×1 = 202`; bord via `--dc-material-border-width`. | B dimensions; A bord/gaps/insets |
+| D4 contenu variable | Hauteur intrinsèque, titre en wrap naturel, aucun shrinking local de carte; huit pièces au plus donnent deux rangées. L'enveloppe capacity-4 suit la méthode commune déjà auditée (`2 500` = 29,030273 px, ceil30), pas l'ancien candidat27. | B |
+| D4 mini-pièce équipée | `DcColoredFrost` `set-dominant/asserted`, rayon `compact`, rim/émission canoniques, image couleur sans filtre. | A matière; B mapping |
+| D4 mini-pièce non équipée | `set-dominant/tinted`; shell sans filtre; image seule `grayscale(var(--dc-deemphasized-grayscale))`0.8. Pas de brightness/opacity/disabled. | A fondation; B cible métier |
+| C1 transition de désaturation | Propriété `filter` choisie par la composition; durée `--dc-state-transition-duration`160ms et courbe `--dc-state-transition-easing`ease du contrat stable de changement court d'état visuel. | A — CANONIQUE |
+| C2 secours d'icône de stat | Bullet `•`, `aria-hidden=true`, `--dc-type-content` et `--dc-gray-165-045`; piste dense18 du package, sans background/rayon/halo/dimensions du glyphe. Libellé adjacent inchangé. | A sources; B choix défensif validé |
+| D4 fallback texte d'item | Première lettre, représentation défensive exceptionnelle et `padding:3px` conservés; centrage grid existant, aucune géométrie modifiée. Seuls les typo/pigment C3 changent selon décision humaine « initiale discrète ». | B — non bloquant |
+| C3 typo/pigment de cette initiale | `.set-bonus-items b` : `font:var(--dc-type-content)` et `color:var(--dc-gray-165-045)`. Le parent consomme aussi ce pigment. Aucun poids, line-height ou gris local. | A — CANONIQUE |
+| D5 accès vertical | Deux `DcScrollArea visual-cue="edge-fade"` stables, fade linéaire32 via `--dc-scroll-edge-fade-depth`; sans rail, blur, fragment ni inset de rail. Neutralité sans overflow et accès au dernier contenu. | A |
+| D5 hosts / footer | Colonnes1/2 et8/9 de la grid; hauteur héritée du layout traversant les deux rows du stage; footer placé indépendamment, porte l'inset bas `--dc-space-panel`. | B structure; A token |
+| D5 packing | `packMeasuredSetBonusCards` : LPT sur hauteurs DOM mesurées, gap calculé; égalité déterministe et aucune carte perdue; ResizeObserver, focus préservé. | B |
+
+### C1 fermé — A CANONIQUE
+
+L'ancien `transition: filter .16s ease`, hérité du checkpoint D3 `af09e937`,
+consomme maintenant la fondation stable de **transition courte d'état visuel** :
+`transition: filter var(--dc-state-transition-duration) var(--dc-state-transition-easing)`.
+Ni alias menu, ni token applicatif nouveau. L'intensité grayscale, la cible
+image et les propriétés animées sont inchangées. Package/lock/install sont
+alignés sur le SHA623e6d0 publié; les preuves edge-fade du 5 septembre restent
+conservées sans réécriture.
+
+Vérification isolée sur l'image réelle (bascule temporaire de classe DOM,
+aucune mutation du build Vue) : `none` est interpolé depuis `grayscale(0)`
+vers `grayscale(0.8)`, animation effective160ms/ease. Shell sans filtre;
+mini-slot40×40, image32×32 et carte202 inchangés. Vite5175 a été redémarré avec
+le même garde DEV Sync/updater pour évacuer son ancien CSS de dépendance.
+Ce contrôle technique Chromium ne remplace pas une validation optique Tauri.
+
+### C2 fermé — fallback typographique neutre
+
+**Secours d'icône de stat** — DOM identique dans les deux piles,
+`src/App.vue:6132` et `6292` :
+
+```html
+<span class="dc-dense-stat-line__icon">
+  <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
+  <span v-else class="set-bonus-stat-fallback" aria-hidden="true">•</span>
+</span>
+```
+
+L'ancienne règle locale 11×11 et son rattachement à `.stat-dot` ont disparu
+uniquement des deux piles Bonus Pano. La recette globale demeure utilisée
+ailleurs et n'est pas nettoyée opportunistement. Le nouvel élément ne consomme
+que `font:var(--dc-type-content)` et `color:var(--dc-gray-165-045)`.
+La piste canonique18×18 et `place-items:center` possèdent tout le centrage.
+Le glyph n'a ni fond, ni bord, ni rayon, ni ombre, ni taille physique locale.
+Il est décoratif, masqué de l'arbre accessible; le libellé métier reste présent.
+
+Preuve sur le vrai frontend isolé 1920×1080/DPR1 : une URL d'effet (`pv.png`)
+retirée du cache mémoire QA déclenche la vraie branche Vue; cache restauré après
+mesure. Roboto12/700, line-height12, secondaire rgb(165,165,165) sombre et
+rgb(45,45,45) clair. Boîte du glyph4,3125×12 centrée dans18×18 (mesure, pas token).
+Captures `D:/Temp/bp-c2-final-dark.png` et `D:/Temp/bp-c2-final-light.png`
+inspectées : pas de rendu inattendu. L'arbre accessible ne contient pas `•`.
+Les cinq cartes, leurs hauteurs, les hosts et tous les libellés gardent leurs
+rectangles/contenus avant/après. Aucun build ou stockage utilisateur modifié.
+
+`effectIconUrl` (`App.vue:3433`) dépend du fichier résolu par `effectIconFile`
+(2301), puis uniquement de `cachedEffectIconUrls` (initialement vide à142).
+Mapping vide, chargement en attente ou échec toléré par `ensureVisibleEffectIconUrls`
+(3310) donnent la branche de secours. Une URL déjà obtenue mais une image
+ultérieurement cassée ne déclenche pas ce `v-else` : aucun handler error ici.
+`visibleEffectIconFiles` ne parcourt pas directement `setBonusCards.effects`;
+le préchargement dépend aussi des autres occurrences. Aucun loader n'est modifié.
+
+Mesures QA1920×1080/DPR1 après chargement : cinq cartes,65 lignes, **0 point**
+et0 image de stat cassée. Lecture seule du catalogue chargé :929 panoplies,
+7992 entrées de paliers après le filtre réel des cartes
+(`characteristic` fini>0, `effectValue` non nul), **0 mapping vide**.
+Sept entrées Renvoi (Prespic, Laikteur, à plumes) résolvent `tx_return.png`
+mais n'ont pas d'URL dans le cache courant. Ce n'est pas une preuve d'absence
+sur disque ni un taux d'échec en production; aucun audit/réparation d'assets lancé.
+La branche a été mesurée temporairement dans le DOM QA puis restaurée.
+
+Le choix humain du bullet ferme D/C2. Typo/pigment/piste sont A; représentation
+défensive hôte B. Aucun composant commun « missing icon » ni extension du package.
+
+### C3 fermé — initiale discrète canonique
+
+Avant : `.set-bonus-items b` (`src/style.css:4368`) rendait12px/900/18px et
+`var(--muted)` (#a1a1a6 sombre / #6e6e73 clair). Après : uniquement
+`font:var(--dc-type-content)` et `color:var(--dc-gray-165-045)`; le parent
+mini-slot remplace également son pigment local par la même source secondaire.
+Le DOM des deux piles reste `<b v-else>{{ entry.item.name.slice(0, 1) }}</b>`.
+
+Précision structurelle : l'initiale n'est **pas** dans le wrapper image.
+Elle est enfant direct de la mini-coque grid `place-items:center`; bord1 et
+padding3 donnent une piste utile32×32. La branche avec image garde son wrapper
+explicite32×32 et padding0. Aucun wrapper ou décalage n'est ajouté.
+
+Preuve réelle dans le profil QA isolé,1920×1080/DPR1 : retrait temporaire en
+mémoire de l'URL du Bâton de Daïgoro (12677), rendu du `B`, puis cache et thème
+restaurés. Aucun build, fichier de données ou AppData utilisateur modifié.
+
+| Mesure CSS px | Avant | Après |
+| --- | --- | --- |
+| Roboto taille / poids / line-height | 12 / 900 / 18 | 12 / 700 / 12, Contenu UI |
+| Pigment sombre | rgb(161,161,166) | rgb(165,165,165) |
+| Pigment clair | rgb(110,110,115) | rgb(45,45,45) |
+| Boîte élément initiale x/y/w/h | 491,125 / 215 / 7,75 / 18 | 491,15625 / 218 / 7,671875 / 12 |
+| Boîte Range du glyphe x/y/w/h | 491,125 / 217 / 7,75 / 14 | 491,15625 / 217 / 7,671875 / 14 |
+| Centre du glyphe | 495 / 224 | 494,9921875 / 224 |
+| Mini-slot x/y/w/h | 475 / 204 / 40 / 40 | Identique |
+| Piste utile / padding | 32×32 / 3 | Identiques |
+| Carte témoin x/y/w/h | 466 / 173 / 202 / 546 | Identique |
+
+Le centre vertical du glyphe ne bouge pas. Le delta horizontal−0,0078125px
+est inférieur à une unité de layout1/64px, conséquence de l'arrondi de centrage
+avec la largeur du poids700. Aucune compensation optique. Rectangles des cinq
+cartes, deux hosts et tous les wrappers32×32 identiques avant/après, dans les
+deux thèmes. Captures `D:/Temp/bp-c3-1-dark.png`, `bp-c3-2-dark.png` et
+`bp-c3-2-light.png` inspectées : aucun rendu inattendu.
+
+**C : aucun élément restant. D : aucun élément restant** dans le périmètre
+D1–D5/C1–C3 audité. Initiale, padding3, géométrie et métier restent B.
+
+### Attribution corrigée — enregistrement COMPOSITION COVERED
+
+Avant correction, la tentative d'enregistrement complète (cartes, mini-coques,
+dense-stat-line, scroll gauche/droite) a reproduit exactement une erreur stricte :
+
+```text
+src/style.css:4364 — covered-contract-local-override
+consumer: bonus-pano-item-shells / frost-colored
+.set-bonus-items > .set-bonus-item:not(.equipped).set-bonus-item--image img
+filter: grayscale(var(--dc-deemphasized-grayscale))
+```
+
+Cause démontrée : `coveredOccurrencesForSelector` du validateur collecte toute
+classe du sélecteur, même celle d'un ancêtre; `isCoveredOwnedProperty` classe
+ensuite tout `filter` comme propriété matérielle de cette coque. La cible
+réelle est pourtant l'**img**, pas `.set-bonus-item`; le shell a `filter:none`.
+Le filtre est la fondation stable autorisée et sa cible est le B métier validé.
+Il ne devient pas un nouveau C visuel parce que le détecteur confond l'ownership.
+
+La reproduction provisoire a été retirée intégralement avant correction,
+registre revenu au SHA256 `44A6F81B694BA20D5C26060762C982AAFC4A13B9320CA930E144A69B34ABEB82`.
+Le bug est **B — matching de sélecteur trop large** parmi les hypothèses du
+mandat (distinct des catégories de conformité A/B/C/D) : aucun parcours du
+sous-arbre DOM, ni manque de métadonnées du contrat dans ce cas.
+
+Chemin exact : marker `class="set-bonus-item"` → tag `DcColoredFrost` →
+`collectCoveredSelectors` → index de classes → `coveredOccurrencesForSelector`
+→ `isCoveredOwnedProperty(filter)` → `covered-contract-local-override`.
+L'ancien matching recherchait les classes sur **tout** le sélecteur; l'img
+héritait ainsi à tort de l'identité `bonus-pano-item-shells` / `frost-colored`.
+
+`scripts/css-selector-subject.mjs` résout maintenant les classes du sujet
+(dernier composé de chaque branche), en respectant combinators, groupes,
+attributs quotés et échappements. `:is`/`:where` et `nth-child(... of ...)`
+participent au sujet; `:not`/`:has` n'attribuent pas leurs classes à celui-ci.
+Les pseudo-éléments `::before/after` restent rattachés à leur nœud matériel.
+Ce même résolveur alimente les protections COVERED et primitive, sans nom
+Bonus Pano, changement de propriété interdite ou exception de filtre.
+Il s'agit d'une analyse statique des classes ciblées, pas d'un moteur de cascade
+ou d'héritage DOM; aucun descendant n'est exempté des autres contrôles.
+
+Preuve de propriété en lecture seule sur le frontend QA existant : **23 coques**,
+toutes `filter:none`; 10 images équipées sans filtre, 13 images non équipées
+`grayscale(0.8)`. Source publique stable `--dc-deemphasized-grayscale` =0.8,
+aucune autre recette ajoutée. `set-dominant/tinted` et `set-dominant/asserted`
+restent intacts. Ni App.vue ni style.css ne sont modifiés par cette correction.
+
+Après tests génériques, enregistrement complet des cinq entrées
+`bonus-pano-cards`, `bonus-pano-item-shells`, `bonus-pano-stat-lines`,
+`bonus-pano-scroll-left` et `bonus-pano-scroll-right`. **COMPOSITION COVERED**,
+strict0, C=0/D=0, aucune baseline/fingerprint/allowlist. Les gardes négatifs
+conservent les interdictions directes filter, shadow, background, border/radius,
+les pseudo-éléments et les propriétés propres d'un descendant COVERED.
+
+### Preuves actuelles et limites
+
+- Mesures complémentaires dans le navigateur isolé, 1920×1080/DPR1 : hosts
+  `(466,173,202,892)` et `(1252,173,202,892)`; stage/layout
+  `(429,173,1062,892)`, footer `(820,1017,280,34)`. Contenus1082/964,
+  maxima de scroll190/72; Home/milieu/End et indépendance vérifiés. Cartes202,
+  mini-slots40, wrapper/image32; mapping tinted/asserted et grayscale image seul
+  vérifiés. Aucun rail/blur/fragment expérimental.
+- Témoin : Daïgoro, Supervizœuf, Roks Or, Instable, Aurore Pourpre. LPT actuel
+  gauche546/366/154, droite480/476, gaps8. Ce sont des mesures, pas des tokens.
+- Validation humaine des deux colonnes dans **Tauri acquise par le mandat**.
+  L'automatisation isolée n'est pas une certification optique de WebView2.
+- Les gardes `set-bonus-layout.test.ts` couvrent D1–D5, la structure actuelle,
+  le formatter, la géométrie et le packing; `ui-runtime-certification.test.ts`
+  protège l'enregistrement complet des deux piles et le maintien de Recherche
+  NON COVERED. Les fixtures génériques de `design-system-validator.test.ts`
+  protègent l'attribution shell/descendant sans recette propre à Bonus Pano.
+- Les aperçus riches d'items, le dialogue Panoplie ouvert, le bouton du footer
+  et les slots d'équipement voisins ne sont pas promus avec Bonus Pano. Sync,
+  asset integrity, catalogue/import et Launcher restent DEFERRED, hors Phase1.
+- [Recertification Conditions et scroll Recherche](EDGE_FADE_CONSUMERS_CERTIFICATION_2026-09-05.md).
+  NEXT : **Recherche / choix / cartes d'équipement**, sans le commencer ici.
+- Validation de certification du 5 septembre : ciblés58/58, suite169/169, build/typecheck
+  OK, ui:validate et strict0/legacy702/dynamiques17, boundaries/governance/diff
+  OK. Résultats détaillés dans la preuve liée ci-dessus; ils ne lèvent pas les C.
+- Revalidation C1 du 6 septembre, UI `623e6d09c71f19ef6c7ef5657d14b30b1626c049` :
+  ciblés 58/58, suite 169/169, build/typecheck OK; ui:validate et strict OK,
+  0 erreur stricte, 702 legacy et 17 dynamiques; boundaries/governance/diff OK.
+  Le test du repin et le garde de transition consomment le nouveau contrat.
+  Ce jalon fermait C1 seulement; les clôtures C2/C3 sont documentées ci-dessus.
+- Revalidation C2 du 6 septembre, même SHA UI623e6d0 : ciblés **60/60**, suite
+  **171/171**, build/typecheck OK; ui:validate et strict OK, **0 erreur stricte,
+  702 legacy, 17 dynamiques**; boundaries/governance/diff OK. Deux gardes ajoutés
+  protègent le DOM décoratif et le rendu canonique sombre/clair du bullet.
+  Les mesures C2/C3 utilisent un profil navigateur QA isolé, pas Tauri; aucune
+  nouvelle validation optique Tauri n'est revendiquée. À ce jalon C2, C3 restait
+  ouvert; il est maintenant fermé, et le blocage technique distinct est résolu ci-dessus.
+
+- Revalidation C3 du 6 septembre, même SHA UI623e6d0 : **62/62 ciblés,
+  173/173 suite complète**, build/typecheck OK; ui:validate/strict **0 erreur,
+  702 legacy, 17 dynamiques** dans l'état final **sans** les entrées provisoires
+  Bonus Pano. Avec ces entrées, la tentative stricte a échoué sur l'unique
+  faux rattachement décrit ci-dessus (legacy702/dynamiques17 inchangés).
+  Boundaries, governance et diff OK. Deux tests nouveaux protègent C3,
+  sombre/clair, centrage structurel, padding3 et mutation des tokens.
+  Source runtime : seuls les pigments parent/initiale et le shorthand font
+  de l'initiale changent; App.vue, package/lock, registre, Recherche/Conditions,
+  roadmap Sync et DofusCompanionUI préservés. Aucun staging/commit/push.
+
+- Validation finale de la correction générique et de la promotion du 6 septembre :
+  `design-system-validator.test.ts` **8/8** (dont quatre gardes existants inchangés),
+  ciblés validateur/Bonus Pano/Recherche/Conditions/scroll/certification **70/70**,
+  `npm test` **177/177**. `npm run build` (typecheck + Vite) OK, warnings
+  historiques de chunks/imports mixtes seulement. `ui:validate` et
+  `ui:validate:strict` : **0 erreur, 702 legacy, 17 dynamiques**, maintenant
+  **avec les cinq entrées Bonus Pano**. La liste des 702 findings legacy est
+  identique à celle de la reproduction; aucune dette n'est reclassée/masquée.
+  `ui:boundaries`, `governance:check` et `git diff --check` OK. Aucune fingerprint,
+  baseline ou allowlist modifiée. App.vue, style.css, package/lock et roadmap
+  Sync byte-identiques au début de cette passe; DofusCompanionUI non modifié.
+  Les tests ne changent aucun contrat matériel ni fichier de rendu.
+
+## Journal historique — ne pas utiliser comme état courant
+
+Les sections A à L ci-dessous conservent les mesures et décisions successives
+depuis le 30 août. Les anciens « actif », « restant » et recettes expérimentales
+décrivent leur jalon daté, pas le runtime courant. La gate ci-dessus et les
+sections de clôture D4/D5 mises à jour font autorité aujourd'hui.
 
 ## A. Périmètre, sources et méthode
 
@@ -12,9 +277,10 @@
 - Dirty initial : uniquement `BUILDPLANNER_PRODUCT_ROADMAP.md`, modification
   documentaire Sync préexistante, laissée intacte. SHA-256 avant/après :
   `0B2DF7F2234932658A4330172A439607ACFD54A91811B89F6568155A07C58F0A`.
-- Fondation consommée à la clôture D4 : `@dofus-companion/ui` v0.1.1,
-  SHA `42294dbcaf91742f43d40f0d4706450e85b662a1`. D5 consomme l'API
-  expérimentale du SHA `1e0ad50f5f23bc09f12b348cc2eb003f75e7c33c`.
+- Fondation historique à la clôture D4 : `@dofus-companion/ui` v0.1.1,
+  SHA `42294dbcaf91742f43d40f0d4706450e85b662a1`. Le prototype D5 consommait
+  l'API expérimentale du SHA `1e0ad50f5f23bc09f12b348cc2eb003f75e7c33c`;
+  ce n'est plus la version ni le mécanisme courant.
 - Références lues : `AGENTS.md`, roadmap, design system, registry, catalogue,
   playbook et implementation status de la fondation, documentation Ganesh/Graphite.
 - Les sept Frost latéraux, Conditions, les minima de fenêtre, Sync et les
@@ -697,10 +963,11 @@ ni opacity/brightness-traitée. Une pièce équipée reste `set-dominant` /
 normale. Cette consommation explicite utilise la fondation physique UI; elle ne
 modifie pas `DcColoredFrost` et ne fait pas du grayscale un état de la primitive.
 
-Le fallback texte sans image conserve son `padding: 3px`. C'est une dette
-connue hors périmètre D4, **DEFERRED** au futur chantier transversal des
-représentations sans asset/fallback : aucune conclusion sur la disponibilité
-des images ni correction isolée ne doit être déduite ici.
+Le fallback texte sans image conserve son `padding: 3px`. La décision humaine
+de certification du 5 septembre le classe **B — LOCAL JUSTIFIÉ**, filet défensif
+exceptionnel non bloquant, pas token commun ni état produit à embellir. Son
+rendu est conservé. L'ancienne classification C/dette transversale de ce
+fallback est obsolète; aucun chantier assets/Sync n'est ouvert par ce constat.
 
 **Statut :** conformité mécanique et validation perceptuelle Tauri acquises.
 D4 est fermé. Les deux findings legacy D4,
@@ -714,19 +981,18 @@ dans la section dédiée ci-dessous.
 
 ### D5 — accès vertical / overflow — FERMÉ APRÈS VALIDATION HUMAINE TAURI
 
-Chaque pile latérale est désormais accueillie par son viewport local et
-indépendant. Les deux instances de
-`DcExperimentalEdgeBlurScrollArea` consomment exactement `edgeDepth=32`,
-`maxBlur=4` et `edgeFadeDepth=12`. Elles rendent l'accès à l'intégralité du
-contenu de chaque pile sans déplacer le personnage, les slots ou les Dofus. Le
-test humain a couvert le débordement simultané des deux piles.
+Chaque pile latérale est accueillie par son viewport local et indépendant.
+Depuis la migration stable, les deux instances de `DcScrollArea` consomment
+`visual-cue="edge-fade"` : profondeur canonique32, fade linéaire spatial,
+aucun rail, blur ni fragment expérimental. L'API précédente Edge Blur
+32/4/12 n'est plus consommée. Le test humain a validé le débordement simultané
+des deux piles dans Tauri, sans déplacement du personnage, des slots ou Dofus.
 
-Le mécanisme masque tout rail et thumb. Dans les zones terminales, les
-fragments de contenu marqués sont progressivement floutés puis estompés; la
-zone centrale reste nette. Les coques Frost des cartes ne sont pas des
-fragments et restent nettes. La représentation de mini-pièce demeure isolée
-par son wrapper : l'image non équipée conserve son grayscale D4 sans modifier
-le fond ou le rim `tinted` de `DcColoredFrost`.
+Le wrapper d'image ne porte plus de marqueur expérimental; il conserve
+uniquement sa piste géométrique32. L'image non équipée garde son grayscale D4,
+sans filtrer le fond ou le rim `tinted` de `DcColoredFrost`. En absence
+d'overflow le masque est neutre; aux extrémités seul le contenu hors bande
+disponible s'estompe, sans flou.
 
 La géométrie conserve les colonnes D4. Les hosts gauche et droit occupent les
 colonnes une et huit de `character-layout`; le layout s'étend sur la première
@@ -743,16 +1009,17 @@ natif visible et aucune compensation locale de scrollbar ne sont introduits.
 | `--dc-space-panel` pour l'inset bas du footer | A — canonique | Fondation structurelle stable consommée telle quelle; D5 ne lui attribue aucune nouvelle valeur ni sémantique. |
 | Deux hosts et deux scrolls indépendants gauche/droite | B — local justifié | Géométrie et besoin d'accès propres à la composition Bonus Pano, validés humainement. |
 | Placement des hosts sur les grid lines BuildPlanner et hauteur utile complète | B — local justifié | Construction structurelle locale; l'inset bas est porté par le footer sans hardcode de hauteur. |
-| Consommation de `DcExperimentalEdgeBlurScrollArea` | B — local justifié | Choix d'intégration BuildPlanner validé; l'API UI demeure explicitement **EXPERIMENTAL** et ne remplace pas `DcScrollArea`. |
-| Fragments titre, compteur, wrapper image/fallback et `dense-stat-line` | B — local justifié | Choix métier explicite des fragments qui doivent être affectés sans flouter les coques Frost. |
-| Wrapper image composant grayscale D4 et blur | B — local justifié | Préserve structurellement la désaturation D4 de l'image sans filtrer le shell `tinted`. |
-| `edgeDepth=32`, `maxBlur=4`, `edgeFadeDepth=12` | B — local justifié | Réglages expérimentaux validés pour Bonus Pano, mais ni tokens stables ni valeurs globales. |
-| Fallback texte sans asset et `padding: 3px` | C — legacy / non conforme | Hors périmètre D5; dette conservée et différée au chantier transversal de représentation sans asset. |
+| Deux `DcScrollArea` edge-fade verticaux | A — canonique | API stable UI `95a886858181bd511513a1b61be49a4ba33e401b`, sans inset de rail. |
+| `--dc-scroll-edge-fade-depth`32 | A — canonique | Source du contrat edge-fade stable, sans profondeur locale, blur ou fragment. |
+| Wrapper image32 conservé | B — local justifié | Piste D4 et cible image seule pour le grayscale; plus aucun rôle de blur. |
+| Fallback texte sans asset et `padding: 3px` | B — local justifié | Filet défensif exceptionnel autorisé humainement, non bloquant et non canonisé. |
 | Décision humaine D5 restante | D — décision humaine requise | **Aucun élément restant** : toutes les décisions produit/DA D5 ont été validées dans Tauri. |
 
 **Statut final :** D1 à D5 sont fermés comme décisions produit locales,
 validées dans Tauri. Bonus Pano reste **NON PROMOTED / NON COVERED** : aucun
-registre BuildPlanner, token stable, baseline ni certification de composition
-n'est ajouté. L'API Edge Blur demeure expérimentale; sa promotion, son éventuel
-remplacement de `DcScrollArea` et les valeurs 32/4/12 exigeraient une décision
-et un chantier séparés.
+registre Bonus Pano, token local promu, baseline ni certification de composition
+n'est ajouté. Le refus actuel est dû aux **deux C résiduels détaillés dans la
+gate**, pas au scroll stable ni au fallback texte3. L'ancienne API Edge Blur
+demeure EXPERIMENTAL / DEPRECATION CANDIDATE dans le package, avec **zéro
+consommateur runtime BuildPlanner**. Le rail reste le défaut de `DcScrollArea`;
+le choix edge-fade est explicite pour ces occurrences.

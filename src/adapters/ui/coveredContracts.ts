@@ -175,7 +175,7 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     consumerId: 'character-condition-issues-scroll',
     contractId: 'scroll-area',
     sourceFile: 'src/App.vue',
-    marker: '<DcScrollArea class="condition-issues-list" axis="vertical" :gap="14" label="Liste des problèmes de conditions">',
+    marker: '<DcScrollArea class="condition-issues-list" visual-cue="edge-fade" label="Liste des problèmes de conditions">',
   },
   {
     consumerId: 'character-condition-issues-overlay-shell',
@@ -188,5 +188,37 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     contractId: 'frost-action',
     sourceFile: 'src/App.vue',
     marker: 'label="Ajouter la sélection"',
+  },
+  // Bonus Pano: complete composition audited A/B, C=0 / D=0. Image filters
+  // belong to the raster descendant; material shells remain unfiltered.
+  {
+    consumerId: 'bonus-pano-cards',
+    contractId: 'frost-colored',
+    sourceFile: 'src/App.vue',
+    marker: 'class="set-bonus-card"',
+  },
+  {
+    consumerId: 'bonus-pano-item-shells',
+    contractId: 'frost-colored',
+    sourceFile: 'src/App.vue',
+    marker: 'class="set-bonus-item"',
+  },
+  {
+    consumerId: 'bonus-pano-stat-lines',
+    contractId: 'dense-stat-line',
+    sourceFile: 'src/App.vue',
+    marker: 'class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"',
+  },
+  {
+    consumerId: 'bonus-pano-scroll-left',
+    contractId: 'scroll-area',
+    sourceFile: 'src/App.vue',
+    marker: '<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">',
+  },
+  {
+    consumerId: 'bonus-pano-scroll-right',
+    contractId: 'scroll-area',
+    sourceFile: 'src/App.vue',
+    marker: '<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">',
   },
 ] as const

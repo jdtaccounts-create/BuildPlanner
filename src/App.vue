@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
-import { DcExperimentalEdgeBlurScrollArea } from '@dofus-companion/ui/experimental'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
@@ -99,6 +98,7 @@ const pendingImportAfterSave = ref(false)
 const query = ref('')
 const searchOpen = ref(false)
 const searchVisibleLimit = ref(72)
+const searchScrollArea = ref<InstanceType<typeof DcScrollArea> | null>(null)
 const itemSearchFiltersOpen = ref(false)
 const selectedItemSearchTypeKeys = ref<string[]>([])
 const itemSearchLevelRange = ref({ min: '0', max: '200' })
@@ -150,8 +150,6 @@ const appTooltipTarget = ref<HTMLElement | null>(null)
 const characterCanvas = ref<HTMLCanvasElement | null>(null)
 const characterLayout = ref<HTMLElement | null>(null)
 const characterLayoutSnapX = ref(0)
-const slotPickerList = ref<HTMLElement | null>(null)
-const slotPickerHasScroll = ref(false)
 const characteristicPanel = ref<HTMLElement | null>(null)
 const statBoardList = ref<HTMLElement | null>(null)
 const globalForgemagieScrollArea = ref<{ readonly viewportElement: HTMLElement | null } | null>(null)
@@ -165,7 +163,6 @@ const exoticValueDraft = ref('')
 const exoticCharacteristicPickerOpen = ref(false)
 let saveStateTimer: number | undefined
 let buildWorkspaceHydrated = false
-let slotPickerOverflowFrame: number | undefined
 let panelOverflowFrame: number | undefined
 let itemSearchFilterLayoutFrame: number | undefined
 let itemSearchFilterResizeObserver: ResizeObserver | undefined
@@ -3868,7 +3865,6 @@ function replaceActiveSlotItem(): void {
   query.value = ''
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
   searchOpen.value = true
-  scheduleSlotPickerOverflowUpdate()
   focusSearchField()
 }
 
@@ -4787,7 +4783,6 @@ function openSlotPicker(slotKey: string): void {
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
   searchOpen.value = !slotItems.value[slotKey]
   if (searchOpen.value) {
-    scheduleSlotPickerOverflowUpdate()
     focusSearchField()
   }
 }
@@ -4798,7 +4793,6 @@ function closeSlotPicker(): void {
   activeSlotKey.value = null
   query.value = ''
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-  slotPickerHasScroll.value = false
 }
 
 function showSlotHoverPreview(slotKey: string, event: MouseEvent): void {
@@ -4863,7 +4857,6 @@ function toggleItemSearchFilters(): void {
   itemSearchFiltersOpen.value = !itemSearchFiltersOpen.value
   searchOpen.value = true
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-  scheduleSlotPickerOverflowUpdate()
 }
 
 function toggleItemSearchTypeFilter(typeKey: string): void {
@@ -4871,7 +4864,6 @@ function toggleItemSearchTypeFilter(typeKey: string): void {
     ? selectedItemSearchTypeKeys.value.filter((key) => key !== typeKey)
     : [...selectedItemSearchTypeKeys.value, typeKey]
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-  scheduleSlotPickerOverflowUpdate()
 }
 
 function itemSearchRangeValue(key: string, bound: 'min' | 'max'): string {
@@ -4915,7 +4907,6 @@ function setItemSearchRangeValue(key: string, bound: 'min' | 'max', value: strin
     }
   }
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-  scheduleSlotPickerOverflowUpdate()
 }
 
 function beginItemSearchRangeEdit(key: string, bound: 'min' | 'max'): void {
@@ -4965,14 +4956,12 @@ function clearItemSearchStatRange(key: string): void {
   const { [key]: _removed, ...remaining } = itemSearchStatRanges.value
   itemSearchStatRanges.value = remaining
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-  scheduleSlotPickerOverflowUpdate()
 }
 
 function clearItemSearchLevelRange(): void {
   itemSearchLevelRange.value = defaultItemSearchLevelRange()
   itemSearchLevelDraft.value = { min: null, max: null }
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-  scheduleSlotPickerOverflowUpdate()
 }
 
 function clearItemSearchFilters(): void {
@@ -4980,7 +4969,6 @@ function clearItemSearchFilters(): void {
   clearItemSearchLevelRange()
   itemSearchStatRanges.value = {}
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-  scheduleSlotPickerOverflowUpdate()
 }
 
 function handleSearchBlur(): void {
@@ -4998,15 +4986,14 @@ function handleSearchBlur(): void {
 function loadMoreSearchResults(event: Event): void {
   const results = activeSlot.value ? slotPickerResults.value : searchResults.value
   if (searchVisibleLimit.value >= results.length) return
-  const list = event.currentTarget
-  if (!(list instanceof HTMLElement)) return
+  const list = searchScrollArea.value?.viewportElement
+  if (!list || event.target !== list) return
   const remainingDistance = list.scrollHeight - list.scrollTop - list.clientHeight
   if (remainingDistance > 180) return
   searchVisibleLimit.value = Math.min(
     results.length,
     searchVisibleLimit.value + GLOBAL_SEARCH_BATCH_SIZE,
   )
-  scheduleSlotPickerOverflowUpdate()
 }
 
 function handleAppShellClick(): void {
@@ -5022,21 +5009,6 @@ function handleAppShellClick(): void {
 function openConditionIssues(event: MouseEvent): void {
   event.stopPropagation()
   conditionIssueDialogOpen.value = true
-}
-
-function updateSlotPickerOverflow(): void {
-  const list = slotPickerList.value
-  slotPickerHasScroll.value = Boolean(list && list.scrollHeight > list.clientHeight + 1)
-}
-
-function scheduleSlotPickerOverflowUpdate(): void {
-  if (slotPickerOverflowFrame) window.cancelAnimationFrame(slotPickerOverflowFrame)
-  void nextTick(() => {
-    slotPickerOverflowFrame = window.requestAnimationFrame(() => {
-      slotPickerOverflowFrame = undefined
-      updateSlotPickerOverflow()
-    })
-  })
 }
 
 function updateItemSearchFilterLayout(): void {
@@ -5072,7 +5044,6 @@ function updateItemSearchFilterLayout(): void {
     if (itemSearchFilterPanelHeight.value !== nextPanelHeight) {
       itemSearchFilterPanelHeight.value = nextPanelHeight
     }
-    scheduleSlotPickerOverflowUpdate()
   })
 }
 
@@ -5172,12 +5143,6 @@ watch(
 )
 
 watch(
-  () => `${showSlotPicker.value || showGlobalSearchResults.value}:${activeSlot.value ? visibleSlotPickerResults.value.length : visibleGlobalSearchResults.value.length}`,
-  scheduleSlotPickerOverflowUpdate,
-  { flush: 'post' },
-)
-
-watch(
   () => `${searchOpen.value}:${itemSearchFiltersOpen.value}:${itemSearchTypeFiltersByGroup.value.map((group) => group.types.length).join(',')}`,
   () => {
     observeItemSearchFilterLayout()
@@ -5199,7 +5164,6 @@ function handleCharacterRendererResize(): void {
   snapCharacterLayoutToPixel()
   conditionIssueViewportWidth.value = window.innerWidth
   void renderExperimentalCharacter()
-  scheduleSlotPickerOverflowUpdate()
   scheduleScrollablePanelOverflowUpdate()
   scheduleItemSearchFilterLayout()
   if (allocationQuickActionsOpen.value) positionAllocationQuickActions()
@@ -5377,7 +5341,6 @@ onBeforeUnmount(() => {
   cachedEffectIconUrls.value.forEach((url) => URL.revokeObjectURL(url))
   if (saveStateTimer) window.clearTimeout(saveStateTimer)
   if (syncHideTimer) window.clearTimeout(syncHideTimer)
-  if (slotPickerOverflowFrame) window.cancelAnimationFrame(slotPickerOverflowFrame)
   if (panelOverflowFrame) window.cancelAnimationFrame(panelOverflowFrame)
   if (itemSearchFilterLayoutFrame) window.cancelAnimationFrame(itemSearchFilterLayoutFrame)
   if (slotHoverPreviewTimer) window.clearTimeout(slotHoverPreviewTimer)
@@ -5653,7 +5616,8 @@ onBeforeUnmount(() => {
             </div>
           </section>
           <div v-if="showSlotPicker" class="slot-picker-panel character-search-results frost-subpanel" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }">
-            <div ref="slotPickerList" class="slot-picker-list" :class="{ 'has-scroll': slotPickerHasScroll }" @scroll="loadMoreSearchResults">
+            <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche compatibles" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
+            <div class="slot-picker-list">
               <button
                 v-for="item in visibleSlotPickerResults"
                 :key="item.id"
@@ -5749,6 +5713,7 @@ onBeforeUnmount(() => {
               </button>
               <p v-if="!slotPickerResults.length" class="empty-state compact">Aucun item compatible.</p>
             </div>
+            </DcScrollArea>
           </div>
           <div
             v-else-if="showEquippedSlotDetails && activeSlotItem"
@@ -5933,7 +5898,8 @@ onBeforeUnmount(() => {
             </article>
           </div>
           <div v-else-if="showGlobalSearchResults" class="slot-picker-panel character-search-results frost-subpanel" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }">
-            <div ref="slotPickerList" class="slot-picker-list" :class="{ 'has-scroll': slotPickerHasScroll }" @scroll="loadMoreSearchResults">
+            <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche globale" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
+            <div class="slot-picker-list">
             <button
               v-for="item in visibleGlobalSearchResults"
               :key="item.id"
@@ -6029,6 +5995,7 @@ onBeforeUnmount(() => {
             </button>
             <p v-if="query.trim() && !searchResults.length" class="empty-state compact">Aucun équipement trouvé.</p>
             </div>
+            </DcScrollArea>
           </div>
         </section>
 
@@ -6133,12 +6100,12 @@ onBeforeUnmount(() => {
             :style="{ '--build-layout-snap-x': `${characterLayoutSnapX}px` }"
           >
             <div class="set-bonus-host left">
-              <DcExperimentalEdgeBlurScrollArea class="set-bonus-edge-blur-viewport" label="Bonus de panoplie gauche" :edge-depth="32" :max-blur="4" :edge-fade-depth="12">
+              <DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">
                 <aside v-if="leftSetBonusCards.length" class="set-bonus-stack left" aria-label="Bonus de panoplie">
               <DcColoredFrost v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
                 <header>
-                  <h3 data-dc-experimental-edge-blur-fragment>{{ bonus.itemSet.name }}</h3>
-                  <span data-dc-experimental-edge-blur-fragment>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
+                  <h3>{{ bonus.itemSet.name }}</h3>
+                  <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
                 </header>
                 <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
                   <DcColoredFrost
@@ -6154,17 +6121,17 @@ onBeforeUnmount(() => {
                     @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
                     @mouseleave="hideSlotHoverPreview"
                   >
-                    <span v-if="imageUrl(entry.item)" class="set-bonus-item-fragment" data-dc-experimental-edge-blur-fragment>
+                    <span v-if="imageUrl(entry.item)" class="set-bonus-item-fragment">
                       <img :src="imageUrl(entry.item)" alt="">
                     </span>
-                    <b v-else data-dc-experimental-edge-blur-fragment>{{ entry.item.name.slice(0, 1) }}</b>
+                    <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
                   </DcColoredFrost>
                 </div>
                 <div class="set-bonus-effects">
-                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dc-experimental-edge-blur-fragment data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
                     <span class="dc-dense-stat-line__icon">
                       <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
-                      <i v-else class="stat-dot"></i>
+                      <span v-else class="set-bonus-stat-fallback" aria-hidden="true">•</span>
                     </span>
                     <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ setBonusEffectDisplayAmount(effect) }}</strong>
                     <b class="dc-dense-data-label dc-dense-stat-line__label">{{ setBonusEffectDisplayName(effect) }}</b>
@@ -6172,7 +6139,7 @@ onBeforeUnmount(() => {
                 </div>
               </DcColoredFrost>
                 </aside>
-              </DcExperimentalEdgeBlurScrollArea>
+              </DcScrollArea>
             </div>
             <div class="character-slots left">
               <div
@@ -6293,12 +6260,12 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="set-bonus-host right">
-              <DcExperimentalEdgeBlurScrollArea class="set-bonus-edge-blur-viewport" label="Bonus de panoplie droite" :edge-depth="32" :max-blur="4" :edge-fade-depth="12">
+              <DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">
                 <aside v-if="rightSetBonusCards.length" class="set-bonus-stack right" aria-label="Bonus de panoplie">
               <DcColoredFrost v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
                 <header>
-                  <h3 data-dc-experimental-edge-blur-fragment>{{ bonus.itemSet.name }}</h3>
-                  <span data-dc-experimental-edge-blur-fragment>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
+                  <h3>{{ bonus.itemSet.name }}</h3>
+                  <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
                 </header>
                 <div class="set-bonus-items" :aria-label="`Pièces de ${bonus.itemSet.name}`">
                   <DcColoredFrost
@@ -6314,17 +6281,17 @@ onBeforeUnmount(() => {
                     @mouseenter="showItemHoverPreview(entry.item, $event, null, true)"
                     @mouseleave="hideSlotHoverPreview"
                   >
-                    <span v-if="imageUrl(entry.item)" class="set-bonus-item-fragment" data-dc-experimental-edge-blur-fragment>
+                    <span v-if="imageUrl(entry.item)" class="set-bonus-item-fragment">
                       <img :src="imageUrl(entry.item)" alt="">
                     </span>
-                    <b v-else data-dc-experimental-edge-blur-fragment>{{ entry.item.name.slice(0, 1) }}</b>
+                    <b v-else>{{ entry.item.name.slice(0, 1) }}</b>
                   </DcColoredFrost>
                 </div>
                 <div class="set-bonus-effects">
-                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dc-experimental-edge-blur-fragment data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
+                  <span v-for="effect in bonus.effects" :key="`${bonus.itemSet.id}-${effect.effectId}-${effect.characteristic}`" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4" :class="`tone-${effectToneForValue(effectValue(effect))}`">
                     <span class="dc-dense-stat-line__icon">
                       <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
-                      <i v-else class="stat-dot"></i>
+                      <span v-else class="set-bonus-stat-fallback" aria-hidden="true">•</span>
                     </span>
                     <strong class="dc-dense-data-value dc-dense-stat-line__value">{{ setBonusEffectDisplayAmount(effect) }}</strong>
                     <b class="dc-dense-data-label dc-dense-stat-line__label">{{ setBonusEffectDisplayName(effect) }}</b>
@@ -6332,7 +6299,7 @@ onBeforeUnmount(() => {
                 </div>
               </DcColoredFrost>
                 </aside>
-              </DcExperimentalEdgeBlurScrollArea>
+              </DcScrollArea>
             </div>
 
             <div class="dofus-slot-row" aria-label="Slots Dofus et trophées">
@@ -6704,7 +6671,7 @@ onBeforeUnmount(() => {
           </DcFrostPanel>
           <DcQuasarActionAdapter class="condition-issues-dialog-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false" />
         </header>
-        <DcScrollArea class="condition-issues-list" axis="vertical" :gap="14" label="Liste des problèmes de conditions">
+        <DcScrollArea class="condition-issues-list" visual-cue="edge-fade" label="Liste des problèmes de conditions">
           <div class="condition-issues-list__content">
             <div
               ref="conditionIssueGridElement"

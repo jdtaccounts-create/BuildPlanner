@@ -196,7 +196,7 @@ test('both set-bonus occurrences share the canonical radius and dense inline gap
     assert.doesNotMatch(tag, /frost-subpanel|frost-colored|data-liquid-emitter/)
   }
   assert.doesNotMatch(cssRule('.set-bonus-card'), /\b(?:border|border-radius|background|box-shadow)\s*:/)
-  assert.equal((app.match(/class="dc-dense-stat-line" data-dc-experimental-edge-blur-fragment data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"/g) || []).length, 2)
+  assert.equal((app.match(/class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"/g) || []).length, 2)
   assert.match(cssRule('.character-layout'), /padding:\s*0 var\(--dc-space-panel\);/)
   assert.doesNotMatch(cssRule('.character-layout'), /var\(--scroll-edge\)/)
   assert.doesNotMatch(cssRule('.character-stage'), /padding-bottom:\s*var\(--dc-space-panel\);/)
@@ -208,17 +208,17 @@ test('D5.5c gives the footer its lower inset while hosts use the full stage heig
   const host = cssRule('.set-bonus-host')
   const leftHost = cssRule('.set-bonus-host.left')
   const rightHost = cssRule('.set-bonus-host.right')
-  const viewport = cssRule('.set-bonus-edge-blur-viewport')
+  const viewport = cssRule('.set-bonus-scroll-viewport')
   const stack = cssRule('.set-bonus-stack')
   const footer = cssRule('.spell-preview-action')
   const stageMarkup = sourceRegion(app, '<div class="character-stage">', '      </section>\n\n      <aside class="stats-panel')
   const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
 
-  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#1e0ad50f5f23bc09f12b348cc2eb003f75e7c33c"/)
-  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#1e0ad50f5f23bc09f12b348cc2eb003f75e7c33c"/)
-  assert.match(app, /import\s*\{\s*DcExperimentalEdgeBlurScrollArea\s*\}\s*from\s*'@dofus-companion\/ui\/experimental'/)
-  assert.match(app, /<div class="set-bonus-host left">\s*<DcExperimentalEdgeBlurScrollArea class="set-bonus-edge-blur-viewport" label="Bonus de panoplie gauche" :edge-depth="32" :max-blur="4" :edge-fade-depth="12">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
-  assert.match(app, /<div class="set-bonus-host right">\s*<DcExperimentalEdgeBlurScrollArea class="set-bonus-edge-blur-viewport" label="Bonus de panoplie droite" :edge-depth="32" :max-blur="4" :edge-fade-depth="12">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
+  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#623e6d09c71f19ef6c7ef5657d14b30b1626c049"/)
+  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#623e6d09c71f19ef6c7ef5657d14b30b1626c049"/)
+  assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|:edge-depth|:max-blur|:edge-fade-depth/)
+  assert.match(app, /<div class="set-bonus-host left">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
+  assert.match(app, /<div class="set-bonus-host right">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
   assert.match(stage, /grid-template-columns:\s*minmax\(0, 1fr\);/)
   assert.match(stage, /grid-template-rows:\s*minmax\(0, 1fr\) auto;/)
   assert.match(stage, /padding-bottom:\s*0;/)
@@ -256,24 +256,20 @@ test('D5.5c gives the footer its lower inset while hosts use the full stage heig
   assert.match(footer, /grid-row:\s*2;/)
   assert.match(footer, /margin-bottom:\s*var\(--dc-space-panel\);/)
   assert.doesNotMatch(`${stage}\n${layout}\n${host}\n${viewport}\n${footer}`, /\b14px\b/)
-  assert.ok(stageMarkup.indexOf('</DcExperimentalEdgeBlurScrollArea>') < stageMarkup.indexOf('<q-btn'), 'The footer must remain outside both scroll viewports.')
+  assert.ok(stageMarkup.indexOf('</DcScrollArea>') < stageMarkup.indexOf('<q-btn'), 'The footer must remain outside both scroll viewports.')
   assert.match(measure, /layout\?\.querySelector<HTMLElement>\('\.set-bonus-stack'\)/)
   assert.match(measure, /layout\.querySelectorAll<HTMLElement>\('\.set-bonus-card'\)/)
 })
 
-test('D5.3 marks only real Bonus Pano content fragments and composes blur outside the D4 grayscale raster', () => {
+test('stable Bonus Pano fade removes blur markers but preserves the D4 image track and grayscale raster', () => {
   const imageFragment = cssRule('.set-bonus-item-fragment')
   const grayscaleImage = cssRule('.set-bonus-items > .set-bonus-item:not(.equipped).set-bonus-item--image img')
 
-  assert.equal((app.match(/<h3 data-dc-experimental-edge-blur-fragment>/g) || []).length, 2)
-  assert.equal((app.match(/<span data-dc-experimental-edge-blur-fragment>\{\{ bonus\.equippedCount \}\} \/ \{\{ bonus\.itemCount \}\}<\/span>/g) || []).length, 2)
-  assert.equal((app.match(/class="set-bonus-item-fragment" data-dc-experimental-edge-blur-fragment/g) || []).length, 2)
-  assert.equal((app.match(/<b v-else data-dc-experimental-edge-blur-fragment>/g) || []).length, 2)
-  assert.equal((app.match(/class="dc-dense-stat-line" data-dc-experimental-edge-blur-fragment/g) || []).length, 2)
-  for (const tag of setBonusCardTags()) assert.doesNotMatch(tag, /data-dc-experimental-edge-blur-fragment/)
-  for (const tag of app.match(/<DcColoredFrost\b[^>]*class="set-bonus-item"[^>]*>/g) || []) {
-    assert.doesNotMatch(tag, /data-dc-experimental-edge-blur-fragment/)
-  }
+  assert.equal((app.match(/<h3>\{\{ bonus\.itemSet\.name \}\}<\/h3>/g) || []).length, 2)
+  assert.equal((app.match(/<span>\{\{ bonus\.equippedCount \}\} \/ \{\{ bonus\.itemCount \}\}<\/span>/g) || []).length, 2)
+  assert.equal((app.match(/class="set-bonus-item-fragment"/g) || []).length, 2)
+  assert.equal((app.match(/<b v-else>\{\{ entry\.item\.name\.slice\(0, 1\) \}\}<\/b>/g) || []).length, 2)
+  assert.doesNotMatch(app, /data-dc-experimental-edge-blur-fragment/)
   assert.match(imageFragment, /width:\s*var\(--bp-set-bonus-item-image-size\);/)
   assert.match(imageFragment, /height:\s*var\(--bp-set-bonus-item-image-size\);/)
   assert.doesNotMatch(imageFragment, /filter\s*:/)
@@ -381,7 +377,7 @@ test('Bonus Pano D3 uses capacity-4 and the shared icon-first grammar with no si
   assert.equal(effectRows.length, 2, 'Both rendered set-bonus stacks must retain the same D3 row structure.')
   for (const [, row] of effectRows) {
     const iconIndex = row.indexOf('<span class="dc-dense-stat-line__icon">')
-    const fallbackIndex = row.indexOf('<i v-else class="stat-dot"></i>')
+    const fallbackIndex = row.indexOf('<span v-else class="set-bonus-stat-fallback" aria-hidden="true">•</span>')
     const valueIndex = row.indexOf('<strong class="dc-dense-data-value dc-dense-stat-line__value">{{ setBonusEffectDisplayAmount(effect) }}</strong>')
     const labelIndex = row.indexOf('<b class="dc-dense-data-label dc-dense-stat-line__label">{{ setBonusEffectDisplayName(effect) }}</b>')
     assert.ok(iconIndex >= 0 && fallbackIndex > iconIndex && valueIndex > fallbackIndex && labelIndex > valueIndex)
@@ -415,6 +411,39 @@ test('Bonus Pano D3 uses capacity-4 and the shared icon-first grammar with no si
   const negativeAmount = new Intl.NumberFormat('fr-FR').format(-60)
   assert.equal(negativeAmount, '-60')
   assert.deepEqual([...negativeAmount].map((character) => character.codePointAt(0)), [0x2D, 0x36, 0x30])
+})
+
+test('Bonus Pano item initial consumes canonical text without changing its defensive geometry', () => {
+  const fallback = cssRule('.set-bonus-items b')
+  const shell = cssRule('.set-bonus-items > .set-bonus-item')
+  assert.equal((app.match(/<b v-else>\{\{ entry\.item\.name\.slice\(0, 1\) \}\}<\/b>/g) || []).length, 2)
+  assert.match(fallback, /font:\s*var\(--dc-type-content\);/)
+  assert.match(fallback, /color:\s*var\(--dc-gray-165-045\);/)
+  assert.deepEqual([...fallback.matchAll(/([\w-]+)\s*:/g)].map((match) => match[1]), ['color', 'font'])
+  assert.match(shell, /color:\s*var\(--dc-gray-165-045\);/)
+  assert.doesNotMatch(`${fallback}\n${shell}`, /var\(--muted\)|font-size|font-weight|line-height|translate|margin-top/)
+  assert.match(shell, /display:\s*grid;/)
+  assert.match(shell, /place-items:\s*center;/)
+  assert.match(shell, /padding:\s*3px;/)
+  assert.match(shell, /inline-size:\s*var\(--bp-set-bonus-mini-slot-size\);/)
+  assert.match(shell, /block-size:\s*var\(--bp-set-bonus-mini-slot-size\);/)
+})
+
+test('Bonus Pano stat fallback is decorative canonical text inside the existing icon track', () => {
+  const effectRows = [...app.matchAll(/<div class="set-bonus-effects">\s*<span[^>]*>([\s\S]*?)<\/span>\s*<\/div>/g)]
+  assert.equal(effectRows.length, 2)
+  for (const [markup, row] of effectRows) {
+    assert.match(markup, /data-dense-stat-line-icon-track="dense"/)
+    assert.match(row, /<span class="dc-dense-stat-line__icon">\s*<img v-if="effectIconUrl\(effect\)" :src="effectIconUrl\(effect\)" alt="">\s*<span v-else class="set-bonus-stat-fallback" aria-hidden="true">•<\/span>/)
+    assert.match(row, /<b class="dc-dense-data-label dc-dense-stat-line__label">\{\{ setBonusEffectDisplayName\(effect\) \}\}<\/b>/)
+    assert.doesNotMatch(row, /stat-dot|aria-label|role="img"/)
+  }
+  const fallback = cssRule('.set-bonus-effects .set-bonus-stat-fallback')
+  assert.match(fallback, /font:\s*var\(--dc-type-content\);/)
+  assert.match(fallback, /color:\s*var\(--dc-gray-165-045\);/)
+  assert.deepEqual([...fallback.matchAll(/([\w-]+)\s*:/g)].map((match) => match[1]), ['font', 'color'])
+  assert.doesNotMatch(styles, /\.set-bonus-effects[^{}]*\.stat-dot/)
+  assert.equal((app.match(/<b v-else>\{\{ entry\.item\.name\.slice\(0, 1\) \}\}<\/b>/g) || []).length, 2, 'Item initial fallbacks must not become stat bullets.')
 })
 
 test('Bonus Pano D4 derives its fixed card width and keeps the approved Frost material states', () => {
@@ -464,6 +493,8 @@ test('Bonus Pano D4 derives its fixed card width and keeps the approved Frost ma
   assert.match(image, /width:\s*var\(--bp-set-bonus-item-image-size\);[\s\S]*?height:\s*var\(--bp-set-bonus-item-image-size\);/)
   assert.doesNotMatch(styles, /(?:^|\n)\.set-bonus-items > \.set-bonus-item:not\(\.equipped\)\s*\{[^}]*filter\s*:/s)
   assert.match(attenuatedImage, /filter:\s*grayscale\(var\(--dc-deemphasized-grayscale\)\);/)
+  assert.match(attenuatedImage, /transition:\s*filter var\(--dc-state-transition-duration\) var\(--dc-state-transition-easing\);/)
+  assert.doesNotMatch(attenuatedImage, /\.16s|160ms|transition-(?:property|duration|timing-function)\s*:/)
   assert.doesNotMatch(attenuatedImage, /grayscale\(\.?8(?:2)?\)/)
   assert.doesNotMatch(attenuatedImage, /brightness|opacity\s*:/)
   assert.ok(!styles.includes(removedLegacyToken))

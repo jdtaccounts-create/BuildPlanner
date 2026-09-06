@@ -38,6 +38,139 @@ test('each BuildPlanner occurrence already marked COVERED points to the common c
   }
 })
 
+test('Conditions keeps its existing COVERED identities after stable edge-fade recertification', () => {
+  const conditions = BUILDPLANNER_COVERED_CONTRACTS.filter((entry) => entry.consumerId.startsWith('character-condition-issues-'))
+  assert.deepEqual(conditions.map(({ consumerId, contractId }) => [consumerId, contractId]), [
+    ['character-condition-issues-trigger', 'frost-action'],
+    ['character-condition-issues-scroll', 'scroll-area'],
+    ['character-condition-issues-overlay-shell', 'overlay-dialog'],
+  ])
+  assert.equal(conditions[1].marker, '<DcScrollArea class="condition-issues-list" visual-cue="edge-fade" label="Liste des problèmes de conditions">')
+  const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
+  assert.match(status, /\| Conditions \| COMPOSITION COVERED — RECERTIFIÉE edge-fade \|/)
+  assert.ok(status.includes('EDGE_FADE_CONSUMERS_CERTIFICATION_2026-09-05.md'))
+})
+
+test('Bonus Pano complete A/B audit is COVERED after generic selector ownership correction, without promoting Search', () => {
+  const markers = BUILDPLANNER_COVERED_CONTRACTS.map(({ consumerId, marker }) => `${consumerId} ${marker}`).join('\n')
+  assert.doesNotMatch(markers, /search-results-scroll-viewport|equipment-choice-card/)
+  const bonus = BUILDPLANNER_COVERED_CONTRACTS.filter(({ consumerId }) => consumerId.startsWith('bonus-pano-'))
+  assert.deepEqual(bonus.map(({ consumerId, contractId }) => [consumerId, contractId]), [
+    ['bonus-pano-cards', 'frost-colored'],
+    ['bonus-pano-item-shells', 'frost-colored'],
+    ['bonus-pano-stat-lines', 'dense-stat-line'],
+    ['bonus-pano-scroll-left', 'scroll-area'],
+    ['bonus-pano-scroll-right', 'scroll-area'],
+  ])
+  const app = read('src/App.vue')
+  for (const occurrence of bonus) {
+    const count = app.split(occurrence.marker).length - 1
+    assert.equal(count, occurrence.contractId === 'scroll-area' ? 1 : 2, `${occurrence.consumerId}: both stacks must participate`)
+  }
+  const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
+  assert.match(status, /\| Recherche \/ choix \/ cartes d'équipement \| NEXT PHASE 1 — NON COVERED \|/)
+  assert.match(status, /\| Bonus Pano \| COMPOSITION COVERED \|/)
+  const audit = read('research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md').split('## Journal historique')[0]
+  assert.match(audit, /C2 fermé — fallback typographique neutre/)
+  assert.match(audit, /C1 fermé — A CANONIQUE/)
+  assert.match(audit, /--dc-state-transition-duration/)
+  assert.match(audit, /--dc-state-transition-easing/)
+  assert.match(audit, /Secours d'icône de stat/)
+  assert.match(audit, /D4 fallback texte d'item[^\n]*B — non bloquant/)
+  assert.match(audit, /C3 fermé — initiale discrète canonique/)
+  assert.match(audit, /C : aucun élément restant/)
+  assert.match(audit, /Attribution corrigée — enregistrement COMPOSITION COVERED/)
+  assert.match(audit, /covered-contract-local-override/)
+  assert.match(audit, /D : aucun élément restant/)
+})
+
+test('Bonus Pano item initial uses canonical text in both themes with structural centering and unchanged padding', async () => {
+  const app = read('src/App.vue')
+  const fallback = app.match(/<b v-else>\{\{ entry\.item\.name\.slice\(0, 1\) \}\}<\/b>/)?.[0]
+  assert.ok(fallback)
+  const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
+    await page.setContent(`<style>${commonCss}\n${read('src/style.css')}</style>
+      <div class="character-stage"><div class="set-bonus-items"><span class="set-bonus-item dc-frost-panel dc-frost-colored dc-frost-colored--radius-compact">
+        ${fallback.replace('{{ entry.item.name.slice(0, 1) }}', 'B')}
+      </span></div></div>`)
+    for (const theme of ['dark', 'light']) {
+      const result = await page.evaluate((theme) => {
+        document.documentElement.dataset.theme = theme
+        const initial = document.querySelector<HTMLElement>('.set-bonus-item > b')!
+        const shell = initial.parentElement!
+        const style = getComputedStyle(initial), shellStyle = getComputedStyle(shell)
+        const r = initial.getBoundingClientRect(), s = shell.getBoundingClientRect()
+        return { font: [style.fontSize, style.fontWeight, style.lineHeight], color: style.color,
+          shell: [s.width, s.height], padding: shellStyle.padding,
+          center: [r.x + r.width / 2 - s.x - s.width / 2, r.y + r.height / 2 - s.y - s.height / 2],
+          track: [shell.clientWidth - parseFloat(shellStyle.paddingLeft) - parseFloat(shellStyle.paddingRight),
+            shell.clientHeight - parseFloat(shellStyle.paddingTop) - parseFloat(shellStyle.paddingBottom)] }
+      }, theme)
+      assert.deepEqual(result.font, ['12px', '700', '12px'])
+      assert.equal(result.color, theme === 'dark' ? 'rgb(165, 165, 165)' : 'rgb(45, 45, 45)')
+      assert.deepEqual(result.shell, [40, 40])
+      assert.deepEqual(result.track, [32, 32])
+      assert.equal(result.padding, '3px')
+      assert.ok(result.center.every((offset) => Math.abs(offset) <= 1 / 64), 'Grid centers the glyph to layout-unit precision without an optical offset')
+    }
+    const sentinel = await page.evaluate(() => {
+      document.documentElement.style.setProperty('--dc-gray-165-045', 'rgb(12 34 56)')
+      document.documentElement.style.setProperty('--dc-type-content', '700 13px/1 monospace')
+      const style = getComputedStyle(document.querySelector('.set-bonus-item > b')!)
+      return [style.color, style.fontSize, style.fontWeight, style.lineHeight]
+    })
+    assert.deepEqual(sentinel, ['rgb(12, 34, 56)', '13px', '700', '13px'])
+  } finally { await browser.close() }
+})
+
+test('Bonus Pano decorative bullet consumes the canonical typography and pigment without changing its dense track', async () => {
+  const app = read('src/App.vue')
+  const fallback = app.match(/<span v-else class="set-bonus-stat-fallback" aria-hidden="true">•<\/span>/)?.[0]
+  assert.ok(fallback)
+  const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true })
+  try {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
+    await page.setContent(`<style>${commonCss}\n${read('src/style.css')}</style>
+      <div class="set-bonus-effects"><span class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4">
+        <span class="dc-dense-stat-line__icon">${fallback}</span>
+        <strong class="dc-dense-data-value dc-dense-stat-line__value">50</strong>
+        <b class="dc-dense-data-label dc-dense-stat-line__label">Vitalité</b>
+      </span></div>`)
+    for (const theme of ['dark', 'light']) {
+      const result = await page.evaluate((theme) => {
+        document.documentElement.dataset.theme = theme
+        const bullet = document.querySelector<HTMLElement>('.set-bonus-stat-fallback')!
+        const track = bullet.parentElement!
+        const style = getComputedStyle(bullet)
+        const rect = bullet.getBoundingClientRect(), trackRect = track.getBoundingClientRect()
+        return { color: style.color, fontSize: style.fontSize, fontWeight: style.fontWeight, lineHeight: style.lineHeight,
+          background: style.backgroundColor, radius: style.borderRadius, shadow: style.boxShadow,
+          track: [trackRect.width, trackRect.height], centerX: rect.x + rect.width / 2 - trackRect.x - trackRect.width / 2,
+          centerY: rect.y + rect.height / 2 - trackRect.y - trackRect.height / 2, hidden: bullet.getAttribute('aria-hidden') }
+      }, theme)
+      assert.equal(result.color, theme === 'dark' ? 'rgb(165, 165, 165)' : 'rgb(45, 45, 45)')
+      assert.deepEqual([result.fontSize, result.fontWeight, result.lineHeight], ['12px', '700', '12px'])
+      assert.deepEqual(result.track, [18, 18])
+      assert.equal(result.centerX, 0)
+      assert.equal(result.centerY, 0)
+      assert.equal(result.hidden, 'true')
+      assert.deepEqual([result.background, result.radius, result.shadow], ['rgba(0, 0, 0, 0)', '0px', 'none'])
+      const accessible = await page.locator('.set-bonus-effects').ariaSnapshot()
+      assert.match(accessible, /Vitalité/)
+      assert.doesNotMatch(accessible, /•/)
+    }
+    const sentinel = await page.evaluate(() => {
+      document.documentElement.style.setProperty('--dc-gray-165-045', 'rgb(12 34 56)')
+      document.documentElement.style.setProperty('--dc-type-content', '700 13px/1 monospace')
+      const style = getComputedStyle(document.querySelector('.set-bonus-stat-fallback')!)
+      return [style.color, style.fontSize]
+    })
+    assert.deepEqual(sentinel, ['rgb(12, 34, 56)', '13px'])
+  } finally { await browser.close() }
+})
+
 test('neutral DcAction foreground is isolated from a colored parent while destructive actions consume Danger', async () => {
   const browser = await chromium.launch({
     executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
