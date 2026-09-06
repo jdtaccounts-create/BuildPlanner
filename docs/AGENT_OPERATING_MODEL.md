@@ -3,10 +3,14 @@
 ## Principe de continuité
 
 Le repo, et non la mémoire croisée des conversations, porte l'état durable.
-Une décision importante met à jour code ou document spécialisé, son statut,
-[PROJECT_STATE.md](../PROJECT_STATE.md) si la reprise change, les validations,
-puis le commit. Une nouvelle conversation ne déduit jamais ces faits d'un ancien
-handoff collé.
+L'autorité des sources et la règle de clôture sont définies dans
+[AGENTS.md](../AGENTS.md#autorité-documentaire-et-clôture-de-jalon) ;
+[PROJECT_STATE.md](../PROJECT_STATE.md) porte la reprise et le NEXT actifs.
+La clôture documentaire d'un checkpoint exige les mises à jour canoniques
+requises et leurs validations, ou le signalement explicite de tout
+`DOCUMENTATION_DRIFT_PENDING` restant : ce signalement permet un checkpoint
+borné, pas de déclarer toute la documentation clôturée. Une nouvelle conversation
+ne déduit jamais ces faits d'un ancien handoff collé.
 
 ## Rôles
 

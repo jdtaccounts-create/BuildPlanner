@@ -109,8 +109,36 @@ comme terminée sans son audit de clôture exhaustif.
   Launcher, releases et versions ne sont touchés que par chantier explicite.
 - Préserver tout changement utilisateur non lié. Ne jamais utiliser `git add .`,
   `git add -A`, `git reset --hard`, `git clean -fd` ou un force push.
-- Lorsqu'un jalon évolue, mettre à jour dans la même passe la source spécialisée
-  et `PROJECT_STATE.md`, puis valider avant un commit explicite.
+
+## Autorité documentaire et clôture de jalon
+
+| Source | Autorité et déclencheur de mise à jour |
+| --- | --- |
+| [PROJECT_STATE.md](PROJECT_STATE.md) | Reprise actuelle, dernier jalon certifié, chantier ouvert, NEXT concret, bloqueurs/décisions actuels ; dès que le point de reprise réel change. |
+| [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md) | Statuts et preuves des compositions/occurrences frontend BuildPlanner ; lorsqu'un statut réel évolue. |
+| [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md) | Ordre produit global, phases, priorités et jalons produit ; seulement si l'un d'eux change, pas à chaque micro-itération. |
+| Documents spécialisés | Contrats, détails et preuves de leur domaine propre ; lorsque ce domaine évolue. |
+| `AGENTS.md` / [AGENT_OPERATING_MODEL.md](docs/AGENT_OPERATING_MODEL.md) | Gouvernance et fonctionnement des agents uniquement ; lorsqu'une règle change. |
+
+Le NEXT actif appartient à `PROJECT_STATE.md`, pas à la roadmap. Renvoyer à la
+source compétente plutôt que recopier ses faits dans plusieurs documents.
+
+Lorsqu'un jalon change :
+
+1. mettre à jour la source spécialisée concernée ;
+2. mettre à jour `PROJECT_STATE.md` si le point de reprise change ;
+3. mettre à jour la roadmap seulement si l'ordre, une phase, une priorité ou
+   un jalon produit global change ;
+4. exécuter les validations requises ;
+5. seulement ensuite considérer la documentation du checkpoint comme clôturée,
+   sous réserve du drift explicitement signalé ci-dessous.
+
+Si une mise à jour canonique nécessaire est bloquée par un changement local
+préexistant, un conflit ou une ownership incertaine : préserver ce travail et
+signaler **DOCUMENTATION_DRIFT_PENDING**, dans `PROJECT_STATE.md` et le rapport,
+avec fichier, information obsolète, raison du blocage et propriétaire/prochaine
+action nécessaire. Ne pas prétendre que la documentation est totalement clôturée
+tant que ce drift reste ouvert.
 
 ## Fonctionnement Codex
 

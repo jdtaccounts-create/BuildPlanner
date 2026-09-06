@@ -66,6 +66,23 @@
 - Les minima natifs de fenêtre restent différés et exigent leur propre audit;
   leur déclenchement ne découle pas automatiquement de la clôture D5.
 
+## Documentation en attente
+
+**DOCUMENTATION_DRIFT_PENDING**
+
+- **Fichier :** [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md).
+- **Information obsolète :** le bloc local « Reprise après clôture provisoire
+  Sync » cite encore Bonus Pano comme prochain chantier ; le NEXT actif est
+  celui de ce fichier.
+- **Blocage :** ce bloc est entièrement non commité. Corriger sa phrase puis
+  la stager seule par rapport à HEAD imposerait d'inclure du travail Sync
+  préexistant, hors mandat. La roadmap est conservée intacte ; la clôture
+  documentaire totale reste en attente.
+- **Propriétaire / prochaine action :** chef de projet pour autoriser le sort
+  documentaire du bloc Sync, puis Codex main pour son intégration ciblée.
+  Remplacer alors la référence volatile par un renvoi à `PROJECT_STATE.md`,
+  sans rouvrir Sync runtime.
+
 ## Lire pour ce chantier
 
 1. [AGENTS.md](AGENTS.md), puis `npm run agent:startup`.
