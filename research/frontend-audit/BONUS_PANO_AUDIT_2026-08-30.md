@@ -1,13 +1,215 @@
 # Bonus Pano — audit de composition du 30 août 2026
 
-> **ÉTAT ACTUEL — 6 septembre 2026 : D1–D5 FERMÉS, COMPOSITION COVERED.**
+> **ÉTAT ACTUEL — 9 septembre 2026 : D1–D5 FERMÉS, COMPOSITION COVERED conservée.**
+> Inset inférieur VALIDÉ HUMAINEMENT ; géométrie technique vérifiée et conservée.
+> Edge-fade UIa15419b : aucun arrêt Tab ni ring de zone, sans correctif local.
 > C1, C2 et C3 fermés. Bullet neutre et initiale discrète sont canoniquement câblés.
-> C=0 / D=0 dans l'arbre audité; enregistrement complet et strict vert après
+> C=0 / D=0 ; recertification ciblée focus/inset obtenue en navigateur isolé.
+> Aucun contour root au clic descendant ; enregistrement et strict verts après
 > correction générique du validateur (propriété du descendant ≠ celle de sa coque).
 > Le choix de l'initiale et le padding 3 px restent B.
 > Aucun changement de token, baseline, fingerprint ou statut UI commun.
 
-## Gate actuelle — consommateurs edge-fade stables
+## Repin edge-fade canonique — UIa15419b — 9 septembre 2026
+
+Package/lock/installation : `a15419b88cbf13ad20799514756ecdcae171be31`,
+checkpoint commun poussé. Les deux props `viewport-tabbable=false` disparaissent :
+le mode edge-fade impose lui-même tabindex-1 et aucun ring de zone, même au focus
+programmatique. Les deux marqueurs COVERED suivent le markup sans changer leur
+identité ou statut. Aucun override CSS, baseline, fingerprint ou allowlist ajouté.
+
+QA frontend réel, Edge headless isolé : deux piles de vraies cartes, Tab/Maj+Tab,
+reveal et molette indépendants. À1920×600, overflow495/459px, dernière carte
+focalisée révélée au bas de chaque pile, aucun ring parent. Mini40×40/image32×32/
+carte202, inset14 et fade32 mesurés inchangés ; aucun changement LPT ou métier.
+Les cartes plus hautes que le viewport ne sont pas redimensionnées.
+À1920×1080 : overflow15/0 ; à1920×1800 :0/0. Parcours Tab intégral et inverse
+réussis sur chaque pile, cartes révélées, sortie sans piège, aucun ring parent.
+Capture complémentaire inspectée : `D:/Temp/BuildPlanner-edge-fade-canonical-bonus.png`.
+
+Ciblés79/79 et suite204/204, build/typecheck PASS, strict0,
+legacy691/dynamic14 inchangés ; boundaries/governance/diff PASS. Runner isolé :
+`D:/Temp/BuildPlanner-liquid-scroll-audit.cjs`. Aucun profil utilisateur modifié,
+Tauri existant conservé, Vite5175 redémarré seul pour recharger le package avec
+le garde DEV Sync/updater. Contrôle humain Tauri attendu ; pas de capture native.
+**COMPOSITION COVERED conservée**, aucun nouveau choix DA.
+
+## Historique : recertification ciblée Tab — UI78e7c4a — 8 septembre 2026
+
+Décision humaine : Bonus Pano navigue vers ses cartes, pas vers la zone de
+scroll. Package, lock et installation résolvent
+`78e7c4af0a29b037d78296237cccc31d57e45afa`. Les deux `DcScrollArea` utilisent
+la nouvelle API stable `:viewport-tabbable="false"` ; registre consommateur
+mis à jour uniquement pour ces deux marqueurs exacts, sans changement de
+statut, baseline, fingerprint ou allowlist. Aucun CSS Bonus modifié.
+
+Le viewport reste `tabindex=-1`, `role=region`, avec son nom gauche/droite,
+focus programmatique, scroll natif et reveal. Seul son Tab stop disparaît.
+Search, Conditions et tous les autres scrolls gardent le défaut `true`.
+
+Recertification dans le vrai frontend en navigateur isolé,1920×1080 DPR1,
+Roboto chargé : Daïgoro229/Supervizœuf1011 à gauche, Aurore499/Instable283
+à droite. Tab depuis le contrôle précédent atteint la première carte ;
+parcours intégral et inverse Shift+Tab, sortie des deux côtés sans piège.
+Chaque carte porte son focus-visible, root toujours `outline-style:none`.
+Dernière carte révélée automatiquement : scroll63px gauche/107px droite ;
+retour première carte :0px. Cartes entièrement visibles hors bande active
+(fade bas retiré à la fin). À1920×1800, aucun overflow et parcours identique.
+
+À1080 : hosts gauche466/173/202/878, droite1252/173/202/878, bas1051,
+inset14 ; carte202, mini40×40, img32×32, fade32. Hauteurs553/380/490/487
+inchangées depuis la recertification wrap. LPT, matériaux, fragments,
+grayscale et actions métier préservés. Aucune donnée du build témoin changée.
+
+Runner reproductible isolé : `D:/Temp/BuildPlanner-c5-tab-20260908.js` ;
+capture inspectée : `D:/Temp/BuildPlanner-c5-bonus-20260908.png`.
+Les tests source protègent les deux opt-outs seulement ; UI valide rail et
+edge-fade, touches du viewport focalisé, molette/touch, reveal et garde-fous.
+Ciblés BuildPlanner59/59, suite194/194, build/typecheck PASS ; strict0,
+legacy691/dynamic14, boundaries/governance/diff PASS.
+
+**COMPOSITION COVERED conservée**, C=0/D=0 pour ce périmètre.
+Tauri33192/WebView2 restent ouverts ; Vite5175 redémarré seul avec garde-fou
+DEV Sync/updater pour vider l'ancien cache de dépendance. Aucun nouveau
+contrôle optique WebView2 automatisé revendiqué : validation humaine du
+parcours/focus encore attendue, ainsi que des titres de la passe précédente.
+
+## Recertification ciblée wrap — UI0424865 — 8 septembre 2026
+
+Règle humaine figée dans le DS UI par le commit documentaire
+`0424865df531751fda7869b1941404862bee48af`, poussé sur master. Package,
+lock et installation BuildPlanner résolvent ce SHA. Wrap autorisé → 1.5,
+wrap interdit → 1 : choix par contrat, pas par nombre de lignes rendu.
+
+Le titre consomme `type-label-ui-multiline` : `font:var(--dc-type-label)`
+et `line-height:1.5`, soit **14/800/21 px**, au lieu de 14/800/14 px.
+Pigment, wrap, largeur, padding, header, mini-slots, états et dense-stat-line
+ne changent pas. Les hauteurs restent intrinsèques : aucun offset compensatoire.
+
+Vrai frontend dans le navigateur isolé, 1920×1080 DPR1, même witness avant/après :
+
+| Panoplie | Titre avant → après | Carte avant → après |
+| --- | --- | --- |
+| Daïgoro | 14 → 21 px | 546 → 553 px |
+| Supervizœuf | 28 → 42 px | 366 → 380 px |
+| Instable | 14 → 21 px | 480 → 487 px |
+| Aurore Pourpre | 28 → 42 px | 476 → 490 px |
+
+Largeur202, padding8, bord1, mini40/image32 et hosts202×878 sont conservés.
+La recette géométrique ne change pas, mais les hauteurs de contenu augmentent
+de7/14px. Conséquence normale du LPT inchangé : Aurore490 passe avant Instable487
+dans la pile droite. Aucune distribution forcée ou hauteur cachée.
+Scroll gauche/droite max63/107 ; Arrow/Page/Home/End, focus viewport et reveal
+dernière carte passent. Fade32 et focus carte sans ring racine conservés.
+
+`tests/wrap-line-height-contract.test.ts` vérifie le rendu naturel mono/deux
+lignes avec les CSS et fontes du package installé, dark/light, ainsi que les
+noms Conditions jusqu'à quatre lignes. Les tests Bonus/Conditions/registry
+restent verts, suite194/194, build/typecheck et validateurs verts, strict0,
+legacy691/dynamic14 inchangés. Aucune baseline/fingerprint/allowlist modifiée.
+Smokes isolés : `D:/Temp/BuildPlanner-wrap-rule-20260908.js`, captures
+`D:/Temp/BuildPlanner-wrap-bonus-20260908.png` et
+`D:/Temp/BuildPlanner-wrap-conditions-20260908.png`.
+Pas de nouvelle erreur JavaScript pendant le smoke ; les404 d'assets du pont
+navigateur existaient déjà et ne sont pas corrigés dans cette passe.
+
+**COMPOSITION COVERED conservée après recertification technique ciblée.**
+Tauri33192 reste ouvert ; contrôle perceptuel humain des nouveaux titres encore
+à faire, aucune capture optique WebView2 nouvelle n'est revendiquée. Search
+C1/C2/C8 et les dix rôles indéterminés de l'audit restent hors migration.
+
+## Recertification ciblée focus/inset — UI11f730d — 7 septembre 2026
+
+Le repin `11f730d56fcc864c8c827f1058fb87ecfedfd560` remplace l'ancienne règle
+root `:focus-within` par le focus clavier du seul viewport direct. Package,
+lock et installation concordent. Aucune règle CSS locale de suppression.
+
+Vrai frontend, Chrome isolé1920×1080 DPR1, witness
+Daïgoro3/Supervizœuf2/Instable2/Aurore2. Deux piles : pointer sur carte
+`activeElement=article`, `:focus-visible=false`, root `outline-style:none`.
+Tab sur carte : focus-visible=true, root toujours sans outline. Viewport
+direct ciblé au clavier : outline canonique solid1px/-1. ArrowDown/Up,
+PageDown/Up, End/Home donnent respectivement42/0,42/0,42/0 à gauche et
+86/0,86/0,86/0 à droite. Focus dernière carte : scroll42/86, bas1051,
+fade inférieur retiré à la fin ; carte entièrement hors de la bande active.
+
+Hosts **466/173/202/878** et **1252/173/202/878**, intérieur panneau1065,
+bas1051 : inset14 préservé. Cards202/mini40/image32, DOM, styles, LPT,
+grayscale et D1–D5/C1–C3 inchangés par cette passe.
+
+**COMPOSITION COVERED : recertification ciblée focus/inset prononcée.**
+A : primitives/focus/fade32/fondations stables ; B : géométrie et métier locaux
+validés ; C=0 / D=0 sur ce périmètre. Le sous-ensemble de tests ciblé passe47/47,
+suite187/187, build/strict/boundaries verts, legacy691/dynamic14. La restitution
+CSS du consommateur est protégée dans `tests/liquid-host-layering.test.ts`.
+Smokes reproductibles hors repo : `D:/Temp/BuildPlanner-search-rich-20260907/focus-repin-gate.js`.
+Tauri36232 actif ; aucune nouvelle capture optique WebView2 n'est revendiquée.
+La validation humaine de l'inset est antérieure et conservée.
+
+## Historique de reprise du 7 septembre — inset inférieur et ancien focus (résolu ci-dessus)
+
+HEAD `a0a9a851c0f3bd22322f97743b454d75bfa45003`, UI consommée
+`46d5265c25ec866f05cfe55acb62eaa6af5c5f82`, inchangée par cette passe.
+
+**Décision B locale autorisée :** les deux hosts doivent se terminer à l'inset
+structurel du panneau. `.set-bonus-host` conserve son ancrage grid/absolute/top0
+mais remplace hauteur héritée/bottomauto par `height:auto` et
+`bottom:var(--dc-space-panel)`. Fondation14px existante, aucune valeur Bonus
+inventée, aucun padding ajouté dans le root/viewport ou masque.
+
+Chrome isolé, vrai front, 1920×1080 DPR1 : panneau428/14/1064/1052 (bas1066,
+bord1, intérieur1065). Hosts gauche466/173/202/892 et droite1252/173/202/892
+deviennent respectivement **466/173/202/878** et **1252/173/202/878**, bas1051 :
+14px intérieurs,15px jusqu'au bord extérieur. Viewports identiques aux hosts,
+padding0. Portrait772/173/376/472 inchangé. Cartes202, mini40, image32, grille4
+de40px ; aucun changement des recettes, états, formatter, wrap ou LPT.
+
+Witness réel en navigateur QA isolé : Daïgoro3/Supervizœuf2/Instable2/Aurore2.
+Hauteurs de piles920/964. ScrollTop haut0/0, milieu21/43, bas42/86 ; les deux
+dernières cartes terminent exactement à1051 au bas. Revenir gauche0 conserve
+droite86. Fade32 bas/haut+bas/haut conforme ; aucune bande de padding simulée.
+
+**Focus — comportement ancien découvert, non régression du stacking :** au
+mousedown sur le titre de la première carte, `activeElement=ARTICLE.set-bonus-card`
+(`role=button`,tabindex0), focus=true, focus-visible=false. Le root
+`SECTION.dc-scroll-area.set-bonus-scroll-viewport` devient focus-within=true,
+focus=false, focus-visible=false ; outline blanc solid1px, offset-1. Ni host,
+viewport, pile, carte, border/box-shadow ou pseudos ne dessinent le grand rectangle.
+Au clavier Tab, la carte devient focus-visible=true, avec le même outline root.
+
+Propriétaire exact : UI `src/materials/scroll.css:98-100`,
+`.dc-scroll-area[data-visual-cue='edge-fade']:focus-within`,
+`outline:var(--dc-material-border-width) solid var(--dc-gray-255-000)` et offset
+négatif du bord. `git blame` remonte à UI **95a88685** ; la migration stable
+BuildPlanner **85ac9f0** contient déjà cet état avant le checkpoint COVERED.
+Le rectangle existait donc avant cette passe et n'avait pas été validé comme
+état perceptuel. **STOP correction focus côté BuildPlanner** : contrat UI stable,
+aucun override/outline:none, aucune altération des interactions/clavier.
+Une passe UI séparée doit résoudre la présentation de focus root vs descendants.
+
+Classification de cette recertification ciblée : **A** primitives/typo/pigments/
+edge-fade32 et fondations communes ; **B** choix métier,40/32/202,LPT et nouvel
+inset des hosts ; **C** aucune nouvelle dette locale identifiée ; **D** résolution
+UI du rendu focus humainement rejeté. La validation de l'inset est acquise.
+Ne pas confondre cette réserve UI avec un override C local ni annoncer D=0 final.
+**COVERED conservé, recertification finale non prononcée.**
+
+**Retour humain suivant — footer Search hors mode :** inset inférieur Bonus
+validé visuellement. Aucun DOM/style Bonus modifié pendant cette correction
+Search ; hosts202×878, bas1051, scrolls gauche/droite et edge-fade32 conservés.
+Le grand rectangle focus reste OPEN côté DofusCompanionUI/DcScrollArea ; aucune
+suppression locale ni altération de l'indicateur clavier. D1–D5/C1–C3 restent fermés.
+
+Preuves : tests Bonus/scroll/layering et reproduction du focus dans
+`tests/liquid-host-layering.test.ts`, suite185/185, build/typecheck et validateurs
+PASS ; strict0, legacy691, dynamic14, aucune baseline/fingerprint/allowlist.
+Tauri PID36232/WebView2 actifs, Vite5175 répond200 ; aucune fenêtre native
+ciblable retournée par Computer Use cette passe, aucune preuve optique native
+nouvelle revendiquée. Artefacts QA hors repo dans
+`D:/Temp/BuildPlanner-search-rich-20260907` (`bonus-focus-pointer.png`,
+`bonus-focus-keyboard.png`, `bonus-bottom-after.png`, scripts de mesures).
+
+## Certification de référence — consommateurs edge-fade stables
 
 Autorité : certification du 5 septembre et mandats C1, C2 puis fermeture C3 /
 promotion conditionnelle, puis mandat de correction du validateur du 6 septembre 2026,
@@ -39,7 +241,7 @@ ne certifie pas automatiquement toute la cascade CSS de ses descendants.
 | D4 fallback texte d'item | Première lettre, représentation défensive exceptionnelle et `padding:3px` conservés; centrage grid existant, aucune géométrie modifiée. Seuls les typo/pigment C3 changent selon décision humaine « initiale discrète ». | B — non bloquant |
 | C3 typo/pigment de cette initiale | `.set-bonus-items b` : `font:var(--dc-type-content)` et `color:var(--dc-gray-165-045)`. Le parent consomme aussi ce pigment. Aucun poids, line-height ou gris local. | A — CANONIQUE |
 | D5 accès vertical | Deux `DcScrollArea visual-cue="edge-fade"` stables, fade linéaire32 via `--dc-scroll-edge-fade-depth`; sans rail, blur, fragment ni inset de rail. Neutralité sans overflow et accès au dernier contenu. | A |
-| D5 hosts / footer | Colonnes1/2 et8/9 de la grid; hauteur héritée du layout traversant les deux rows du stage; footer placé indépendamment, porte l'inset bas `--dc-space-panel`. | B structure; A token |
+| D5 hosts / footer | Colonnes1/2 et8/9 de la grid; top0/bottom `--dc-space-panel`, hauteur auto dans le layout traversant les deux rows du stage ; footer placé indépendamment. Actualisation7septembre décrite ci-dessus. | B structure; A token |
 | D5 packing | `packMeasuredSetBonusCards` : LPT sur hauteurs DOM mesurées, gap calculé; égalité déterministe et aucune carte perdue; ResizeObserver, focus préservé. | B |
 
 ### C1 fermé — A CANONIQUE

@@ -68,7 +68,7 @@ test('Bonus Pano complete A/B audit is COVERED after generic selector ownership 
     assert.equal(count, occurrence.contractId === 'scroll-area' ? 1 : 2, `${occurrence.consumerId}: both stacks must participate`)
   }
   const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
-  assert.match(status, /\| Recherche \/ choix \/ cartes d'équipement \| NEXT PHASE 1 — NON COVERED \|/)
+  assert.match(status, /\| Recherche \/ choix \/ cartes d'équipement \| EXPERIMENTAL \/ CANDIDAT — NON COVERED \|/)
   assert.match(status, /\| Bonus Pano \| COMPOSITION COVERED \|/)
   const audit = read('research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md').split('## Journal historique')[0]
   assert.match(audit, /C2 fermé — fallback typographique neutre/)

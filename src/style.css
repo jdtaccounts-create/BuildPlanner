@@ -168,7 +168,7 @@ textarea,
 .liquid-glass-overlay-layer {
   position: fixed;
   inset: 0;
-  z-index: 84;
+  z-index: var(--bp-liquid-base-plane);
   display: block;
   pointer-events: none;
 }
@@ -179,7 +179,7 @@ textarea,
 .liquid-glass-contextual-overlay-layer {
   position: fixed;
   inset: 0;
-  z-index: 1001;
+  z-index: var(--bp-liquid-contextual-plane);
   display: block;
   pointer-events: none;
 }
@@ -245,6 +245,13 @@ button {
 }
 
 .app-shell {
+  /* Plans hôtes existants du renderer, pas des tokens de matière : le voile
+     canonique est inséré juste avant chaque canvas au même niveau, et seul
+     le contenu de l'overlay occupe le niveau suivant. */
+  --bp-liquid-base-plane: 84;
+  --bp-liquid-base-content: calc(var(--bp-liquid-base-plane) + 1);
+  --bp-liquid-contextual-plane: 1001;
+  --bp-liquid-contextual-content: calc(var(--bp-liquid-contextual-plane) + 1);
   position: relative;
   z-index: 1;
   height: 100vh;
@@ -854,29 +861,7 @@ input {
 }
 
 
-.search-results {
-  position: absolute;
-  z-index: 20;
-  inset: 48px 0 auto 0;
-  max-height: 330px;
-  padding: 6px 0 6px 6px;
-  overflow: hidden;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--panel-strong) 92%, transparent);
-  box-shadow: var(--inner), var(--shadow);
-  backdrop-filter: var(--glass);
-}
 
-.search-results-scroll {
-  max-height: 318px;
-  padding-right: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
 
 .panel-heading {
   min-height: 64px;
@@ -906,7 +891,6 @@ input {
 .item-list,
 .choice-list,
 .craft-list,
-.search-results-scroll,
 .stats-list,
 .characteristic-panel-content,
 .equipped-slot-item-card {
@@ -918,7 +902,6 @@ input {
 .item-list::-webkit-scrollbar,
 .choice-list::-webkit-scrollbar,
 .craft-list::-webkit-scrollbar,
-.search-results-scroll::-webkit-scrollbar,
 .stats-list::-webkit-scrollbar,
 .characteristic-panel-content::-webkit-scrollbar,
 .equipped-slot-item-card::-webkit-scrollbar {
@@ -930,7 +913,6 @@ input {
 .item-list::-webkit-scrollbar-track,
 .choice-list::-webkit-scrollbar-track,
 .craft-list::-webkit-scrollbar-track,
-.search-results-scroll::-webkit-scrollbar-track,
 .stats-list::-webkit-scrollbar-track,
 .characteristic-panel-content::-webkit-scrollbar-track,
 .equipped-slot-item-card::-webkit-scrollbar-track {
@@ -941,7 +923,6 @@ input {
 .item-list::-webkit-scrollbar-thumb,
 .choice-list::-webkit-scrollbar-thumb,
 .craft-list::-webkit-scrollbar-thumb,
-.search-results-scroll::-webkit-scrollbar-thumb,
 .stats-list::-webkit-scrollbar-thumb,
 .characteristic-panel-content::-webkit-scrollbar-thumb,
 .equipped-slot-item-card::-webkit-scrollbar-thumb {
@@ -958,7 +939,6 @@ input {
 .item-list::-webkit-scrollbar-button,
 .choice-list::-webkit-scrollbar-button,
 .craft-list::-webkit-scrollbar-button,
-.search-results-scroll::-webkit-scrollbar-button,
 .stats-list::-webkit-scrollbar-button,
 .characteristic-panel-content::-webkit-scrollbar-button,
 .equipped-slot-item-card::-webkit-scrollbar-button {
@@ -2896,7 +2876,8 @@ input[type='number']::-webkit-outer-spin-button {
 
 .build-workspace {
   position: relative;
-  z-index: 1;
+  /* Pas de stacking context : les hosts Liquid partagent le plan des canvas
+     frères dans app-shell, sans remonter la scène entière avec leur contenu. */
   min-height: 0;
   display: grid;
   grid-template-columns:
@@ -2915,21 +2896,30 @@ input[type='number']::-webkit-outer-spin-button {
   box-shadow: var(--inner), var(--chromatic-frame), var(--large-surface-rim), var(--large-surface-halo);
 }
 
+/* C7: one workspace row; the overlay spans all three existing columns.
+   Inert panels remain mounted. The closed composition has no overrides. */
+.build-workspace.search-active > .build-left-panel { grid-area: 1 / 1; }
+.build-workspace.search-active > .build-panel { grid-area: 1 / 2; }
+.build-workspace.search-active > .build-right-panel { grid-area: 1 / 3; }
+.build-workspace.search-active { grid-template-rows: minmax(0, 1fr); }
+
 .build-panel {
   --build-content-center-offset: 28px;
   --build-search-field-height: 40px;
+  --build-search-inset: var(--scroll-edge);
   position: relative;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  /* Les contrôles gardent leur max-content, sans minimum auto transmis par
+     la marge haute de la sous-grille Search lorsque les filtres s'ouvrent. */
+  grid-template-rows: auto minmax(0, auto) minmax(0, 1fr) auto;
 }
 
 .build-panel.clear-menu-open {
-  z-index: 30;
   overflow: visible;
 }
 
 .build-panel.search-filters-open {
-  z-index: 30;
   overflow: visible;
 }
 
@@ -2961,7 +2951,8 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .build-search-row {
-  --build-search-inset: var(--scroll-edge);
+  grid-column: 1;
+  grid-row: 1;
   position: static;
   padding: var(--scroll-edge) var(--build-search-inset);
 }
@@ -2997,20 +2988,7 @@ input[type='number']::-webkit-outer-spin-button {
   background: var(--button);
 }
 
-.character-search-results {
-  max-height: min(430px, calc(100vh - 220px));
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
 
-.search-results.character-search-results {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  align-content: start;
-  gap: 9px;
-  padding: 10px;
-  overflow-y: auto;
-}
 
 .slot-picker-panel {
   position: absolute;
@@ -3032,18 +3010,7 @@ input[type='number']::-webkit-outer-spin-button {
   backdrop-filter: blur(18px);
 }
 
-.slot-picker-panel.character-search-results {
-  top: calc(var(--build-search-field-height) + var(--scroll-edge) + var(--scroll-edge));
-  bottom: var(--scroll-edge);
-  height: auto;
-  max-height: none;
-  overflow: visible;
-  scrollbar-gutter: auto;
-}
 
-.slot-picker-panel.character-search-results.has-item-search-filters {
-  top: calc(var(--build-search-field-height) + var(--scroll-edge) + var(--scroll-edge) + var(--item-search-filter-height) + 8px);
-}
 
 .equipped-slot-details {
   position: fixed;
@@ -3268,14 +3235,267 @@ input[type='number']::-webkit-outer-spin-button {
   line-height: 1;
 }
 
-.slot-picker-list {
-  min-height: 0;
-  margin: var(--scroll-list-edge) 0 var(--scroll-bottom-offset);
-  padding: var(--scrollbar-visual-offset) var(--scroll-edge);
+/* Search rich-choice: local prototype. Material stays in the public package;
+   the workspace owns available space, not a second Liquid recipe. */
+.search-choice-workspace {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  grid-template-rows: auto minmax(0, 1fr);
+  margin: 0;
+  z-index: var(--bp-liquid-base-content);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  min-width: 0;
+  min-height: 0;
+}
+
+.search-choice-header {
+  display: grid;
+  grid-template-columns: var(--dc-shell-side-panel-width) minmax(0, 1fr) var(--dc-shell-side-panel-width);
+  column-gap: var(--dc-space-panel);
+  padding: var(--dc-liquid-structural-inset);
+  padding-bottom: 0;
+  min-width: 0;
+}
+
+.search-choice-header > .build-search-row {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0;
+  min-width: 0;
+}
+
+.search-choice-close {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: start;
+}
+
+.search-choice-header .item-search-filter-panel {
+  position: static;
+  margin-top: var(--dc-space-content);
+}
+
+.search-choice-workspace__inset {
+  padding: var(--dc-liquid-structural-inset);
+  min-width: 0;
+  min-height: 0;
+}
+
+.search-choice-grid {
+  display: grid;
+  /* C7: exact integer tracks at the certified desktop widths 1920/2560/3840.
+     Other widths are best-effort: no quantization or hidden residual space. */
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   align-content: start;
-  gap: 8px;
+  align-items: stretch;
+  gap: var(--dc-space-content);
+  min-width: 0;
+}
+
+.search-choice-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: var(--dc-type-content);
+  line-height: 1.5;
+  color: var(--dc-gray-165-045);
+}
+
+.search-rich-card {
+  position: relative;
+  min-width: 0;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-content);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-rich-card > button.search-rich-card__equip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: pointer;
+}
+
+.search-rich-card__content {
+  position: relative;
+  pointer-events: none;
+  padding: calc(var(--dc-material-border-width) + var(--dc-space-panel));
+  display: grid;
+  gap: var(--dc-space-content);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-rich-card__identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--dc-dense-row-gap);
+  min-width: 0;
+}
+
+.search-rich-card__representation {
+  display: grid;
+  /* Existing local representation size, not a shared foundation. */
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--dc-space-content);
+  align-items: center;
+  min-width: 0;
+}
+
+.search-rich-card__image,
+.search-rich-card__initial {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.search-rich-card__initial {
+  display: grid;
+  place-items: center;
+  font: var(--dc-type-content);
+  color: var(--dc-gray-165-045);
+}
+
+.search-rich-card__meta {
+  display: grid;
+  gap: var(--dc-dense-row-gap);
+  min-width: 0;
+}
+
+.search-rich-card__section {
+  display: grid;
+  gap: var(--dc-space-content);
+  min-width: 0;
+}
+
+/* Section separation and repeated rows have independent owners. Preserve
+   the existing internal rhythm of rich S2/D/X content in this scoped pass. */
+.search-rich-card__section-content {
+  display: grid;
+  gap: var(--dc-dense-row-gap);
+  min-width: 0;
+}
+
+.search-rich-card__identity h3 {
+  margin: 0;
+  /* UI type-label-ui-multiline: explicit composition, Design System § 7. */
+  font: var(--dc-type-label);
+  line-height: 1.5;
+}
+
+.search-rich-card__meta,
+.search-rich-card__conditions {
+  color: var(--dc-gray-165-045);
+}
+
+.search-rich-card__set {
+  grid-column: 1 / -1;
+  pointer-events: auto;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.search-rich-card__section h4,
+.search-rich-card__section p,
+.search-rich-card__section strong:not(.dc-dense-data-value) {
+  margin: 0;
+  font: inherit;
+}
+
+.search-rich-card__section h4 {
+  color: var(--dc-gray-165-045);
+  /* Canonical untracked heading text (denseData.css), not Quasar h4
+     tracking. Preserve this rich section's existing Content UI metrics. */
+  letter-spacing: normal;
+}
+
+.search-rich-card__effect {
+  display: grid;
+  grid-template-columns: var(--dc-data-icon-track-size-dense) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--dc-dense-inline-gap);
+}
+
+.search-rich-card__effect > img,
+.search-rich-card__bullet {
+  width: var(--dc-data-icon-track-size-dense);
+  height: var(--dc-data-icon-track-size-dense);
+  object-fit: contain;
+}
+
+/* C9: dense roles on approved weapon effects; preserve the existing two-track
+   grid and inline value/label flow, including its natural wrap behavior. */
+.search-rich-card__weapon-standard {
+  align-items: center;
+  font: var(--dc-type-content);
+  line-height: 1;
+}
+
+/* B: unbounded, wrapping Search readout. Derive one value track from the
+   actual formatted values in this card; do not force the bounded dense line. */
+.search-rich-card__stats {
+  grid-template-columns: var(--dc-data-icon-track-size-dense) max-content minmax(0, 1fr);
+  column-gap: var(--dc-dense-inline-gap);
+}
+
+.search-rich-card__stats > h4,
+.search-rich-card__stat-rows,
+.search-rich-card__stat {
+  grid-column: 1 / -1;
+}
+
+.search-rich-card__stat,
+.search-rich-card__stat-rows {
+  grid-template-columns: subgrid;
+}
+
+.search-rich-card__stat-value {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.search-rich-card__stat-label {
+  min-width: 0;
+}
+
+/* S1 consumes dense-data roles in the DOM. Only its card-owned value track
+   and wrapping differ from the bounded dense-stat-line layout. */
+.search-rich-card__stat[data-stat-kind='S1'] {
+  align-items: center;
+}
+
+.search-rich-card__stat--description > .search-rich-card__stat-label {
+  grid-column: 2 / -1;
+}
+
+.search-rich-card__bullet {
+  display: grid;
+  place-items: center;
+  font: var(--dc-type-content);
+  color: var(--dc-gray-165-045);
+}
+
+.search-rich-card__stat-value.search-rich-card__negative,
+.search-rich-card__negative {
+  color: var(--dc-data-state-negative);
+}
+
+.search-rich-card__danger {
+  color: var(--dc-danger);
+}
+
+.search-rich-card__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .search-results-scroll-viewport {
@@ -3285,15 +3505,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
 }
 
-.slot-picker-item {
-  grid-template-columns: 42px minmax(0, 1fr);
-}
 
-.slot-picker-item img {
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
-}
 
 .equipment-choice-card {
   width: 100%;
@@ -3311,10 +3523,6 @@ input[type='number']::-webkit-outer-spin-button {
   transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
 }
 
-.slot-picker-item.equipment-choice-card,
-.search-result.equipment-choice-card {
-  grid-template-columns: minmax(0, 1fr);
-}
 
 .equipment-choice-card:hover {
   border-color: color-mix(in srgb, var(--accent) 68%, var(--stroke));
@@ -3910,6 +4118,8 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .character-controls {
+  grid-column: 1;
+  grid-row: 2;
   width: 100%;
   display: grid;
   grid-template-rows: auto auto;
@@ -4031,11 +4241,12 @@ input[type='number']::-webkit-outer-spin-button {
   width: 100%;
   height: 100%;
   display: grid;
-  /* Le layout et le footer partagent volontairement la deuxième row : une
-     colonne unique explicite interdit à l'auto-placement de créer une piste
-     horizontale pour le footer. */
+  /* Le stage conserve toute sa hauteur, y compris la row footer désormais
+     possédée par build-panel. Bonus Pano garde ainsi ses hosts pleine hauteur. */
+  grid-column: 1;
+  grid-row: 3 / -1;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: subgrid;
   place-items: start center;
   padding-bottom: 0;
   overflow: visible;
@@ -4069,11 +4280,11 @@ input[type='number']::-webkit-outer-spin-button {
   position: absolute;
   grid-row: auto;
   top: 0;
-  bottom: auto;
+  bottom: var(--dc-space-panel);
   left: auto;
   right: auto;
   width: stretch;
-  height: inherit;
+  height: auto;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -4214,7 +4425,6 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .build-item-card img,
-.search-result img,
 .stat-row img {
   object-fit: contain;
 }
@@ -4298,6 +4508,8 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
   color: var(--dc-gray-245-005);
   font: var(--dc-type-label);
+  /* Composition canonique type-label-ui-multiline : wrap autorisé. */
+  line-height: 1.5;
 }
 
 .set-bonus-card header > span {
@@ -4443,7 +4655,7 @@ input[type='number']::-webkit-outer-spin-button {
 .clear-build-menu-layer {
   position: fixed;
   inset: 0;
-  z-index: 1002;
+  z-index: var(--bp-liquid-contextual-content);
 }
 
 .clear-build-menu-card.dc-liquid-overlay {
@@ -4454,24 +4666,6 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   gap: var(--space-8);
 }
-
-/* Un menu contextuel est composé comme toute lentille Overlay : voile de
-   profondeur derrière le verre, rendu SDF, puis actions Frost. Le voile ne
-   doit jamais passer au-dessus du canvas : il flouterait son unique pixel de
-   contour jusqu'à le faire disparaître. */
-.contextual-menu-depth-veil {
-  position: fixed;
-  z-index: 1000;
-  width: 264px;
-  box-sizing: border-box;
-  border-radius: var(--dc-radius-liquid);
-  overflow: hidden;
-  background: transparent;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  pointer-events: none;
-}
-
 
 .clear-build-menu-content {
   width: 100%;
@@ -5217,7 +5411,10 @@ input[type='number']::-webkit-outer-spin-button {
   max-inline-size: var(--condition-identity-target);
   align-self: center;
   display: grid;
-  grid-template-rows: 58px 58px;
+  /* Les deux pistes partagent 116 px, sans réduire le contenu intrinsèque :
+     noms 1/2 lignes = 58/58 ; 3 lignes = 63/53 ; 4 lignes = 84/32.
+     Ces hauteurs découlent du Label UI multiligne, pas de nouveaux tokens. */
+  grid-template-rows: repeat(2, minmax(min-content, 1fr));
   justify-content: stretch;
 }
 
@@ -5232,7 +5429,8 @@ input[type='number']::-webkit-outer-spin-button {
 .condition-issues-card__identity strong {
   color: var(--dc-text);
   font: var(--dc-type-label);
-  line-height: 1;
+  /* Composition canonique type-label-ui-multiline : quatre lignes au plus. */
+  line-height: 1.5;
   overflow-wrap: normal;
   word-break: normal;
 }
@@ -6407,20 +6605,7 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--dc-gray-165-045);
 }
 
-.search-result.too-high,
-.slot-picker-item.too-high {
-  border-color: color-mix(in srgb, var(--danger, #ff4d5f) 58%, var(--stroke));
-  background:
-    radial-gradient(circle at 100% 0, rgba(255, 77, 95, .12), transparent 54%),
-    var(--item);
-}
 
-.search-result small em {
-  margin-left: 6px;
-  color: var(--danger, #ff4d5f);
-  font-style: normal;
-  font-weight: 900;
-}
 
 @media (max-width: 1280px) {
   .build-workspace {
@@ -6654,13 +6839,12 @@ input[type='number']::-webkit-outer-spin-button {
   position: relative;
   isolation: isolate;
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 4;
   justify-self: center;
   width: min(280px, calc(100% - (var(--scroll-edge) * 2)));
   height: 34px;
   min-height: 34px;
-  /* L'inset bas appartient au footer central : les hosts Bonus latéraux
-     utilisent ainsi toute la hauteur intérieure du stage. */
+  /* Inset structurel du footer ; les hosts latéraux possèdent le leur. */
   margin-bottom: var(--dc-space-panel);
   padding: 0 16px;
   /* Comme les grands panneaux, le bouton ne garde aucune couche CSS : son
@@ -7175,7 +7359,7 @@ input[type='number']::-webkit-outer-spin-button {
    directes sont des Frost de premier niveau, sans séparateur intermédiaire. */
 .equipment-replacement-backdrop {
   position: fixed;
-  z-index: 83;
+  z-index: calc(var(--bp-liquid-contextual-plane) - 1);
   inset: 0;
   pointer-events: none;
   background: transparent;
@@ -7185,7 +7369,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .equipment-replacement-dialog {
   position: fixed;
-  z-index: 85;
+  z-index: var(--bp-liquid-contextual-content);
   inset: 0;
   display: grid;
   place-items: center;
@@ -7194,33 +7378,8 @@ input[type='number']::-webkit-outer-spin-button {
   backdrop-filter: none;
 }
 
-/* Lorsqu'elle est déclenchée depuis une Panoplie, cette nouvelle fenêtre doit
-   réellement passer devant la première lentille, et non derrière elle. */
-.app-shell:has(.equipment-replacement-dialog) .item-set-backdrop {
-  z-index: 80;
-}
-
-.app-shell:has(.equipment-replacement-dialog) .item-set-dialog {
-  z-index: 81;
-}
-
-/* Le verre dédié doit monter avec son dialogue. Sinon le choix est créé, mais
-   sa lentille reste cachée sous la fenêtre Panoplie encore ouverte. */
-.app-shell:has(.equipment-replacement-dialog) .equipment-replacement-backdrop {
-  z-index: 90;
-}
-
-.app-shell:has(.equipment-replacement-dialog) .liquid-glass-overlay-layer {
-  z-index: 91;
-}
-
-.app-shell:has(.equipment-replacement-dialog) .equipment-replacement-dialog {
-  z-index: 92;
-}
-
-.app-shell:has(.equipment-replacement-dialog) .liquid-cursor-orb {
-  z-index: 94;
-}
+/* Les choix enfants utilisent le plan contextual du renderer ; la fenêtre
+   Panoplie conserve son propre couple canvas/contenu dans le plan base. */
 
 .equipment-replacement-card.glass-surface {
   width: min(var(--equipment-replacement-dialog-width), calc(100vw - 48px));
@@ -7336,19 +7495,12 @@ input[type='number']::-webkit-outer-spin-button {
   background-color: var(--frost-base) !important;
 }
 
-/* La confirmation d'ajout de Panoplie se déclenche bien après le calcul du
-   plan, mais elle ne doit jamais rester dans le plan de profondeur de la
-   Panoplie qui l'a appelée. */
-.app-shell:has(.item-set-conflict-dialog) .item-set-conflict-dialog {
-  z-index: 92;
-}
-
 /* Le conflit ordinaire de Panoplie est la même surface de choix que les
    anneaux/Dofus : une seule lentille Liquid Glass, puis deux cartes Frost
    complètes. */
 .item-set-conflict-backdrop {
   position: fixed;
-  z-index: 90;
+  z-index: calc(var(--bp-liquid-contextual-plane) - 1);
   inset: 0;
   pointer-events: none;
   background: transparent;
@@ -7356,24 +7508,8 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-backdrop-filter: blur(10px);
 }
 
-.app-shell:has(.item-set-conflict-dialog) .item-set-backdrop {
-  z-index: 80;
-}
-
-.app-shell:has(.item-set-conflict-dialog) .item-set-dialog {
-  z-index: 81;
-}
-
-.app-shell:has(.item-set-conflict-dialog) .liquid-glass-overlay-layer {
-  z-index: 91;
-}
-
-.app-shell:has(.item-set-conflict-dialog) .liquid-cursor-orb {
-  z-index: 94;
-}
-
 .item-set-conflict-dialog {
-  z-index: 92;
+  z-index: var(--bp-liquid-contextual-content);
   padding: 24px;
   background: transparent;
   backdrop-filter: none;

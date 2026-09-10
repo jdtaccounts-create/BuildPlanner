@@ -202,7 +202,7 @@ test('both set-bonus occurrences share the canonical radius and dense inline gap
   assert.doesNotMatch(cssRule('.character-stage'), /padding-bottom:\s*var\(--dc-space-panel\);/)
 })
 
-test('D5.5c gives the footer its lower inset while hosts use the full stage height', () => {
+test('Bonus hosts reserve the canonical panel inset outside the scroll while the footer stays independent', () => {
   const stage = cssRule('.character-stage')
   const layout = cssRule('.character-layout')
   const host = cssRule('.set-bonus-host')
@@ -214,16 +214,19 @@ test('D5.5c gives the footer its lower inset while hosts use the full stage heig
   const stageMarkup = sourceRegion(app, '<div class="character-stage">', '      </section>\n\n      <aside class="stats-panel')
   const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
 
-  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#623e6d09c71f19ef6c7ef5657d14b30b1626c049"/)
-  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#623e6d09c71f19ef6c7ef5657d14b30b1626c049"/)
+  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#a15419b88cbf13ad20799514756ecdcae171be31"/)
+  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#a15419b88cbf13ad20799514756ecdcae171be31"/)
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|:edge-depth|:max-blur|:edge-fade-depth/)
   assert.match(app, /<div class="set-bonus-host left">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
   assert.match(app, /<div class="set-bonus-host right">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
+  for (const tag of app.match(/<DcScrollArea\b[^>]*visual-cue="edge-fade"[^>]*>/g) ?? []) {
+    assert.doesNotMatch(tag, /viewport-tabbable/, 'edge-fade owns the no-Tab policy without local opt-outs')
+  }
   assert.match(stage, /grid-template-columns:\s*minmax\(0, 1fr\);/)
-  assert.match(stage, /grid-template-rows:\s*minmax\(0, 1fr\) auto;/)
+  assert.match(stage, /grid-template-rows:\s*subgrid;/)
+  assert.match(stage, /grid-row:\s*3\s*\/\s*-1;/)
   assert.match(stage, /padding-bottom:\s*0;/)
   assert.doesNotMatch(stage, /padding-bottom:\s*var\(--dc-space-panel\);/)
-  assert.match(stage, /colonne unique explicite interdit à l'auto-placement de créer une piste\s+horizontal/i)
   assert.match(layout, /grid-column:\s*1;/)
   assert.match(layout, /grid-row:\s*1\s*\/\s*-1;/)
   assert.match(layout, /height:\s*100%;/)
@@ -233,7 +236,9 @@ test('D5.5c gives the footer its lower inset while hosts use the full stage heig
   assert.match(host, /position:\s*absolute;/)
   assert.match(host, /grid-row:\s*auto;/)
   assert.match(host, /width:\s*stretch;/)
-  assert.match(host, /height:\s*inherit;/)
+  assert.match(host, /height:\s*auto;/)
+  assert.match(host, /bottom:\s*var\(--dc-space-panel\);/)
+  assert.match(host, /padding:\s*0;/)
   assert.match(host, /overflow:\s*visible;/)
   assert.doesNotMatch(host, /(?:overflow|overflow-y)\s*:\s*(?:auto|scroll|hidden)/)
   assert.doesNotMatch(host, /\b202px\b|--bp-set-bonus-card-width/)
@@ -253,7 +258,7 @@ test('D5.5c gives the footer its lower inset while hosts use the full stage heig
   assert.doesNotMatch(styles, /^\.set-bonus-stack\.(?:left|right)\s*\{/m)
   assert.match(stageMarkup, /<q-btn\s+class="spell-preview-action"/)
   assert.match(footer, /grid-column:\s*1;/)
-  assert.match(footer, /grid-row:\s*2;/)
+  assert.match(footer, /grid-row:\s*4;/)
   assert.match(footer, /margin-bottom:\s*var\(--dc-space-panel\);/)
   assert.doesNotMatch(`${stage}\n${layout}\n${host}\n${viewport}\n${footer}`, /\b14px\b/)
   assert.ok(stageMarkup.indexOf('</DcScrollArea>') < stageMarkup.indexOf('<q-btn'), 'The footer must remain outside both scroll viewports.')
@@ -351,7 +356,8 @@ test('Bonus Pano D2 consumes the canonical text roles without changing its layou
 
   assert.match(title, /color:\s*var\(--dc-gray-245-005\);/)
   assert.match(title, /font:\s*var\(--dc-type-label\);/)
-  assert.doesNotMatch(title, /font-size|font-weight|line-height|var\(--text\)/)
+  assert.match(title, /line-height:\s*1\.5;/)
+  assert.doesNotMatch(title, /font-size|font-weight|var\(--text\)/)
 
   assert.match(counter, /color:\s*var\(--dc-gray-165-045\);/)
   assert.match(counter, /font:\s*var\(--dc-type-content\);/)

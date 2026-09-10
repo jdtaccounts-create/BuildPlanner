@@ -19,20 +19,17 @@ function cssRule(selector: string): string {
   return match[1]
 }
 
-test('search results use stable edge-fade without fragments or changes to result cards', () => {
-  const slotSearch = region(app, '<div v-if="showSlotPicker"', '<div\n            v-else-if="showEquippedSlotDetails')
-  const globalSearch = region(app, '<div v-else-if="showGlobalSearchResults"', '        </section>\n\n        <section class="character-controls">')
+test('both rich-choice hosts retain stable edge-fade and public pagination without fragments', () => {
+  const slotSearch = region(app, '<DcWorkspaceOverlay v-if="showSlotPicker"', '</DcWorkspaceOverlay>')
+  const globalSearch = region(app, '<DcWorkspaceOverlay v-else-if="showGlobalSearchResults"', '</DcWorkspaceOverlay>')
 
   for (const search of [slotSearch, globalSearch]) {
     assert.match(search, /<DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport"[\s\S]*?visual-cue="edge-fade" @scroll\.capture="loadMoreSearchResults">/)
-    assert.match(search, /<div class="slot-picker-list">/)
-    assert.match(search, /class="search-result(?: slot-picker-item)? equipment-choice-card frost-subpanel frost-item-card"/)
-    assert.match(search, /@click="equipItem\(item\)"/)
+    assert.match(search, /<div class="search-choice-grid">/)
+    assert.match(search, /ref="searchWorkspace"[\s\S]*?@click\.stop>/)
+    assert.match(search, /<SearchRichItemCard v-for="item in visible(?:SlotPicker|GlobalSearch)Results"/)
+    assert.match(search, /:choice="searchRichChoice\(item\)" @equip="equipItem\(item\)" @open-set="openItemSet"/)
     assert.doesNotMatch(search, /data-dc-experimental-edge-blur-fragment|--dc-experimental-edge-blur-radius/)
-    assert.match(search, /<header>/)
-    for (const content of ['item.name', 'itemWeaponInformation(item)', 'itemWeaponEffects(item)', 'itemVisibleEffects(item)', 'itemSpecialEffects(item)', 'itemConditions(item)']) {
-      assert.ok(search.includes(content), `Missing existing result content: ${content}`)
-    }
   }
 
   assert.doesNotMatch(app, /slotPickerHasScroll|slotPickerOverflowFrame|scheduleSlotPickerOverflowUpdate/)
@@ -45,16 +42,24 @@ test('search results use stable edge-fade without fragments or changes to result
   assert.match(pagination, /remainingDistance > 180/)
   assert.match(pagination, /searchVisibleLimit\.value \+ GLOBAL_SEARCH_BATCH_SIZE/)
   assert.match(app, /const GLOBAL_SEARCH_BATCH_SIZE = 72/)
+  const focus = region(app, 'function handleSearchBlur()', 'function loadMoreSearchResults(')
+  assert.match(focus, /searchRow\.value\?\.contains\(document\.activeElement\)/)
+  assert.match(focus, /searchWorkspace\.value\?\.\$el\?\.contains\(document\.activeElement\)/)
 })
 
 test('all migrated scroll cues delegate fade geometry to the stable package without experimental wiring', () => {
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|data-dc-experimental-edge-blur-fragment|:edge-depth|:max-blur|:edge-fade-depth|edgeDepth|maxBlur|edgeFadeDepth/)
   assert.doesNotMatch(styles, /--dc-experimental-edge-blur|--dc-scroll-edge-fade-depth/)
   assert.equal((app.match(/visual-cue="edge-fade"/g) ?? []).length, 5)
+  const consumers = [...app.matchAll(/<DcScrollArea\b[^>]*visual-cue="edge-fade"[^>]*>/g)]
+  assert.equal(consumers.length, 5)
+  for (const [markup] of consumers) {
+    assert.doesNotMatch(markup, /viewport-tabbable|tabindex|@keydown|@focus/, 'the shared package owns viewport focus; no host compensation')
+  }
 })
 
 test('the search viewport removes only its native scrollbar recipe and compensation', () => {
-  const list = cssRule('.slot-picker-list')
+  const list = cssRule('.search-choice-grid')
   const viewport = cssRule('.search-results-scroll-viewport')
 
   assert.doesNotMatch(list, /overflow(?:-y)?\s*:/)

@@ -133,7 +133,7 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     consumerId: 'global-forgemagie-scroll',
     contractId: 'scroll-area',
     sourceFile: 'src/App.vue',
-    marker: '<DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8"',
+    marker: '<DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8" :viewport-tabbable="false"',
   },
   {
     consumerId: 'quick-exotic-toggles-colored-frost',

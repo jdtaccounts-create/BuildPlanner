@@ -138,7 +138,7 @@ test('the three quick Exos consume DcColoredFrost without adopting the slot pres
 
 test('all sixteen equipment slots use three DcColoredFrost loops and preserve their domain workflows', () => {
   const app = read('src/App.vue')
-  const layout = region(app, 'ref="characterLayout"', '<q-btn\n            class="spell-preview-action"')
+  const layout = region(app, 'ref="characterLayout"', '<DcWorkspaceOverlay v-if="showSlotPicker"')
   const legendaryProfile = region(app, 'function legendaryAccentProfile()', '// Slots ordinaires')
   const components = [...layout.matchAll(/<DcColoredFrost\b[\s\S]*?<\/DcColoredFrost>/g)]
     .map((entry) => entry[0])
@@ -304,7 +304,8 @@ test('the desktop equipment composition keeps its fixed 88 px matrix while Bonus
   assert.match(layout, /align-content:\s*start;/)
   assert.match(bonusHost, /position:\s*absolute;/)
   assert.match(bonusHost, /width:\s*stretch;/)
-  assert.match(bonusHost, /height:\s*inherit;/)
+  assert.match(bonusHost, /height:\s*auto;/)
+  assert.match(bonusHost, /bottom:\s*var\(--dc-space-panel\);/)
   assert.match(bonusHost, /overflow:\s*visible;/)
   assert.doesNotMatch(bonusHost, /(?:overflow|overflow-y)\s*:\s*(?:auto|scroll|hidden)/)
   assert.match(leftSets, /grid-column:\s*1\s*\/\s*2;/)

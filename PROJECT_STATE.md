@@ -1,10 +1,77 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 6 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 10 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
 
+- **Checkpoint Recherche riche — 10 septembre 2026 : validation humaine acquise.**
+  C1/C2/C3/C4/C6/C7/C8a/C8b/C9 sont validés dans leurs périmètres documentés,
+  sans promotion globale. C5 conserve inline-action et son rendu texte validé ;
+  sa géométrie définitive de focus reste différée. **Search NON COVERED**.
+  Le mandat de checkpoint valide la grammaire C9 pilotée par l'icône (section AB) :
+  valeurs/plages intactes, description accessible complète, 1 310 lignes sans
+  crop/overflow aux cartes179/243/371. La section AC de l'audit Search donne
+  désormais l'état courant ; les états antérieurs ci-dessous restent historiques.
+  UI consommée : `a15419b88cbf13ad20799514756ecdcae171be31`.
+  Bonus Pano et Conditions restent COMPOSITION COVERED, avec les exceptions
+  clavier connues Conditions / FM globale explicitement conservées.
+  **NEXT : chantier séparé des filtres Search, NON COVERED**, sous nouveau mandat.
+  Ensuite : C5 focus différé et futur audit exhaustif Search avant toute promotion.
+  Aucune nouvelle correction produit dans ce checkpoint. Validation fraîche :
+  ciblés101/101, suite220/220, build/typecheck, validate/strict0, legacy691/dynamic14,
+  boundaries, governance et diff verts. Roadmap byte-identical,
+  DOCUMENTATION_DRIFT_PENDING OUI.
+- **FM / C8b — 9 septembre 2026 :** opt-out Tab local FM appliqué via
+  `viewportTabbable=false` du rail stable ; géométrie, rail, molette, lignes et
+  Tags conservés. Exception clavier ajoutée à la liste courte ci-dessous.
+  **C8b FERMÉ : Option A validée puis implémentée**,55 noms de base par keyword
+  dans le domaine, unités/alias séparés ; consumers simples migrés, sans layout.
+  Section X de l'audit Search fait autorité sur V/W (audit avant décision).
+  Capacité dense/Bonus PASS,7992 lignes de paliers et4093 items Search contrôlés ;
+  aucun nouveau wrap S1. Invocations : noms découplés des chemins d'icônes.
+  C8a reste ponctuellement validé, Search NON COVERED ; C5/focus différé,
+  autres C inchangés. Aucun D résiduel sur les noms simples de ce registre.
+  **NEXT : autres points Search ouverts, sous mandat distinct**, pas de promotion.
+  Registre7/7, suite213/213, build/strict0/legacy691/dynamic14/boundaries verts.
+  QA isolée sans contrôle du bureau ; Tauri existant conservé.
+  UI `a15419b88cbf13ad20799514756ecdcae171be31` inchangée.
+  Roadmap byte-identical, **DOCUMENTATION_DRIFT_PENDING OUI**.
+- **Actualisation Liquid / C7 — 9 septembre 2026 : C7 FERMÉ, Search NON COVERED.**
+  Emprise pleine zone et anatomie image/métadonnées puis titre/Panoplie validées
+  humainement. Grille CSS dix pistes égales, sans quantification JS : aux références
+  1920/2560/3840, viewport1862/2502/3782, carte179/243/371, gap8, reliquat0.
+  Fondations14/8 conservées ; hors références : best-effort, pas certification.
+  Masquage rejeté annulé : les trois panneaux arrière peignent de nouveau,
+  émetteurs actifs, mais restent inert. Aucun traitement spécial du glow Bonus.
+  Liquid canonique blur10, contenu net, X34 et géométrie conservés.
+  Les filtres NON COVERED (hauteur216,5px) sont un chantier distinct, pas un
+  bloqueur C7. Portée des références limitée à Search, sans migration globale.
+  **Décision edge-fade du 9 septembre :** viewport jamais dans Tab, aucun ring
+  de zone ; limitation clavier passive Conditions acceptée comme exception connue,
+  sans résolution dans cette passe. UI poussée puis réellement installée :
+  `a15419b88cbf13ad20799514756ecdcae171be31` (package, lock et verrou installé).
+  Les cinq déclarations edge-fade appliquent le contrat commun sans opt-out local.
+  Bonus : deux props redondantes retirées, marqueurs/tests adaptés ; COVERED conservé.
+  Conditions : COVERED conservé avec l'exception clavier passive connue ci-dessous.
+  NEXT : validation humaine Search/Bonus/Conditions dans Tauri, sans nouvelle DA.
+  Liquid restauré et C7 inchangés. C5/focus différé et C8b/labels globaux ouverts ;
+  C6 fermé, filtres séparés. Suite204/204, strict0/legacy691, build et QA isolée verts.
+  Preuves section U, après historique S et décision T de l'audit Search ;
+  section R historique supplantée pour le masquage et le statut C7.
+  Tauri/Vite5175 laissés actifs sans aucune prise de contrôle du bureau.
+  Roadmap byte-identical, **DOCUMENTATION_DRIFT_PENDING** toujours OUI.
+- **Actualisation C6 — 9 septembre 2026 : fermé sur le corpus actuel.**
+  Projection texte partagée `projectItemDescription` : références item résolues
+  par ID catalogue, quatre sprites élémentaires traduits sans perte ; aucun
+  patch par item ni modification des sources. Dofusteuse958 et Tacheté7112
+  vérifiés dans Recherche et hover en navigateur isolé. Search reste NON COVERED.
+  Contrôle humain de ces descriptions restant distinct ; les autres C ne sont pas modifiés,
+  les labels globaux restent ouverts. La décision humaine postérieure à la
+  section C5 ci-dessous conserve le contrat inline-action mais laisse ouverte
+  sa géométrie de focus ; le correctif UI rejeté n'est pas réintroduit.
+  Preuves et limites : section P de l'audit Search. Roadmap protégée,
+  **DOCUMENTATION_DRIFT_PENDING** inchangé.
 - **Phase produit :** Phase 1 — conformité frontend BuildPlanner.
 - **Dernier jalon certifié :** Bonus Pano est **COMPOSITION COVERED**, comme
   les sept compositions Frost latérales et le dialogue Conditions ; voir
@@ -16,9 +83,19 @@
 - **Scrolls certifiés :** Recherche, les deux piles Bonus Pano et Conditions
   consomment `DcScrollArea` stable `visualCue="edge-fade"` : fade linéaire
   canonique 32 px, aucun rail, blur ou fragment expérimental. UI verrouillé sur
-  `623e6d09c71f19ef6c7ef5657d14b30b1626c049`. Le rail reste le défaut du package.
-  Les deux hosts Bonus Pano conservent la hauteur utile complète du stage et
-  leur indépendance; le footer central reste indépendant. Conditions est
+  `a15419b88cbf13ad20799514756ecdcae171be31`. Le rail reste le défaut du package.
+  Tous les edge-fade imposent `tabindex=-1` et aucun ring de zone ; aucun
+  `viewportTabbable=false` local. Tab atteint les descendants interactifs,
+  avec reveal et focus propres ; aucune route clavier passive ajoutée à Conditions.
+  Le rail de FM garde sa géométrie et la molette ; son viewport passif utilise
+  désormais l'opt-out stable `viewportTabbable=false`, sur décision humaine.
+  Le voile de fond Liquid Recherche 10 px est **validé humainement dans Tauri**.
+  La passe géométrique suivante réserve `--dc-space-panel` sous chacun des deux
+  hosts Bonus Pano, sans padding dans le masque. Leur indépendance et le footer
+  central hors Recherche sont conservés ; **inset validé humainement**.
+  Aucun contour racine edge-fade, même au focus programmatique du viewport.
+  Smokes navigateur des trois consumers
+  verts, sans override local. Conditions est
   **COMPOSITION COVERED recertifiée** : marge de composition haut/bas
   `var(--dc-space-panel)` extérieure au scroll, panneau à sa baseline et delta
   x/y/w/h des cartes nul. Validation humaine Tauri des trois consommateurs
@@ -41,23 +118,92 @@
   redondante. **C3 fermé** : l'initiale de secours d'item consomme Contenu UI
   et le pigment secondaire, décision humaine « initiale discrète ». Le centrage
   grid reste intact, sans compensation; initiale et padding 3 px restent B.
-  **C=0 / D=0 pour la composition auditée**. Les cartes, mini-coques, lignes de
+  **C=0 / D=0 ; recertification ciblée focus/inset obtenue en navigateur isolé**,
+  sans prétendre à une nouvelle capture optique WebView2. L'inset inférieur est validé humainement. Les cartes, mini-coques, lignes de
   stats et deux scrolls sont enregistrés; strict passe sans exception. Le
   validateur attribue désormais les propriétés aux classes du nœud ciblé,
   pas à ses ancêtres : grayscale appartient à l'image, coque Frost sans filtre.
   Correctif générique testé, aucune allowlist ni baseline Bonus Pano.
-- **NEXT Phase 1 : Recherche / choix / cartes d'équipement.** Ne pas commencer
-  ce chantier dans la passe de certification. Edge-fade sera privilégié lors
-  des futures migrations de scroll pertinentes, sans migration globale implicite.
+- **Historique du 8 septembre (supplanté par la reprise immédiate ci-dessus) :** contrôle humain Panoplie inline-action et navigation/focus Bonus Pano dans Tauri.
+  UI78e7c4a poussé, package/lock/installation concordants. C5 fermé techniquement :
+  vrai bouton `.dc-inline-action`, clic/Entrée/Espace ouvrent la panoplie sans
+  équiper ; idle mesuré identique. Bonus recertifié techniquement COVERED :
+  parcours Tab/Shift+Tab direct entre cartes, reveal haut/bas, sans ring parent,
+  overflow et no-overflow. Géométrie40/32/202, fade32/inset14 inchangés.
+  Suite194/194, strict0, legacy691 ; preuve navigateur isolé, Tauri laissé ouvert.
+  Le contrôle humain antérieur des titres Bonus Pano et noms Conditions reste à faire :
+  Règle wrap figée et poussée côté UI0424865 ; repin installé. Les deux noms
+  consomment `type-label-ui-multiline`,14/800/1.5. Bonus : titres21/42px,
+  hausse intrinsèque des cartes7/14px, largeur202/insets/mini-slots inchangés.
+  Conditions : comptage par line-height résolu21, max4lignes ; pistes intrinsèques
+  dans116px, noms21/42/63/84px sans chevauchement, cartes146 inchangées.
+  Recertification technique ciblée obtenue (suite194/194, strict0, legacy691,
+  dark/light, scroll/focus navigateur isolé) ; deux statuts COVERED conservés.
+  Aucune nouvelle certification optique WebView2 affirmée. Les dix rôles
+  indéterminés restent documentés, sans migration. Puis reprendre le chantier
+  Search existant, sans avoir modifié C1/C2/C8 ni fermé les labels globaux.
+- **Historique C1/C2 avant C7/C8b/C9 (supplanté par le checkpoint ci-dessus) :**
+  Repin voile Liquid 10 px installé ; fond Liquid validé humainement, géométrie
+  shell/scroll séparée et conflit footer réparé. Les contextes workspace/panel sont
+  supprimés, les hosts Recherche partagent le plan base des canvas, leur contenu
+  est au niveau suivant. Les trois voiles locaux de menus sont retirés ;
+  les dialogues enfants emploient le plan contextual existant, sans déplacer
+  tout le canvas base. Les backdrops modaux restent distincts et conservés.
+  Le shell Search couvre tout l'espace central utile. Le footer est hors du mode
+  Search : `v-if="!searchOpen"`, globale comme slot. Une row `minmax(0,1fr)`
+  donne toute la hauteur intérieure au scroll, sans réserve footer. Fermeture :
+  le bouton retrouve son emplacement et son action historiques.
+  Gate focus verte ; corrections des cartes appliquées. Les recherches
+  globale/par slot utilisent `DcWorkspaceOverlay`, le scroll edge-fade existant
+  et une carte locale `SearchRichItemCard` : cinq colonnes dérivées, quantifiées
+  au pixel entier avec résidu extérieur,
+  contenu complet, valeur unique historique hors plages d'arme, actions équipement/
+  panoplie indépendantes. Coque ordinaire/panoplie neutre, légendaires inchangés,
+  piste de valeur dérivée par carte avec libellés en wrap, action panoplie en
+  pigment principal et informations structurées `label : valeur`.
+  Audit sémantique : les lignes simples S1 réemploient la hiérarchie couverte
+  (valeur primaire, libellé secondaire, Negative sur valeur seule) et le
+  vocabulaire compact existant de FM/relevés. Après autorisation humaine,
+  les pourcentages entiers simples de caractéristiques passent en S1 : nombre
+  dans la valeur, `%` au début du libellé secondaire. Les autres S2 et les
+  descriptions D/X sont conservés. C1 consomme `--dc-dense-row-gap` pour
+  nom→niveau, niveau→type et stat→stat (4px) ; heading→contenu conserve
+  `--dc-space-content` (8px). C2 consomme la composition canonique opt-in
+  `type-label-ui-multiline` (14/800/1.5). C8 reste inchangé et validé
+  ponctuellement : rôles12/700/1 et Negative sur valeur seule. Le chantier
+  global de source de vérité des libellés reste OUVERT.
+  C3 tracking Quasar,
+  C4 marge du message vide et C7 arêtes fractionnaires sont fermés.
+  Statut **EXPERIMENTAL / CANDIDAT — NON COVERED** ; aucune promotion item-card.
+  [Architecture, témoins et limites QA](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md).
+  Cette correction Search ne touche ni le DOM/style Bonus ni Conditions.
 
 ## Bloqueurs et décisions humaines
 
-- Bonus Pano : D1–D5 et C1–C3 fermés; **D : aucun élément restant**.
-  Promotion complète acquise après correction générique de l'attribution
-  cible/ancêtre du validateur. Les overrides directs des coques et les contrats
-  propres des descendants restent protégés. Aucun nouveau rendu ni contrat UI.
-  L'ancienne API Edge Blur reste EXPERIMENTAL / DEPRECATION CANDIDATE dans le
-  package, avec zéro consommation runtime BuildPlanner.
+### EXCEPTIONS ACCESSIBILITÉ CLAVIER CONNUES
+
+- Conditions
+- FM globale
+
+### Autres bloqueurs et décisions
+
+- Recherche reste **NON COVERED** : les périmètres C1/C2/C3/C4/C6/C7/C8a/C8b/C9
+  sont validés à ce stade, pas l'intégralité de la composition. C5 conserve
+  l'action texte canonique mais sa géométrie de focus reste différée.
+  Les filtres Search restent NON COVERED et constituent le prochain chantier
+  séparé ; leur géométrie/DA ne sont pas certifiées par la grille C7.
+  Références C7 : dix cartes179/243/371 aux1920/2560/3840, gap8, reliquat0.
+  Search conserve la scène Liquid peinte, les trois panneaux arrière inert,
+  le footer absent pendant son ouverture et les actions natives indépendantes.
+  [État courant et preuves, section AC](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#ac--checkpoint-recherche-riche--validation-humaine-du-10-septembre-2026).
+  Les alertes assets locales restent hors chantier ; aucune réparation/Sync.
+- Bonus Pano : D1–D5 et C1–C3 restent fermés ; **COMPOSITION COVERED conservée**.
+  Hosts bas1051, inset14, mini40/image32/carte202 et LPT conservés.
+  UIa15419b possède l'absence de Tab stop et de ring edge-fade ; les cartes
+  gardent leur focus propre, reveal et les deux scrolls indépendants.
+  Conditions conserve sa recertification COVERED et l'exception clavier passive
+  connue. Aucune baseline, fingerprint ni allowlist adaptée pour ce checkpoint.
+  Zéro consommation runtime de l'ancienne API Edge Blur expérimentale.
 - Sync, asset integrity, catalogue/import et Launcher restent **DEFERRED**, hors
   de la Phase 1 graphique; le fallback défensif n'ouvre aucun de ces chantiers.
 - Le garde-fou DEV Bonus Pano est conditionnel et désactivé par défaut ; il
@@ -68,7 +214,7 @@
 
 ## Documentation en attente
 
-**DOCUMENTATION_DRIFT_PENDING**
+**DOCUMENTATION_DRIFT_PENDING = OUI**
 
 - **Fichier :** [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md).
 - **Information obsolète :** le bloc local « Reprise après clôture provisoire
@@ -89,7 +235,7 @@
 2. Ce fichier et [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md).
 3. Les documents UI communs dans l'ordre imposé par `AGENTS.md`.
 4. [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
-5. [BONUS_PANO_AUDIT_2026-08-30.md](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md), puis le code et les tests qu'il cite.
+5. [SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md), puis le code et les tests qu'il cite. Les preuves Bonus Pano et Conditions restent dans les sources référencées par le statut frontend.
 
 ## Frontières à ne pas franchir
 

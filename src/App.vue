@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
@@ -30,6 +30,10 @@ import {
 } from './domain/build'
 import { BUILD_TAG_GROUPS, buildDisplayTags, cloneBuildState, createBuildLibraryWorkspace, createSavedBuild, normalizeBuildLibraryWorkspace, renameSavedBuild, sameBuildState, updateSavedBuild, updateSavedBuildTags } from './domain/library'
 import { normalizeText } from './domain/catalog'
+import { projectItemDescription } from './domain/itemDescription'
+import { characteristicLabel } from './domain/characteristicLabels'
+import { characteristicLabelWithUnit, denseCharacteristicUsesPercent } from './domain/characteristicUnits'
+import { characteristicSearchAliases } from './domain/characteristicSearchAliases'
 import { createBuildSharePayload, decodeBuildShare, encodeBuildShare, type BuildSharePayload } from './domain/share'
 import type { AllocatableCharacteristic, BuildLibraryWorkspace, BuildState, BuildTagId, CatalogData, CatalogItem, Characteristic, EffectDefinition, ExoticBonus, ItemEffect, ItemSpecialEffect, SavedBuild } from './domain/types'
 import { loadCatalogData } from './data/repository'
@@ -37,6 +41,9 @@ import { loadSpellCatalog } from './data/spellCatalog'
 import DofusCharacterRenderer from './components/DofusCharacterRenderer.vue'
 import LiquidGlassLayer from './components/LiquidGlassLayer.vue'
 import SpellSimulator from './components/SpellSimulator.vue'
+import SearchRichItemCard from './components/SearchRichItemCard.vue'
+import { searchWeaponInformation, searchNeedsConditionExpression, searchStatSemantics, type SearchRichChoice } from './compositions/searchRichChoice'
+import { searchWeaponEffect, searchWeaponIconFile } from './compositions/searchWeaponEffect'
 import { deriveConditionIssueColumns, deriveConditionIssueGridLayout } from './compositions/conditionIssueGrid'
 import { packMeasuredSetBonusCards } from './compositions/setBonusLayout'
 // Temporary D1 comparison; disabled unless explicitly requested by the DEV process.
@@ -85,6 +92,7 @@ const buildNameDialogTargetId = ref<string | null>(null)
 const inlineBuildName = ref('')
 const searchField = ref<{ focus?: () => void } | null>(null)
 const searchRow = ref<HTMLElement | null>(null)
+const searchWorkspace = ref<InstanceType<typeof DcWorkspaceOverlay> | null>(null)
 const itemSearchFilterPanel = ref<HTMLElement | null>(null)
 const itemSearchFilterFamilyRow = ref<HTMLElement | null>(null)
 const itemSearchFilterControlSize = ref(26)
@@ -99,6 +107,13 @@ const query = ref('')
 const searchOpen = ref(false)
 const searchVisibleLimit = ref(72)
 const searchScrollArea = ref<InstanceType<typeof DcScrollArea> | null>(null)
+const searchHeaderHost = ref<HTMLElement | null>(null)
+watch(searchHeaderHost, async (host) => {
+  if (!host) return
+  await nextTick()
+  // Teleport preserves the input instance; reattach its focus after the DOM move.
+  searchField.value?.focus?.()
+})
 const itemSearchFiltersOpen = ref(false)
 const selectedItemSearchTypeKeys = ref<string[]>([])
 const itemSearchLevelRange = ref({ min: '0', max: '200' })
@@ -610,7 +625,7 @@ const itemSearchTagIndex = computed(() => {
       addItemSearchTag(index, effectDisplayName(effect), item.id)
       if (characteristic) {
         addItemSearchTag(index, characteristic.name, item.id)
-        itemSearchAliases(characteristic.keyword).forEach((alias) => addItemSearchTag(index, alias, item.id))
+        characteristicSearchAliases(characteristic.keyword).forEach((alias) => addItemSearchTag(index, alias, item.id))
       }
     })
   })
@@ -1010,7 +1025,7 @@ const characteristicAllocationRows = computed(() => ALLOCATABLE_CHARACTERISTICS.
       })
   return {
     key,
-    label: characteristic?.name || key,
+    label: characteristicLabel(key, characteristic?.name),
     // Les six caractéristiques emploient le mapping canonique de l'interface.
     // Les fichiers bruts du catalogue ne désignent pas toujours le bon symbole
     // (notamment les variantes élémentaires de résistance).
@@ -1026,9 +1041,9 @@ const characteristicAllocationRows = computed(() => ALLOCATABLE_CHARACTERISTICS.
 }))
 const highestEquippedItemLevel = computed(() => equipped.value.reduce((highest, item) => Math.max(highest, Number(item.level) || 0), 0))
 const quickExoticBonuses = computed(() => [
-  { key: 'actionPoints' as const, label: 'PA', iconFile: STAT_ICON_FILES.actionPoints },
-  { key: 'movementPoints' as const, label: 'PM', iconFile: STAT_ICON_FILES.movementPoints },
-  { key: 'range' as const, label: 'PO', iconFile: STAT_ICON_FILES.range },
+  { key: 'actionPoints' as const, label: characteristicLabel('actionPoints'), iconFile: STAT_ICON_FILES.actionPoints },
+  { key: 'movementPoints' as const, label: characteristicLabel('movementPoints'), iconFile: STAT_ICON_FILES.movementPoints },
+  { key: 'range' as const, label: characteristicLabel('range'), iconFile: STAT_ICON_FILES.range },
 ].map((bonus) => ({ ...bonus, active: Boolean(build.value.exoticBonuses?.[bonus.key]) })))
 const activeItemExoticForgemagieRows = computed<ItemExoticForgemagieRow[]>(() => {
   if (!activeSlot.value) return []
@@ -1119,7 +1134,7 @@ const itemOvermageBonuses = computed<GlobalForgemagieBonus[]>(() => {
       if (existing) existing.amount += amount
       else target.set(key, {
         key,
-        label: forgemagieEffectLabel(effect) || characteristic?.name || `Stat ${effect.characteristic}`,
+        label: forgemagieEffectLabel(effect),
         iconFile: effectIconFile(effect),
         amount,
         tone: current > maximum ? 'overmage' : 'undermage',
@@ -1325,10 +1340,10 @@ function overviewStatTitle(stat: OverviewStat): string {
   const details: string[] = []
   if (stat.key === 'hitPoints') {
     details.push(`${tooltipSignedValue(characterBaseHitPoints(characterLevel.value))} · Niveau ${characterLevel.value}`)
-    details.push(`${tooltipSignedValue(baseCharacteristicValue('vitality'))} · Vitalité`)
+    details.push(`${tooltipSignedValue(baseCharacteristicValue('vitality'))} · ${characteristicLabel('vitality')}`)
   } else if (stat.key === 'prospecting') {
     details.push('+ 100 · Base')
-    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('chance')))} · Chance / 10`)
+    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('chance')))} · ${characteristicLabel('chance')} / 10`)
   } else if (stat.key === 'actionPoints') {
     details.push(`${tooltipSignedValue(6 + (characterLevel.value >= 100 ? 1 : 0))} · Base`)
   } else if (stat.key === 'movementPoints') {
@@ -1336,17 +1351,17 @@ function overviewStatTitle(stat: OverviewStat): string {
   } else if (stat.key === 'initiative') {
     ;(['strength', 'intelligence', 'chance', 'agility'] as AllocatableCharacteristic[]).forEach((key) => {
       const characteristic = characteristicByKeyword.value.get(key)
-      details.push(`${tooltipSignedValue(baseCharacteristicValue(key))} · ${characteristic?.name || key}`)
+      details.push(`${tooltipSignedValue(baseCharacteristicValue(key))} · ${characteristicLabel(key, characteristic?.name)}`)
     })
   } else if (stat.key === 'summons') {
     details.push('+ 1 · Base')
   } else if (stat.key === 'tackleEvade' || stat.key === 'tackleBlock') {
-    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('agility')))} · Agilité / 10`)
+    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('agility')))} · ${characteristicLabel('agility')} / 10`)
   } else if (['dodgeAp', 'dodgeMp', 'apReduction', 'mpReduction'].includes(stat.key)) {
-    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('wisdom')))} · Sagesse / 10`)
+    details.push(`${tooltipSignedValue(characteristicThresholdBonus(baseCharacteristicValue('wisdom')))} · ${characteristicLabel('wisdom')} / 10`)
   } else if (stat.key === 'weight') {
     details.push('+ 1 000 · Base')
-    details.push(`${tooltipSignedValue(baseCharacteristicValue('strength') * 5)} · Force × 5`)
+    details.push(`${tooltipSignedValue(baseCharacteristicValue('strength') * 5)} · ${characteristicLabel('strength')} × 5`)
   }
   const directKey = stat.key === 'summons' ? 'maxSummonedCreaturesBoost'
     : stat.key === 'prospecting' ? 'magicFind'
@@ -1365,7 +1380,7 @@ function characteristicTooltipTitle(key: AllocatableCharacteristic): string {
     `${tooltipSignedValue(allocation)} · Points`,
     `${tooltipSignedValue(scroll)} · Parchemins`,
   ]
-  return statTooltipTitle(characteristic?.name || key, key, details)
+  return statTooltipTitle(characteristicLabel(key, characteristic?.name), key, details)
 }
 
 function allocatedCharacteristicValue(key: AllocatableCharacteristic): number {
@@ -1384,32 +1399,32 @@ function toggleQuickExoticBonus(key: ExoticBonus): void {
 
 const overviewTopColumns = computed<OverviewStat[][]>(() => [
   [
-    { key: 'hitPoints', label: 'PdV', value: characterBaseHitPoints(characterLevel.value) + allocatedCharacteristicValue('vitality') + statValue('hitPoints'), iconFile: STAT_ICON_FILES.hitPoints },
-    { key: 'prospecting', label: 'PP', value: 100 + characteristicThresholdBonus(allocatedCharacteristicValue('chance')) + statValue('magicFind', 'prospecting'), iconFile: STAT_ICON_FILES.magicFind },
-    { key: 'actionPoints', label: 'PA', value: 6 + (characterLevel.value >= 100 ? 1 : 0) + statValue('actionPoints'), iconFile: STAT_ICON_FILES.actionPoints, maximum: 12 },
-    { key: 'movementPoints', label: 'PM', value: 3 + statValue('movementPoints'), iconFile: STAT_ICON_FILES.movementPoints, maximum: 6 },
-    { key: 'range', label: 'PO', value: statValue('range'), iconFile: STAT_ICON_FILES.range, maximum: 6 },
+    { key: 'hitPoints', label: characteristicLabel('hitPoints'), value: characterBaseHitPoints(characterLevel.value) + allocatedCharacteristicValue('vitality') + statValue('hitPoints'), iconFile: STAT_ICON_FILES.hitPoints },
+    { key: 'prospecting', label: characteristicLabel('magicFind'), value: 100 + characteristicThresholdBonus(allocatedCharacteristicValue('chance')) + statValue('magicFind', 'prospecting'), iconFile: STAT_ICON_FILES.magicFind },
+    { key: 'actionPoints', label: characteristicLabel('actionPoints'), value: 6 + (characterLevel.value >= 100 ? 1 : 0) + statValue('actionPoints'), iconFile: STAT_ICON_FILES.actionPoints, maximum: 12 },
+    { key: 'movementPoints', label: characteristicLabel('movementPoints'), value: 3 + statValue('movementPoints'), iconFile: STAT_ICON_FILES.movementPoints, maximum: 6 },
+    { key: 'range', label: characteristicLabel('range'), value: statValue('range'), iconFile: STAT_ICON_FILES.range, maximum: 6 },
   ],
   [
-    { key: 'initiative', label: 'Initiative', value: allocatedCharacteristicValue('strength') + allocatedCharacteristicValue('intelligence') + allocatedCharacteristicValue('chance') + allocatedCharacteristicValue('agility') + statValue('initiative'), iconFile: STAT_ICON_FILES.initiative },
-    { key: 'criticalHit', label: 'Critique', value: statValue('criticalHit'), iconFile: STAT_ICON_FILES.criticalHit, maximum: 100 },
-    { key: 'summons', label: 'Invocation', value: 1 + statValue('maxSummonedCreaturesBoost'), iconFile: STAT_ICON_FILES.maxSummonedCreaturesBoost, maximum: 6 },
-    { key: 'healBonus', label: 'Soin', value: statValue('healBonus'), iconFile: STAT_ICON_FILES.healBonus },
-    { key: 'damagePercent', label: 'Puissance', value: statValue('damagePercent'), iconFile: STAT_ICON_FILES.damagePercent },
+    { key: 'initiative', label: characteristicLabel('initiative'), value: allocatedCharacteristicValue('strength') + allocatedCharacteristicValue('intelligence') + allocatedCharacteristicValue('chance') + allocatedCharacteristicValue('agility') + statValue('initiative'), iconFile: STAT_ICON_FILES.initiative },
+    { key: 'criticalHit', label: characteristicLabel('criticalHit'), value: statValue('criticalHit'), iconFile: STAT_ICON_FILES.criticalHit, maximum: 100 },
+    { key: 'summons', label: characteristicLabel('maxSummonedCreaturesBoost'), value: 1 + statValue('maxSummonedCreaturesBoost'), iconFile: STAT_ICON_FILES.maxSummonedCreaturesBoost, maximum: 6 },
+    { key: 'healBonus', label: characteristicLabel('healBonus'), value: statValue('healBonus'), iconFile: STAT_ICON_FILES.healBonus },
+    { key: 'damagePercent', label: characteristicLabel('damagePercent'), value: statValue('damagePercent'), iconFile: STAT_ICON_FILES.damagePercent },
   ],
 ])
 
 const overviewBottomColumns = computed<OverviewStat[][]>(() => [
   [
-    { key: 'tackleEvade', label: 'Fuite', value: characteristicThresholdBonus(allocatedCharacteristicValue('agility')) + statValue('tackleEvade'), iconFile: STAT_ICON_FILES.tackleEvade },
-    { key: 'dodgeAp', label: 'Esq. PA', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('DodgeApLostProbability'), iconFile: STAT_ICON_FILES.DodgeApLostProbability },
-    { key: 'dodgeMp', label: 'Esq. PM', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('DodgeMpLostProbability'), iconFile: STAT_ICON_FILES.DodgeMpLostProbability },
-    { key: 'weight', label: 'Pods', value: 1000 + allocatedCharacteristicValue('strength') * 5 + statValue('weight', 'pods'), iconFile: STAT_ICON_FILES.weight },
+    { key: 'tackleEvade', label: characteristicLabel('tackleEvade'), value: characteristicThresholdBonus(allocatedCharacteristicValue('agility')) + statValue('tackleEvade'), iconFile: STAT_ICON_FILES.tackleEvade },
+    { key: 'dodgeAp', label: characteristicLabel('DodgeApLostProbability'), value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('DodgeApLostProbability'), iconFile: STAT_ICON_FILES.DodgeApLostProbability },
+    { key: 'dodgeMp', label: characteristicLabel('DodgeMpLostProbability'), value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('DodgeMpLostProbability'), iconFile: STAT_ICON_FILES.DodgeMpLostProbability },
+    { key: 'weight', label: characteristicLabel('weight'), value: 1000 + allocatedCharacteristicValue('strength') * 5 + statValue('weight', 'pods'), iconFile: STAT_ICON_FILES.weight },
   ],
   [
-    { key: 'tackleBlock', label: 'Tacle', value: characteristicThresholdBonus(allocatedCharacteristicValue('agility')) + statValue('tackleBlock'), iconFile: STAT_ICON_FILES.tackleBlock },
-    { key: 'apReduction', label: 'Ret. PA', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('apReduction'), iconFile: STAT_ICON_FILES.apReduction },
-    { key: 'mpReduction', label: 'Ret. PM', value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('mpReduction'), iconFile: STAT_ICON_FILES.mpReduction },
+    { key: 'tackleBlock', label: characteristicLabel('tackleBlock'), value: characteristicThresholdBonus(allocatedCharacteristicValue('agility')) + statValue('tackleBlock'), iconFile: STAT_ICON_FILES.tackleBlock },
+    { key: 'apReduction', label: characteristicLabel('apReduction'), value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('apReduction'), iconFile: STAT_ICON_FILES.apReduction },
+    { key: 'mpReduction', label: characteristicLabel('mpReduction'), value: characteristicThresholdBonus(allocatedCharacteristicValue('wisdom')) + statValue('mpReduction'), iconFile: STAT_ICON_FILES.mpReduction },
     { key: 'stuffLevel', label: 'Niv. stuff', value: highestEquippedItemLevel.value, iconFile: '', materialIcon: 'arrow_upward' },
   ],
 ])
@@ -1419,20 +1434,20 @@ const statBoardGroups = computed(() => [
     label: 'Dommages',
     columns: [
       [
-        statBoardRow('neutralDamageBonus', 'Do Neutre'),
-        statBoardRow('earthDamageBonus', 'Do Terre'),
-        statBoardRow('fireDamageBonus', 'Do Feu'),
-        statBoardRow('waterDamageBonus', 'Do Eau'),
-        statBoardRow('airDamageBonus', 'Do Air'),
-        statBoardRow('allDamageBonus', 'Dommages'),
+        statBoardRow('neutralDamageBonus'),
+        statBoardRow('earthDamageBonus'),
+        statBoardRow('fireDamageBonus'),
+        statBoardRow('waterDamageBonus'),
+        statBoardRow('airDamageBonus'),
+        statBoardRow('allDamageBonus'),
       ],
       [
-        statBoardRow('criticalDamageBonus', 'Do Critique'),
-        statBoardRow('pushDamageBonus', 'Do Poussée'),
-        statBoardRow('dealtDamageMultiplierWeapon', '% Do Armes'),
-        statBoardRow('dealtDamageMultiplierSpells', '% Do Sorts'),
-        statBoardRow('dealtDamageMultiplierMelee', '% Do Mêlée'),
-        statBoardRow('dealtDamageMultiplierDistance', '% Do Dist'),
+        statBoardRow('criticalDamageBonus'),
+        statBoardRow('pushDamageBonus'),
+        statBoardRow('dealtDamageMultiplierWeapon'),
+        statBoardRow('dealtDamageMultiplierSpells'),
+        statBoardRow('dealtDamageMultiplierMelee'),
+        statBoardRow('dealtDamageMultiplierDistance'),
       ],
     ],
   },
@@ -1441,24 +1456,24 @@ const statBoardGroups = computed(() => [
     label: 'Résistances',
     columns: [
       [
-        statBoardRow('neutralElementReduction', 'Ré Neutre'),
-        statBoardRow('earthElementReduction', 'Ré Terre'),
-        statBoardRow('fireElementReduction', 'Ré Feu'),
-        statBoardRow('waterElementReduction', 'Ré Eau'),
-        statBoardRow('airElementReduction', 'Ré Air'),
-        statBoardRow('criticalDamageReduction', 'Ré Critique'),
-        statBoardRow('receivedDamageMultiplierMelee', '% Ré Mêlée'),
-        statBoardRow('receivedDamageMultiplierWeapon', '% Ré Armes'),
+        statBoardRow('neutralElementReduction'),
+        statBoardRow('earthElementReduction'),
+        statBoardRow('fireElementReduction'),
+        statBoardRow('waterElementReduction'),
+        statBoardRow('airElementReduction'),
+        statBoardRow('criticalDamageReduction'),
+        statBoardRow('receivedDamageMultiplierMelee'),
+        statBoardRow('receivedDamageMultiplierWeapon'),
       ],
       [
-        statBoardRow('neutralElementResistPercent', '% Ré Neutre'),
-        statBoardRow('earthElementResistPercent', '% Ré Terre'),
-        statBoardRow('fireElementResistPercent', '% Ré Feu'),
-        statBoardRow('waterElementResistPercent', '% Ré Eau'),
-        statBoardRow('airElementResistPercent', '% Ré Air'),
-        statBoardRow('pushDamageReduction', 'Ré Poussée'),
-        statBoardRow('receivedDamageMultiplierDistance', '% Ré Dist'),
-        statBoardRow('receivedDamageMultiplierSpells', '% Ré Sorts'),
+        statBoardRow('neutralElementResistPercent'),
+        statBoardRow('earthElementResistPercent'),
+        statBoardRow('fireElementResistPercent'),
+        statBoardRow('waterElementResistPercent'),
+        statBoardRow('airElementResistPercent'),
+        statBoardRow('pushDamageReduction'),
+        statBoardRow('receivedDamageMultiplierDistance'),
+        statBoardRow('receivedDamageMultiplierSpells'),
       ],
     ],
   },
@@ -1784,7 +1799,11 @@ function formatStatBoardValue(value: number): string {
   return formatEffectNumber(value)
 }
 
-function statBoardRow(keyword: string, name: string): BuildStat {
+function statBoardRow(keyword: string): BuildStat {
+  const name = characteristicLabelWithUnit(
+    characteristicLabel(keyword, characteristicByKeyword.value.get(keyword)?.name),
+    denseCharacteristicUsesPercent(keyword),
+  )
   const stat = statByKeyword.value.get(keyword)
   if (stat) return { ...stat, name }
   const characteristic = characteristicByKeyword.value.get(keyword)
@@ -1880,41 +1899,13 @@ function effectCharacteristic(effect: ItemEffect): Characteristic | undefined {
   return characteristicById.value.get(effect.characteristic)
 }
 
-function elementLabelFromKeyword(keyword: string, fallback = ''): string {
-  if (keyword.includes('neutral')) return 'Neutre'
-  if (keyword.includes('earth')) return 'Terre'
-  if (keyword.includes('fire')) return 'Feu'
-  if (keyword.includes('water')) return 'Eau'
-  if (keyword.includes('air')) return 'Air'
-  return fallback.replace(/\s*\((?:fixe|%)\)\s*/i, '')
-}
 
 function effectDisplayName(effect: ItemEffect): string {
   if (effect.effectId === 795) return 'Arme de chasse'
   const characteristic = effectCharacteristic(effect)
-  const keyword = characteristic?.keyword || ''
-  const name = characteristic?.name || `Stat ${effect.characteristic}`
-  if (keyword === 'damagePercent') return 'Puissance'
-  if (keyword === 'allDamageBonus') return 'Dommages'
-  if (keyword === 'criticalDamageBonus') return 'Dommages Critiques'
-  if (keyword === 'criticalDamageReduction') return 'Résistances Critiques'
-  if (keyword === 'pushDamageBonus') return 'Dommages Poussée'
-  if (keyword === 'pushDamageReduction') return 'Résistance Poussée'
-  if (keyword === 'trapDamageBonusPercent') return 'Puissance Pièges'
-  if (keyword === 'trapDamageBonus') return 'Dommages Pièges'
-  if (keyword === 'reflectDamage') return 'Renvoi'
-  if (keyword === 'dealtDamageMultiplierMelee') return 'Dommages Mêlée'
-  if (keyword === 'dealtDamageMultiplierDistance') return 'Dommages Distance'
-  if (keyword === 'dealtDamageMultiplierWeapon') return 'Dommages Armes'
-  if (keyword === 'dealtDamageMultiplierSpells') return 'Dommages Sorts'
-  if (keyword === 'receivedDamageMultiplierMelee') return 'Résistance Mêlée'
-  if (keyword === 'receivedDamageMultiplierDistance') return 'Résistance Distance'
-  if (keyword === 'receivedDamageMultiplierWeapon') return 'Résistance Armes'
-  if (keyword === 'receivedDamageMultiplierSpells') return 'Résistance Sorts'
-  if (keyword.endsWith('DamageBonus')) return `Dommages ${elementLabelFromKeyword(keyword, name)}`
-  if (keyword.endsWith('ElementResistPercent')) return `Résistance ${elementLabelFromKeyword(keyword, name)}`
-  if (keyword.endsWith('ElementReduction')) return `Résistance ${elementLabelFromKeyword(keyword, name)}`
-  return name
+  return characteristic
+    ? characteristicLabel(characteristic.keyword, characteristic.name)
+    : `Stat ${effect.characteristic}`
 }
 
 function itemSearchTypeKey(item: CatalogItem): string {
@@ -1978,17 +1969,6 @@ function itemSearchFilterGroup(item: CatalogItem): ItemSearchFilterGroupId {
   return 'equipment'
 }
 
-function itemSearchAliases(keyword: string): string[] {
-  const aliases: Record<string, string[]> = {
-    vitality: ['vitalité', 'points de vie', 'vie', 'pv'],
-    hitPoints: ['vitalité', 'points de vie', 'vie', 'pv'],
-    actionPoints: ['pa'],
-    movementPoints: ['pm'],
-    range: ['po', 'portée'],
-    damagePercent: ['puissance'],
-  }
-  return aliases[keyword] || []
-}
 
 function addItemSearchTag(index: Map<string, Set<number>>, label: string, itemId: number): void {
   const normalized = normalizeText(label)
@@ -2085,35 +2065,10 @@ function matchesItemSearchFilters(item: CatalogItem): boolean {
 }
 
 function forgemagieCharacteristicLabel(characteristic: Characteristic): string {
-  const { keyword } = characteristic
-  if (keyword === 'neutralDamageBonus') return 'Do Neutre'
-  if (keyword === 'earthDamageBonus') return 'Do Terre'
-  if (keyword === 'fireDamageBonus') return 'Do Feu'
-  if (keyword === 'waterDamageBonus') return 'Do Eau'
-  if (keyword === 'airDamageBonus') return 'Do Air'
-  if (keyword === 'criticalDamageBonus') return 'Do Critique'
-  if (keyword === 'pushDamageBonus') return 'Do Poussée'
-  if (keyword === 'dealtDamageMultiplierWeapon') return '% Do Armes'
-  if (keyword === 'dealtDamageMultiplierSpells') return '% Do Sorts'
-  if (keyword === 'dealtDamageMultiplierMelee') return '% Do Mêlée'
-  if (keyword === 'dealtDamageMultiplierDistance') return '% Do Dist'
-  if (keyword === 'neutralElementReduction') return 'Ré Neutre'
-  if (keyword === 'earthElementReduction') return 'Ré Terre'
-  if (keyword === 'fireElementReduction') return 'Ré Feu'
-  if (keyword === 'waterElementReduction') return 'Ré Eau'
-  if (keyword === 'airElementReduction') return 'Ré Air'
-  if (keyword === 'criticalDamageReduction') return 'Ré Critique'
-  if (keyword === 'pushDamageReduction') return 'Ré Poussée'
-  if (keyword === 'neutralElementResistPercent') return '% Ré Neutre'
-  if (keyword === 'earthElementResistPercent') return '% Ré Terre'
-  if (keyword === 'fireElementResistPercent') return '% Ré Feu'
-  if (keyword === 'waterElementResistPercent') return '% Ré Eau'
-  if (keyword === 'airElementResistPercent') return '% Ré Air'
-  if (keyword === 'receivedDamageMultiplierWeapon') return '% Ré Armes'
-  if (keyword === 'receivedDamageMultiplierSpells') return '% Ré Sorts'
-  if (keyword === 'receivedDamageMultiplierMelee') return '% Ré Mêlée'
-  if (keyword === 'receivedDamageMultiplierDistance') return '% Ré Dist'
-  return characteristic.name
+  return characteristicLabelWithUnit(
+    characteristicLabel(characteristic.keyword, characteristic.name),
+    denseCharacteristicUsesPercent(characteristic.keyword),
+  )
 }
 
 function forgemagieEffectLabel(effect: ItemEffect): string {
@@ -2590,7 +2545,7 @@ function weaponEffectIcon(effect: ItemEffect, label: string): { iconFile: string
   return { iconFile: '', materialIcon: '' }
 }
 
-function itemWeaponEffects(item: CatalogItem): Array<{ id: string; value: string; label: string; iconFile: string; materialIcon: string; tone: string }> {
+function itemWeaponEffects(item: CatalogItem): Array<{ id: string; effectId: number; value: string; label: string; iconFile: string; materialIcon: string; tone: string }> {
   if (!isWeaponItem(item)) return []
   return (item.effects || []).flatMap((effect) => {
     if (HIDDEN_ITEM_EFFECT_IDS.has(effect.effectId)) return []
@@ -2602,6 +2557,7 @@ function itemWeaponEffects(item: CatalogItem): Array<{ id: string; value: string
     const icon = weaponEffectIcon(effect, label)
     return [{
       id: `effect-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`,
+      effectId: effect.effectId,
       value: weaponEffectDisplayAmount(effect),
       label,
       ...icon,
@@ -2700,7 +2656,10 @@ function itemSpecialEffects(item: CatalogItem): Array<{ id: string; description:
     })())
     .filter((effect) => Boolean(effect.description?.trim()))
     .map((effect) => ({ id: `spell-${effect.spell_id}`, description: effect.description.trim() }))
-  return [...describedEffects, ...linkedSpellEffects]
+  return [...describedEffects, ...linkedSpellEffects].map((effect) => ({
+    ...effect,
+    description: projectItemDescription(effect.description, data.value?.items || {}).text,
+  }))
 }
 
 function itemConditions(item: CatalogItem): string {
@@ -2719,17 +2678,17 @@ function isTooHighLevel(item?: CatalogItem | null): boolean {
   return Boolean(item && Number(item.level || 0) > characterLevel.value)
 }
 
-const CONDITION_STATUSES: Record<string, { label: string; keyword: string }> = {
-  CS: { label: 'Force', keyword: 'strength' },
-  CI: { label: 'Intelligence', keyword: 'intelligence' },
-  CC: { label: 'Chance', keyword: 'chance' },
-  CA: { label: 'Agilité', keyword: 'agility' },
-  CW: { label: 'Sagesse', keyword: 'wisdom' },
-  CV: { label: 'Vitalité', keyword: 'vitality' },
-  CP: { label: 'PA', keyword: 'actionPoints' },
-  CM: { label: 'PM', keyword: 'movementPoints' },
-  PO: { label: 'PO', keyword: 'range' },
-  PL: { label: 'Niveau', keyword: 'level' },
+const CONDITION_STATUSES: Record<string, { keyword: string }> = {
+  CS: { keyword: 'strength' },
+  CI: { keyword: 'intelligence' },
+  CC: { keyword: 'chance' },
+  CA: { keyword: 'agility' },
+  CW: { keyword: 'wisdom' },
+  CV: { keyword: 'vitality' },
+  CP: { keyword: 'actionPoints' },
+  CM: { keyword: 'movementPoints' },
+  PO: { keyword: 'range' },
+  PL: { keyword: 'level' },
 }
 
 function criterionMatches(actual: number, operator: string, expected: number): boolean {
@@ -2800,7 +2759,7 @@ function itemConditionRows(item: CatalogItem, context?: ConditionEvaluationConte
           : undefined
       return {
         id: `${code}-${operator}-${rawExpected}-${index}`,
-        label: condition.label,
+        label: condition.keyword === 'level' ? 'Niveau' : characteristicLabel(condition.keyword, characteristicByKeyword.value.get(condition.keyword)?.name),
         iconFile: conditionIconFile(code),
         operator,
         expected,
@@ -2877,16 +2836,17 @@ function evaluateCriterionExpression(rawExpression: string, context?: ConditionE
   const expected = Number(rawExpected)
   const actual = conditionActualValue(condition.keyword, context)
   if (criterionMatches(actual, operator, expected)) return { valid: true, issues: [] }
+  const label = condition.keyword === 'level' ? 'Niveau' : characteristicLabel(condition.keyword, characteristicByKeyword.value.get(condition.keyword)?.name)
   return {
     valid: false,
     issues: [{
       code,
-      label: condition.label,
+      label,
       iconFile: conditionIconFile(code),
       operator,
       expected,
       actual,
-      message: `${condition.label} ${operator} ${formatEffectNumber(expected)} requis, valeur actuelle : ${formatEffectNumber(actual)}`,
+      message: `${label} ${operator} ${formatEffectNumber(expected)} requis, valeur actuelle : ${formatEffectNumber(actual)}`,
     }],
   }
 }
@@ -2935,6 +2895,35 @@ function itemPreviewConditionClass(item: CatalogItem): string | null {
   return visibleItemConditionPreviews.value.get(item.id)?.className || null
 }
 
+/** Search-only projection: no change to equipped cards or condition evaluation. */
+function searchRichChoice(item: CatalogItem): SearchRichChoice {
+  const expression = itemConditions(item)
+  return {
+    id: item.id, name: item.name, image: imageUrl(item), level: item.level,
+    type: item.type_name || item.raw_type, tooHigh: isTooHighLevel(item),
+    setId: itemSetIdForItem(item), setName: itemSetName(item),
+    profile: isLegendaryItem(item) ? LEGENDARY_ACCENT_PROFILE : undefined,
+    accentLevel: isLegendaryItem(item) ? 'asserted' : undefined,
+    information: searchWeaponInformation(itemWeaponInformation(item)),
+    weaponEffects: itemWeaponEffects(item).map((effect) => searchWeaponEffect(effect, overviewIconUrl)),
+    effects: itemVisibleEffects(item).map((effect, index) => {
+      const characteristic = effectCharacteristic(effect)
+      return searchStatSemantics({
+        id: `${effect.effectId}-${index}`,
+        value: effectDisplayAmount(effect),
+        label: effectDisplayName(effect), icon: effectIconUrl(effect), negative: effectTone(effect) === 'negative',
+      }, characteristic ? forgemagieCharacteristicLabel(characteristic) : undefined)
+    }),
+    specialEffects: itemSpecialEffects(item),
+    conditionExpression: expression,
+    conditions: itemPreviewConditionRows(item).map((condition) => ({
+      ...condition, icon: condition.iconFile ? overviewIconUrl(condition.iconFile) : '',
+      expected: formatEffectNumber(condition.expected), actual: formatEffectNumber(condition.actual),
+    })),
+    showConditionExpression: searchNeedsConditionExpression(expression),
+  }
+}
+
 /** Source de vérité unique des conditions des équipements réellement portés. */
 const conditionIssues = computed<EquippedConditionIssue[]>(() => BUILD_SLOTS.flatMap((slot) => {
   const item = slotItems.value[slot.key]
@@ -2971,7 +2960,8 @@ function measureConditionText(text: string, font: string): number {
 
 /**
  * Cherche la plus petite largeur géométrique sûre pour le nom réellement
- * rendu : au plus quatre lignes de 14 px, sans casser les mots.
+ * rendu : au plus quatre lignes du Label UI multiligne (21 px aujourd'hui),
+ * sans casser les mots. Le comptage lit l'interligne résolu du témoin.
  */
 function measureConditionSafeNameWidth(name: string, naturalWidth: number): number {
   if (typeof document === 'undefined') return Math.ceil(naturalWidth)
@@ -2985,10 +2975,8 @@ function measureConditionSafeNameWidth(name: string, naturalWidth: number): numb
     'inset:0 auto auto -10000px',
     'display:block',
     'box-sizing:border-box',
-    'font-family:Roboto, sans-serif',
-    'font-size:14px',
-    'font-weight:800',
-    'line-height:14px',
+    'font:var(--dc-type-label)',
+    'line-height:1.5',
     'white-space:normal',
     'overflow-wrap:normal',
     'word-break:normal',
@@ -2996,12 +2984,14 @@ function measureConditionSafeNameWidth(name: string, naturalWidth: number): numb
   document.body.append(witness)
 
   try {
+    const lineHeight = Number.parseFloat(getComputedStyle(witness).lineHeight)
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) return Math.ceil(naturalWidth)
     let lower = 1
     let upper = Math.max(1, Math.ceil(naturalWidth))
     while (lower < upper) {
       const width = Math.floor((lower + upper) / 2)
       witness.style.width = `${width}px`
-      const lineCount = Math.ceil(witness.getBoundingClientRect().height / 14)
+      const lineCount = Math.ceil(witness.getBoundingClientRect().height / lineHeight)
       const fits = lineCount <= 4 && witness.scrollWidth <= witness.clientWidth
       if (fits) upper = width
       else lower = width + 1
@@ -3258,6 +3248,7 @@ function visibleIconFiles(): string[] {
 
 function visibleEffectIconFiles(): string[] {
   return [...new Set([
+    ...visibleSearchItems.value.flatMap(item => itemWeaponEffects(item).map(searchWeaponIconFile)),
     ...[
       ...visibleSearchItems.value,
       ...equipped.value,
@@ -4382,12 +4373,8 @@ function toggleActiveBuildTag(tagId: BuildTagId): void {
 
 function savedBuildTechnicalBadges(entry: SavedBuild): Array<{ id: string; label: string; tone: 'muted' | 'accent' | 'legendary'; iconFile?: string }> {
   const badges: Array<{ id: string; label: string; tone: 'muted' | 'accent' | 'legendary'; iconFile?: string }> = []
-  const exoticLabels: Array<[ExoticBonus, string]> = [
-    ['actionPoints', 'PA'],
-    ['movementPoints', 'PM'],
-    ['range', 'PO'],
-  ]
-  const quickExos = exoticLabels.filter(([key]) => entry.state.exoticBonuses?.[key]).map(([, label]) => label)
+  const exoticKeys: ExoticBonus[] = ['actionPoints', 'movementPoints', 'range']
+  const quickExos = exoticKeys.filter(key => entry.state.exoticBonuses?.[key]).map(key => characteristicLabel(key))
   const budget = savedBuildBudgetProfile(entry)
   badges.push(budget.exos
     ? { id: 'exos', label: quickExos.length ? (quickExos.length === 1 ? `Exo ${quickExos[0]}` : `Exos ${quickExos.join(' · ')}`) : 'Exo d’item', tone: 'accent', iconFile: 'budget-exos.png' }
@@ -4795,6 +4782,11 @@ function closeSlotPicker(): void {
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
 }
 
+function closeSearch(): void {
+  closeSlotPicker()
+  itemSearchFiltersOpen.value = false
+}
+
 function showSlotHoverPreview(slotKey: string, event: MouseEvent): void {
   const item = slotItems.value[slotKey]
   if (!item) return
@@ -4973,7 +4965,8 @@ function clearItemSearchFilters(): void {
 
 function handleSearchBlur(): void {
   window.setTimeout(() => {
-    if (searchRow.value?.contains(document.activeElement)) return
+    if (searchRow.value?.contains(document.activeElement)
+      || searchWorkspace.value?.$el?.contains(document.activeElement)) return
     if (!searchOpen.value) query.value = ''
     else if (!activeSlot.value) {
       query.value = ''
@@ -5358,8 +5351,8 @@ onBeforeUnmount(() => {
         <span>{{ status }}</span>
       </div>
     </div>
-    <main class="build-workspace">
-      <aside class="stats-panel build-left-panel glass-surface" data-liquid-panel>
+    <main class="build-workspace" :class="{ 'search-active': searchOpen }">
+      <aside class="stats-panel build-left-panel glass-surface" data-liquid-panel :inert="searchOpen">
         <div ref="characteristicPanel" class="characteristic-panel-content" :class="{ 'has-scroll': characteristicPanelHasScroll }">
           <DcFrostPanel class="overview-stats-card overview-stats-top dc-dense-stat-readout dc-dense-stat-readout__grid">
             <div v-for="(column, columnIndex) in overviewTopColumns" :key="columnIndex" class="overview-stats-column dc-dense-stat-readout__column">
@@ -5509,13 +5502,11 @@ onBeforeUnmount(() => {
         </div>
       </aside>
 
-      <section class="build-panel glass-surface" data-liquid-panel :class="{ 'clear-menu-open': clearBuildMenuOpen, 'search-filters-open': searchOpen && itemSearchFiltersOpen }">
+      <section class="build-panel glass-surface" data-liquid-panel :inert="searchOpen" :class="{ 'clear-menu-open': clearBuildMenuOpen, 'search-filters-open': searchOpen && itemSearchFiltersOpen }" :style="{ '--item-search-filter-height': `${itemSearchFilterPanelHeight}px` }">
+        <Teleport :to="searchHeaderHost || 'body'" :disabled="!searchOpen || !searchHeaderHost">
         <section
           ref="searchRow"
           class="build-search-row"
-          :style="{
-            '--item-search-filter-height': `${itemSearchFilterPanelHeight}px`,
-          }"
           @click.stop
         >
           <DcQuasarFieldAdapter
@@ -5615,108 +5606,8 @@ onBeforeUnmount(() => {
               </section>
             </div>
           </section>
-          <div v-if="showSlotPicker" class="slot-picker-panel character-search-results frost-subpanel" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }">
-            <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche compatibles" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
-            <div class="slot-picker-list">
-              <button
-                v-for="item in visibleSlotPickerResults"
-                :key="item.id"
-                class="search-result slot-picker-item equipment-choice-card frost-subpanel frost-item-card"
-                :class="{ 'too-high': isTooHighLevel(item), legendary: isLegendaryItem(item) }"
-                type="button"
-                @click="equipItem(item)"
-              >
-                <header>
-                  <strong class="equipment-choice-name">{{ item.name }}</strong>
-                  <small
-                    class="equipment-choice-set"
-                    :class="{ placeholder: !itemSetName(item), 'set-link': Boolean(itemSetName(item)) }"
-                    :role="itemSetName(item) ? 'button' : undefined"
-                    :tabindex="itemSetName(item) ? 0 : undefined"
-                    @click.stop="itemSetName(item) && openItemSet(item.item_set_id)"
-                    @keydown.enter.stop.prevent="itemSetName(item) && openItemSet(item.item_set_id)"
-                  >{{ itemSetName(item) || '\u00a0' }}</small>
-                  <span class="equipment-choice-identity">
-                    <img v-if="imageUrl(item)" :src="imageUrl(item)" alt="">
-                    <span v-else class="image-fallback">{{ item.name.slice(0, 1) }}</span>
-                    <span class="equipment-choice-meta">
-                      <span>Niveau {{ item.level || '?' }}</span>
-                      <span>{{ item.type_name || item.raw_type }}</span>
-                      <em v-if="isTooHighLevel(item)">Trop haut</em>
-                    </span>
-                  </span>
-                </header>
-                <section v-if="itemWeaponInformation(item).length" class="equipment-weapon-information">
-                  <span class="equipment-effects-title">Informations</span>
-                  <span v-for="info in itemWeaponInformation(item)" :key="`${item.id}-weapon-info-${info.id}`" class="equipment-weapon-info-row">
-                    <span v-if="info.label">{{ info.label }}</span>
-                    <strong>{{ info.value }}</strong>
-                  </span>
-                </section>
-                <section v-if="itemWeaponEffects(item).length" class="equipment-effects equipment-weapon-effects">
-                  <span class="equipment-effects-title">Dégâts et effets d'arme</span>
-                  <span
-                    v-for="effect in itemWeaponEffects(item)"
-                    :key="`${item.id}-weapon-${effect.id}`"
-                    class="equipment-effect-row weapon-effect-row"
-                    :class="`tone-${effect.tone}`"
-                  >
-                    <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
-                    <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
-                    <strong>{{ effect.value }}</strong>
-                    <span>{{ effect.label }}</span>
-                  </span>
-                </section>
-                <section v-if="itemVisibleEffects(item).length" class="equipment-effects">
-                  <span class="equipment-effects-title">Effets</span>
-                  <span
-                    v-for="effect in itemVisibleEffects(item)"
-                    :key="`${item.id}-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`"
-                    class="equipment-effect-row"
-                    :class="`tone-${effectTone(effect)}`"
-                  >
-                    <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
-                    <span v-else class="stat-dot"></span>
-                    <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
-                    <span>{{ effectDisplayName(effect) }}</span>
-                  </span>
-                </section>
-                <section v-if="itemSpecialEffects(item).length" class="equipment-special-effects">
-                  <span class="equipment-effects-title">Effets spéciaux</span>
-                  <span v-for="special in itemSpecialEffects(item)" :key="`${item.id}-special-${special.id}`" class="equipment-special-effect-row">
-                    <q-icon name="auto_awesome" />
-                    <span>{{ special.description }}</span>
-                  </span>
-                </section>
-                <section v-if="itemConditions(item)" class="equipment-conditions" :class="itemPreviewConditionClass(item)">
-                  <span class="equipment-effects-title">Conditions</span>
-                  <template v-if="itemPreviewConditionRows(item).length">
-                    <template v-for="condition in itemPreviewConditionRows(item)" :key="`${item.id}-${condition.id}`">
-                      <span
-                        class="equipment-condition-row"
-                        :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }"
-                      >
-                        <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
-                        <q-icon v-else name="rule" />
-                        <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                        <small>({{ formatEffectNumber(condition.actual) }})</small>
-                      </span>
-                      <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
-                    </template>
-                  </template>
-                  <span v-else class="equipment-condition-row condition-unknown">
-                    <q-icon name="rule" />
-                    <span>Condition spéciale</span>
-                    <small>{{ itemConditions(item) }}</small>
-                  </span>
-                </section>
-              </button>
-              <p v-if="!slotPickerResults.length" class="empty-state compact">Aucun item compatible.</p>
-            </div>
-            </DcScrollArea>
-          </div>
           <div
-            v-else-if="showEquippedSlotDetails && activeSlotItem"
+            v-if="showEquippedSlotDetails && activeSlotItem"
             class="slot-picker-panel equipped-slot-details frost-subpanel"
             :style="{ '--equipped-slot-detail-width': `${equippedSlotDetailsWidth}px` }"
           >
@@ -5897,108 +5788,9 @@ onBeforeUnmount(() => {
               </section>
             </article>
           </div>
-          <div v-else-if="showGlobalSearchResults" class="slot-picker-panel character-search-results frost-subpanel" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }">
-            <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche globale" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
-            <div class="slot-picker-list">
-            <button
-              v-for="item in visibleGlobalSearchResults"
-              :key="item.id"
-              class="search-result equipment-choice-card frost-subpanel frost-item-card"
-              :class="{ 'too-high': isTooHighLevel(item), legendary: isLegendaryItem(item) }"
-              type="button"
-              @click="equipItem(item)"
-            >
-              <header>
-                <strong class="equipment-choice-name">{{ item.name }}</strong>
-                <small
-                  class="equipment-choice-set"
-                  :class="{ placeholder: !itemSetName(item), 'set-link': Boolean(itemSetName(item)) }"
-                  :role="itemSetName(item) ? 'button' : undefined"
-                  :tabindex="itemSetName(item) ? 0 : undefined"
-                  @click.stop="itemSetName(item) && openItemSet(item.item_set_id)"
-                  @keydown.enter.stop.prevent="itemSetName(item) && openItemSet(item.item_set_id)"
-                >{{ itemSetName(item) || '\u00a0' }}</small>
-                <span class="equipment-choice-identity">
-                  <img v-if="imageUrl(item)" :src="imageUrl(item)" alt="">
-                  <span v-else class="image-fallback">{{ item.name.slice(0, 1) }}</span>
-                  <span class="equipment-choice-meta">
-                    <span>Niveau {{ item.level || '?' }}</span>
-                    <span>{{ item.type_name || item.raw_type }}</span>
-                    <em v-if="isTooHighLevel(item)">Trop haut</em>
-                  </span>
-                </span>
-              </header>
-              <section v-if="itemWeaponInformation(item).length" class="equipment-weapon-information">
-                <span class="equipment-effects-title">Informations</span>
-                <span v-for="info in itemWeaponInformation(item)" :key="`${item.id}-weapon-info-${info.id}`" class="equipment-weapon-info-row">
-                  <span v-if="info.label">{{ info.label }}</span>
-                  <strong>{{ info.value }}</strong>
-                </span>
-              </section>
-              <section v-if="itemWeaponEffects(item).length" class="equipment-effects equipment-weapon-effects">
-                <span class="equipment-effects-title">Dégâts et effets d'arme</span>
-                <span
-                  v-for="effect in itemWeaponEffects(item)"
-                  :key="`${item.id}-weapon-${effect.id}`"
-                  class="equipment-effect-row weapon-effect-row"
-                  :class="`tone-${effect.tone}`"
-                >
-                  <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
-                  <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
-                  <strong>{{ effect.value }}</strong>
-                  <span>{{ effect.label }}</span>
-                </span>
-              </section>
-              <section v-if="itemVisibleEffects(item).length" class="equipment-effects">
-                <span class="equipment-effects-title">Effets</span>
-                <span
-                  v-for="effect in itemVisibleEffects(item)"
-                  :key="`${item.id}-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`"
-                  class="equipment-effect-row"
-                  :class="`tone-${effectTone(effect)}`"
-                >
-                  <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
-                  <span v-else class="stat-dot"></span>
-                  <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
-                  <span>{{ effectDisplayName(effect) }}</span>
-                </span>
-              </section>
-              <section v-if="itemSpecialEffects(item).length" class="equipment-special-effects">
-                <span class="equipment-effects-title">Effets spéciaux</span>
-                <span v-for="special in itemSpecialEffects(item)" :key="`${item.id}-special-${special.id}`" class="equipment-special-effect-row">
-                  <q-icon name="auto_awesome" />
-                  <span>{{ special.description }}</span>
-                </span>
-              </section>
-              <section v-if="itemConditions(item)" class="equipment-conditions" :class="itemPreviewConditionClass(item)">
-                <span class="equipment-effects-title">Conditions</span>
-                <template v-if="itemPreviewConditionRows(item).length">
-                  <template v-for="condition in itemPreviewConditionRows(item)" :key="`${item.id}-${condition.id}`">
-                    <span
-                      class="equipment-condition-row"
-                      :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }"
-                    >
-                      <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
-                      <q-icon v-else name="rule" />
-                      <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                      <small>({{ formatEffectNumber(condition.actual) }})</small>
-                    </span>
-                    <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
-                  </template>
-                </template>
-                <span v-else class="equipment-condition-row condition-unknown">
-                  <q-icon name="rule" />
-                  <span>Condition spéciale</span>
-                  <small>{{ itemConditions(item) }}</small>
-                </span>
-              </section>
-            </button>
-            <p v-if="query.trim() && !searchResults.length" class="empty-state compact">Aucun équipement trouvé.</p>
-            </div>
-            </DcScrollArea>
-          </div>
         </section>
 
+        </Teleport>
         <section class="character-controls">
           <div class="character-class-row">
             <DcAction
@@ -6335,20 +6127,21 @@ onBeforeUnmount(() => {
               </DcColoredFrost>
             </div>
           </div>
-          <q-btn
-            class="spell-preview-action"
-            data-liquid-panel
-            data-liquid-primary
-            no-caps
-            icon="auto_awesome"
-            label="Prévisualisation des dégâts"
-            aria-label="Ouvrir la prévisualisation des dégâts"
-            @click.stop="openSpellSimulator"
-          />
         </div>
+        <q-btn
+              class="spell-preview-action"
+              v-if="!searchOpen"
+          data-liquid-panel
+          data-liquid-primary
+          no-caps
+          icon="auto_awesome"
+          label="Prévisualisation des dégâts"
+          aria-label="Ouvrir la prévisualisation des dégâts"
+          @click.stop="openSpellSimulator"
+        />
       </section>
 
-      <aside class="stats-panel build-right-panel glass-surface" data-liquid-panel>
+      <aside class="stats-panel build-right-panel glass-surface" data-liquid-panel :inert="searchOpen">
         <div ref="statBoardList" class="stats-list" :class="{ 'has-scroll': statBoardListHasScroll }">
           <DcFrostPanel v-for="group in statBoardGroups" :key="group.key" class="stat-group stat-board-group dc-dense-stat-readout">
             <div class="stat-board-columns dc-dense-stat-readout__grid">
@@ -6366,7 +6159,7 @@ onBeforeUnmount(() => {
           </DcFrostPanel>
         </div>
         <DcFrostPanel class="stat-group global-forgemagie-panel">
-          <DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8" label="Bonus de forgemagie globale">
+          <DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8" :viewport-tabbable="false" label="Bonus de forgemagie globale">
             <p v-if="!globalForgemagieBonuses.length" class="empty-state compact">Aucun bonus de forgemagie.</p>
             <div v-else class="global-forgemagie-list" :class="{ 'two-columns': globalForgemagieUsesTwoColumns }">
               <article v-for="entry in globalForgemagieEntries" :key="`${entry.bonus.tone}-${entry.bonus.key}`" class="global-forgemagie-row dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" :class="`tone-${entry.bonus.tone}`" :style="entry.position">
@@ -6381,6 +6174,38 @@ onBeforeUnmount(() => {
           </DcScrollArea>
         </DcFrostPanel>
       </aside>
+        <DcWorkspaceOverlay v-if="showSlotPicker" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }" aria-label="Recherche d’équipement" @click.stop>
+          <div ref="searchHeaderHost" class="search-choice-header">
+            <DcAction class="search-choice-close" variant="icon" aria-label="Fermer la recherche" data-app-tooltip="Fermer" @click="closeSearch">
+              <span class="material-icons" aria-hidden="true">close</span>
+            </DcAction>
+          </div>
+          <div class="search-choice-workspace__inset">
+            <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche compatibles" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
+              <div class="search-choice-grid">
+                <SearchRichItemCard v-for="item in visibleSlotPickerResults" :key="item.id"
+                  :choice="searchRichChoice(item)" @equip="equipItem(item)" @open-set="openItemSet" />
+                <p v-if="!slotPickerResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
+              </div>
+            </DcScrollArea>
+          </div>
+        </DcWorkspaceOverlay>
+        <DcWorkspaceOverlay v-else-if="showGlobalSearchResults" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }" aria-label="Recherche d’équipement" @click.stop>
+          <div ref="searchHeaderHost" class="search-choice-header">
+            <DcAction class="search-choice-close" variant="icon" aria-label="Fermer la recherche" data-app-tooltip="Fermer" @click="closeSearch">
+              <span class="material-icons" aria-hidden="true">close</span>
+            </DcAction>
+          </div>
+          <div class="search-choice-workspace__inset">
+            <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche globale" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
+              <div class="search-choice-grid">
+                <SearchRichItemCard v-for="item in visibleGlobalSearchResults" :key="item.id"
+                  :choice="searchRichChoice(item)" @equip="equipItem(item)" @open-set="openItemSet" />
+                <p v-if="query.trim() && !searchResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
+              </div>
+            </DcScrollArea>
+          </div>
+        </DcWorkspaceOverlay>
     </main>
 
     <Teleport to="body">
@@ -6441,12 +6266,6 @@ onBeforeUnmount(() => {
       </article>
     </Teleport>
 
-    <div
-      v-if="allocationQuickActionsOpen"
-      class="contextual-menu-depth-veil"
-      :style="{ top: `${allocationQuickActionsPosition.top}px`, left: `${allocationQuickActionsPosition.left}px`, width: `${allocationQuickActionsPosition.width}px`, height: `${allocationQuickActionsPosition.height}px` }"
-      aria-hidden="true"
-    />
     <div v-if="allocationQuickActionsOpen" class="clear-build-menu-layer allocation-quick-actions-layer" @click.self="closeAllocationQuickActions">
       <DcContextMenu
         ref="allocationQuickActionsMenuElement"
@@ -6460,12 +6279,6 @@ onBeforeUnmount(() => {
       </DcContextMenu>
     </div>
 
-    <div
-      v-if="clearBuildMenuOpen"
-      class="contextual-menu-depth-veil"
-      :style="{ top: `${clearBuildMenuPosition.top}px`, left: `${clearBuildMenuPosition.left}px`, width: `${clearBuildMenuPosition.width}px`, height: `${clearBuildMenuPosition.height}px` }"
-      aria-hidden="true"
-    />
     <div v-if="clearBuildMenuOpen" class="clear-build-menu-layer" @click.self="clearBuildMenuOpen = false">
         <DcContextMenu
           ref="clearBuildMenuElement"
@@ -6486,12 +6299,6 @@ onBeforeUnmount(() => {
         </DcContextMenu>
       </div>
 
-    <div
-      v-if="buildLibraryOpen && savedBuildMenuOpen && savedBuildMenuEntry"
-      class="contextual-menu-depth-veil"
-      :style="{ top: `${savedBuildMenuPosition.top}px`, left: `${savedBuildMenuPosition.left}px`, width: `${savedBuildMenuPosition.width}px`, height: `${savedBuildMenuPosition.height}px` }"
-      aria-hidden="true"
-    />
     <div v-if="buildLibraryOpen && savedBuildMenuOpen && savedBuildMenuEntry" class="clear-build-menu-layer" @click.self="closeSavedBuildMenu">
         <DcContextMenu
           ref="savedBuildMenuElement"
@@ -6848,7 +6655,7 @@ onBeforeUnmount(() => {
 
     <div v-if="pendingItemSetAddition" class="item-set-conflict-backdrop" aria-hidden="true"></div>
     <div v-if="pendingItemSetAddition" class="item-set-conflict-dialog" :style="itemSetConflictDialogStyle" role="presentation" @pointerdown.capture="handleItemSetConflictPointerDown" @click.self="cancelItemSetConflictResolution">
-      <section ref="itemSetConflictDialogCard" class="item-set-conflict-card glass-surface" data-liquid-overlay-panel :style="itemSetConflictDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir quel item garder" @click.stop>
+      <section ref="itemSetConflictDialogCard" class="item-set-conflict-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="itemSetConflictDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir quel item garder" @click.stop>
         <header class="item-set-conflict-head">
           <DcFrostPanel as="div" :surface="false" class="item-set-conflict-title">
             <h2>Choisir quel item garder</h2>
@@ -7010,7 +6817,7 @@ onBeforeUnmount(() => {
 
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-backdrop" aria-hidden="true"></div>
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-dialog" :style="equipmentReplacementDialogStyle" role="presentation" @click.self="cancelEquipmentReplacement">
-      <section ref="equipmentReplacementDialogCard" class="equipment-replacement-card glass-surface" data-liquid-overlay-panel :style="equipmentReplacementDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir l'équipement à remplacer" @click.stop>
+      <section ref="equipmentReplacementDialogCard" class="equipment-replacement-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="equipmentReplacementDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir l'équipement à remplacer" @click.stop>
         <header class="equipment-replacement-head">
           <DcFrostPanel as="div" :surface="false" class="equipment-replacement-title">
             <h2>Équiper {{ pendingEquipmentReplacement.item.name }} remplacera l'item choisi</h2>

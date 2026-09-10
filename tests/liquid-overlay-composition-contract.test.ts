@@ -6,13 +6,17 @@ import { test } from 'node:test'
 const projectRoot = resolve(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(resolve(projectRoot, path), 'utf8')
 
-test('contextual menus use a transparent blur veil and an isolated high Liquid pass', () => {
+test('contextual menus delegate their unique depth veil to the isolated canonical Liquid pass', () => {
   const styles = read('src/style.css')
   const layer = read('src/components/LiquidGlassLayer.vue')
   const adapter = read('src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
   const app = read('src/App.vue')
 
-  assert.match(styles, /\.contextual-menu-depth-veil\s*\{[\s\S]*?background:\s*transparent;[\s\S]*?backdrop-filter:\s*blur\(10px\);/)
+  assert.doesNotMatch(`${styles}\n${app}`, /contextual-menu-depth-veil/)
+  assert.equal((app.match(/<DcContextMenu\b/g) ?? []).length, 3)
+  for (const close of ['closeAllocationQuickActions', 'clearBuildMenuOpen = false', 'closeSavedBuildMenu']) {
+    assert.ok(app.includes(`@click.self="${close}"`), `outside-click interception retained: ${close}`)
+  }
   assert.doesNotMatch(styles, /rgba\(14,\s*19,\s*31,\s*\.035\)/)
   assert.doesNotMatch(styles, /body:has\(\.clear-build-menu-layer\)\s+\.liquid-glass-overlay-layer/)
   assert.match(layer, /liquid-glass-contextual-overlay-layer/)

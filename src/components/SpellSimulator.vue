@@ -4,6 +4,9 @@ import SpellZone from 'spellzone/src/index.mjs'
 import MapTools from 'spellzone/src/MapTools.mjs'
 import { buildStats, characterBaseHitPoints, characteristicThresholdBonus, createEmptyBuildState, equippedItems, type BuildStat } from '../domain/build'
 import type { BuildState, CatalogData, CatalogItem, Characteristic, EffectDefinition, ItemSpecialEffect } from '../domain/types'
+import { projectItemDescription } from '../domain/itemDescription'
+import { characteristicLabel } from '../domain/characteristicLabels'
+import { summonCharacteristicRow, summonResource } from '../domain/summonCharacteristicPresentation'
 import type { Spell, SpellBuffDefinition, SpellCatalog, SpellLevel } from '../domain/spells'
 import { loadCatalogData } from '../data/repository'
 import { loadSpellCatalog } from '../data/spellCatalog'
@@ -61,7 +64,7 @@ type SummonLine = {
   grade?: number
   monsterGrade?: number
 }
-type SummonStat = { label: string; value: number; iconFile?: string; suffix?: string }
+type SummonStat = { key?: string; label: string; value: number; iconFile?: string; suffix?: string }
 type CounterScenario = {
   min?: number
   max?: number
@@ -870,27 +873,27 @@ const summonStats = computed(() => {
       + Math.max(0, Math.min(100, Math.trunc(Number(activeBuild.value.characteristicScroll?.[key]) || 0)))
       + statValue(key)
   const health: SummonStat = {
-    label: 'PdV',
+    label: characteristicLabel('hitPoints'),
     value: characterBaseHitPoints(level) + inheritedCharacteristic('vitality') + statValue('hitPoints'),
   }
   const resources: SummonStat[] = [
-    { label: 'PA', value: 6 + (level >= 100 ? 1 : 0) + statValue('actionPoints') },
-    { label: 'PM', value: 3 + statValue('movementPoints') },
-    { label: 'PO', value: statValue('range') },
+    summonResource('actionPoints', 6 + (level >= 100 ? 1 : 0) + statValue('actionPoints')),
+    summonResource('movementPoints', 3 + statValue('movementPoints')),
+    summonResource('range', statValue('range')),
   ]
   const utility: SummonStat[] = [
-    { label: 'Fuite', value: characteristicThresholdBonus(inheritedCharacteristic('agility')) + statValue('tackleEvade'), iconFile: 'fuite.png' },
-    { label: 'Tacle', value: characteristicThresholdBonus(inheritedCharacteristic('agility')) + statValue('tackleBlock'), iconFile: 'tacle.png' },
+    { key: 'tackleEvade', label: characteristicLabel('tackleEvade'), value: characteristicThresholdBonus(inheritedCharacteristic('agility')) + statValue('tackleEvade'), iconFile: 'fuite.png' },
+    { key: 'tackleBlock', label: characteristicLabel('tackleBlock'), value: characteristicThresholdBonus(inheritedCharacteristic('agility')) + statValue('tackleBlock'), iconFile: 'tacle.png' },
   ]
   const resistanceTypes = [
-    ['Neutre', 'neutralElementReduction', 'neutralElementResistPercent', 'resNeutre.png'],
-    ['Terre', 'earthElementReduction', 'earthElementResistPercent', 'resTerre.png'],
-    ['Feu', 'fireElementReduction', 'fireElementResistPercent', 'resFeu.png'],
-    ['Eau', 'waterElementReduction', 'waterElementResistPercent', 'resEau.png'],
-    ['Air', 'airElementReduction', 'airElementResistPercent', 'resAir.png'],
+    ['neutralElementReduction', 'neutralElementResistPercent', 'resNeutre.png'],
+    ['earthElementReduction', 'earthElementResistPercent', 'resTerre.png'],
+    ['fireElementReduction', 'fireElementResistPercent', 'resFeu.png'],
+    ['waterElementReduction', 'waterElementResistPercent', 'resEau.png'],
+    ['airElementReduction', 'airElementResistPercent', 'resAir.png'],
   ] as const
-  const flatResistances: SummonStat[] = resistanceTypes.map(([label, flatKey, , iconFile]) => ({ label: `Résistance ${label}`, value: statValue(flatKey), iconFile }))
-  const percentResistances: SummonStat[] = resistanceTypes.map(([label, , percentKey, iconFile]) => ({ label: `Résistance ${label} (%)`, value: statValue(percentKey), iconFile, suffix: '%' }))
+  const flatResistances: SummonStat[] = resistanceTypes.map(([flatKey, , iconFile]) => ({ key: flatKey, label: characteristicLabel(flatKey), value: statValue(flatKey), iconFile }))
+  const percentResistances: SummonStat[] = resistanceTypes.map(([, percentKey, iconFile]) => ({ key: percentKey, label: characteristicLabel(percentKey), value: statValue(percentKey), iconFile, suffix: '%' }))
   return { health, resources, utility, flatResistances, percentResistances }
 })
 const displayedSummonStats = computed(() => {
@@ -905,15 +908,15 @@ const displayedSummonStats = computed(() => {
   // of the equipped build's vitality.
   const health = Math.floor((characterBaseHitPoints(characterLevel) * source.health) / 100)
   return {
-    health: { label: 'PdV', value: health } as SummonStat,
+    health: { label: characteristicLabel('hitPoints'), value: health } as SummonStat,
     resources: [
-      { label: 'PA', value: source.actionPoints },
-      { label: 'PM', value: source.movementPoints },
-      ...(source.range === undefined ? [] : [{ label: 'PO', value: source.range }]),
+      summonResource('actionPoints', source.actionPoints),
+      summonResource('movementPoints', source.movementPoints),
+      ...(source.range === undefined ? [] : [summonResource('range', source.range)]),
     ] as SummonStat[],
-    utility: source.utility,
-    flatResistances: source.flatResistances as SummonStat[],
-    percentResistances: source.percentResistances.map((stat: SummonStat) => ({ ...stat, suffix: '%' })),
+    utility: source.utility.map(stat => summonCharacteristicRow(stat, 'utility')),
+    flatResistances: source.flatResistances.map((stat): SummonStat => summonCharacteristicRow(stat, 'flat')),
+    percentResistances: source.percentResistances.map(stat => ({ ...summonCharacteristicRow(stat, 'percent'), suffix: '%' })),
   }
 })
 const gridCells = computed(() => {
@@ -1009,7 +1012,7 @@ function showDescriptionTooltip(description: string, event: Event): void {
 }
 
 function cleanSpellDescription(description: string): string {
-  return description
+  return projectItemDescription(description, catalogData.value?.items || {}).text
     // DofusDB embeds spell references in its rich-text syntax. The tooltip is
     // plain text, so retain only the human-facing label.
     .replace(/{{spell,\d+,\d+::?<color=[^>]+>(.*?)<\/color>}}/gi, '$1')
@@ -2628,21 +2631,21 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div class="spell-summon-resources">
-                <div v-for="resource in displayedSummonStats.resources" :key="resource.label" class="spell-summon-resource" :aria-label="`${formatValue(resource.value)} ${resource.label}`">
-                  <img :src="`/summon-ui/icon_${resource.label.toLowerCase()}.png`" alt="">
+                <div v-for="resource in displayedSummonStats.resources" :key="resource.key" class="spell-summon-resource" :aria-label="`${formatValue(resource.value)} ${resource.label}`">
+                  <img :src="`/summon-ui/${resource.iconFile}`" alt="">
                   <strong>{{ formatValue(resource.value) }}</strong>
                 </div>
               </div>
             </div>
             <div class="spell-summon-utility-stats">
-              <div v-for="stat in displayedSummonStats.utility" :key="stat.label" :aria-label="`${formatValue(stat.value)} ${stat.label}`">
+              <div v-for="stat in displayedSummonStats.utility" :key="stat.key" :aria-label="`${formatValue(stat.value)} ${stat.label}`">
                 <img v-if="summonStatIconUrl(stat.iconFile)" :src="summonStatIconUrl(stat.iconFile)" alt="">
                 <q-icon v-else name="auto_awesome" />
                 <strong>{{ formatValue(stat.value) }}</strong>
               </div>
             </div>
             <div class="spell-summon-resistance-grid">
-              <div v-for="stat in [...displayedSummonStats.flatResistances, ...displayedSummonStats.percentResistances]" :key="stat.label" :aria-label="`${formatValue(stat.value)}${stat.suffix || ''} ${stat.label}`">
+              <div v-for="stat in [...displayedSummonStats.flatResistances, ...displayedSummonStats.percentResistances]" :key="stat.key" :aria-label="`${formatValue(stat.value)}${stat.suffix || ''} ${stat.label}`">
                 <img v-if="summonStatIconUrl(stat.iconFile)" :src="summonStatIconUrl(stat.iconFile)" alt="">
                 <q-icon v-else name="auto_awesome" />
                 <strong>{{ formatValue(stat.value) }}{{ stat.suffix || '' }}</strong>
