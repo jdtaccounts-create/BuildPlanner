@@ -85,16 +85,17 @@ test('Bonus Pano complete A/B audit is COVERED after generic selector ownership 
 })
 
 test('Bonus Pano item initial uses canonical text in both themes with structural centering and unchanged padding', async () => {
+  const { geometryFixtureCss } = await import('./helpers/buildGeometryFixture')
   const app = read('src/App.vue')
   const fallback = app.match(/<b v-else>\{\{ entry\.item\.name\.slice\(0, 1\) \}\}<\/b>/)?.[0]
   assert.ok(fallback)
   const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true })
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
-    await page.setContent(`<style>${commonCss}\n${read('src/style.css')}</style>
-      <div class="character-stage"><div class="set-bonus-items"><span class="set-bonus-item dc-frost-panel dc-frost-colored dc-frost-colored--radius-compact">
+    await page.setContent(`<style>${commonCss}\n${read('src/style.css')}\n${geometryFixtureCss(1920)}</style>
+      <div class="app-shell"><div class="character-stage"><div class="set-bonus-items"><span class="set-bonus-item dc-frost-panel dc-frost-colored dc-frost-colored--radius-compact">
         ${fallback.replace('{{ entry.item.name.slice(0, 1) }}', 'B')}
-      </span></div></div>`)
+      </span></div></div></div>`)
     for (const theme of ['dark', 'light']) {
       const result = await page.evaluate((theme) => {
         document.documentElement.dataset.theme = theme

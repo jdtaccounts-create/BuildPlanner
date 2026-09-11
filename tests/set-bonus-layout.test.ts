@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { deriveBuildGeometry } from '../src/compositions/buildGeometry'
 import { packMeasuredSetBonusCards } from '../src/compositions/setBonusLayout'
 
 const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
+const geometryStyles = readFileSync(new URL('../src/compositions/buildGeometry.css', import.meta.url), 'utf8')
 const packageJson = readFileSync(new URL('../package.json', import.meta.url), 'utf8')
 const packageLock = readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8')
 
@@ -19,6 +21,13 @@ function cssRule(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const match = styles.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, 'm'))
   assert.ok(match, `Missing CSS rule: ${selector}`)
+  return match[1]
+}
+
+function geometryRule(selector: string): string {
+  const escaped = ('.app-shell ' + selector).replaceAll('.', '\\.')
+  const match = geometryStyles.match(new RegExp(escaped + '\\s*\\{([^}]*)\\}'))
+  assert.ok(match, 'Missing canonical geometry rule: ' + selector)
   return match[1]
 }
 
@@ -197,28 +206,28 @@ test('both set-bonus occurrences share the canonical radius and dense inline gap
   }
   assert.doesNotMatch(cssRule('.set-bonus-card'), /\b(?:border|border-radius|background|box-shadow)\s*:/)
   assert.equal((app.match(/class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"/g) || []).length, 2)
-  assert.match(cssRule('.character-layout'), /padding:\s*0 var\(--dc-space-panel\);/)
+  assert.match(geometryRule('.character-layout'), /padding-inline:\s*calc\(var\(--bp-geo-center-inset-left\) - var\(--dc-material-border-width\)\) calc\(var\(--bp-geo-center-inset-right\) - var\(--dc-material-border-width\)\);/)
   assert.doesNotMatch(cssRule('.character-layout'), /var\(--scroll-edge\)/)
   assert.doesNotMatch(cssRule('.character-stage'), /padding-bottom:\s*var\(--dc-space-panel\);/)
 })
 
 test('Bonus hosts reserve the canonical panel inset outside the scroll while the footer stays independent', () => {
-  const stage = cssRule('.character-stage')
-  const layout = cssRule('.character-layout')
+  const stage = cssRule('.character-stage') + geometryRule('.character-stage')
+  const layout = cssRule('.character-layout') + geometryRule('.character-layout')
   const host = cssRule('.set-bonus-host')
-  const leftHost = cssRule('.set-bonus-host.left')
-  const rightHost = cssRule('.set-bonus-host.right')
+  const leftHost = geometryRule('.set-bonus-host.left')
+  const rightHost = geometryRule('.set-bonus-host.right')
   const viewport = cssRule('.set-bonus-scroll-viewport')
   const stack = cssRule('.set-bonus-stack')
   const footer = cssRule('.spell-preview-action')
   const stageMarkup = sourceRegion(app, '<div class="character-stage">', '      </section>\n\n      <aside class="stats-panel')
   const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
 
-  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#a15419b88cbf13ad20799514756ecdcae171be31"/)
-  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#a15419b88cbf13ad20799514756ecdcae171be31"/)
+  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#6c4c43407af0047df0036c42cd2a9941f646bc47"/)
+  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#6c4c43407af0047df0036c42cd2a9941f646bc47"/)
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|:edge-depth|:max-blur|:edge-fade-depth/)
-  assert.match(app, /<div class="set-bonus-host left">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
-  assert.match(app, /<div class="set-bonus-host right">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
+  assert.match(app, /<div class="set-bonus-host left dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
+  assert.match(app, /<div class="set-bonus-host right dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
   for (const tag of app.match(/<DcScrollArea\b[^>]*visual-cue="edge-fade"[^>]*>/g) ?? []) {
     assert.doesNotMatch(tag, /viewport-tabbable/, 'edge-fade owns the no-Tab policy without local opt-outs')
   }
@@ -231,7 +240,7 @@ test('Bonus hosts reserve the canonical panel inset outside the scroll while the
   assert.match(layout, /grid-row:\s*1\s*\/\s*-1;/)
   assert.match(layout, /height:\s*100%;/)
   assert.match(layout, /align-content:\s*start;/)
-  assert.match(layout, /grid-template-columns:\s*var\(--bp-set-bonus-card-width\) repeat\(6, var\(--build-slot-size\)\) var\(--bp-set-bonus-card-width\);/)
+  assert.match(layout, /grid-template-columns:\s*var\(--bp-geo-center-tracks\);/)
   assert.match(layout, /grid-template-rows:\s*repeat\(6, var\(--build-slot-size\)\);/)
   assert.match(host, /position:\s*absolute;/)
   assert.match(host, /grid-row:\s*auto;/)
@@ -243,13 +252,13 @@ test('Bonus hosts reserve the canonical panel inset outside the scroll while the
   assert.doesNotMatch(host, /(?:overflow|overflow-y)\s*:\s*(?:auto|scroll|hidden)/)
   assert.doesNotMatch(host, /\b202px\b|--bp-set-bonus-card-width/)
   assert.match(leftHost, /grid-column:\s*1\s*\/\s*2;/)
-  assert.match(rightHost, /grid-column:\s*8\s*\/\s*9;/)
+  assert.match(rightHost, /grid-column:\s*15\s*\/\s*16;/)
   assert.match(viewport, /width:\s*100%;/)
   assert.match(viewport, /height:\s*100%;/)
   assert.match(viewport, /min-width:\s*0;/)
   assert.match(viewport, /min-height:\s*0;/)
   assert.doesNotMatch(viewport, /(?:overflow|scrollbar|filter)\s*:/)
-  assert.doesNotMatch(layout, /(?:34px|footer|calc\()/i)
+  assert.doesNotMatch(layout, /(?:34px|footer)/i) // border-credit calc is required; no footer compensation
   assert.doesNotMatch(host, /(?:34px|footer|calc\()/i)
   assert.doesNotMatch(viewport, /(?:34px|footer|calc\()/i)
   assert.doesNotMatch(styles, /set-bonus[^\n{]*\{[^}]*mask-image/s)
@@ -356,7 +365,7 @@ test('Bonus Pano D2 consumes the canonical text roles without changing its layou
 
   assert.match(title, /color:\s*var\(--dc-gray-245-005\);/)
   assert.match(title, /font:\s*var\(--dc-type-label\);/)
-  assert.match(title, /line-height:\s*1\.5;/)
+  assert.match(title, /line-height:\s*var\(--dc-type-label-multiline-line-box\);/)
   assert.doesNotMatch(title, /font-size|font-weight|var\(--text\)/)
 
   assert.match(counter, /color:\s*var\(--dc-gray-165-045\);/)
@@ -452,13 +461,13 @@ test('Bonus Pano stat fallback is decorative canonical text inside the existing 
   assert.equal((app.match(/<b v-else>\{\{ entry\.item\.name\.slice\(0, 1\) \}\}<\/b>/g) || []).length, 2, 'Item initial fallbacks must not become stat bullets.')
 })
 
-test('Bonus Pano D4 derives its fixed card width and keeps the approved Frost material states', () => {
-  const card = cssRule('.set-bonus-card')
-  const stage = cssRule('.character-stage')
-  const layout = cssRule('.character-layout')
+test('Bonus Pano canonical geometry derives its fixed card width and keeps the approved Frost material states', () => {
+  const card = cssRule('.set-bonus-card') + geometryRule('.set-bonus-card')
+  const stage = cssRule('.character-stage') + geometryRule('.character-stage')
+  const layout = cssRule('.character-layout') + geometryRule('.character-layout')
   const header = cssRule('.set-bonus-card > header')
   const title = cssRule('.set-bonus-card h3')
-  const items = cssRule('.set-bonus-items')
+  const items = cssRule('.set-bonus-items') + geometryRule('.set-bonus-items')
   const effects = lastCssRule('.set-bonus-effects')
   const miniCase = cssRule('.set-bonus-items > .set-bonus-item')
   const imageMiniCase = cssRule('.set-bonus-items > .set-bonus-item.set-bonus-item--image')
@@ -466,22 +475,24 @@ test('Bonus Pano D4 derives its fixed card width and keeps the approved Frost ma
   const attenuatedImage = cssRule('.set-bonus-items > .set-bonus-item:not(.equipped).set-bonus-item--image img')
   const miniCases = [...app.matchAll(/<DcColoredFrost\s+v-for="entry in bonus\.items"[\s\S]*?<\/DcColoredFrost>/g)].map(([caseMarkup]) => caseMarkup)
 
-  assert.match(stage, /--bp-set-bonus-mini-slot-size:\s*40px;/)
-  assert.match(stage, /--bp-set-bonus-item-image-size:\s*32px;/)
-  assert.equal(styles.match(/--bp-set-bonus-mini-slot-size\s*:/g)?.length, 1)
-  assert.equal(styles.match(/--bp-set-bonus-item-image-size\s*:/g)?.length, 1)
-  assert.match(stage, /--bp-set-bonus-mini-grid-width:\s*calc\([\s\S]*?var\(--bp-set-bonus-mini-slot-size\)[\s\S]*?var\(--dc-space-content\)[\s\S]*?\);/)
-  assert.match(stage, /--bp-set-bonus-card-width:\s*calc\([\s\S]*?var\(--bp-set-bonus-mini-grid-width\)[\s\S]*?var\(--dc-material-border-width\)[\s\S]*?\);/)
-  assert.match(layout, /grid-template-columns:\s*var\(--bp-set-bonus-card-width\) repeat\(6, var\(--build-slot-size\)\) var\(--bp-set-bonus-card-width\);/)
+  assert.match(stage, /--bp-set-bonus-mini-slot-size:\s*var\(--bp-geo-mini\);/)
+  assert.match(stage, /--bp-set-bonus-item-image-size:\s*var\(--bp-geo-s32\);/)
+  assert.equal(geometryStyles.match(/--bp-set-bonus-mini-slot-size\s*:/g)?.length, 1)
+  assert.equal(geometryStyles.match(/--bp-set-bonus-item-image-size\s*:/g)?.length, 1)
+  const reference = deriveBuildGeometry(1920)
+  assert.equal(reference.bonus, 4 * reference.mini + reference.bonusSpaces.reduce((a,b) => a+b, 0))
+  assert.deepEqual([reference.bonus, reference.mini, reference.variables['--bp-geo-s32']], [200, 40, '32px'])
+  assert.match(stage, /--bp-set-bonus-card-width:\s*var\(--bp-geo-bonus\);/)
+  assert.match(layout, /grid-template-columns:\s*var\(--bp-geo-center-tracks\);/)
   assert.doesNotMatch(layout, /minmax\(148px, 198px\)|\b74px\b/)
   assert.match(card, /gap:\s*var\(--dc-space-content\);/)
-  assert.match(card, /padding:\s*var\(--dc-space-content\);/)
+  assert.match(card, /padding:\s*calc\(var\(--bp-geo-bonus-inset-left\) - var\(--dc-material-border-width\)\) calc\(var\(--bp-geo-bonus-inset-right\) - var\(--dc-material-border-width\)\);/)
   assert.match(card, /box-sizing:\s*border-box;/)
   assert.doesNotMatch(card, /(?:^|[;\n])\s*(?:height|min-height|inline-size|width)\s*:/)
   assert.match(header, /align-items:\s*baseline;/)
   assert.match(header, /gap:\s*var\(--dc-space-content\);/)
   assert.doesNotMatch(title, /white-space\s*:\s*nowrap|overflow-wrap\s*:/)
-  assert.match(items, /grid-template-columns:\s*repeat\(4, var\(--bp-set-bonus-mini-slot-size\)\);/)
+  assert.match(items, /grid-template-columns:\s*var\(--bp-geo-bonus-tracks\);/)
   assert.match(items, /gap:\s*var\(--dc-space-content\);/)
   const removedLegacyToken = '--dc-' + 'disabled' + '-opacity'
   assert.match(effects, /gap:\s*var\(--dc-dense-stat-row-gap\);/)

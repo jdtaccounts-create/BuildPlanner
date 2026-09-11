@@ -5,6 +5,7 @@ import test from 'node:test'
 import { parse as parseSfc } from '@vue/compiler-sfc'
 import { parse as parseTemplate, NodeTypes, type ElementNode } from '@vue/compiler-dom'
 import { chromium } from 'playwright-core'
+import { geometryCss, geometryFixtureStyles } from './helpers/buildGeometryFixture'
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 const app = read('src/App.vue')
@@ -80,13 +81,13 @@ test('C7 full-workspace Search preserves the closed layout and keeps the inert s
   const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true })
   try {
     const page = await browser.newPage()
-    await page.setContent(`<style>${uiStyles}\n${styles}</style>
-      <div id="app"><div class="app-shell">
+    await page.setContent(`<style>${uiStyles}\n${styles}\n${geometryCss}</style>
+      <div id="app"><div class="app-shell dc-geometry-context">
         <canvas class="liquid-glass-overlay-layer"></canvas>
         <main class="build-workspace">
           <aside class="build-left-panel"><button>Left</button></aside>
           <section class="build-panel glass-surface">
-            <section class="build-search-row"><input style="height:40px;width:100%"></section>
+            <section class="build-search-row"><input style="height:var(--dc-field-search-height);width:100%"></section>
             <section class="character-controls"><div style="height:60px"></div></section>
             <div class="character-stage"><div class="character-layout"></div></div>
             <button class="spell-preview-action">Footer</button>
@@ -95,6 +96,10 @@ test('C7 full-workspace Search preserves the closed layout and keeps the inert s
       </div></div>`)
     for (const [width,height] of [[1920,1080],[2560,1440],[3840,2160]]) {
       await page.setViewportSize({width:width!,height:height!})
+      const { geometry: g, variables, ui } = geometryFixtureStyles(width!)
+      await page.locator('.app-shell').evaluate((el, metrics) => {
+        for (const [key,value] of Object.entries(metrics)) (el as HTMLElement).style.setProperty(key,value)
+      }, { ...variables, ...ui })
       const rects = () => page.evaluate(() => ['.build-panel','.character-stage','.spell-preview-action','.build-search-row'].map(s => document.querySelector(s)!.getBoundingClientRect().toJSON()))
       const before = await rects()
       await page.evaluate(() => {
@@ -117,9 +122,9 @@ test('C7 full-workspace Search preserves the closed layout and keeps the inert s
           inert:[...document.querySelectorAll('.build-workspace > [inert]')].length}
       })()`)
       assert.deepEqual(geometry.overlay,geometry.workspace)
-      assert.equal(geometry.overlay.y,14)
-      assert.equal(geometry.bar.y,29)
-      assert.equal(geometry.bar.height,40)
+      assert.equal(geometry.overlay.y,g.margin)
+      assert.equal(geometry.bar.y,g.margin + Math.round(8*g.scale))
+      assert.equal(geometry.bar.height,Math.round(32*g.scale))
       assert.equal(geometry.inside.y,geometry.bar.bottom)
       assert.equal(Number(geometry.z[1]),Number(geometry.z[0])+1)
       assert.equal(geometry.ownBlur,'none')

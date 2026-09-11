@@ -65,6 +65,6 @@ test('Conditions owns canonical block spacing outside the edge-fade viewport, wi
   assert.match(grid, /justify-content: center;/)
   assert.match(grid, /gap: var\(--dc-space-content\);/)
   assert.match(card, /flex: 0 0 var\(--condition-card-width\);/)
-  assert.match(card, /height: 146px;/)
+  assert.match(card, /height: calc\(116px \+ 2 \* \(var\(--dc-space-panel\) \+ var\(--dc-material-border-width\)\)\);/)
   assert.match(card, /padding: var\(--dc-space-panel\);/)
 })

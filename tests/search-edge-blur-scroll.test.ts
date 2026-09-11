@@ -27,7 +27,7 @@ test('both rich-choice hosts retain stable edge-fade and public pagination witho
     assert.match(search, /<DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport"[\s\S]*?visual-cue="edge-fade" @scroll\.capture="loadMoreSearchResults">/)
     assert.match(search, /<div class="search-choice-grid">/)
     assert.match(search, /ref="searchWorkspace"[\s\S]*?@click\.stop>/)
-    assert.match(search, /<SearchRichItemCard v-for="item in visible(?:SlotPicker|GlobalSearch)Results"/)
+    assert.match(search, /<SearchRichItemCard\b[^>]*\bv-for="item in visible(?:SlotPicker|GlobalSearch)Results"/)
     assert.match(search, /:choice="searchRichChoice\(item\)" @equip="equipItem\(item\)" @open-set="openItemSet"/)
     assert.doesNotMatch(search, /data-dc-experimental-edge-blur-fragment|--dc-experimental-edge-blur-radius/)
   }

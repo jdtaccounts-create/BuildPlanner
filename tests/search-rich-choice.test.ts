@@ -12,6 +12,16 @@ const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
 const card = readFileSync(new URL('../src/components/SearchRichItemCard.vue', import.meta.url), 'utf8')
 const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
 
+test('Renvoi item stats reuse the filter asset and its characteristic cache without changing other icon paths', () => {
+  assert.match(app, /reflectDamage: 'tx_return\.png'/)
+  const resolver = app.slice(app.indexOf('function effectIconUrl('), app.indexOf('function openItemSet('))
+  assert.match(resolver, /const file = effectIconFile\(effect\)/)
+  assert.match(resolver, /if \(file === STAT_ICON_FILES\.reflectDamage\) return overviewIconUrl\(file\)/)
+  assert.match(resolver, /return file \? cachedEffectIconUrls\.value\.get\(file\) \|\| '' : ''/)
+  const filterResolver = app.slice(app.indexOf('function overviewIconUrl('), app.indexOf('function globalForgemagieIconUrl('))
+  assert.match(filterResolver, /cachedEffectIconUrls\.value\.get\(iconFile\) \|\| cachedStatIconUrls\.value\.get\(iconFile\)/)
+})
+
 test('Search C1/C2 uses the published dense rhythm and opt-in multiline Label composition', () => {
   const local = css.slice(css.indexOf('/* Search rich-choice:'), css.indexOf('.search-results-scroll-viewport {'))
   assert.doesNotMatch(local, /--dc-dense-stat-row-gap/)
@@ -20,7 +30,7 @@ test('Search C1/C2 uses the published dense rhythm and opt-in multiline Label co
   assert.match(local, /\.search-rich-card__section-content\s*\{[^}]*gap: var\(--dc-dense-row-gap\)/)
   const title = local.match(/\.search-rich-card__identity h3\s*\{([^}]*)\}/)![1]!
   assert.match(title, /font: var\(--dc-type-label\);/)
-  assert.match(title, /line-height: 1\.5;/)
+  assert.match(title, /line-height: var\(--dc-type-label-multiline-line-box\);/)
   assert.doesNotMatch(title, /font-size:|font-weight:|14px|800/)
   const composition = UI_FOUNDATION_BY_ID.get('type-label-ui-multiline')!
   assert.equal(composition.status, 'stable')
@@ -64,7 +74,7 @@ test('Search preserves unknown and grouped condition expressions rather than hid
 })
 
 test('both Search branches share a local rich projection and retain equip/set business actions', () => {
-  assert.equal((app.match(/<SearchRichItemCard v-for=/g) || []).length, 2)
+  assert.equal((app.match(/<SearchRichItemCard\b[^>]*\bv-for=/g) || []).length, 2)
   assert.equal((app.match(/@equip="equipItem\(item\)" @open-set="openItemSet"/g) || []).length, 2)
   for (const fn of ['itemWeaponInformation(item)', 'itemWeaponEffects(item)', 'itemVisibleEffects(item)', 'itemSpecialEffects(item)', 'itemConditions(item)', 'itemPreviewConditionRows(item)']) {
     assert.ok(app.slice(app.indexOf('function searchRichChoice('), app.indexOf('/** Source de vérité unique des conditions')).includes(fn), fn)
@@ -102,12 +112,14 @@ test('Search rich content is exhaustive and separates data Negative from level/c
   assert.match(css, /\.search-rich-card__danger\s*\{\s*color: var\(--dc-danger\);/)
   const localStyles = css.slice(css.indexOf('/* Search rich-choice:'), css.indexOf('.search-results-scroll-viewport {'))
   assert.doesNotMatch(localStyles, /line-clamp|ellipsis|data-state-buff|--dc-danger.*background|box-shadow|border-radius|background:|filter:|transition:/)
-  assert.match(localStyles, /grid-template-columns: repeat\(10, minmax\(0, 1fr\)\)/)
+  const geometry = readFileSync(new URL('../src/compositions/buildGeometry.css', import.meta.url), 'utf8')
+  assert.match(geometry, /grid-template-columns: var\(--bp-geo-card-tracks\)/)
+  assert.equal((geometry.match(/\.search-choice-grid > :nth-child\(8n\+/g) || []).length, 8)
   assert.doesNotMatch(app, /searchPrototypeGeometry|data-grid-remainder/)
   assert.match(localStyles, /align-items: stretch/)
   assert.match(localStyles, /\.search-rich-card > button\.search-rich-card__equip\s*\{\s*position: absolute;\s*inset: 0;/)
   assert.doesNotMatch(localStyles, /minmax\(190px|grid-auto-rows|overflow-y:\s*(?:auto|scroll)/)
-  assert.match(localStyles, /padding: var\(--dc-liquid-structural-inset\)/)
+  assert.match(geometry, /padding: var\(--dc-liquid-structural-inset\)/)
   assert.equal((app.match(/<DcWorkspaceOverlay v-/g) || []).length, 2)
 })
 
@@ -253,20 +265,22 @@ test('Search CSS renders S1 semantic roles, normal heading tracking and containe
       assert.equal(row.height, 18)
       for (const part of row.parts) assert.deepEqual(part, ['12px', '700', '12px'])
     }
-    await page.setContent(`<style>body {margin:0} ${localCss} ${commonCss}</style><div class="search-choice-grid">${'<article class="search-rich-card">Stat</article>'.repeat(10)}</div>`)
-    for (const [width, cardWidth] of [[1862,179],[2502,243],[3782,371]]) {
-      const result = await page.evaluate((width)=>{
-        const g=document.querySelector<HTMLElement>('.search-choice-grid')!;g.style.width=`${width}px`
+    const { geometryFixtureStyles, geometryFixtureCss } = await import('./helpers/buildGeometryFixture')
+    for (const width of [1920,2560,3840]) {
+      const { geometry: g } = geometryFixtureStyles(width)
+      await page.setContent(`<style>body {margin:0} ${localCss} ${commonCss} ${geometryFixtureCss(width)}</style><main class="app-shell" style="padding:0"><div class="search-choice-grid" style="width:${g.cardModule}px">${'<article class="search-rich-card">Stat</article>'.repeat(8)}</div></main>`)
+      const result = await page.evaluate(()=>{
+        const g=document.querySelector<HTMLElement>('.search-choice-grid')!
         return {gap:getComputedStyle(g).gap,overflow:g.scrollWidth>g.clientWidth,rects:[...g.children].map(e=>e.getBoundingClientRect().toJSON())}
-      },width!)
-      assert.equal(result.gap,'8px');assert.equal(result.overflow,false)
+      })
+      assert.equal(result.overflow,false)
       for(const [i,rect] of result.rects.entries()) {
-        assert.equal(rect.width,cardWidth)
+        assert.equal(rect.width,g.card)
         for(const value of [rect.x,rect.y,rect.width,rect.height])assert.equal(value,Math.round(value))
-        if(i)assert.equal(rect.x-result.rects[i-1]!.right,8)
+        if(i)assert.equal(rect.x-result.rects[i-1]!.right,g.searchSpaces[i+4])
       }
-      assert.equal(result.rects.length,10)
-      assert.equal(result.rects[9]!.right,width)
+      assert.equal(result.rects.length,8)
+      assert.equal(result.rects[7]!.right,g.cardModule)
     }
   } finally { await browser.close() }
 })

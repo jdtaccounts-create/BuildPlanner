@@ -13,14 +13,7 @@ const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
 const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
-const uiWorkspace = resolve(projectRoot, '..', 'DofusCompanionUI')
-const uiStyles = [
-  readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/tokens/theme.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/compositions/denseData.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatLine.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatReadout.css'), 'utf8'),
-].join('\n')
+const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
 
 function cssRule(source: string, selector: string): string {
@@ -31,10 +24,11 @@ function cssRule(source: string, selector: string): string {
 }
 
 test('stat-board siblings use the structural spacing token exactly once', () => {
-  const statsList = cssRule(styles, '.stats-list')
-  const characteristicPanel = cssRule(styles, '.characteristic-panel-content')
-  assert.match(statsList, /gap:\s*var\(--dc-space-panel\);/)
-  assert.match(characteristicPanel, /gap:\s*var\(--dc-space-panel\);/)
+  const geometry = readFileSync(resolve(projectRoot, 'src/compositions/buildGeometry.css'), 'utf8')
+  const siblings = cssRule(geometry, '.app-shell :is(.characteristic-panel-content, .stats-list)')
+  assert.match(siblings, /gap:\s*var\(--dc-space-panel\);/)
+  assert.doesNotMatch(cssRule(styles, '.stats-list'), /gap\s*:/)
+  assert.doesNotMatch(cssRule(styles, '.characteristic-panel-content'), /gap\s*:/)
   assert.doesNotMatch(styles, /\.stat-board-group\s*\+\s*\.stat-board-group\s*\{[\s\S]*?margin-top\s*:/)
   assert.match(styles, /\.stat-group\s*\+\s*\.stat-group:not\(\.stat-board-group\)\s*\{[\s\S]*?margin-top:\s*8px;/)
 })
@@ -199,8 +193,11 @@ test('the promoted readout contract declares its exact scope and application cov
 })
 
 test('lateral Frost hosts and sibling separation consume the structural spacing source', () => {
-  assert.match(cssRule(styles, '.stats-list'), /padding:\s*var\(--dc-space-panel\);[\s\S]*?gap:\s*var\(--dc-space-panel\);/)
-  assert.match(cssRule(styles, '.characteristic-panel-content'), /padding:\s*var\(--dc-space-panel\);[\s\S]*?gap:\s*var\(--dc-space-panel\);/)
+  const geometry = readFileSync(resolve(projectRoot, 'src/compositions/buildGeometry.css'), 'utf8')
+  const rule = cssRule(geometry, '.app-shell :is(.characteristic-panel-content, .stats-list)')
+  assert.match(rule, /padding-block:\s*var\(--dc-space-panel\);/)
+  assert.match(rule, /padding-inline:\s*calc\(var\(--bp-geo-side-inset-left\) - var\(--dc-material-border-width\)\) calc\(var\(--bp-geo-side-inset-right\) - var\(--dc-material-border-width\)\);/)
+  assert.match(rule, /gap:\s*var\(--dc-space-panel\);/)
 })
 
 test('the four covered readouts use the real icon-first DOM without a DEV projection', async () => {

@@ -7,13 +7,7 @@ import { chromium } from 'playwright-core'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
-const uiWorkspace = resolve(projectRoot, '..', 'DofusCompanionUI')
-const uiStyles = [
-  readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/tokens/theme.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/compositions/denseData.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatLine.css'), 'utf8'),
-].join('\n')
+const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 
 test('library tag and budget controls use the shared compact-control contract', () => {
   const source = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
@@ -101,13 +95,13 @@ test('allocation resolves the validated 352 px axes without moving Base, Parcho 
         <article class="allocation-row" style="width:352px">
           <span class="allocation-primary-triplet dc-dense-stat-line" data-dense-stat-line-icon-track="roomy" data-dense-stat-line-value-capacity="capacity-5"><span class="dc-dense-stat-line__icon"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="></span><strong class="dc-dense-data-value dc-dense-stat-line__value" data-allocation-value-state="buff">0</strong><span class="allocation-label dc-dense-data-label dc-dense-stat-line__label">Vitalité</span></span>
           <strong class="allocation-equipment-total dc-dense-data-value" data-allocation-value-state="negative">-1</strong>
-          <span class="allocation-edit-fields"><i style="height:28px"></i><i style="height:28px"></i></span>
+          <span class="allocation-edit-fields"><i style="height:var(--dc-control-compact-height)"></i><i style="height:var(--dc-control-compact-height)"></i></span>
         </article>
         <section class="allocation-budget-bottom" style="width:352px">
           <span class="allocation-budget-label dc-dense-data-footer-label">Points à répartir</span>
           <span class="allocation-footer-controls">
             <strong class="dc-dense-data-budget" data-allocation-value-state="negative">-100 / 100</strong>
-            <button class="allocation-quick-actions-trigger" style="box-sizing:border-box;width:28px;height:28px"></button>
+            <button class="allocation-quick-actions-trigger" style="box-sizing:border-box;width:var(--dc-control-compact-height);height:var(--dc-control-compact-height)"></button>
           </span>
         </section>
       </main>
@@ -169,7 +163,7 @@ test('allocation resolves the validated 352 px axes without moving Base, Parcho 
     assert.equal(geometry.footerLabel.right, 240)
     assert.ok(Math.abs(geometry.counter.center - 272) < 0.01)
     assert.ok(geometry.counter.right < geometry.action.x, 'the approved negative counter envelope must not collide with the Parcho action')
-    assert.equal(geometry.action.width, 28)
+    assert.equal(geometry.action.width, 32)
     assert.equal(geometry.action.right, 352)
     assert.deepEqual(geometry.states, {
       totalColor: 'rgb(1, 2, 3)',
@@ -286,11 +280,11 @@ test('active build tags derive centered subgrids, equal usage controls and intri
       }
     })
 
-    assert.equal(geometry.normalHeight, 154)
+    assert.equal(geometry.normalHeight, 170, 'four compact rows gain 4px each; remaining insets/gaps unchanged')
     assert.equal(geometry.emptyHeight, 30)
     assert.equal(geometry.columns, '112px 112px 112px')
     assert.equal(geometry.gap, '8px')
-    assert.deepEqual(geometry.subgrids.map((rect) => rect.width), [28, 100, geometry.expectedUsageWidth])
+    assert.deepEqual(geometry.subgrids.map((rect) => rect.width), [32, 112, geometry.expectedUsageWidth])
     assert.equal(geometry.expectedUsageWidth % 2, 0)
     assert.equal(geometry.usagePadding, '8px')
     assert.deepEqual(geometry.usageControls.map((rect) => rect.width), [geometry.expectedUsageWidth, geometry.expectedUsageWidth])

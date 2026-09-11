@@ -88,7 +88,7 @@ test('the BuildPlanner Quasar adapter delegates neutral actions without local ma
 test('BuildPlanner legacy and rich tooltips keep their host typography boundaries', () => {
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
-  assert.match(legacyStyles, /\.frost-tooltip \{[\s\S]*?font: var\(--dc-type-content\);[\s\S]*?line-height: 1\.5;/)
+  assert.match(legacyStyles, /\.frost-tooltip \{[\s\S]*?font: var\(--dc-type-content\);[\s\S]*?line-height: var\(--dc-type-content-multiline-line-box\);/)
   assert.match(legacyStyles, /\.frost-tooltip\.is-rich \{[\s\S]*?font: 700 12px\/1\.42 var\(--font\);/)
   assert.doesNotMatch(legacyStyles, /\.clear-build-menu-option/)
 })

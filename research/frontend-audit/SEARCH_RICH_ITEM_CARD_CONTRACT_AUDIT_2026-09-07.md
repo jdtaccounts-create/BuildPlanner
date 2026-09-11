@@ -3186,6 +3186,89 @@ pour127px disponibles à179, soit22,78125px de réserve, sans nouvelle règle CS
 
 NEXT : validation humaine de cette grammaire C9 ; aucune promotion automatique.
 
+## AE — Characteristic Field Button local autorisé — 10 septembre 2026
+
+Cette section supplante le blocage de AD, résolu explicitement par l'humain.
+Exception limitée au prototype, révocable, NON canonique / NON COVERED :
+contour `--success` numérique, `--dc-danger` exclusion, sans changement de fond.
+DcAction garde géométrie34, rayon, matière, pressed, transitions et focus ;
+son focus-visible commun reste prioritaire sur les contours d'état.
+Valeur superposée : rôle dense principal/tabulaire, Negative si <0.
+Aucun nouveau token ou modification du package UI. Retirer les règles de contour
+locales avec le prototype ou lors d'une future standardisation autorisée.
+
+Géométrie réellement rendue en Edge isolé à1920×1080 : Search x449→1471,
+1022×34 ; grille x29→441,412×244 ; gap8,52 boutons34×34,10 colonnes.
+Ordre/répartition comparés au tableau existant, aucune duplication/perte.
+Largeur grille dérivée par10×34+9×8 (pas de seconde capacité indépendante).
+Tous les sommets mesurés sont entiers, résiduel0. Inset14 + réserve Liquid1
+conservés. Les commandes thème/filtres34 sont à droite de la barre avec gap8 ;
+X34 reste en bout de header. Filtres fermés : barre1034×40 inchangée.
+Les catégories de caractéristiques ne sont plus rendues ; ancien CSS/helper et
+menu familles/niveau laissés en place, sans nettoyage ni refonte.
+
+Machine d'état : neutre/exclusion portent null, numérique peut porter0 ou une
+valeur négative. Clic neutre→exclusion→neutre ; clic numérique efface le filtre.
+La molette réutilise exactement `acceleratedWheelStep`; aucune accélération ni
+temporisation supplémentaire. Franchissement de zéro arrêté à0, prochain cran
+autorise le passage. Valeurs runtime accélérées1,2,3,4,6,8,10,12,15,18.
+Le vert reste un minimum (maximum préexistant conservé), jamais une égalité.
+Exclusion réutilise `itemSearchStatValue` : une valeur finie, y compris0,
+signifie présente ; null signifie absence selon le modèle visible existant.
+Le prototype autorise les seuils signés aussi sur le filtre Arme de chasse,
+dont la présence reste modélisée1/null ; ni nouveau calcul ni remapping.
+
+QA : clic/reset, Enter/Space, molette depuis neutre/exclusion, signe, minimum0
+actif, rejet des absences en numérique, exclusion des présences, reset global,
+accélération et detent PASS. Nombre accessible annonce caractéristique/état/
+minimum/instructions ; icône décorative, aucun input ni édition numérique clavier.
+`-120` mesure25,390625px et reste dans la coque34 ; contour vert et texte Negative.
+Fond sombre mesuré identique rgb(24,24,24) en neutre/numérique/exclusion.
+Renvoi Stalak : image chargée identique au filtre. Pas d'erreur JS/Vite.
+Preuve externe : `BuildPlanner-characteristic-field-runtime.cjs` et
+`BuildPlanner-characteristic-field-negative.png` (hors dépôt).
+La lisibilité perceptuelle de l'icône sous le nombre et le confort de molette
+restent à valider humainement dans Tauri ; pas de prise de contrôle du bureau.
+
+Tests ciblés19/19, suite228/228, build/typecheck PASS ; validate/strict0,
+legacy691/dynamic14, boundaries/governance/diff PASS. Aucun ancien test,
+baseline, fingerprint ou allowlist affaibli. La formule de grille évite une
+collision avec l'interdiction globale historique du littéral412px (équipement).
+Pas de délégation supplémentaire : implémentation/QA locale séquentielle.
+Skills frontend-testing-debugging/Playwright : Browser plugin absent, Edge isolé.
+UI et roadmap inchangées ; aucun staging/commit/push. Tauri/Vite5175 conservés.
+
+## AD — Précontrôle du prototype filtres et restauration Renvoi — 10 septembre 2026
+
+Le prototype n'est pas encore appliqué. À1920, header utile x29→1891 (1862px).
+Une barre centrée1050 laisse398px pour une grille412 après gap8 : déficit14.
+La largeur1022 est désormais validée humainement ; les autres décisions du
+mandat restent acquises, y compris hauteur34, états none/numeric/exclusion,
+accélération existante et arrêt à zéro. Aucun CSS/layout/état de filtre changé.
+
+Blocage de provenance : les filtres Search actuels consomment `--accent` bleu
+(`src/style.css`, règles `.search-filter-button.active` et
+`.item-search-filter-type.active`), sans contour vert/exclusion existant.
+`--success` existe comme pigment applicatif historique, mais n'est pas ce
+contrat de filtre. UI expose seulement `FrostSemanticState = 'danger'` ;
+Danger teinte aussi le fond. Aucun nouvel état stable ni contour local ajouté.
+Une décision explicite de contrat/exception locale est nécessaire avant ce
+nouveau rendu ; UI reste inchangée, Search reste NON COVERED.
+
+Renvoi, correction indépendante autorisée : `STAT_ICON_FILES.reflectDamage`
+désigne `tx_return.png`, présent dans `icons/characteristics`, pas dans
+`icons/effects`. `effectIconUrl` consultait uniquement le second cache.
+Pour cette seule entrée, il réutilise maintenant `overviewIconUrl`, déjà utilisé
+par les filtres. Pas de nouvel asset, label, source de données ou layout.
+QA Edge headless isolée sur5175 : Bouclier du Stalak18715, ligne15 Renvoi,
+image chargée32px intrinsèques, URL identique au filtre, aucune pageerror/Vite.
+Capture externe : `BuildPlanner-renvoi-restored.png` (hors dépôt).
+Ciblés12/12, suite221/221, build/typecheck PASS ; strict0, legacy691,
+dynamic14, boundaries, governance et diff PASS. Tauri laissé ouvert.
+Luna/medium READ-ONLY a confirmé séparément le mapping/cache ; le main a
+vérifié la preuve et borné la correction à Renvoi. Roadmap byte-identical,
+DOCUMENTATION_DRIFT_PENDING OUI ; aucun staging/commit/push.
+
 ## AC — Checkpoint Recherche riche — validation humaine du 10 septembre 2026
 
 Le mandat humain de checkpoint valide l'état Recherche/consumers développé
@@ -3239,3 +3322,54 @@ ici ; aucune nouvelle capture optique Tauri n'est revendiquée.
 
 NEXT : chantier séparé des filtres Search, sous nouveau mandat. C5 focus demeure
 différé ; audit exhaustif Search avant promotion COVERED. Ne rien commencer ici.
+
+## Geometry — validation humaine et checkpoint canonique, 11 septembre 2026
+
+Cette section décrit le checkpoint Geometry autorisé ; AC demeure le checkpoint
+historique Recherche riche, antérieur à la nouvelle géométrie.
+[Contrat, recertifications et provenance complète](../../docs/BUILD_GEOMETRY.md).
+
+Le D typographique est résolu humainement : chaque métrique physique est
+projetée depuis la référence UI non arrondie. Titre Label14/21 → 19/28 → 28/42,
+pas 19×1.5 ni override local28. Les quatre rôles mono/multiligne sont testés.
+**0 fraction structurelle sur6 192**, contre123 avant, y compris cartes Bonus,
+mini-coques et cartes Search. Les fractions internes historiques hors Geometry
+ne sont pas effacées pour embellir le compteur.
+
+Runtime canonique sans V0→V5/DEV Geometry ; rapports expérimentaux préservés.
+UI canonique commitée/poussée puis réellement installée :
+`6c4c43407af0047df0036c42cd2a9941f646bc47`.
+**UI_LOCAL_READY OUI / BUILDPLANNER_LOCAL_READY OUI / CANONICAL_UI_REPIN EFFECTUÉ**.
+Package, lock, verrou installé et npm ls concordent ; plus de consommation locale.
+135/141 fichiers dist byte-identical à la preuve locale ; six écarts uniquement
+de scopes CSS catalogue/noms minifiés dus aux fins de ligne du checkout Git,
+sans changement fonctionnel. Détail dans le contrat Geometry canonique.
+
+Aux1920/2560/3840 : cartes192/256/384, quick64×32/85×43/128×64,
+pistes36/48/72 ; texte réel `-9 999` de33.765625/45.015625/67.53125px tient.
+51filtres/ordre11/11/15/14, detailed52, machine/clic/clavier/wheel/zero,
+état partagé, Renvoi et pagination72→144 PASS.
+Les deux headers Search possèdent leur contexte UI projeté : insets/gaps
+résolus au bon facteur, sans doubler les projections.
+
+Bonus/Conditions et autres anciens COVERED affectés sont recertifiés pour
+les impacts de la migration (matrice de preuves dans le contrat Geometry).
+Conditions a nécessité le raccord de son dériveur JS aux vrais insets/fonts UI,
+cartes134 dérivées ; bibliothèque titre/Search32 et rack38.
+Validation fraîche après vrai repin : ciblés81/81, suite BuildPlanner238/238
+après migration des22 attentes/fixtures obsolètes ; UI101/101, builds/typechecks,
+strict0, boundaries/governance/diff PASS. QA app isolée refaite aux quatre largeurs,
+0/6192 fractions, puis Conditions/bibliothèque/panneaux aux trois références.
+Legacy696/dynamic28 contre692/15 : +13 bindings de projection bornés, moins9
+constantes retirées ; aucun changement de baseline/fingerprint/allowlist.
+
+Search demeure **NON COVERED**. Quick filters : **B — LOCAL JUSTIFIÉ**, pas
+primitive UI ni promotion Search. C5/detailed/iconographie/renderer/<1920 non rouverts.
+Validation visuelle humaine Geometry et anciens consumers touchés acquise.
+Rack Bibliothèque jugé trop haut, relation gaps/boutons dégradée : dette visuelle
+non bloquante du futur chantier Bibliothèque, **non corrigée** dans ce checkpoint.
+QA Edge isolée, pas contrôle du PC ; Tauri/Vite5175 laissés ouverts.
+Roadmap byte-identical ; DOCUMENTATION_DRIFT_PENDING OUI.
+NEXT après checkpoint : audit des fondations visuelles, **typographie → iconographie
+→ rayons**, avant detailed filters et les autres sous-zones produit.
+La passe de checkpoint ne commence aucun de ces travaux ; roadmap exclue du staging.

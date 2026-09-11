@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
+import { deriveBuildGeometry } from '../src/compositions/buildGeometry'
 import { BUILDPLANNER_COVERED_CONTRACTS } from '../src/adapters/ui/coveredContracts'
 import { iconPalette } from '../src/adapters/liquid/BuildPlannerLiquidAdapter'
 import {
@@ -100,8 +101,9 @@ test('the three quick Exos consume DcColoredFrost without adopting the slot pres
   const style = read('src/style.css')
   const exoData = region(app, 'const quickExoticBonuses = computed(() => [', 'const activeItemExoticForgemagieRows')
   const exoMarkup = region(app, '<section class="quick-exotic-panel"', '<DcFrostPanel class="characteristic-allocation"')
-  const exoPanel = cssRule(style, '.quick-exotic-panel')
-  const exoToggle = cssRule(style, '.quick-exotic-toggle')
+  const geometry = read('src/compositions/buildGeometry.css')
+  const exoPanel = cssRule(style, '.quick-exotic-panel') + cssRule(geometry, '.app-shell .quick-exotic-panel')
+  const exoToggle = cssRule(style, '.quick-exotic-toggle') + cssRule(geometry, '.app-shell .quick-exotic-toggle')
 
   assert.deepEqual([...exoData.matchAll(/key: '(actionPoints|movementPoints|range)'/g)].map((entry) => entry[1]), [
     'actionPoints',
@@ -118,21 +120,21 @@ test('the three quick Exos consume DcColoredFrost without adopting the slot pres
   assert.match(exoMarkup, /@click="toggleQuickExoticBonus\(bonus\.key\)"/)
   assert.doesNotMatch(exoMarkup, /\s(?:pressable|pressed|:pressed)(?=[\s=>])/, 'an Exo toggle does not borrow the slot press interaction')
   assert.doesNotMatch(exoMarkup, /frost-subpanel|frost-control/, 'the migrated Exos do not reactivate a legacy material')
-  assert.match(exoPanel, /grid-template-columns:\s*repeat\(3, round\(down, calc\(\(\(100% - var\(--dc-space-content\) - var\(--dc-space-content\)\) \/ 3\) \+ \.01px\), 1px\)\);/)
+  assert.match(exoPanel, /grid-template-columns:\s*var\(--bp-geo-exo-tracks\);/)
   assert.match(exoPanel, /gap:\s*var\(--dc-space-content\);/)
   assert.match(exoPanel, /width:\s*100%;/)
   assert.match(exoPanel, /justify-self:\s*start;/)
   assert.doesNotMatch(exoPanel, /\b(?:88|280)px\b/, 'an observed button width never owns the useful panel width')
   assert.match(exoToggle, /width:\s*100%;/)
-  assert.match(exoToggle, /height:\s*34px;/)
-  assert.match(exoToggle, /min-height:\s*34px;/)
+  assert.match(exoToggle, /height:\s*var\(--bp-geo-s34\);/)
+  assert.match(exoToggle, /min-height:\s*var\(--bp-geo-s34\);/)
 
-  const deriveExoGeometry = (usefulWidth: number, gap: number) => {
-    const buttonWidth = Math.floor((usefulWidth - 2 * gap) / 3)
-    return { buttonWidth, groupWidth: 3 * buttonWidth + 2 * gap }
+  for (const width of [1920, 2560, 3840]) {
+    const g = deriveBuildGeometry(width)
+    assert.equal(g.exo, Math.round(128 * width / 1920))
+    assert.equal(3 * g.exo + g.exoGaps[0]! + g.exoGaps[1]!, Math.round(400 * width / 1920))
+    assert.ok(Math.abs(g.exoGaps[0]! - g.exoGaps[1]!) <= 1)
   }
-  assert.deepEqual(deriveExoGeometry(370, 8), { buttonWidth: 118, groupWidth: 370 })
-  assert.deepEqual(deriveExoGeometry(290, 8), { buttonWidth: 91, groupWidth: 289 })
   assert.ok(BUILDPLANNER_COVERED_CONTRACTS.some((entry) => entry.consumerId === 'quick-exotic-toggles-colored-frost' && entry.contractId === 'frost-colored'))
 })
 
@@ -262,78 +264,48 @@ test('slot material ignores legacy forgemagie markers and derives invalid condit
   assert.match(adapter, /element\.style\.removeProperty\('--relic-color-c'\)/)
 })
 
-test('the desktop equipment composition keeps its fixed 88 px matrix while Bonus Pano owns a derived D4 card track', () => {
+test('canonical geometry projects fixed equipment bricks and assigns remainders only to explicit spaces', () => {
   const style = read('src/style.css')
-  const stage = cssRule(style, '.character-stage')
-  const layout = cssRule(style, '.character-layout')
-  const slots = cssRule(style, '.character-slots')
-  const leftSlots = cssRule(style, '.character-slots.left')
-  const rightSlots = cssRule(style, '.character-slots.right')
-  const center = cssRule(style, '.character-center')
+  const geometry = read('src/compositions/buildGeometry.css')
+  const combined = (selector: string) => cssRule(style, selector) + cssRule(geometry, '.app-shell ' + selector)
+  const stage = combined('.character-stage')
+  const layout = combined('.character-layout')
   const bonusHost = cssRule(style, '.set-bonus-host')
-  const leftSets = cssRule(style, '.set-bonus-host.left')
-  const rightSets = cssRule(style, '.set-bonus-host.right')
-  const dofus = cssRule(style, '.dofus-slot-row')
-  const compactSlot = cssRule(style, '.compact-slot-card')
   const portrait = lastCssRule(style, '.character-portrait')
-
-  assert.match(stage, /--build-slot-size:\s*88px;/)
-  assert.match(stage, /--build-slot-gap:\s*var\(--dc-space-content\);/)
-  assert.match(stage, /--bp-set-bonus-mini-slot-size:\s*40px;/)
-  assert.match(stage, /--bp-set-bonus-item-image-size:\s*32px;/)
-  assert.match(stage, /--bp-set-bonus-mini-grid-width:\s*calc\([\s\S]*?var\(--bp-set-bonus-mini-slot-size\)[\s\S]*?var\(--dc-space-content\)[\s\S]*?\);/)
-  assert.match(stage, /--bp-set-bonus-card-width:\s*calc\([\s\S]*?var\(--bp-set-bonus-mini-grid-width\)[\s\S]*?var\(--dc-material-border-width\)[\s\S]*?\);/)
-  assert.equal(style.match(/--build-slot-size\s*:/g)?.length, 1)
-  assert.equal(style.match(/--build-slot-gap\s*:/g)?.length, 1)
-  assert.doesNotMatch(stage, /--build-slot-size:\s*(?:vh|clamp|round|calc)\s*\(/, 'the desktop slot size never shrinks from viewport height')
-  assert.doesNotMatch(style, /--build-(?:stack-height|layout-height|dofus-gap)\s*:/)
-
-  assert.match(layout, /grid-template-columns:\s*var\(--bp-set-bonus-card-width\) repeat\(6, var\(--build-slot-size\)\) var\(--bp-set-bonus-card-width\);/)
-  assert.doesNotMatch(layout, /minmax\(148px, 198px\)|\b74px\b|calc\(/)
+  assert.match(stage, /--build-slot-size:\s*var\(--bp-geo-slot\);/)
+  assert.match(stage, /--build-slot-gap:\s*var\(--bp-geo-gap\);/)
+  assert.match(stage, /--bp-set-bonus-card-width:\s*var\(--bp-geo-bonus\);/)
+  assert.equal(geometry.match(/--build-slot-size\s*:/g)?.length, 1)
+  assert.equal(geometry.match(/--build-slot-gap\s*:/g)?.length, 1)
+  assert.match(layout, /grid-template-columns:\s*var\(--bp-geo-center-tracks\);/)
   assert.match(layout, /grid-template-rows:\s*repeat\(6, var\(--build-slot-size\)\);/)
-  assert.match(layout, /gap:\s*var\(--build-slot-gap\);/)
-  assert.match(layout, /left:\s*var\(--build-layout-snap-x, 0px\);/)
-  assert.match(slots, /grid-row:\s*1 \/ span 5;/)
-  assert.match(slots, /grid-template-rows:\s*repeat\(5, var\(--build-slot-size\)\);/)
-  assert.match(slots, /gap:\s*var\(--build-slot-gap\);/)
-  assert.match(leftSlots, /grid-column:\s*2;/)
-  assert.match(rightSlots, /grid-column:\s*7;/)
-  assert.match(center, /grid-column:\s*3 \/ span 4;/)
-  assert.match(center, /grid-row:\s*1 \/ span 5;/)
+  assert.match(layout, /row-gap:\s*var\(--build-slot-gap\);/)
+  assert.match(layout, /column-gap:\s*0;/)
   assert.match(layout, /height:\s*100%;/)
   assert.match(layout, /align-content:\s*start;/)
   assert.match(bonusHost, /position:\s*absolute;/)
   assert.match(bonusHost, /width:\s*stretch;/)
-  assert.match(bonusHost, /height:\s*auto;/)
   assert.match(bonusHost, /bottom:\s*var\(--dc-space-panel\);/)
   assert.match(bonusHost, /overflow:\s*visible;/)
   assert.doesNotMatch(bonusHost, /(?:overflow|overflow-y)\s*:\s*(?:auto|scroll|hidden)/)
-  assert.match(leftSets, /grid-column:\s*1\s*\/\s*2;/)
-  assert.match(rightSets, /grid-column:\s*8\s*\/\s*9;/)
-  assert.match(cssRule(style, '.set-bonus-stack'), /gap:\s*var\(--build-slot-gap\);/)
-  assert.match(dofus, /grid-column:\s*2 \/ span 6;/)
-  assert.match(dofus, /grid-row:\s*6;/)
-  assert.match(dofus, /grid-template-columns:\s*repeat\(6, var\(--build-slot-size\)\);/)
-  assert.match(dofus, /gap:\s*var\(--build-slot-gap\);/)
-  assert.doesNotMatch(dofus, /space-between|gap:\s*0/)
-  assert.match(compactSlot, /width:\s*var\(--build-slot-size\);[\s\S]*?height:\s*var\(--build-slot-size\);/)
-  assert.match(compactSlot, /--build-slot-image-track:\s*62px;/)
-  assert.match(compactSlot, /padding:\s*0;/)
+  for (const [selector, column] of [
+    ['.set-bonus-host.left', '1 / 2'], ['.set-bonus-host.right', '15 / 16'],
+    ['.character-slots.left', '3'], ['.character-slots.right', '13'],
+    ['.character-center', '5 / 12'], ['.dofus-slot-row', '3 / 14'],
+  ]) assert.ok(cssRule(geometry, '.app-shell ' + selector).includes('grid-column: ' + column + ';'))
+  assert.match(combined('.dofus-slot-row'), /grid-template-columns:\s*var\(--bp-geo-slot-tracks\);/)
+  assert.match(cssRule(style, '.character-slots'), /grid-template-rows:\s*repeat\(5, var\(--build-slot-size\)\);/)
+  assert.match(cssRule(style, '.compact-slot-card'), /padding:\s*0;/)
   assert.match(portrait, /width:\s*100%;[\s\S]*?height:\s*100%;/)
   assert.doesNotMatch(portrait, /calc\(|268px/)
-
-  assert.deepEqual({
-    frameWidth: 4 * 88 + 3 * 8,
-    frameHeight: 5 * 88 + 4 * 8,
-    totalWidth: 6 * 88 + 5 * 8,
-    totalHeight: 6 * 88 + 5 * 8,
-  }, {
-    frameWidth: 376,
-    frameHeight: 472,
-    totalWidth: 568,
-    totalHeight: 568,
-  })
-  assert.doesNotMatch(style, /\b(?:296|372|448|328|412|496|376|472|568)px\b/, 'derived dimensions must never become CSS owners')
+  const g = deriveBuildGeometry(1920)
+  assert.deepEqual([g.slot, g.mini, g.bonus, g.portraitWidth, g.portraitHeight], [96, 40, 200, 408, 512])
+  for (const width of [1920, 2560, 3840]) {
+    const value = deriveBuildGeometry(width)
+    assert.equal(value.slot, Math.round(96 * width / 1920))
+    assert.equal(value.center, 2 * value.bonus + 6 * value.slot + value.centerSpaces.reduce((a,b) => a+b, 0))
+    assert.ok([value.portraitWidth, value.portraitHeight, ...value.centerSpaces].every(Number.isInteger))
+  }
 
   const app = read('src/App.vue')
   assert.match(app, /const characterLayoutSnapX = ref\(0\)/)
@@ -350,26 +322,26 @@ test('the desktop equipment composition keeps its fixed 88 px matrix while Bonus
   assert.match(adapter, /window\.addEventListener\('buildplanner:liquid-layout-change', handleLiquidLayoutChange\)/)
   assert.match(adapter, /window\.removeEventListener\('buildplanner:liquid-layout-change', handleLiquidLayoutChange\)/)
 
-  const emptySlot = cssRule(style, '.icon-empty-slot')
-  const emptyIcon = cssRule(style, '.empty-slot-icon')
-  assert.match(emptySlot, /width:\s*min\(74px, 100%\);/)
-  assert.match(emptySlot, /height:\s*min\(74px, 100%\);/)
+  const emptySlot = cssRule(style, '.icon-empty-slot') + cssRule(geometry, '.app-shell .icon-empty-slot')
+  const emptyIcon = cssRule(style, '.empty-slot-icon') + cssRule(geometry, '.app-shell .empty-slot-icon')
+  assert.match(emptySlot, /width:\s*min\(var\(--bp-geo-s74\), 100%\);/)
+  assert.match(emptySlot, /height:\s*min\(var\(--bp-geo-s74\), 100%\);/)
   assert.match(emptySlot, /align-items:\s*center;/)
   assert.match(emptySlot, /justify-content:\s*center;/)
-  assert.match(emptyIcon, /width:\s*min\(66px, 100%\);/)
-  assert.match(emptyIcon, /height:\s*min\(66px, 100%\);/)
+  assert.match(emptyIcon, /width:\s*min\(var\(--bp-geo-s66\), 100%\);/)
+  assert.match(emptyIcon, /height:\s*min\(var\(--bp-geo-s66\), 100%\);/)
   assert.match(emptyIcon, /object-fit:\s*contain;/)
 })
 
 test('image-only equipment shells use explicit centered tracks instead of sizing padding', () => {
   const style = read('src/style.css')
-  const compactSlot = cssRule(style, '.compact-slot-card')
+  const compactSlot = cssRule(style, '.compact-slot-card') + cssRule(read('src/compositions/buildGeometry.css'), '.app-shell .compact-slot-card')
   const slotImage = cssRule(style, '.slot-card.filled .icon-slot-item img,\n.slot-card.filled .icon-slot-item .image-fallback')
   const iconWrapper = cssRule(style, '.icon-slot-item')
   const conditionSlot = cssRule(style, '.condition-issues-card__slot')
   const savedImage = cssRule(style, '.saved-build-slot img')
 
-  assert.match(compactSlot, /--build-slot-image-track:\s*62px;/)
+  assert.match(compactSlot, /--build-slot-image-track:\s*var\(--bp-geo-s62\);/)
   assert.match(compactSlot, /padding:\s*0;/)
   assert.match(iconWrapper, /padding:\s*0;/)
   assert.match(slotImage, /width:\s*var\(--build-slot-image-track\);[\s\S]*?height:\s*var\(--build-slot-image-track\);/)

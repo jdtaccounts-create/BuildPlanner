@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
+import { geometryFixtureCss } from './helpers/buildGeometryFixture'
 
 const root = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
@@ -17,7 +18,7 @@ const fonts = readFileSync(fontPath, 'utf8').replace(/url\(['"]?([^)'"\s]+)['"]?
 test('Conditions measures its four-line capacity with the resolved multiline typography', () => {
   const measure = app.slice(app.indexOf('function measureConditionSafeNameWidth'), app.indexOf('function conditionIssueCardMeasure'))
   assert.match(measure, /font:var\(--dc-type-label\)/)
-  assert.match(measure, /line-height:1\.5/)
+  assert.match(measure, /line-height:var\(--dc-type-label-multiline-line-box\)/)
   assert.match(measure, /Number\.parseFloat\(getComputedStyle\(witness\)\.lineHeight\)/)
   assert.match(measure, /Math\.ceil\(witness\.getBoundingClientRect\(\)\.height \/ lineHeight\)/)
   assert.match(measure, /lineCount <= 4/)
@@ -29,11 +30,11 @@ test('canonical wrapped titles preserve Conditions card geometry and natural Bon
   const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true })
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
-    await page.setContent(`<style>${css}\n${uiCss}\n${fonts}</style>
+    await page.setContent(`<style>${css}\n${uiCss}\n${fonts}\n${geometryFixtureCss(1920)}</style>
       ${[1, 2, 3, 4].map(lines => `<div class="condition-issues-card dc-frost-panel" style="--condition-card-width:400px;--condition-card-spacer-width:8px;--condition-block-width:100px;--condition-identity-target:72px">
         <div class="condition-issues-card__slot"></div><div class="condition-issues-card__identity"><strong>${Array(lines).fill('Panoplie').join(' ')}</strong><small>Coiffe</small></div>
       </div>`).join('')}
-      ${['Daïgoro', 'Panoplie de Supervizœuf'].map(name => `<article class="set-bonus-card" style="width:202px;border:1px solid transparent"><header><h3>${name}</h3><span>2/3</span></header></article>`).join('')}`)
+      <div class="app-shell">${['Daïgoro', 'Panoplie de Supervizœuf'].map(name => `<article class="set-bonus-card" style="width:200px;border:1px solid transparent"><header><h3>${name}</h3><span>2/3</span></header></article>`).join('')}</div>`)
     await page.evaluate(() => document.fonts.ready)
     for (const theme of ['dark', 'light']) {
       const result = await page.evaluate(theme => {
@@ -60,7 +61,7 @@ test('canonical wrapped titles preserve Conditions card geometry and natural Bon
       assert.deepEqual(result.conditions.map(c => c.nameHeight), [21, 42, 63, 84], theme)
       assert.deepEqual(result.conditions.map(c => c.rows), ['58px 58px', '58px 58px', '63px 53px', '84px 32px'], theme)
       for (const card of result.conditions) {
-        assert.equal(card.height, 146)
+        assert.equal(card.height, 134, '116px slot + two canonical 8px panel insets and 1px borders')
         assert.equal(card.slot, 116)
         assert.deepEqual(card.type, ['14px', '800', '21px', 'clip', 'none'])
         assert.deepEqual(card.categoryType.slice(0, 3), ['12px', '700', '12px'])
@@ -69,8 +70,8 @@ test('canonical wrapped titles preserve Conditions card geometry and natural Bon
       }
       assert.deepEqual(result.bonus.map(c => c.titleHeight), [21, 42])
       for (const card of result.bonus) {
-        assert.equal(card.width, 202)
-        assert.equal(card.padding, '8px')
+        assert.equal(card.width, 200)
+        assert.equal(card.padding, '7px', '8px outer inset includes the unscaled 1px border')
         assert.deepEqual(card.type, ['14px', '800', '21px', 'clip', 'none'])
       }
     }

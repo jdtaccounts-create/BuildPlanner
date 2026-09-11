@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { test } from 'node:test'
 
 const projectRoot = resolve(import.meta.dirname, '..')
+const geometry = readFileSync(resolve(projectRoot, 'src/compositions/buildGeometry.css'), 'utf8')
 
 test('BuildPlanner allocation uses the public dense numeric field contract without local geometry', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
@@ -23,7 +24,7 @@ test('the compact labelled number keeps its own single-shell contract', () => {
   assert.match(app, /@input="handleCharacterLevelInputEvent"[\s\S]*?@blur="commitCharacterLevelEdit"[\s\S]*?@keydown\.enter\.prevent="commitCharacterLevelEditFromKeyboard"[\s\S]*?@wheel\.prevent\.stop="adjustCharacterLevelWithWheel\(\$event\)"/)
   assert.match(app, /function handleCharacterLevelInput\(value: string\): void \{[\s\S]*?characterLevelDraft\.value = value/)
   assert.match(app, /function handleCharacterLevelInputEvent\(event: Event\): void \{[\s\S]*?handleCharacterLevelInput/)
-  assert.match(styles, /\.character-header-level \{[\s\S]*?width: 114px;/)
+  assert.match(geometry, /\.app-shell \.character-header-level \{ width: var\(--bp-geo-s114\); \}/)
 })
 
 test('the character header is a covered BuildPlanner composition of stable primitives', () => {
@@ -34,10 +35,13 @@ test('the character header is a covered BuildPlanner composition of stable primi
   assert.match(app, /class="character-header"[\s\S]*?class="character-header-group"[\s\S]*?<DcSegmentedChoice[\s\S]*?class="character-header-gender"[\s\S]*?<DcField[\s\S]*?class="character-header-build-name"[\s\S]*?variant="text"[\s\S]*?<DcCompactLabeledNumber class="character-header-level">/)
   assert.doesNotMatch(app, /data-liquid-emitter="gender"/)
   assert.doesNotMatch(app, /data-frost-surface[^\n]*character-header-gender/)
-  assert.match(styles, /\.character-header \{[\s\S]*?container-type: inline-size;[\s\S]*?display: flex;[\s\S]*?justify-content: center;[\s\S]*?height: var\(--dc-control-compact-height\);/)
-  assert.match(styles, /\.character-header-group \{[\s\S]*?gap: var\(--dc-space-panel\);[\s\S]*?width: fit-content;[\s\S]*?max-inline-size: 100%;/)
-  assert.match(styles, /\.character-header-gender \{[\s\S]*?width: 130px;/)
-  assert.match(styles, /\.character-header-build-name \{[\s\S]*?field-sizing: content;[\s\S]*?inline-size: calc-size\(auto, round\(up, size, 2px\)\);[\s\S]*?min-inline-size: 200px;[\s\S]*?max-inline-size: calc\(100cqi - 130px - 114px - var\(--dc-space-panel\) - var\(--dc-space-panel\)\);/)
+  assert.match(styles, /\.character-header \{[^}]*container-type: inline-size;[^}]*height: var\(--dc-control-compact-height\);/)
+  assert.match(geometry, /\.app-shell \.character-header \{\s*display: grid;\s*grid-template-columns: var\(--bp-geo-header-leading-space, 0px\) max-content minmax\(0, 1fr\);/)
+  assert.match(styles, /\.character-header-group \{[^}]*width: fit-content;[^}]*max-inline-size: 100%;/)
+  assert.match(geometry, /\.character-header-group \{ height: var\(--dc-control-compact-height\); gap: var\(--bp-geo-gap\);/)
+  assert.match(geometry, /\.character-header-gender \{ width: var\(--bp-geo-s130\);/)
+  assert.match(styles, /\.character-header-build-name \{[^}]*field-sizing: content;[^}]*inline-size: calc-size\(auto, round\(up, size, 2px\)\);/)
+  assert.match(geometry, /\.character-header-build-name \{\s*min-inline-size: var\(--bp-geo-s200\);\s*max-inline-size: calc\(100cqi - var\(--bp-geo-s130\) - var\(--bp-geo-s114\) - var\(--dc-space-panel\) - var\(--dc-space-panel\)\);/)
   assert.doesNotMatch(styles.match(/\.character-header-(?:group|build-name) \{[\s\S]*?(?=\n\})/g)?.join('\n') ?? '', /(?:272|544)px/)
   assert.match(app, /<div class="character-class-row">[\s\S]*?<DcAction[\s\S]*?v-if="hasConditionIssues"[\s\S]*?class="build-condition-alert"[\s\S]*?variant="text"[\s\S]*?density="dense"[\s\S]*?material="colored"[\s\S]*?semantic-state="danger"[\s\S]*?data-app-tooltip="Problèmes de conditions"[\s\S]*?<q-icon name="error_outline"\s*\/>[\s\S]*?Conditions \(\$\{conditionIssues\.length\}\)/)
   assert.match(app, /function openConditionIssues\(event: MouseEvent\): void \{\s+event\.stopPropagation\(\)\s+conditionIssueDialogOpen\.value = true/)

@@ -48,7 +48,6 @@
   --radius-md: 14px;
   --radius-sm: 10px;
   --space-8: 8px;
-  --space-14: 14px;
   /* Contrat de composition du shell desktop BuildPlanner : cette largeur ne
      décrit aucune taille générique de primitive du package commun. */
   --dc-shell-side-panel-width: 400px;
@@ -255,7 +254,7 @@ button {
   position: relative;
   z-index: 1;
   height: 100vh;
-  padding: var(--dc-space-panel);
+
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   background: transparent;
@@ -396,7 +395,7 @@ input {
 }
 
 .search-icon-button .q-icon {
-  font-size: 21px;
+
 }
 
 .search-icon-button:hover {
@@ -428,7 +427,7 @@ input {
 }
 
 .search-filter-button .q-icon {
-  font-size: 19px;
+
 }
 
 .search-filter-button small {
@@ -859,9 +858,6 @@ input {
   margin: 0;
   appearance: none;
 }
-
-
-
 
 .panel-heading {
   min-height: 64px;
@@ -2880,11 +2876,7 @@ input[type='number']::-webkit-outer-spin-button {
      frères dans app-shell, sans remonter la scène entière avec leur contenu. */
   min-height: 0;
   display: grid;
-  grid-template-columns:
-    var(--dc-shell-side-panel-width)
-    minmax(0, 1fr)
-    var(--dc-shell-side-panel-width);
-  gap: var(--dc-space-panel);
+
 }
 
 .build-panel,
@@ -2905,7 +2897,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .build-panel {
   --build-content-center-offset: 28px;
-  --build-search-field-height: 40px;
+  --build-search-field-height: var(--dc-field-search-height);
   --build-search-inset: var(--scroll-edge);
   position: relative;
   display: grid;
@@ -2960,7 +2952,7 @@ input[type='number']::-webkit-outer-spin-button {
 .build-search-row .q-field__prepend {
   display: flex;
   align-items: center;
-  gap: 2px;
+
 }
 
 .search-icon-button {
@@ -2980,15 +2972,13 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .search-icon-button .q-icon {
-  font-size: 21px;
+
 }
 
 .search-icon-button:hover {
   color: var(--text);
   background: var(--button);
 }
-
-
 
 .slot-picker-panel {
   position: absolute;
@@ -3009,8 +2999,6 @@ input[type='number']::-webkit-outer-spin-button {
   box-shadow: var(--shadow-lg);
   backdrop-filter: blur(18px);
 }
-
-
 
 .equipped-slot-details {
   position: fixed;
@@ -3235,6 +3223,15 @@ input[type='number']::-webkit-outer-spin-button {
   line-height: 1;
 }
 
+.characteristic-field-header-actions {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-self: start;
+  justify-self: start;
+  gap: var(--dc-space-content);
+}
+
 /* Search rich-choice: local prototype. Material stays in the public package;
    the workspace owns available space, not a second Liquid recipe. */
 .search-choice-workspace {
@@ -3251,10 +3248,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .search-choice-header {
   display: grid;
-  grid-template-columns: var(--dc-shell-side-panel-width) minmax(0, 1fr) var(--dc-shell-side-panel-width);
-  column-gap: var(--dc-space-panel);
-  padding: var(--dc-liquid-structural-inset);
-  padding-bottom: 0;
+
   min-width: 0;
 }
 
@@ -3276,21 +3270,19 @@ input[type='number']::-webkit-outer-spin-button {
   position: static;
   margin-top: var(--dc-space-content);
 }
-
 .search-choice-workspace__inset {
-  padding: var(--dc-liquid-structural-inset);
+
   min-width: 0;
   min-height: 0;
 }
 
 .search-choice-grid {
   display: grid;
-  /* C7: exact integer tracks at the certified desktop widths 1920/2560/3840.
-     Other widths are best-effort: no quantization or hidden residual space. */
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  /* Eight fixed card tracks; only spacer tracks absorb remainders. */
+
   align-content: start;
   align-items: stretch;
-  gap: var(--dc-space-content);
+
   min-width: 0;
 }
 
@@ -3298,7 +3290,7 @@ input[type='number']::-webkit-outer-spin-button {
   grid-column: 1 / -1;
   margin: 0;
   font: var(--dc-type-content);
-  line-height: 1.5;
+  line-height: var(--dc-type-content-multiline-line-box);
   color: var(--dc-gray-165-045);
 }
 
@@ -3307,7 +3299,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   color: var(--dc-gray-245-005);
   font: var(--dc-type-content);
-  line-height: 1.5;
+  line-height: var(--dc-type-content-multiline-line-box);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3341,7 +3333,7 @@ input[type='number']::-webkit-outer-spin-button {
 .search-rich-card__representation {
   display: grid;
   /* Existing local representation size, not a shared foundation. */
-  grid-template-columns: 48px minmax(0, 1fr);
+
   gap: var(--dc-space-content);
   align-items: center;
   min-width: 0;
@@ -3385,7 +3377,7 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
   /* UI type-label-ui-multiline: explicit composition, Design System § 7. */
   font: var(--dc-type-label);
-  line-height: 1.5;
+  line-height: var(--dc-type-label-multiline-line-box);
 }
 
 .search-rich-card__meta,
@@ -3505,8 +3497,6 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
 }
 
-
-
 .equipment-choice-card {
   width: 100%;
   min-width: 0;
@@ -3522,7 +3512,6 @@ input[type='number']::-webkit-outer-spin-button {
   cursor: pointer;
   transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
 }
-
 
 .equipment-choice-card:hover {
   border-color: color-mix(in srgb, var(--accent) 68%, var(--stroke));
@@ -4125,16 +4114,14 @@ input[type='number']::-webkit-outer-spin-button {
   grid-template-rows: auto auto;
   justify-items: center;
   align-items: center;
-  /* Le bloc personnage utilise une cadence structurelle de 14 px, jusqu'à la
-     scène comprise. Les groupes de boutons compacts gardent leur rythme 8 px. */
-  gap: var(--space-14);
-  padding: 0 var(--scroll-edge) var(--space-14);
+  /* Generic structure follows the shared panel rhythm. */
+
 }
 
 .character-class-row {
   position: relative;
   width: 100%;
-  min-height: 34px;
+
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas: 'condition classes actions';
@@ -4213,28 +4200,6 @@ input[type='number']::-webkit-outer-spin-button {
   /* Composition desktop BuildPlanner : la piste reste fixe. La future
      stratégie petite fenêtre (min-size, scroll ou responsive structurel) est
      un chantier distinct ; un contrôle ne rétrécit pas pour y répondre. */
-  --build-slot-size: 88px;
-  --build-slot-gap: var(--dc-space-content);
-  /* D4 Bonus Pano : largeur de carte dérivée de quatre mini-slots, de leurs
-     trois intervalles, des deux insets et des deux bords matériels. */
-  --bp-set-bonus-mini-slot-size: 40px;
-  --bp-set-bonus-item-image-size: 32px;
-  --bp-set-bonus-mini-grid-width: calc(
-    var(--bp-set-bonus-mini-slot-size)
-    + var(--bp-set-bonus-mini-slot-size)
-    + var(--bp-set-bonus-mini-slot-size)
-    + var(--bp-set-bonus-mini-slot-size)
-    + var(--dc-space-content)
-    + var(--dc-space-content)
-    + var(--dc-space-content)
-  );
-  --bp-set-bonus-card-width: calc(
-    var(--bp-set-bonus-mini-grid-width)
-    + var(--dc-space-content)
-    + var(--dc-space-content)
-    + var(--dc-material-border-width)
-    + var(--dc-material-border-width)
-  );
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -4262,15 +4227,15 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   min-height: 0;
   height: 100%;
-  padding: 0 var(--dc-space-panel);
+  padding-block: 0;
   display: grid;
-  grid-template-columns: var(--bp-set-bonus-card-width) repeat(6, var(--build-slot-size)) var(--bp-set-bonus-card-width);
+
   grid-template-rows: repeat(6, var(--build-slot-size));
-  justify-content: center;
+
   align-items: stretch;
   align-content: start;
   align-self: start;
-  gap: var(--build-slot-gap);
+  row-gap: var(--build-slot-gap);
   margin-top: 0;
   overflow: visible;
   transform: translateY(0);
@@ -4296,11 +4261,11 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .set-bonus-host.left {
-  grid-column: 1 / 2;
+
 }
 
 .set-bonus-host.right {
-  grid-column: 8 / 9;
+
 }
 
 .set-bonus-scroll-viewport {
@@ -4339,11 +4304,11 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .character-slots.left {
-  grid-column: 2;
+
 }
 
 .character-slots.right {
-  grid-column: 7;
+
 }
 
 .slot-line {
@@ -4372,7 +4337,7 @@ input[type='number']::-webkit-outer-spin-button {
 .set-accent-bronze { --set-accent: #b7835d; }
 
 .compact-slot-card {
-  --build-slot-image-track: 62px;
+
   position: relative;
   width: var(--build-slot-size);
   height: var(--build-slot-size);
@@ -4444,8 +4409,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .icon-empty-slot {
-  width: min(74px, 100%);
-  height: min(74px, 100%);
+
   min-height: 0;
   border-radius: 0;
   font-size: 11px;
@@ -4468,8 +4432,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .empty-slot-icon {
-  width: min(66px, 100%);
-  height: min(66px, 100%);
+
   object-fit: contain;
   opacity: .72;
   filter: grayscale(.35) brightness(1.18) drop-shadow(0 3px 5px rgba(0, 0, 0, .3));
@@ -4491,7 +4454,7 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   align-content: start;
   gap: var(--dc-space-content);
-  padding: var(--dc-space-content);
+
   cursor: pointer;
 }
 
@@ -4509,7 +4472,7 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--dc-gray-245-005);
   font: var(--dc-type-label);
   /* Composition canonique type-label-ui-multiline : wrap autorisé. */
-  line-height: 1.5;
+  line-height: var(--dc-type-label-multiline-line-box);
 }
 
 .set-bonus-card header > span {
@@ -4528,8 +4491,8 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .set-bonus-items {
-  grid-template-columns: repeat(4, var(--bp-set-bonus-mini-slot-size));
-  gap: var(--dc-space-content);
+
+  row-gap: var(--dc-space-content);
 }
 
 .set-bonus-items > .set-bonus-item {
@@ -4599,7 +4562,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .character-center {
-  grid-column: 3 / span 4;
+
   grid-row: 1 / span 5;
   position: relative;
   min-width: 0;
@@ -4676,7 +4639,6 @@ input[type='number']::-webkit-outer-spin-button {
   box-shadow: none;
 }
 
-
 .build-library-dialog {
   position: fixed;
   z-index: 85;
@@ -4706,11 +4668,11 @@ input[type='number']::-webkit-outer-spin-button {
 .build-library-head {
   position: relative;
   min-height: 62px;
-  padding: var(--space-14);
+  padding: var(--dc-space-panel);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   border-bottom: 1px solid var(--stroke);
 }
 
@@ -4733,8 +4695,8 @@ input[type='number']::-webkit-outer-spin-button {
 
 .build-library-head-actions {
   position: absolute;
-  top: var(--space-14);
-  right: var(--space-14);
+  top: var(--dc-space-panel);
+  right: var(--dc-space-panel);
 }
 
 .build-library-head-actions > .q-btn {
@@ -4756,11 +4718,11 @@ input[type='number']::-webkit-outer-spin-button {
 
 .build-library-filters {
   min-width: 0;
-  padding: var(--space-14);
+  padding: var(--dc-space-panel);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   border-bottom: 1px solid var(--stroke);
 }
 
@@ -4823,7 +4785,7 @@ input[type='number']::-webkit-outer-spin-button {
 .build-library-tag-filter-segment > .dc-library-tag-control,
 .build-library-budget-filter > .dc-library-budget-control {
   width: 28px;
-  min-width: 28px;
+  min-width: var(--dc-control-compact-height);
   padding: 0;
   display: grid;
   place-items: center;
@@ -4857,7 +4819,7 @@ input[type='number']::-webkit-outer-spin-button {
   border: 0;
   padding: var(--dc-liquid-content-inset);
   grid-template-rows: 34px auto minmax(0, 1fr);
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   position: relative;
   z-index: 1;
   box-shadow: none;
@@ -4941,9 +4903,9 @@ input[type='number']::-webkit-outer-spin-button {
 
 .build-library-title {
   grid-column: 2;
-  height: 34px;
+  height: var(--dc-action-control-size);
   min-width: 166px;
-  padding: 0 14px;
+  padding: 0 var(--dc-space-panel);
   display: grid;
   place-items: center;
 }
@@ -4965,7 +4927,7 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   border: 0;
 }
 
@@ -4979,12 +4941,10 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
 }
 
-/* Tags, budget et remise à zéro forment un seul groupe Frost compact. Leur
-   support 34 px garde 3 px visuels autour des contrôles 28 px (1 px de bord
-   matériel + 2 px de padding) ; les 14 px restent entre ce groupe, la
-   recherche, les cartes et le bord de la lentille. */
+/* Le rack commun possède son inset ; la séparation des groupes compacts
+   consomme l'espacement structurel, sans recopier sa métrique de référence. */
 .build-library-filter-panel.build-library-filter-controls {
-  --library-filter-category-gap: 14px;
+  --library-filter-category-gap: var(--dc-space-panel);
   width: max-content;
   max-width: 100%;
   display: flex;
@@ -5072,7 +5032,7 @@ input[type='number']::-webkit-outer-spin-button {
   grid-auto-rows: 378px;
   align-content: start;
   justify-content: start;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   overflow-y: auto;
 }
 
@@ -5100,7 +5060,7 @@ input[type='number']::-webkit-outer-spin-button {
   width: 100%;
   height: 100%;
   min-width: 0;
-  padding: var(--space-14);
+  padding: var(--dc-space-panel);
   display: grid;
   grid-template-rows: auto 250px auto auto;
   align-content: start;
@@ -5311,8 +5271,8 @@ input[type='number']::-webkit-outer-spin-button {
 
 .saved-build-actions {
   position: absolute;
-  top: var(--space-14);
-  right: var(--space-14);
+  top: var(--dc-space-panel);
+  right: var(--dc-space-panel);
   z-index: 1;
 }
 
@@ -5384,10 +5344,10 @@ input[type='number']::-webkit-outer-spin-button {
   box-sizing: border-box;
   min-width: 0;
   width: var(--condition-card-width);
-  height: 146px;
+  height: calc(116px + 2 * (var(--dc-space-panel) + var(--dc-material-border-width)));
   flex: 0 0 var(--condition-card-width);
   display: grid;
-  grid-template-columns: 116px 8px max-content var(--condition-card-spacer-width) var(--condition-block-width, max-content);
+  grid-template-columns: 116px var(--dc-space-content) max-content var(--condition-card-spacer-width) var(--condition-block-width, max-content);
   align-items: center;
   padding: var(--dc-space-panel);
   color: var(--dc-text);
@@ -5430,7 +5390,7 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--dc-text);
   font: var(--dc-type-label);
   /* Composition canonique type-label-ui-multiline : quatre lignes au plus. */
-  line-height: 1.5;
+  line-height: var(--dc-type-label-multiline-line-box);
   overflow-wrap: normal;
   word-break: normal;
 }
@@ -5607,8 +5567,8 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .class-picker {
-  --class-choice-size: 28px;
-  --class-choice-gap: 2px;
+  --class-choice-size: var(--dc-control-compact-height);
+
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
@@ -5638,10 +5598,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .class-choice img {
-  width: 24px;
-  height: 24px;
-  max-width: 24px;
-  max-height: 24px;
+
   object-fit: contain;
   transform: none;
 }
@@ -5854,21 +5811,21 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .dofus-slot-row {
-  grid-column: 2 / span 6;
+
   grid-row: 6;
   width: 100%;
   justify-self: center;
   display: grid;
-  grid-template-columns: repeat(6, var(--build-slot-size));
-  gap: var(--build-slot-gap);
+
+  row-gap: var(--build-slot-gap);
 }
 
 .stats-list {
   min-height: 0;
-  padding: var(--dc-space-panel);
+
   display: grid;
   align-content: start;
-  gap: var(--dc-space-panel);
+
   overflow-y: auto;
   scrollbar-gutter: auto;
 }
@@ -5886,10 +5843,10 @@ input[type='number']::-webkit-outer-spin-button {
 
 .characteristic-panel-content {
   min-height: 0;
-  padding: var(--dc-space-panel);
+
   display: grid;
   align-content: start;
-  gap: var(--dc-space-panel);
+
   overflow-y: auto;
   scrollbar-gutter: auto;
 }
@@ -6133,7 +6090,6 @@ input[type='number']::-webkit-outer-spin-button {
   grid-column: base-start / parcho-end;
 }
 
-
 .summary-card {
   min-width: 0;
   display: grid;
@@ -6317,7 +6273,7 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
-  margin: 0 var(--dc-space-panel) var(--dc-space-panel);
+  margin-block: 0 var(--dc-space-panel);
   padding: 0;
   overflow: hidden;
 }
@@ -6346,13 +6302,12 @@ input[type='number']::-webkit-outer-spin-button {
 .global-forgemagie-panel .empty-state.compact {
   color: var(--dc-gray-165-045);
   font: var(--dc-type-content);
-  line-height: 1.5;
+  line-height: var(--dc-type-content-multiline-line-box);
 }
 
 .global-forgemagie-list.two-columns {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-
 
 .global-forgemagie-row strong,
 .global-forgemagie-row span {
@@ -6379,11 +6334,10 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .quick-exotic-panel {
-  /* +.01px neutralise l'imprécision binaire d'un quotient pourtant entier
-     (88 devenait 87.999… avant round(down)); elle ne change aucun palier réel. */
+  /* Integer EXO tracks are allocated by the product geometry module. */
   display: grid;
-  grid-template-columns: repeat(3, round(down, calc(((100% - var(--dc-space-content) - var(--dc-space-content)) / 3) + .01px), 1px));
-  gap: var(--dc-space-content);
+
+  row-gap: var(--dc-space-content);
   width: 100%;
   max-width: 100%;
   justify-self: start;
@@ -6391,8 +6345,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .quick-exotic-toggle {
   min-width: 0;
-  height: 34px;
-  min-height: 34px;
+
   box-sizing: border-box;
   display: grid;
   justify-items: center;
@@ -6405,8 +6358,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .quick-exotic-toggle img {
-  width: 19px;
-  height: 19px;
+
   object-fit: contain;
 }
 
@@ -6415,7 +6367,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .quick-exotic-toggle > .q-icon {
-  font-size: 19px;
+
 }
 
 .set-palette-probes {
@@ -6605,11 +6557,9 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--dc-gray-165-045);
 }
 
-
-
 @media (max-width: 1280px) {
   .build-workspace {
-    grid-template-columns: minmax(250px, 320px) minmax(520px, 1fr) minmax(270px, 330px);
+
   }
 
 }
@@ -6671,7 +6621,7 @@ input[type='number']::-webkit-outer-spin-button {
   /* Tooltip simple couvert : rôle Contenu UI. */
   font: var(--dc-type-content);
   /* Composition multiligne : ce n'est pas une troisième typographie. */
-  line-height: 1.5;
+  line-height: var(--dc-type-content-multiline-line-box);
   pointer-events: none;
 }
 
@@ -6818,7 +6768,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .build-header-actions {
-  gap: 8px;
+
 }
 
 .build-header-actions .q-btn.frost-subpanel {
@@ -7148,7 +7098,7 @@ input[type='number']::-webkit-outer-spin-button {
 /* Les fenêtres de panoplie suivent les mêmes insets : 14 px pour le panneau,
    8 px entre cartes Frost. */
 .item-set-piece-section {
-  padding: var(--space-14);
+  padding: var(--dc-space-panel);
 }
 
 .item-set-piece-grid {
@@ -7162,13 +7112,13 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-conflict-list {
-  gap: var(--space-14);
-  padding: var(--space-14);
+  gap: var(--dc-space-panel);
+  padding: var(--dc-space-panel);
 }
 
 .equipment-replacement-list {
-  gap: var(--space-14);
-  padding: var(--space-14);
+  gap: var(--dc-space-panel);
+  padding: var(--dc-space-panel);
 }
 
 /* Fenêtre de panoplie : même famille d'actions et de titres que le reste de
@@ -7180,8 +7130,8 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-dialog-controls {
-  top: var(--space-14);
-  right: var(--space-14);
+  top: var(--dc-space-panel);
+  right: var(--dc-space-panel);
   gap: var(--space-8);
 }
 
@@ -7189,12 +7139,12 @@ input[type='number']::-webkit-outer-spin-button {
    reçoit donc aucune teinte de panneau secondaire. */
 .item-set-piece-section,
 .item-set-bonus-section {
-  padding: var(--space-14);
+  padding: var(--dc-space-panel);
   background: transparent;
 }
 
 .item-set-dialog-head {
-  padding: var(--space-14);
+  padding: var(--dc-space-panel);
 }
 
 .item-set-bonus-section {
@@ -7283,7 +7233,7 @@ input[type='number']::-webkit-outer-spin-button {
   height: var(--item-set-dialog-height, auto);
   padding: var(--dc-liquid-content-inset);
   grid-template-rows: 34px minmax(0, 1fr);
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   border: 0 !important;
   border-radius: var(--dc-radius-liquid);
   background: transparent;
@@ -7305,7 +7255,7 @@ input[type='number']::-webkit-outer-spin-button {
   height: 34px;
   min-width: 166px;
   max-width: min(360px, calc(100vw - 340px));
-  padding: 0 var(--space-14);
+  padding: 0 var(--dc-space-panel);
   display: grid;
   place-items: center;
 }
@@ -7333,7 +7283,7 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
 }
 
 .item-set-piece-section,
@@ -7388,7 +7338,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   display: grid;
   grid-template-rows: 34px minmax(0, 1fr);
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   padding: var(--dc-liquid-content-inset);
   overflow: hidden;
   border: 0 !important;
@@ -7411,7 +7361,7 @@ input[type='number']::-webkit-outer-spin-button {
   height: 34px;
   min-width: min(320px, calc(100vw - 150px));
   max-width: min(620px, calc(100vw - 150px));
-  padding: 0 var(--space-14);
+  padding: 0 var(--dc-space-panel);
   display: grid;
   place-items: center;
 }
@@ -7436,7 +7386,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   display: grid;
   align-content: start;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -7445,7 +7395,7 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   grid-template-columns: repeat(var(--equipment-replacement-columns), var(--equipment-replacement-card-width));
   justify-content: start;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
 }
 
 .equipment-replacement-choice {
@@ -7464,7 +7414,7 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   align-content: start;
   gap: var(--space-8);
-  padding: var(--space-14);
+  padding: var(--dc-space-panel);
   border-radius: var(--radius-md);
 }
 
@@ -7522,7 +7472,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   display: grid;
   grid-template-rows: 34px minmax(0, 1fr);
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   padding: var(--dc-liquid-content-inset);
   overflow: hidden;
   border: 0 !important;
@@ -7548,7 +7498,7 @@ input[type='number']::-webkit-outer-spin-button {
   grid-column: 2;
   height: 34px;
   min-width: min(280px, calc(100vw - 150px));
-  padding: 0 var(--space-14);
+  padding: 0 var(--dc-space-panel);
   display: grid;
   place-items: center;
 }
@@ -7580,7 +7530,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   display: grid;
   align-content: start;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -7598,7 +7548,7 @@ input[type='number']::-webkit-outer-spin-button {
   grid-template-columns: repeat(2, var(--item-set-conflict-card-width));
   justify-content: start;
   align-items: stretch;
-  gap: var(--space-14);
+  gap: var(--dc-space-panel);
 }
 
 .item-set-conflict-card.glass-surface .item-set-conflict-option {
@@ -7649,7 +7599,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (max-width: 720px) {
   .item-set-conflict-dialog {
-    padding: var(--space-14);
+    padding: var(--dc-space-panel);
   }
 
   .item-set-conflict-card.glass-surface {
@@ -7673,7 +7623,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (max-width: 720px) {
   .equipment-replacement-dialog {
-    padding: var(--space-14);
+    padding: var(--dc-space-panel);
   }
 
   .equipment-replacement-card.glass-surface {
@@ -7727,7 +7677,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (max-width: 720px) {
   .item-set-dialog {
-    padding: var(--space-14);
+    padding: var(--dc-space-panel);
   }
 
   .item-set-dialog-card.glass-surface {
@@ -7752,9 +7702,9 @@ input[type='number']::-webkit-outer-spin-button {
   /* La largeur de référence est le contenu réellement disponible du header,
      jamais le 544 px observé à un viewport donné. */
   container-type: inline-size;
-  display: flex;
+
   align-items: center;
-  justify-content: center;
+
   width: 100%;
   min-width: 0;
   height: var(--dc-control-compact-height);
@@ -7763,7 +7713,7 @@ input[type='number']::-webkit-outer-spin-button {
 .character-header-group {
   display: flex;
   align-items: center;
-  gap: var(--dc-space-panel);
+
   width: fit-content;
   max-inline-size: 100%;
   min-width: 0;
@@ -7771,7 +7721,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .character-header-gender {
   flex: 0 0 auto;
-  width: 130px;
+
 }
 
 .character-header-build-name {
@@ -7782,14 +7732,13 @@ input[type='number']::-webkit-outer-spin-button {
   /* L'arrondi pair préserve le centrage du groupe dans un header de largeur
      paire : la coque bordée reste sur des coordonnées CSS entières. */
   inline-size: calc-size(auto, round(up, size, 2px));
-  min-inline-size: 200px;
-  /* 130 + 14 + Nom + 14 + 114 : les bornes sont la géométrie intrinsèque
-     des deux voisins, pas une largeur historique de header. */
-  max-inline-size: calc(100cqi - 130px - 114px - var(--dc-space-panel) - var(--dc-space-panel));
+
+  /* Intrinsic field bounded by the two neighboring controls and gaps. */
+
   text-align: center;
 }
 
 .character-header-level {
   flex: 0 0 auto;
-  width: 114px;
+
 }

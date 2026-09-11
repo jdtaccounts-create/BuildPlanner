@@ -25,10 +25,10 @@ function layout(measures: readonly ConditionIssueCardMeasure[], viewportWidth = 
   return deriveConditionIssueGridLayout({
     itemCount: measures.length,
     viewportWidth,
-    overlayInset: 15,
+    overlayInset: 9,
     cardBorderWidth: 1,
     cardGap: 8,
-    cardPadding: 14,
+    cardPadding: 8,
     slotWidth: 116,
     measures,
   })
@@ -43,9 +43,9 @@ test('Conditions retains the fixed physical geometry and the four-card maximum',
 
   assert.equal(CONDITION_GRID_MAX_COLUMNS, 4)
   assert.equal(result.columns, 4)
-  assert.equal(result.commonCardMax, 454)
+  assert.equal(result.commonCardMax, 457)
   assert.deepEqual(result.rowWidths, [(4 * result.commonCardWidth) + (3 * 8), result.commonCardWidth])
-  assert.equal(result.dialogWidth, 30 + result.rowWidths[0])
+  assert.equal(result.dialogWidth, 18 + result.rowWidths[0])
 })
 
 test('A: several similarly small current names retain their own identities within one common card width', () => {
@@ -122,7 +122,7 @@ test('G: a median candidate that fits uses the raw current target directly', () 
 
   assert.equal(result.identityTargetRaw, 200)
   assert.equal(result.identityTarget, 200)
-  assert.ok(result.commonCardWidth <= 454)
+  assert.ok(result.commonCardWidth <= 457)
   assert.equal(result.hasGeometryContradiction, false)
 })
 
@@ -135,8 +135,8 @@ test('H: a candidate above the four-card cap is reduced only to the greatest saf
   ])
 
   assert.equal(result.identityTargetRaw, 200)
-  assert.equal(result.identityTarget, 92)
-  assert.equal(result.commonCardWidth, 454)
+  assert.equal(result.identityTarget, 107, 'smaller canonical insets free 15px of identity capacity')
+  assert.equal(result.commonCardWidth, 457)
   assert.equal(result.hasGeometryContradiction, false)
 })
 
@@ -147,7 +147,7 @@ test('I: an impossible four-card composition is detected without a silent fallba
   ])
 
   assert.equal(result.identityTarget, 300)
-  assert.equal(result.commonCardWidth, 623)
+  assert.equal(result.commonCardWidth, 611)
   assert.equal(result.hasGeometryContradiction, true)
   assert.equal(result.columns, 2)
 })
@@ -186,7 +186,11 @@ test('Conditions uses current runtime measurements, a dedicated spacer track, an
   assert.match(grid, /flex-wrap: wrap;/)
   assert.match(grid, /justify-content: center;/)
   assert.match(grid, /gap: var\(--dc-space-content\);/)
-  assert.match(card, /grid-template-columns: 116px 8px max-content var\(--condition-card-spacer-width\) var\(--condition-block-width, max-content\);/)
+  assert.match(card, /grid-template-columns: 116px var\(--dc-space-content\) max-content var\(--condition-card-spacer-width\) var\(--condition-block-width, max-content\);/)
+  for (const token of ['--dc-liquid-edge-reserve', '--dc-liquid-structural-inset', '--dc-material-border-width', '--dc-space-content', '--dc-space-panel']) {
+    assert.ok(app.includes(`readUiReferencePixels('${token}')`), token)
+  }
+  assert.doesNotMatch(app, /overlayInset: 15|cardPadding: 14|'800 14px Roboto'|'700 12px Roboto'/)
   assert.match(card, /width: var\(--condition-card-width\);/)
   assert.match(styles, /\.condition-issues-card__identity \{[\s\S]*?max-inline-size: var\(--condition-identity-target\);/)
   assert.match(styles, /\.condition-issues-card__identity strong \{\s*color: var\(--dc-text\);[\s\S]*?overflow-wrap: normal;[\s\S]*?word-break: normal;\s*\}/)

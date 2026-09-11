@@ -6,6 +6,94 @@
 
 ## Preuves communes à toute occurrence déclarée
 
+**11 septembre — GEOMETRY CANONIQUE : VALIDATION HUMAINE ET REPIN GIT.**
+
+Le runtime utilise `compositions/buildGeometry`, sans variante expérimentale.
+Le package UI canonique poussé est consommé depuis
+`6c4c43407af0047df0036c42cd2a9941f646bc47` ; **CANONICAL_UI_REPIN EFFECTUÉ**.
+L'exception locale DEV/QA n'est plus utilisée. Dist fonctionnel équivalent :
+135 fichiers identiques, six écarts de génération scoped/minification du catalogue.
+UI_LOCAL_READY = OUI ; BUILDPLANNER_LOCAL_READY = OUI.
+
+Le D typographique est résolu : projection indépendante des références UI,
+Label 14/21 → 19/28 → 28/42. **0/6 192 fractions structurelles** après correction
+(123 avant), sans modifier bord/rim 1, matière, focus ou rayons. Search, Bonus,
+mini-slots et titres mesurés dans l'app réelle aux 1920/1921/2560/3840.
+Les centrages internes historiques et l'ancien détaillé restent hors ownership.
+
+Les anciens COVERED touchés sont **recertifiés pour les impacts de cette migration** :
+Bonus Pano, Conditions, Stats principales/secondaires, Dommages/Résistances,
+Allocation, FM, Tags, header, bibliothèque et menus/actions. Preuves de l'app
+réelle et fixtures DOM/CSS publiques distinguées dans
+[BUILD_GEOMETRY.md](docs/BUILD_GEOMETRY.md#consumers--migration-et-recertification-locale).
+Conditions : inset public 9, cartes 134 dérivées/slots 116 conservés,
+16 témoins réels sans contradiction ; exception clavier inchangée.
+FM : viewportTabbable=false intact. Tags : fixture quatre rangées de contrôles32,
+hauteur170, ordre/workflow conservés. Bibliothèque : Search/Title32, rack38.
+Validation humaine des consumers affectés acquise. Le rack Bibliothèque est
+jugé trop haut et dégrade la relation gaps/boutons : dette visuelle non bloquante
+du futur chantier Bibliothèque, **non corrigée** dans ce checkpoint.
+
+Suite **238/238** (22 anciennes attentes/fixtures migrées), UI **101/101** ;
+géométrie8/8, machine7/7, ordre/interop2/2, builds/typechecks PASS.
+Validate/strict0, legacy696/dynamic28, boundaries/governance/diff PASS.
+Le delta legacy692→696 est +13 bindings UI calculés moins9 constantes retirées ;
+aucune baseline/fingerprint/allowlist modifiée, pas de nouvelle recette matière.
+Search reste **NON COVERED** ; quick filters **B — LOCAL JUSTIFIÉ / NON COVERED**.
+C5 focus/detailed filters/iconographie-Renvoi/renderer et <1920 restent différés.
+
+NEXT après checkpoint : audit fondations visuelles **typographie → iconographie
+→ rayons**, avant detailed filters et les autres sous-zones produit.
+Checkpoint ciblé autorisé ; aucune nouvelle correction produit ni promotion Search.
+Tauri/Vite5175 ouverts ; QA sans contrôle natif. DOCUMENTATION_DRIFT_PENDING OUI.
+
+### Historique des certifications avant le diff géométrique local
+
+**Geometry V5 — implémentée, EXPERIMENTAL / NON COVERED / HUMAN VALIDATION REQUIRED.**
+Clarification acquise : seules les structures possédées par V5 doivent être
+entières. Détaillé216,5/scrolls y290,5/h729,5 et centrages internes conservés.
+V5 remplace V4 : facteur largeur/1920, nearest entier, résidus dans les seuls
+gaps/gutters, border1 sans scale raster. Parité V3 fraîche1920 sans différence.
+À2560 : shell16/555/11/1396/11/555/16, slots128, minis53, cartes256,
+quick85×43/pistes37/48 ; centre19 espaces204, Search13 espaces140, sommes exactes.
+À3840 : briques×2, gaps16, remainder0. V5_STRUCTURAL_FRACTIONS=0 sur6192
+mesures incluant1921 ; fractions historiques exclues explicitement, pas effacées.
+Filtres51/ordre, détaillé52/Hunter, interactions, Renvoi/pagination PASS.
+Ciblés28/28, suite237/237, build/typecheck, strict0/legacy692/dynamic15,
+boundaries/governance/diff PASS. Aucun statut COVERED sous-jacent promu par V5.
+[Preuve et reprise V5](research/frontend-audit/EXPERIMENTAL_GEOMETRY_V5_2026-09-11.md).
+NEXT : validation humaine dans Tauri sur écran2K. Tauri/Vite5175 conservés ;
+QA isolée sans contrôle du bureau. UI/roadmap/rapports V0→V4 byte-identical.
+Les validations V4 ci-dessous sont historiques, pas le runtime actif. Drift conservé.
+
+**Geometry V4 — expérimentation DEV du 11 septembre 2026 : NON COVERED.**
+V3 validée humainement à1920. V4 remplace uniquement sa couche runtime pour
+centrer son canvas horizontal1920 commun à Build et Search, sans scaling.
+`build-workspace` : largeur1920, marges inline auto, insets12 ; le shell natif
+reste pleine largeur et conserve son fond. Aucun wrapper/offset par composant.
+Aux1920/2560/3840 : offsets0/320/960 symétriques, Search x12/332/972 et w1896.
+Parité exacte des mesures V3 à1920 pour Build équipé, Search et détaillé.
+Positions relatives/dimensions inchangées sur les trois largeurs :
+12/416/8/1048/8/416/12, centre1048, grille1032, cadre résultant408×512,
+slots96, minis40, EXO128, actions32, Search cartes192, gaps8 et résiduel0.
+
+**Filtres Search conservés — EXPERIMENTAL / HUMAN VALIDATION REQUIRED.**
+51 boutons64×32, pistes28/36, ordre11/11/15/14, détaillé52 et machine inchangés.
+QA isolée : états, molette/accélération/arrêt zéro, clic/Entrée/Espace et Tab,
+interopérabilité détaillé, pagination72→144 et Renvoi conservés. La capacité
+`-9999` reste tolérée pour le prototype, sans nouvelle décision ni correction.
+Ciblés24/24, suite233/233, build/typecheck et validateurs verts ;
+strict0/legacy693/dynamic14. Le +1 legacy correspond exclusivement à
+`--bp-geo-canvas-width:1920px` (référence expérimentale autorisée).
+[Preuve V4](research/frontend-audit/EXPERIMENTAL_GEOMETRY_V4_2026-09-11.md).
+Aucune nouvelle cassure de centrage observée ; pas de travail vertical,
+responsive<1920, renderer ou iconographie. Rapports V0/V1/V2/V3 byte-identical.
+Tauri/Vite5175 laissés ouverts, sans contrôle natif ; V4 a ensuite été rejetée
+humainement sur grand écran (mandat V5). Matériaux/UI, contrats, baselines et fingerprints
+inchangés. Les certifications ci-dessous décrivent le mode sous-jacent SANS
+expérience ; V4 ne les recertifie ni ne les promeut. Search reste NON COVERED.
+DOCUMENTATION_DRIFT_PENDING OUI.
+
 **Checkpoint Recherche riche — 10 septembre 2026 : validation humaine acquise.**
 C1/C2/C3/C4/C6/C7/C8a/C8b/C9 validés selon leurs périmètres, sans audit global
 de promotion. C5 : inline-action/rendu texte acquis, géométrie du focus différée.

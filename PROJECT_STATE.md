@@ -1,10 +1,84 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 10 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 11 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
 
+- **Geometry canonique — VALIDÉE HUMAINEMENT, repin Git effectué.**
+  UI_LOCAL_READY = OUI ; BUILDPLANNER_LOCAL_READY = OUI.
+  Le D typographique est résolu humainement : taille et line-box sont projetées
+  indépendamment depuis les références UI. Label 14/21 → 19/28 → 28/42
+  aux 1920/2560/3840 ; aucune surcharge locale 28 px.
+  **0 fraction structurelle sur 6 192 mesures**, contre 123 avant la décision.
+  Modules canoniques `compositions/buildGeometry` / `useBuildGeometry`, sans
+  runtime/flag V0→V5. Tests/fixtures migrés ; suite BuildPlanner **238/238**,
+  UI **101/101**, builds/typechecks, strict 0, boundaries/governance/diff PASS.
+  Legacy **696**, dynamic **28** : +13 projections bornées moins 9 constantes
+  retirées, aucune baseline/fingerprint modifiée.
+  Consumers COVERED affectés recertifiés pour cette migration : Bonus Pano,
+  Conditions, panneaux denses, Allocation, FM, Tags, header et bibliothèque /
+  menus/actions. Tests runtime réels + fixtures publics explicités dans
+  [la preuve canonique](docs/BUILD_GEOMETRY.md).
+  Search demeure **NON COVERED** ; quick filters **B — LOCAL JUSTIFIÉ / NON COVERED**.
+  UI canonique poussée et consommée par package/lock/installation :
+  `6c4c43407af0047df0036c42cd2a9941f646bc47`.
+  **CANONICAL_UI_REPIN EFFECTUÉ**, installation locale temporaire remplacée.
+  Équivalence dist : 135/141 byte-identical ; six fichiers ne diffèrent que
+  par les identifiants scoped du catalogue et noms minifiés, sans delta fonctionnel.
+  Référence1920 et ×2 exact3840 ; projections intermédiaires quantifiées.
+  **Dette Bibliothèque non bloquante : rack visuellement trop haut, relation
+  gaps/boutons à revoir dans son futur chantier ; pas corrigée ici.**
+  C5 focus, detailed filters, iconographie/Renvoi, renderer et viewport<1920
+  restent différés ; aucun de ces chantiers n'est prétendu finalisé.
+  **NEXT après checkpoint : audit des fondations visuelles, dans l'ordre
+  typographie → iconographie → rayons.** Ensuite seulement detailed filters
+  et autres sous-zones produit, sous mandat distinct.
+  Tauri/Vite 5175 laissés ouverts, garde DEV Sync/updater conservé ; QA Edge
+  isolée, aucune prise de contrôle du bureau ni donnée utilisateur modifiée.
+  Roadmap byte-identical, DOCUMENTATION_DRIFT_PENDING OUI.
+  Checkpoints UI puis BuildPlanner autorisés ; aucune release ni autre chantier produit.
+
+### Historique de reprise (ne décrit pas la certification du diff local)
+
+- **Geometry V5 — 11 septembre 2026 : implémentée, EXPERIMENTAL / NON COVERED.**
+  Clarification humaine acquise : sortie entière sur les seules structures V5 ;
+  fractions historiques détaillé/centrages/internals conservées. V5 remplace V4.
+  Un facteur largeur/1920, nearest entier, résidus uniquement dans les espaces ;
+  aucun transform/zoom, matériau/rim1 inchangé. V3 demeure la source1920.
+  Parité1920 à état identique Build/Search/détaillé :0 différence mesurée.
+  Shell2560 :16/555/11/1396/11/555/16 ; slots128, minis53, EXO171,
+  cartes256, quick85×43/pistes37/48. À3840 : briques×2, remainder0.
+  V5_STRUCTURAL_FRACTIONS=0 sur6192 mesures (1920/1921/2560/3840).
+  51 quick/ordre, détaillé52, machine, Renvoi/pagination conservés.
+  Ciblés28/28, suite237/237, build/typecheck, strict0/legacy692/dynamic15,
+  boundaries/governance/diff PASS ; aucune baseline/fingerprint modifiée.
+  **NEXT : validation humaine V5 sur l'écran2K, pas de nouvelle implémentation.**
+  [Preuves V5](research/frontend-audit/EXPERIMENTAL_GEOMETRY_V5_2026-09-11.md).
+  QA Edge isolée sans contrôle du bureau ; Tauri/Vite5175 laissés ouverts.
+  Rapports V0→V4, roadmap et UI inchangés ; drift conservé. Aucun commit/push.
+- **Geometry V4 — 11 septembre 2026 : EXPERIMENTAL / NON COVERED / RÉVOCABLE.**
+  V3 validée visuellement par l'humain à1920 ; V4 teste uniquement son centrage.
+  Une seule couche DEV `.bp-experimental-geometry-v4` remplace V3 : le parent
+  commun `build-workspace` devient le canvas1920, `margin-inline:auto`, avec
+  les deux insets12 inclus. Le shell/fond natif reste pleine largeur viewport.
+  Offsets mesurés aux1920/2560/3840 :0/320/960 par côté, sans scaling.
+  Build et Search partagent ce parent : Search x12/332/972, largeur1896.
+  Intérieur V3 inchangé :12/416/8/1048/8/416/12, résiduel0, slots96,
+  minis40, EXO128, actions32, cartes192, filtres64×32/pistes28/36.
+  51 filtres/ordre11/11/15/14, détaillé52 et machine inchangés. `-9999`,
+  renderer, iconographie et responsive<1920 hors scope ; axe vertical inchangé.
+  **Historique : validation demandée ici, puis V4 rejetée par le mandat V5.**
+  Ciblés24/24, suite233/233, build/typecheck et validateurs verts ;
+  strict0/legacy693/dynamic14 : +1 legacy pour la référence locale1920px
+  explicitement expérimentale, aucune baseline/fingerprint modifiée.
+  Parité V3 exacte à1920 sur Build équipé/Search/détaillé ; coordonnées relatives
+  et dimensions identiques aux trois largeurs, aucune nouvelle cassure observée.
+  QA navigateur isolée, sans contrôle du bureau ; Tauri/Vite5175 laissés ouverts.
+  [Preuve V4](research/frontend-audit/EXPERIMENTAL_GEOMETRY_V4_2026-09-11.md).
+  Rapports V0/V1/V2/V3 conservés byte-identical comme historique.
+  Les certifications ci-dessous décrivent le mode sous-jacent, pas V4.
+  Roadmap byte-identical / DOCUMENTATION_DRIFT_PENDING OUI ; Sync hors scope.
 - **Checkpoint Recherche riche — 10 septembre 2026 : validation humaine acquise.**
   C1/C2/C3/C4/C6/C7/C8a/C8b/C9 sont validés dans leurs périmètres documentés,
   sans promotion globale. C5 conserve inline-action et son rendu texte validé ;

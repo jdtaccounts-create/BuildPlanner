@@ -102,7 +102,7 @@ test('BuildPlanner context menus snap all covered natural-width compositions to 
           assert.equal(line.height, 34, `${theme}/${composition.id}: menu line height`)
           assert.equal(line.whiteSpace, 'nowrap', `${theme}/${composition.id}: no wrapping`)
           assert.ok(line.scrollWidth <= line.clientWidth, `${theme}/${composition.id}: no clipping`)
-          assert.equal(line.width, composition.menu.width - 30, `${theme}/${composition.id}: 14px useful inset after the 1px optical edge on each side`)
+          assert.equal(line.width, composition.menu.width - 18, `${theme}/${composition.id}: 8px useful inset after the 1px optical edge on each side`)
         }
       }
     }

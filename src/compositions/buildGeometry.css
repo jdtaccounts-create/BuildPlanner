@@ -1,0 +1,166 @@
+/* BuildPlanner owned geometry. Reference lengths and explicit spacer tracks
+   come from buildGeometry.ts. No DEV flag, alternative layout or material
+   overrides. UI metrics come from the public geometry context contract. */
+.app-shell {
+  box-sizing: border-box;
+  padding: var(--bp-geo-margin);
+}
+.app-shell .build-workspace {
+  width: calc(var(--bp-geo-width) - 2 * var(--bp-geo-margin));
+  margin-inline: 0;
+  padding-inline: 0;
+  grid-template-columns: var(--bp-geo-side) var(--bp-geo-center) var(--bp-geo-side);
+  gap: var(--bp-geo-gap);
+}
+.app-shell .build-panel {
+  /* Credit the unscaled physical rim in the owned vertical outer inset too. */
+  padding-block: calc(var(--bp-geo-s1) - var(--dc-material-border-width));
+}
+.app-shell .build-panel > .build-search-row {
+  padding: var(--dc-space-panel) var(--dc-space-panel);
+}
+.app-shell .character-controls {
+  gap: var(--dc-space-panel);
+  padding: 0 var(--dc-space-panel) var(--dc-space-panel);
+}
+.app-shell .character-class-row { min-height: var(--dc-compact-rack-height); }
+.app-shell .class-choice img {
+  width: var(--bp-geo-s24);
+  height: var(--bp-geo-s24);
+  max-width: var(--bp-geo-s24);
+  max-height: var(--bp-geo-s24);
+}
+.app-shell .build-header-actions { gap: var(--bp-geo-gap); }
+.app-shell .search-choice-header {
+  padding: var(--dc-liquid-structural-inset) var(--dc-liquid-structural-inset) 0;
+  grid-template-columns: var(--bp-geo-side) minmax(0, 1fr) var(--bp-geo-side);
+  column-gap: var(--dc-space-panel);
+}
+.app-shell :is(.characteristic-panel-content, .stats-list) {
+  padding-block: var(--dc-space-panel);
+  padding-inline: calc(var(--bp-geo-side-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-side-inset-right) - var(--dc-material-border-width));
+  gap: var(--dc-space-panel);
+}
+.app-shell .global-forgemagie-panel {
+  margin-inline: calc(var(--bp-geo-side-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-side-inset-right) - var(--dc-material-border-width));
+  margin-bottom: var(--dc-space-panel);
+}
+.app-shell .quick-exotic-panel {
+  grid-template-columns: var(--bp-geo-exo-tracks);
+  column-gap: 0;
+}
+.app-shell .quick-exotic-panel > :nth-child(1) { grid-column: 1; }
+.app-shell .quick-exotic-panel > :nth-child(2) { grid-column: 3; }
+.app-shell .quick-exotic-panel > :nth-child(3) { grid-column: 5; }
+.app-shell .quick-exotic-toggle { height: var(--bp-geo-s34); min-height: var(--bp-geo-s34); }
+.app-shell .quick-exotic-toggle img { width: var(--bp-geo-s19); height: var(--bp-geo-s19); }
+.app-shell .quick-exotic-toggle > .q-icon { font-size: var(--bp-geo-s19); }
+.app-shell .character-stage {
+  --build-slot-size: var(--bp-geo-slot);
+  --build-slot-gap: var(--bp-geo-gap);
+  --bp-set-bonus-mini-slot-size: var(--bp-geo-mini);
+  --bp-set-bonus-item-image-size: var(--bp-geo-s32);
+  --bp-set-bonus-card-width: var(--bp-geo-bonus);
+}
+.app-shell .compact-slot-card { --build-slot-image-track: var(--bp-geo-s62); }
+.app-shell .icon-empty-slot { width: min(var(--bp-geo-s74), 100%); height: min(var(--bp-geo-s74), 100%); }
+.app-shell .empty-slot-icon { width: min(var(--bp-geo-s66), 100%); height: min(var(--bp-geo-s66), 100%); }
+/* Explicit spacer tracks replace fractional or uniform CSS gaps. Existing
+   DOM/order/row topology remains: bonus | six slots | bonus. */
+.app-shell .character-layout {
+  padding-inline: calc(var(--bp-geo-center-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-center-inset-right) - var(--dc-material-border-width));
+  grid-template-columns: var(--bp-geo-center-tracks);
+  column-gap: 0;
+  justify-content: start;
+}
+.app-shell .set-bonus-host.left { grid-column: 1 / 2; }
+.app-shell .set-bonus-host.right { grid-column: 15 / 16; }
+.app-shell .character-slots.left { grid-column: 3; }
+.app-shell .character-slots.right { grid-column: 13; }
+.app-shell .character-center { grid-column: 5 / 12; }
+.app-shell .dofus-slot-row {
+  grid-column: 3 / 14;
+  grid-template-columns: var(--bp-geo-slot-tracks);
+  column-gap: 0;
+}
+.app-shell .dofus-slot-row > :nth-child(1) { grid-column: 1; }
+.app-shell .dofus-slot-row > :nth-child(2) { grid-column: 3; }
+.app-shell .dofus-slot-row > :nth-child(3) { grid-column: 5; }
+.app-shell .dofus-slot-row > :nth-child(4) { grid-column: 7; }
+.app-shell .dofus-slot-row > :nth-child(5) { grid-column: 9; }
+.app-shell .dofus-slot-row > :nth-child(6) { grid-column: 11; }
+.app-shell .set-bonus-card {
+  padding: calc(var(--bp-geo-bonus-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-bonus-inset-right) - var(--dc-material-border-width));
+}
+.app-shell .set-bonus-items {
+  grid-template-columns: var(--bp-geo-bonus-tracks);
+  column-gap: 0;
+}
+.app-shell .set-bonus-items > :nth-child(4n+1) { grid-column: 1; }
+.app-shell .set-bonus-items > :nth-child(4n+2) { grid-column: 3; }
+.app-shell .set-bonus-items > :nth-child(4n+3) { grid-column: 5; }
+.app-shell .set-bonus-items > :nth-child(4n+4) { grid-column: 7; }
+.app-shell .character-header-group { height: var(--dc-control-compact-height); gap: var(--bp-geo-gap); }
+.app-shell .character-header {
+  display: grid;
+  grid-template-columns: var(--bp-geo-header-leading-space, 0px) max-content minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  justify-content: stretch;
+}
+.app-shell .character-header-group { grid-column: 2; }
+.app-shell .character-header-gender { width: var(--bp-geo-s130); }
+.app-shell .character-header-level { width: var(--bp-geo-s114); }
+.app-shell .character-header-build-name {
+  min-inline-size: var(--bp-geo-s200);
+  max-inline-size: calc(100cqi - var(--bp-geo-s130) - var(--bp-geo-s114) - var(--dc-space-panel) - var(--dc-space-panel));
+}
+.app-shell .build-search-row .search-icon-button {
+  width: var(--bp-geo-s30); min-width: var(--bp-geo-s30);
+  height: var(--bp-geo-s30); min-height: var(--bp-geo-s30);
+}
+.app-shell .build-search-row .search-filter-button {
+  width: var(--bp-geo-s28); min-width: var(--bp-geo-s28);
+  height: var(--bp-geo-s28); min-height: var(--bp-geo-s28);
+}
+.app-shell .search-icon-button .q-icon { font-size: var(--bp-geo-s21); }
+.app-shell .build-search-row .q-field__prepend > .q-icon { font-size: var(--bp-geo-s24); }
+.app-shell .search-filter-button .q-icon { font-size: var(--bp-geo-s19); }
+.app-shell .build-search-row .q-field__prepend { gap: var(--bp-geo-s2); }
+.app-shell .search-choice-workspace { padding: 0; }
+.app-shell .search-choice-workspace__inset {
+  padding: var(--bp-geo-gap) var(--bp-geo-search-inset-right) var(--bp-geo-gap) var(--bp-geo-search-inset-left);
+  display: grid;
+  grid-template-columns: var(--bp-geo-filter-module) var(--bp-geo-card-module);
+  gap: var(--bp-geo-search-module-gap);
+}
+.app-shell .search-choice-grid { grid-template-columns: var(--bp-geo-card-tracks); column-gap: 0; row-gap: var(--bp-geo-gap); }
+.app-shell .search-choice-grid > :nth-child(8n+1) { grid-column: 1; }
+.app-shell .search-choice-grid > :nth-child(8n+2) { grid-column: 3; }
+.app-shell .search-choice-grid > :nth-child(8n+3) { grid-column: 5; }
+.app-shell .search-choice-grid > :nth-child(8n+4) { grid-column: 7; }
+.app-shell .search-choice-grid > :nth-child(8n+5) { grid-column: 9; }
+.app-shell .search-choice-grid > :nth-child(8n+6) { grid-column: 11; }
+.app-shell .search-choice-grid > :nth-child(8n+7) { grid-column: 13; }
+.app-shell .search-choice-grid > :nth-child(8n+8) { grid-column: 15; }
+.app-shell .search-choice-grid > .search-choice-empty { grid-column: 1 / -1; }
+.app-shell .has-item-search-filters .search-choice-header {
+  grid-template-columns: var(--bp-geo-filter-module) var(--bp-geo-s1022) minmax(0, 1fr);
+  column-gap: var(--bp-geo-gap);
+}
+.app-shell .bp-geo-quick-filters {
+  display: grid;
+  grid-template-columns: var(--bp-geo-quick-tracks);
+  column-gap: 0;
+  align-items: start;
+  align-content: start;
+  min-width: 0;
+}
+.app-shell .bp-geo-quick-filters > :nth-child(1) { grid-column: 1; }
+.app-shell .bp-geo-quick-filters > :nth-child(2) { grid-column: 3; }
+.app-shell .bp-geo-quick-filters > :nth-child(3) { grid-column: 5; }
+.app-shell .bp-geo-quick-filters > :nth-child(4) { grid-column: 7; }
+.app-shell .bp-geo-quick-column { display: grid; grid-auto-rows: var(--bp-geo-control); gap: var(--bp-geo-gap); }
+.app-shell .search-rich-card__representation { grid-template-columns: var(--bp-geo-s48) minmax(0, 1fr); }
+.app-shell :is(.search-rich-card__image, .search-rich-card__initial) { width: var(--bp-geo-s48); height: var(--bp-geo-s48); }
+
+.app-shell .class-picker { --class-choice-gap: var(--bp-geo-s2); }

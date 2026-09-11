@@ -9,13 +9,7 @@ const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
 const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
 const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
-const uiWorkspace = resolve(projectRoot, '..', 'DofusCompanionUI')
-const uiStyles = [
-  readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/tokens/theme.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/compositions/denseData.css'), 'utf8'),
-  readFileSync(resolve(uiWorkspace, 'src/compositions/denseStatLine.css'), 'utf8'),
-].join('\n')
+const uiStyles = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 const roboto700 = readFileSync(resolve(projectRoot, 'node_modules/@quasar/extras/roboto-font/web-font/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjalmUiAw.woff')).toString('base64')
 
 function cssRule(selector: string): string {
@@ -43,7 +37,8 @@ test('global forgemagie gives its canonical inset and overflow to DcScrollArea',
 
   assert.match(section, /<DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8"/)
   assert.match(section, /v-if="!globalForgemagieBonuses\.length"[\s\S]*?<div v-else class="global-forgemagie-list"/)
-  assert.match(panel, /margin:\s*0 var\(--dc-space-panel\) var\(--dc-space-panel\);/)
+  const geometry = readFileSync(resolve(projectRoot, 'src/compositions/buildGeometry.css'), 'utf8')
+  assert.match(geometry, /\.app-shell \.global-forgemagie-panel \{\s*margin-inline: calc\(var\(--bp-geo-side-inset-left\) - var\(--dc-material-border-width\)\) calc\(var\(--bp-geo-side-inset-right\) - var\(--dc-material-border-width\)\);\s*margin-bottom: var\(--dc-space-panel\);/)
   assert.match(panel, /padding:\s*0;/)
   assert.match(scrollContent, /display:\s*grid;/)
   assert.match(scrollContent, /grid-template-rows:\s*minmax\(0, 1fr\);/)
@@ -221,7 +216,7 @@ test('global forgemagie empty copy uses canonical secondary Content UI without p
   const empty = cssRule('.global-forgemagie-panel .empty-state.compact')
   assert.match(empty, /color:\s*var\(--dc-gray-165-045\);/)
   assert.match(empty, /font:\s*var\(--dc-type-content\);/)
-  assert.match(empty, /line-height:\s*1\.5;/)
+  assert.match(empty, /line-height:\s*var\(--dc-type-content-multiline-line-box\);/)
 })
 
 test('global forgemagie empty state fills and centers in the real scroll content viewport', async () => {

@@ -42,6 +42,10 @@ import DofusCharacterRenderer from './components/DofusCharacterRenderer.vue'
 import LiquidGlassLayer from './components/LiquidGlassLayer.vue'
 import SpellSimulator from './components/SpellSimulator.vue'
 import SearchRichItemCard from './components/SearchRichItemCard.vue'
+import SearchQuickFilters from './components/SearchQuickFilters.vue'
+import { readUiReferencePixels, useBuildGeometry } from './compositions/useBuildGeometry'
+import { geometryQuickFilterColumns } from './compositions/searchQuickFilters'
+import { clickCharacteristicFilter, wheelCharacteristicFilter, type CharacteristicFilterState } from './compositions/characteristicFieldButton'
 import { searchWeaponInformation, searchNeedsConditionExpression, searchStatSemantics, type SearchRichChoice } from './compositions/searchRichChoice'
 import { searchWeaponEffect, searchWeaponIconFile } from './compositions/searchWeaponEffect'
 import { deriveConditionIssueColumns, deriveConditionIssueGridLayout } from './compositions/conditionIssueGrid'
@@ -65,6 +69,8 @@ import {
   type SharedSyncLock,
 } from './data/storage'
 
+// Canonical product geometry consumes the public UI reference metrics.
+const { style: buildGeometryStyle, uiStyle: uiGeometryStyle, header: buildGeometryHeader } = useBuildGeometry()
 const data = shallowRef<CatalogData | null>(null)
 const characteristics = ref<Characteristic[]>([])
 const effectDefinitions = ref<EffectDefinition[]>([])
@@ -119,6 +125,7 @@ const selectedItemSearchTypeKeys = ref<string[]>([])
 const itemSearchLevelRange = ref({ min: '0', max: '200' })
 const itemSearchLevelDraft = ref<{ min: string | null; max: string | null }>({ min: null, max: null })
 const itemSearchStatRanges = ref<Record<string, { min: string; max: string }>>({})
+const itemSearchExcludedStatKeys = ref<string[]>([])
 const activeSlotKey = ref<string | null>(null)
 const slotHoverPreview = ref<{ slotKey: string | null; item: CatalogItem; top: number; left: number; centered: boolean } | null>(null)
 const activeItemSetId = ref<number | null>(null)
@@ -667,6 +674,14 @@ const itemSearchStatFiltersByGroup = computed(() => {
       .filter((column) => column.length),
   })).filter((group) => group.columns.length)
 })
+const itemSearchQuickFilterColumns = computed(() => {
+  if (!data.value) return []
+  return geometryQuickFilterColumns(itemSearchStatFilters.value).map(column => column.map(stat => {
+    const state = characteristicFilterState(stat.key)
+    return { key: stat.key, label: stat.label, icon: overviewIconUrl(stat.iconFile), state,
+      formattedValue: state.value === null ? '' : formatEffectNumber(state.value) }
+  }))
+})
 const itemSearchActiveStatRanges = computed<ItemSearchActiveStatRange[]>(() => itemSearchStatFilters.value.flatMap((filter) => {
   const range = itemSearchStatRanges.value[filter.key]
   const min = parseItemSearchFilterNumber(range?.min)
@@ -680,11 +695,11 @@ const itemSearchActiveLevelRange = computed(() => ({
 const parsedItemSearchQuery = computed(() => parseItemSearchQuery(query.value, itemSearchTagIndex.value))
 const hasItemSearchTypeFilters = computed(() => selectedItemSearchTypeKeys.value.length > 0)
 const hasItemSearchLevelFilter = computed(() => itemSearchActiveLevelRange.value.min !== 0 || itemSearchActiveLevelRange.value.max !== characterLevel.value)
-const hasItemSearchStatFilters = computed(() => itemSearchActiveStatRanges.value.length > 0)
+const hasItemSearchStatFilters = computed(() => itemSearchActiveStatRanges.value.length > 0 || itemSearchExcludedStatKeys.value.length > 0)
 const hasItemSearchFilters = computed(() => hasItemSearchTypeFilters.value || hasItemSearchLevelFilter.value || hasItemSearchStatFilters.value)
 const itemSearchFilterCount = computed(() => selectedItemSearchTypeKeys.value.length
   + Number(hasItemSearchLevelFilter.value)
-  + itemSearchActiveStatRanges.value.length)
+  + itemSearchActiveStatRanges.value.length + itemSearchExcludedStatKeys.value.length)
 const indexedSearchResults = computed(() => {
   if (!searchIndex.value) return []
   const parsed = parsedItemSearchQuery.value
@@ -2051,6 +2066,8 @@ function itemSearchStatValue(item: CatalogItem, filterKey: string): number | nul
 
 function matchesItemSearchFilters(item: CatalogItem): boolean {
   if (!matchesSelectedItemSearchTypes(item)) return false
+  // Reuse the existing displayed-characteristic presence model; zero is present.
+  if (itemSearchExcludedStatKeys.value.some(key => itemSearchStatValue(item, key) !== null)) return false
   const level = Number(item.level) || 0
   const levelRange = itemSearchActiveLevelRange.value
   if (levelRange.min !== null && level < levelRange.min) return false
@@ -2938,12 +2955,12 @@ const conditionIssuesForDialog = computed<ConditionIssueDialogEntry[]>(() => {
 })
 
 const CONDITION_ISSUE_LAYOUT = {
-  /** `1 px` de réserve Liquid + `14 px` d'inset structurel. */
-  overlayInset: 15,
+  /** Conditions reste hors projection viewport ; lire les références UI. */
+  overlayInset: readUiReferencePixels('--dc-liquid-edge-reserve') + readUiReferencePixels('--dc-liquid-structural-inset'),
   /** Bord matériel Frost déjà défini par le contrat de la surface. */
-  cardBorderWidth: 1,
-  cardGap: 8,
-  cardPadding: 14,
+  cardBorderWidth: readUiReferencePixels('--dc-material-border-width'),
+  cardGap: readUiReferencePixels('--dc-space-content'),
+  cardPadding: readUiReferencePixels('--dc-space-panel'),
   slotWidth: 116,
 } as const
 /** Le dialogue est composé dans le couloir hôte existant, paddé de 24 px. */
@@ -2976,7 +2993,7 @@ function measureConditionSafeNameWidth(name: string, naturalWidth: number): numb
     'display:block',
     'box-sizing:border-box',
     'font:var(--dc-type-label)',
-    'line-height:1.5',
+    'line-height:var(--dc-type-label-multiline-line-box)',
     'white-space:normal',
     'overflow-wrap:normal',
     'word-break:normal',
@@ -3003,15 +3020,18 @@ function measureConditionSafeNameWidth(name: string, naturalWidth: number): numb
 }
 
 function conditionIssueCardMeasure(entry: EquippedConditionIssue) {
-  const nameWidth = measureConditionText(entry.item.name, '800 14px Roboto')
+  const referenceStyle = getComputedStyle(document.documentElement)
+  const labelFont = referenceStyle.getPropertyValue('--dc-type-label').trim()
+  const contentFont = referenceStyle.getPropertyValue('--dc-type-content').trim()
+  const nameWidth = measureConditionText(entry.item.name, labelFont)
   const type = entry.item.type_name || entry.item.raw_type || 'Type inconnu'
-  const typeWidth = measureConditionText(type, '700 12px Roboto')
+  const typeWidth = measureConditionText(type, contentFont)
   const conditionColumns = deriveConditionIssueColumns(entry.issues.map((issue) => {
     const expression = `${issue.label} ${issue.operator} ${formatEffectNumber(issue.expected)}`
-    return measureConditionText(expression, '700 12px Roboto')
+    return measureConditionText(expression, contentFont)
   }), entry.issues.map((issue) => {
     const actual = `(${formatEffectNumber(issue.actual)})`
-    return measureConditionText(actual, '700 12px Roboto')
+    return measureConditionText(actual, contentFont)
   }))
   return {
     nameWidth,
@@ -3248,6 +3268,7 @@ function visibleIconFiles(): string[] {
 
 function visibleEffectIconFiles(): string[] {
   return [...new Set([
+    ...(searchOpen.value ? itemSearchStatFilters.value.map(filter => filter.iconFile) : []),
     ...visibleSearchItems.value.flatMap(item => itemWeaponEffects(item).map(searchWeaponIconFile)),
     ...[
       ...visibleSearchItems.value,
@@ -3423,6 +3444,8 @@ function globalForgemagieIconUrl(iconFile: string): string {
 
 function effectIconUrl(effect: ItemEffect): string {
   const file = effectIconFile(effect)
+  // Renvoi lives in the characteristic cache, as already consumed by filters.
+  if (file === STAT_ICON_FILES.reflectDamage) return overviewIconUrl(file)
   return file ? cachedEffectIconUrls.value.get(file) || '' : ''
 }
 
@@ -4863,6 +4886,33 @@ function itemSearchRangeValue(key: string, bound: 'min' | 'max'): string {
   return itemSearchStatRanges.value[key]?.[bound] || ''
 }
 
+function characteristicFilterState(key: string): CharacteristicFilterState {
+  if (itemSearchExcludedStatKeys.value.includes(key)) return { kind: 'excluded', value: null }
+  const value = parseItemSearchFilterNumber(itemSearchStatRanges.value[key]?.min)
+  return value === null ? { kind: 'neutral', value: null } : { kind: 'numeric', value }
+}
+
+function applyCharacteristicFilterState(key: string, state: CharacteristicFilterState): void {
+  itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter(entry => entry !== key)
+  if (state.kind === 'numeric') {
+    // Keep the existing minimum/range semantics, including a preexisting maximum.
+    itemSearchStatRanges.value = { ...itemSearchStatRanges.value,
+      [key]: { min: String(state.value), max: itemSearchStatRanges.value[key]?.max || '' } }
+  } else {
+    clearItemSearchStatRange(key)
+    if (state.kind === 'excluded') itemSearchExcludedStatKeys.value.push(key)
+  }
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+}
+
+function clickCharacteristicField(key: string): void {
+  applyCharacteristicFilterState(key, clickCharacteristicFilter(characteristicFilterState(key)))
+}
+
+function wheelCharacteristicField(key: string, event: WheelEvent): void {
+  applyCharacteristicFilterState(key, wheelCharacteristicFilter(characteristicFilterState(key), acceleratedWheelStep(event)))
+}
+
 function defaultItemSearchLevelRange(): { min: string; max: string } {
   return { min: '0', max: String(characterLevel.value) }
 }
@@ -4889,6 +4939,9 @@ function setItemSearchRangeValue(key: string, bound: 'min' | 'max', value: strin
       [bound]: normalizeItemSearchLevelValue(bound, nextValue),
     }
   } else {
+    // Detailed numeric input and quick exclusion are mutually exclusive views
+    // of the same constraint; editing a numeric minimum exits exclusion.
+    itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter(entry => entry !== key)
     const current = itemSearchStatRanges.value[key] || { min: '', max: '' }
     const nextRange = { ...current, [bound]: nextValue }
     if (!nextRange.min && !nextRange.max) {
@@ -4945,6 +4998,7 @@ function adjustItemSearchRangeWithWheel(key: string, bound: 'min' | 'max', event
 }
 
 function clearItemSearchStatRange(key: string): void {
+  itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter(entry => entry !== key)
   const { [key]: _removed, ...remaining } = itemSearchStatRanges.value
   itemSearchStatRanges.value = remaining
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
@@ -4960,6 +5014,7 @@ function clearItemSearchFilters(): void {
   selectedItemSearchTypeKeys.value = []
   clearItemSearchLevelRange()
   itemSearchStatRanges.value = {}
+  itemSearchExcludedStatKeys.value = []
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
 }
 
@@ -5342,7 +5397,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-shell" @mousedown="handleTauriWindowPointerDown" @click="handleAppShellClick">
+  <div class="app-shell" @mousedown="handleTauriWindowPointerDown" :style="buildGeometryStyle" @click="handleAppShellClick">
     <LiquidGlassLayer />
     <div v-if="loading" class="app-loading-overlay" role="status" aria-live="polite">
       <div class="app-loading-card glass-surface">
@@ -5352,7 +5407,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <main class="build-workspace" :class="{ 'search-active': searchOpen }">
-      <aside class="stats-panel build-left-panel glass-surface" data-liquid-panel :inert="searchOpen">
+      <aside class="stats-panel build-left-panel glass-surface dc-geometry-context" :style="uiGeometryStyle" data-liquid-panel :inert="searchOpen">
         <div ref="characteristicPanel" class="characteristic-panel-content" :class="{ 'has-scroll': characteristicPanelHasScroll }">
           <DcFrostPanel class="overview-stats-card overview-stats-top dc-dense-stat-readout dc-dense-stat-readout__grid">
             <div v-for="(column, columnIndex) in overviewTopColumns" :key="columnIndex" class="overview-stats-column dc-dense-stat-readout__column">
@@ -5506,9 +5561,19 @@ onBeforeUnmount(() => {
         <Teleport :to="searchHeaderHost || 'body'" :disabled="!searchOpen || !searchHeaderHost">
         <section
           ref="searchRow"
-          class="build-search-row"
+          class="build-search-row dc-geometry-context" :style="uiGeometryStyle"
           @click.stop
         >
+          <Teleport v-if="searchOpen && itemSearchFiltersOpen && searchHeaderHost" :to="searchHeaderHost">
+            <div class="characteristic-field-header-actions">
+              <DcAction :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
+                <span class="material-icons" aria-hidden="true">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
+              </DcAction>
+              <DcAction aria-label="Fermer les filtres" @mousedown.prevent @click.stop="toggleItemSearchFilters">
+                <span class="material-icons" aria-hidden="true">filter_alt</span>
+              </DcAction>
+            </div>
+          </Teleport>
           <DcQuasarFieldAdapter
             ref="searchField"
             v-model="query"
@@ -5523,13 +5588,14 @@ onBeforeUnmount(() => {
             @update:model-value="handleSearchInput"
           >
             <template #prepend>
-                <button class="search-icon-button" type="button" :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
+                <button v-if="!itemSearchFiltersOpen" class="search-icon-button" type="button" :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
                 <q-icon :name="theme === 'dark' ? 'light_mode' : 'dark_mode'" />
               </button>
               <q-icon name="search" />
             </template>
             <template #append>
               <button
+                v-if="!itemSearchFiltersOpen"
                 class="search-filter-button"
                 :class="{ active: itemSearchFiltersOpen || hasItemSearchTypeFilters }"
                 type="button"
@@ -5791,7 +5857,7 @@ onBeforeUnmount(() => {
         </section>
 
         </Teleport>
-        <section class="character-controls">
+        <section class="character-controls dc-geometry-context" :style="uiGeometryStyle">
           <div class="character-class-row">
             <DcAction
               v-if="hasConditionIssues"
@@ -5823,14 +5889,14 @@ onBeforeUnmount(() => {
                 <img :src="classIconPath(characterClass.symbol)" :alt="characterClass.label">
               </DcCompactControl>
             </DcCompactRack>
-            <div class="build-header-actions">
+            <div class="build-header-actions dc-geometry-context" :style="uiGeometryStyle">
               <DcQuasarActionAdapter dense flat icon="folder_open" aria-label="Bibliothèque" tooltip="Bibliothèque" @click.stop="buildLibraryOpen = true" />
               <DcQuasarActionAdapter dense flat icon="ios_share" aria-label="Exporter le build" tooltip="Exporter" @click.stop="copyCurrentBuildShare" />
               <DcQuasarActionAdapter dense flat icon="save" aria-label="Sauvegarder" :tooltip="saveActionDisabled ? 'Aucune modification à sauvegarder' : 'Sauvegarder'" :disable="saveActionDisabled" @click.stop="requestSaveCurrentBuild" />
               <DcQuasarActionAdapter destructive dense flat icon="delete_sweep" aria-label="Supprimer le build" tooltip="Supprimer le build" @click.stop="toggleClearBuildMenu" />
             </div>
           </div>
-          <div class="character-header" aria-label="Informations du personnage">
+          <div ref="buildGeometryHeader" class="character-header" aria-label="Informations du personnage">
             <div class="character-header-group">
               <DcSegmentedChoice
                 class="character-header-gender"
@@ -5891,7 +5957,7 @@ onBeforeUnmount(() => {
             class="character-layout"
             :style="{ '--build-layout-snap-x': `${characterLayoutSnapX}px` }"
           >
-            <div class="set-bonus-host left">
+            <div class="set-bonus-host left dc-geometry-context" :style="uiGeometryStyle">
               <DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">
                 <aside v-if="leftSetBonusCards.length" class="set-bonus-stack left" aria-label="Bonus de panoplie">
               <DcColoredFrost v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
@@ -6051,7 +6117,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div class="set-bonus-host right">
+            <div class="set-bonus-host right dc-geometry-context" :style="uiGeometryStyle">
               <DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">
                 <aside v-if="rightSetBonusCards.length" class="set-bonus-stack right" aria-label="Bonus de panoplie">
               <DcColoredFrost v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
@@ -6141,7 +6207,7 @@ onBeforeUnmount(() => {
         />
       </section>
 
-      <aside class="stats-panel build-right-panel glass-surface" data-liquid-panel :inert="searchOpen">
+      <aside class="stats-panel build-right-panel glass-surface dc-geometry-context" :style="uiGeometryStyle" data-liquid-panel :inert="searchOpen">
         <div ref="statBoardList" class="stats-list" :class="{ 'has-scroll': statBoardListHasScroll }">
           <DcFrostPanel v-for="group in statBoardGroups" :key="group.key" class="stat-group stat-board-group dc-dense-stat-readout">
             <div class="stat-board-columns dc-dense-stat-readout__grid">
@@ -6175,15 +6241,16 @@ onBeforeUnmount(() => {
         </DcFrostPanel>
       </aside>
         <DcWorkspaceOverlay v-if="showSlotPicker" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }" aria-label="Recherche d’équipement" @click.stop>
-          <div ref="searchHeaderHost" class="search-choice-header">
+          <div ref="searchHeaderHost" class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
             <DcAction class="search-choice-close" variant="icon" aria-label="Fermer la recherche" data-app-tooltip="Fermer" @click="closeSearch">
               <span class="material-icons" aria-hidden="true">close</span>
             </DcAction>
           </div>
           <div class="search-choice-workspace__inset">
+            <SearchQuickFilters class="dc-geometry-context" :style="uiGeometryStyle" :columns="itemSearchQuickFilterColumns" @click="clickCharacteristicField" @wheel="wheelCharacteristicField" />
             <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche compatibles" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
               <div class="search-choice-grid">
-                <SearchRichItemCard v-for="item in visibleSlotPickerResults" :key="item.id"
+                <SearchRichItemCard class="dc-geometry-context" :style="uiGeometryStyle" v-for="item in visibleSlotPickerResults" :key="item.id"
                   :choice="searchRichChoice(item)" @equip="equipItem(item)" @open-set="openItemSet" />
                 <p v-if="!slotPickerResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
               </div>
@@ -6191,15 +6258,16 @@ onBeforeUnmount(() => {
           </div>
         </DcWorkspaceOverlay>
         <DcWorkspaceOverlay v-else-if="showGlobalSearchResults" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }" aria-label="Recherche d’équipement" @click.stop>
-          <div ref="searchHeaderHost" class="search-choice-header">
+          <div ref="searchHeaderHost" class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
             <DcAction class="search-choice-close" variant="icon" aria-label="Fermer la recherche" data-app-tooltip="Fermer" @click="closeSearch">
               <span class="material-icons" aria-hidden="true">close</span>
             </DcAction>
           </div>
           <div class="search-choice-workspace__inset">
+            <SearchQuickFilters class="dc-geometry-context" :style="uiGeometryStyle" :columns="itemSearchQuickFilterColumns" @click="clickCharacteristicField" @wheel="wheelCharacteristicField" />
             <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche globale" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
               <div class="search-choice-grid">
-                <SearchRichItemCard v-for="item in visibleGlobalSearchResults" :key="item.id"
+                <SearchRichItemCard class="dc-geometry-context" :style="uiGeometryStyle" v-for="item in visibleGlobalSearchResults" :key="item.id"
                   :choice="searchRichChoice(item)" @equip="equipItem(item)" @open-set="openItemSet" />
                 <p v-if="query.trim() && !searchResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
               </div>
