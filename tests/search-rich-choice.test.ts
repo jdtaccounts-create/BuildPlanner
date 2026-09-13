@@ -22,20 +22,17 @@ test('Renvoi item stats reuse the filter asset and its characteristic cache with
   assert.match(filterResolver, /cachedEffectIconUrls\.value\.get\(iconFile\) \|\| cachedStatIconUrls\.value\.get\(iconFile\)/)
 })
 
-test('Search C1/C2 uses the published dense rhythm and opt-in multiline Label composition', () => {
+test('Search C1/C2 uses the published dense rhythm and Heading role', () => {
   const local = css.slice(css.indexOf('/* Search rich-choice:'), css.indexOf('.search-results-scroll-viewport {'))
   assert.doesNotMatch(local, /--dc-dense-stat-row-gap/)
   assert.match(local, /\.search-rich-card__meta\s*\{[^}]*gap: var\(--dc-dense-row-gap\)/)
   assert.match(local, /\.search-rich-card__section\s*\{[^}]*gap: var\(--dc-space-content\)/)
   assert.match(local, /\.search-rich-card__section-content\s*\{[^}]*gap: var\(--dc-dense-row-gap\)/)
   const title = local.match(/\.search-rich-card__identity h3\s*\{([^}]*)\}/)![1]!
-  assert.match(title, /font: var\(--dc-type-label\);/)
-  assert.match(title, /line-height: var\(--dc-type-label-multiline-line-box\);/)
+  assert.match(title, /font: var\(--dc-type-heading\);/)
+  assert.doesNotMatch(title, /line-height:/)
   assert.doesNotMatch(title, /font-size:|font-weight:|14px|800/)
-  const composition = UI_FOUNDATION_BY_ID.get('type-label-ui-multiline')!
-  assert.equal(composition.status, 'stable')
-  assert.equal(composition.specimen!.lineHeight, '1.5')
-  assert.equal(composition.properties.find(property => property.label === 'Taille')?.inheritedFrom, 'type-label-ui')
+  assert.doesNotMatch(title, /--dc-type-label/)
   assert.equal(UI_FOUNDATION_BY_ID.get('dense-row-gap')!.token, '--dc-dense-row-gap')
 })
 test('Search retains the historic single formatter and leaves weapon ranges independent', () => {
@@ -63,7 +60,8 @@ test('weapon information separates labelled values without dropping or prefixing
   assert.equal(result[1]!.label, 'Utilisations par tour')
   assert.equal(rows[1]!.label, 'Utilisations par tour :')
   assert.deepEqual(result.slice(3), rows.slice(3))
-  assert.match(card, /<span v-if="info.label">\{\{ info.label \}\} : <\/span><strong>\{\{ info.value \}\}<\/strong>/)
+  assert.match(card, /searchCompactInformation\(props.choice.information\)/)
+  assert.match(card, /:title="info.accessibleText" :aria-label="info.accessibleText"/)
 })
 
 test('Search preserves unknown and grouped condition expressions rather than hiding partial parses', () => {
@@ -102,8 +100,8 @@ test('Search stats share a derived value column while labels wrap and set action
   assert.doesNotMatch(css.match(/\.search-rich-card__set\s*\{([^}]*)\}/)![1]!, /color:|font:|line-height:|outline:|text-decoration:/)
 })
 
-test('Search rich content is exhaustive and separates data Negative from level/condition Danger', () => {
-  const sections = ['choice.information.length', 'choice.weaponEffects.length', 'choice.effects.length', 'choice.specialEffects.length', 'choice.conditionExpression"']
+test('Search compact body preserves block order and separates data Negative from level/condition Danger', () => {
+  const sections = ['v-if="compactInformation.length"', 'choice.weaponEffects.length', 'choice.effects.length', 'choice.specialEffects.length', 'v-if="conditionSummary"']
   const positions = sections.map((name) => card.indexOf(name))
   assert.ok(positions.every((position, i) => position >= 0 && (i === 0 || position > positions[i - 1])))
   assert.match(card, /class="search-rich-card__bullet" aria-hidden="true">•/)
@@ -184,7 +182,9 @@ test('other S2 units/ranges, unknown stats and D descriptions remain unchanged',
     assert.deepEqual(searchStatSemantics(input, canonical), { ...input, kind: expectedKind })
   }
   assert.equal(searchStatSemantics({ id: 'large', value: '9\u202f999', label: 'Vitalité', icon: '', negative: false }, 'Vitalité').kind, 'S1')
-  assert.match(card, /<p v-for="special in choice.specialEffects" :key="special.id">\{\{ special.description \}\}<\/p>/)
+  assert.match(card, /<template v-for="special in choice.specialEffects" :key="special.id">/)
+  assert.match(card, /<span>\{\{ special.name \}\}<\/span>/)
+  assert.match(card, /<p v-else>\{\{ special.description \}\}<\/p>/)
   assert.match(app, /specialEffects: itemSpecialEffects\(item\)/)
 })
 
@@ -256,14 +256,14 @@ test('Search CSS renders S1 semantic roles, normal heading tracking and containe
     assert.equal(metrics.rowGap, 4)
     assert.equal(metrics.identityGap, 4)
     assert.equal(metrics.metaGap, 4)
-    assert.deepEqual(metrics.titles, [{ height: 21, size: '14px', weight: '800' }, { height: 42, size: '14px', weight: '800' }])
+    assert.deepEqual(metrics.titles, [{ height: 20, size: '14px', weight: '900' }, { height: 40, size: '14px', weight: '900' }])
     assert.deepEqual(metrics.typography[2], metrics.typography[0])
     assert.deepEqual(metrics.typography[3], metrics.typography[1])
     for (const row of metrics.rows) {
       assert.equal(row.align, 'center')
       assert.equal(row.gap, '4px')
       assert.equal(row.height, 18)
-      for (const part of row.parts) assert.deepEqual(part, ['12px', '700', '12px'])
+      for (const part of row.parts) assert.deepEqual(part, ['14px', '700', '18px'])
     }
     const { geometryFixtureStyles, geometryFixtureCss } = await import('./helpers/buildGeometryFixture')
     for (const width of [1920,2560,3840]) {

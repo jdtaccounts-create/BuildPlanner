@@ -223,8 +223,8 @@ test('Bonus hosts reserve the canonical panel inset outside the scroll while the
   const stageMarkup = sourceRegion(app, '<div class="character-stage">', '      </section>\n\n      <aside class="stats-panel')
   const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
 
-  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#6c4c43407af0047df0036c42cd2a9941f646bc47"/)
-  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#6c4c43407af0047df0036c42cd2a9941f646bc47"/)
+  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#806d41b738002a1e550ed772d6f6cf64b315bac3"/)
+  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#806d41b738002a1e550ed772d6f6cf64b315bac3"/)
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|:edge-depth|:max-blur|:edge-fade-depth/)
   assert.match(app, /<div class="set-bonus-host left dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
   assert.match(app, /<div class="set-bonus-host right dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
@@ -364,12 +364,12 @@ test('Bonus Pano D2 consumes the canonical text roles without changing its layou
   const formatAmount = sourceRegion(app, 'function effectDisplayAmount(', 'function effectRangeLabel(')
 
   assert.match(title, /color:\s*var\(--dc-gray-245-005\);/)
-  assert.match(title, /font:\s*var\(--dc-type-label\);/)
-  assert.match(title, /line-height:\s*var\(--dc-type-label-multiline-line-box\);/)
+  assert.match(title, /font:\s*var\(--dc-type-heading\);/)
+  assert.doesNotMatch(title, /line-height:/)
   assert.doesNotMatch(title, /font-size|font-weight|var\(--text\)/)
 
   assert.match(counter, /color:\s*var\(--dc-gray-165-045\);/)
-  assert.match(counter, /font:\s*var\(--dc-type-content\);/)
+  assert.match(counter, /font:\s*var\(--dc-type-data\);/)
   assert.match(counter, /font-variant-numeric:\s*tabular-nums;/)
   assert.match(counter, /white-space:\s*nowrap;/)
   assert.doesNotMatch(counter, /font-size|font-weight|line-height|var\(--count\)/)
@@ -408,7 +408,7 @@ test('Bonus Pano D3 uses capacity-4 and the shared icon-first grammar with no si
   const effectBlock = styles.slice(effectBlockStart, styles.indexOf('}', effectBlockStart) + 1)
 
   assert.ok(effectBlockStart >= 0, 'Missing the dedicated Bonus Pano effects block.')
-  assert.match(effectBlock, /2 500 est 29,030273 px/)
+  assert.match(effectBlock, /Bounded Data capacity-4 \(36px at reference\)/)
   assert.match(app, /data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"/)
   assert.doesNotMatch(styles, /grid-template-columns:\s*16px\s+(?:27px|30px)/)
   assert.doesNotMatch(styles, /--dc-dense-stat-value-track-width|--bp-set-bonus-value-track-width/)
@@ -432,7 +432,7 @@ test('Bonus Pano item initial consumes canonical text without changing its defen
   const fallback = cssRule('.set-bonus-items b')
   const shell = cssRule('.set-bonus-items > .set-bonus-item')
   assert.equal((app.match(/<b v-else>\{\{ entry\.item\.name\.slice\(0, 1\) \}\}<\/b>/g) || []).length, 2)
-  assert.match(fallback, /font:\s*var\(--dc-type-content\);/)
+  assert.match(fallback, /font:\s*var\(--dc-type-body\);/)
   assert.match(fallback, /color:\s*var\(--dc-gray-165-045\);/)
   assert.deepEqual([...fallback.matchAll(/([\w-]+)\s*:/g)].map((match) => match[1]), ['color', 'font'])
   assert.match(shell, /color:\s*var\(--dc-gray-165-045\);/)
@@ -454,7 +454,7 @@ test('Bonus Pano stat fallback is decorative canonical text inside the existing 
     assert.doesNotMatch(row, /stat-dot|aria-label|role="img"/)
   }
   const fallback = cssRule('.set-bonus-effects .set-bonus-stat-fallback')
-  assert.match(fallback, /font:\s*var\(--dc-type-content\);/)
+  assert.match(fallback, /font:\s*var\(--dc-type-data\);/)
   assert.match(fallback, /color:\s*var\(--dc-gray-165-045\);/)
   assert.deepEqual([...fallback.matchAll(/([\w-]+)\s*:/g)].map((match) => match[1]), ['font', 'color'])
   assert.doesNotMatch(styles, /\.set-bonus-effects[^{}]*\.stat-dot/)

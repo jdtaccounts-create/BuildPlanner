@@ -1,9 +1,53 @@
 <script setup lang="ts">
 import { DcColoredFrost } from '@dofus-companion/ui'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type CSSProperties } from 'vue'
 import type { SearchRichChoice } from '../compositions/searchRichChoice'
+import { searchCompactConditions, searchCompactGrid, searchCompactInformation } from '../compositions/searchCompactCard'
 
-defineProps<{ choice: SearchRichChoice }>()
+const props = defineProps<{ choice: SearchRichChoice }>()
 const emit = defineEmits<{ equip: []; openSet: [setId: number] }>()
+const compactInformation = computed(() => searchCompactInformation(props.choice.information))
+const conditionSummary = computed(() => searchCompactConditions(props.choice))
+const infoGrid = ref<HTMLElement | null>(null)
+const infoGridStyle = shallowRef<CSSProperties>({})
+let observer: ResizeObserver | undefined
+let frame = 0
+
+function scheduleGridMeasurement() {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    const grid = infoGrid.value
+    if (!grid?.parentElement) return
+    // Read projected geometry first. All present cells have the same fixed
+    // width; no text-dependent tracks and no reserved slot for an absent field.
+    const style = getComputedStyle(grid)
+    const layout = searchCompactGrid(
+      grid.parentElement.getBoundingClientRect().width,
+      parseFloat(style.getPropertyValue('--bp-geo-weapon-info-block')),
+      parseFloat(style.getPropertyValue('--dc-data-icon-track-size-dense')),
+      parseFloat(style.columnGap), compactInformation.value.length,
+    )
+    // Compute integer tracks/gutters, then one idempotent style write.
+    const next: CSSProperties = {
+      gridTemplateColumns: layout.tracks.map(width => `${width}px`).join(' '),
+      marginInlineStart: `${layout.leading}px`,
+      '--sc2-icon-leading': `${layout.iconLeading}px`,
+    }
+    if (JSON.stringify(next) !== JSON.stringify(infoGridStyle.value)) infoGridStyle.value = next
+  })
+}
+
+watch(infoGrid, (grid) => {
+  observer?.disconnect()
+  if (!grid?.parentElement) return
+  observer = new ResizeObserver(scheduleGridMeasurement)
+  observer.observe(grid.parentElement)
+  scheduleGridMeasurement()
+}, { flush: 'post' })
+watch(() => props.choice.information, scheduleGridMeasurement, { flush: 'post' })
+onMounted(() => { void document.fonts.ready.then(() => { if (infoGrid.value) scheduleGridMeasurement() }) })
+onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
 </script>
 
 <template>
@@ -20,30 +64,29 @@ const emit = defineEmits<{ equip: []; openSet: [setId: number] }>()
     />
     <div class="search-rich-card__content">
       <header class="search-rich-card__identity">
-        <div class="search-rich-card__representation">
-          <img v-if="choice.image" :src="choice.image" alt="" class="search-rich-card__image">
-          <span v-else class="search-rich-card__initial" aria-hidden="true">{{ choice.name.slice(0, 1) }}</span>
-          <div :id="`search-choice-meta-${choice.id}`" class="search-rich-card__meta">
-            <span :class="{ 'search-rich-card__danger': choice.tooHigh }">Niveau {{ choice.level || '?' }}</span>
-            <span>{{ choice.type }}</span>
-            <span v-if="choice.tooHigh" class="search-rich-card__sr-only">Niveau supérieur à celui du personnage ; équipement autorisé.</span>
-          </div>
-        </div>
+        <img v-if="choice.image" :src="choice.image" alt="" class="search-rich-card__image">
+        <span v-else class="search-rich-card__initial" aria-hidden="true">{{ choice.name.slice(0, 1) }}</span>
         <h3 :id="`search-choice-name-${choice.id}`">{{ choice.name }}</h3>
+        <div :id="`search-choice-meta-${choice.id}`" class="search-rich-card__meta">
+          <span :class="{ 'search-rich-card__danger': choice.tooHigh }">Niveau {{ choice.level || '?' }}</span> · <span>{{ choice.type }}</span>
+          <span v-if="choice.tooHigh" class="search-rich-card__sr-only">Niveau supérieur à celui du personnage ; équipement autorisé.</span>
+        </div>
         <button v-if="choice.setId && choice.setName" type="button" class="search-rich-card__set dc-inline-action"
           @click.stop="emit('openSet', choice.setId)"
         >{{ choice.setName }}</button>
       </header>
-      <section v-if="choice.information.length" class="search-rich-card__section" aria-label="Paramètres d’arme">
-        <h4>Informations</h4>
-        <div class="search-rich-card__section-content">
-          <div v-for="info in choice.information" :key="info.id" class="search-rich-card__information">
-            <span v-if="info.label">{{ info.label }} : </span><strong>{{ info.value }}</strong>
+      <section v-if="compactInformation.length" class="search-rich-card__section" aria-label="Paramètres d’arme">
+        <div ref="infoGrid" class="search-rich-card__weapon-info-grid" :style="infoGridStyle">
+          <div v-for="info in compactInformation" :key="info.id" class="search-rich-card__information"
+            :data-info-id="info.id" :data-info-column="info.column"
+            :title="info.accessibleText" :aria-label="info.accessibleText" role="group"
+          >
+            <img v-if="info.icon" :src="info.icon" alt="">
+            <strong aria-hidden="true">{{ info.value }}</strong>
           </div>
         </div>
       </section>
       <section v-if="choice.weaponEffects.length" class="search-rich-card__section" aria-label="Dégâts et effets d’arme">
-        <h4>Dégâts et effets d’arme</h4>
         <div class="search-rich-card__section-content">
           <div v-for="effect in choice.weaponEffects" :key="effect.id" class="search-rich-card__effect" :class="{ 'search-rich-card__negative': effect.negative, 'search-rich-card__weapon-standard': effect.standard }">
             <img v-if="effect.icon" :src="effect.icon" alt="">
@@ -53,7 +96,6 @@ const emit = defineEmits<{ equip: []; openSet: [setId: number] }>()
         </div>
       </section>
       <section v-if="choice.effects.length" class="search-rich-card__section search-rich-card__stats" aria-label="Effets">
-        <h4>Effets</h4>
         <div class="search-rich-card__section-content search-rich-card__stat-rows">
           <div v-for="effect in choice.effects" :key="effect.id" class="search-rich-card__effect search-rich-card__stat" :data-stat-kind="effect.kind" :class="{ 'search-rich-card__negative': effect.kind !== 'S1' && effect.negative, 'search-rich-card__stat--description': !effect.value }">
             <img v-if="effect.icon" :src="effect.icon" alt="">
@@ -64,25 +106,113 @@ const emit = defineEmits<{ equip: []; openSet: [setId: number] }>()
         </div>
       </section>
       <section v-if="choice.specialEffects.length" class="search-rich-card__section" aria-label="Effets spéciaux">
-        <h4>Effets spéciaux</h4>
         <div class="search-rich-card__section-content">
-          <p v-for="special in choice.specialEffects" :key="special.id">{{ special.description }}</p>
+          <!-- Named ItemSpecialEffect uses the existing game spell asset.
+               Ordinary effect724 stays unnamed/unmodified. -->
+          <template v-for="special in choice.specialEffects" :key="special.id">
+            <p v-if="special.name !== undefined" class="search-rich-card__special-name">
+              <img v-if="special.icon" :src="special.icon" alt="" aria-hidden="true">
+              <span>{{ special.name }}</span>
+            </p>
+            <p v-else>{{ special.description }}</p>
+          </template>
         </div>
       </section>
-      <section v-if="choice.conditionExpression" class="search-rich-card__section search-rich-card__conditions" aria-label="Conditions">
-        <h4>Conditions</h4>
-        <div class="search-rich-card__section-content">
-          <template v-for="condition in choice.conditions" :key="condition.id">
-            <div class="search-rich-card__effect" :class="{ 'search-rich-card__danger': !condition.satisfied }">
-              <img v-if="condition.icon" :src="condition.icon" alt="">
-              <span v-else class="search-rich-card__bullet" aria-hidden="true">•</span>
-              <span>{{ condition.label }} {{ condition.operator }} <strong>{{ condition.expected }}</strong> ({{ condition.actual }})</span>
-            </div>
-            <span v-if="condition.joiner">{{ condition.joiner }}</span>
+      <section v-if="conditionSummary" class="search-rich-card__section search-rich-card__conditions" :aria-label="conditionSummary.accessibleText">
+        <div class="search-rich-card__condition-signal" role="img" :aria-label="conditionSummary.accessibleText">
+          <q-icon name="error_outline" class="search-rich-card__danger" aria-hidden="true" />
+          <template v-for="failure in conditionSummary.failures" :key="failure.code">
+            <img v-if="failure.icon" :src="failure.icon" alt="" aria-hidden="true">
           </template>
-          <p v-if="choice.showConditionExpression || !choice.conditions.length">Expression : {{ choice.conditionExpression }}</p>
         </div>
       </section>
     </div>
   </article>
 </template>
+
+<style scoped>
+/* B5-SC1 — human-authorized, reversible Search-only visual experiment.
+   Card data uses the already projected physical 12px size and Data 18px
+   line-box, with real Bold700. This is NOT a new DS role or a COVERED claim.
+   Human-validated local compact choice; removal returns to canonical B5.
+   No heading, description, pigment, icon, track or spacing override. */
+.search-rich-card .search-rich-card__information,
+.search-rich-card .search-rich-card__information strong,
+.search-rich-card .search-rich-card__weapon-standard,
+.search-rich-card .search-rich-card__weapon-standard .dc-dense-data-value,
+.search-rich-card .search-rich-card__weapon-standard .dc-dense-data-label,
+.search-rich-card .search-rich-card__stat[data-stat-kind='S1'] > .dc-dense-data-value,
+.search-rich-card .search-rich-card__stat[data-stat-kind='S1'] > .dc-dense-data-label,
+.search-rich-card .search-rich-card__special-name {
+  font-size: var(--dc-type-body-size);
+  font-weight: 700;
+  line-height: var(--dc-type-data-line-box);
+}
+
+/* SC2 local anatomy, human-validated and still NON COVERED. No change to B5/SC1 roles,
+   existing stat/weapon rows, materials or the inline action contract. */
+.search-rich-card .search-rich-card__identity {
+  text-align: center;
+}
+.search-rich-card .search-rich-card__identity > img,
+.search-rich-card .search-rich-card__identity > .search-rich-card__initial,
+.search-rich-card .search-rich-card__set {
+  justify-self: center;
+}
+.search-rich-card .search-rich-card__meta {
+  display: block;
+}
+.search-rich-card__identity + .search-rich-card__section,
+.search-rich-card__section + .search-rich-card__section {
+  border-top: var(--dc-material-border-width) solid var(--dc-gray-040-235);
+  padding-top: var(--dc-space-content);
+}
+.search-rich-card__weapon-info-grid {
+  display: grid;
+  grid-auto-columns: var(--bp-geo-weapon-info-block);
+  grid-template-rows: var(--dc-data-icon-track-size-dense) var(--dc-type-data-line-box);
+  column-gap: var(--dc-space-content);
+  row-gap: var(--dc-dense-row-gap);
+  width: max-content;
+}
+.search-rich-card__weapon-info-grid > .search-rich-card__information {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / span 2;
+}
+.search-rich-card__information > img {
+  grid-row: 1;
+  /* SC2.4: the icon and its row share the canonical dense icon metric.
+     The value line-box and the inter-row gap remain independent roles. */
+  width: var(--dc-data-icon-track-size-dense);
+  height: var(--dc-data-icon-track-size-dense);
+  margin-inline-start: var(--sc2-icon-leading, 0px);
+  object-fit: contain;
+}
+.search-rich-card__information > strong {
+  grid-row: 2;
+  text-align: center;
+  white-space: nowrap;
+}
+.search-rich-card__special-name {
+  display: grid;
+  grid-template-columns: var(--dc-data-icon-track-size-dense) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--dc-dense-inline-gap);
+}
+.search-rich-card__condition-signal {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--dc-dense-inline-gap);
+}
+.search-rich-card__special-name > img,
+.search-rich-card__condition-signal > .q-icon,
+.search-rich-card__condition-signal > img {
+  width: var(--dc-data-icon-track-size-dense);
+  height: var(--dc-data-icon-track-size-dense);
+  font-size: var(--dc-data-icon-track-size-dense);
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+</style>

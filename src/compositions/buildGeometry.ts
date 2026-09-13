@@ -4,6 +4,10 @@
  */
 export const GEOMETRY_REFERENCE_WIDTH = 1920
 
+// SC2.2B: local Weapon Info cell, validated against all 769 Search weapons.
+// Not a dense-stat-line numeric capacity; icon and value share this fixed box.
+export const SEARCH_WEAPON_INFO_BLOCK_REFERENCE = 36
+
 /** PIXEL_REMAINDER_DISTRIBUTION: balanced integer spaces, mirrored when possible.
  * An unavoidable odd pixel in an even group alternates side with `phase`.
  */
@@ -53,6 +57,7 @@ export function deriveBuildGeometry(viewportWidth: number) {
   for (const [name, value] of Object.entries({
     width, margin, side, center, gap, slot, mini, bonus, exo, control,
     'search-card': card, 'filter-control': quick, 'filter-icon-track': iconTrack,
+    'weapon-info-block': q(SEARCH_WEAPON_INFO_BLOCK_REFERENCE),
     'filter-value-track': valueTrack, 'filter-module': quickModule, 'card-module': cardModule,
     'center-inset-left': centerSpaces[0]!, 'center-inset-right': centerSpaces[8]!,
     'bonus-inset-left': bonusSpaces[0]!, 'bonus-inset-right': bonusSpaces[4]!,

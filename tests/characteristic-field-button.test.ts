@@ -44,7 +44,8 @@ test('local composition retains common action and value foundations, no backgrou
   assert.match(button, /data-filter-state='numeric'[^}]+border-color: var\(--success\)/)
   assert.match(button, /data-filter-state='excluded'[^}]+border-color: var\(--dc-danger\)/)
   assert.match(button, /color: var\(--dc-data-state-negative\)/)
-  assert.match(button, /dc-dense-data-value/)
+  assert.match(button, /dc-type-compact/)
+  assert.doesNotMatch(button, /dc-dense-data-value/)
   assert.doesNotMatch(button, /<input|background\s*:|box-shadow\s*:|border-radius\s*:|font-size\s*:|#[0-9a-f]{3,8}\b/i)
 })
 test('Search preserves descriptor source, existing acceleration/minimum semantics, resets and icon provenance', () => {

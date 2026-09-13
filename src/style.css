@@ -3289,8 +3289,7 @@ input[type='number']::-webkit-outer-spin-button {
 .search-choice-empty {
   grid-column: 1 / -1;
   margin: 0;
-  font: var(--dc-type-content);
-  line-height: var(--dc-type-content-multiline-line-box);
+  font: var(--dc-type-body);
   color: var(--dc-gray-165-045);
 }
 
@@ -3298,8 +3297,7 @@ input[type='number']::-webkit-outer-spin-button {
   position: relative;
   min-width: 0;
   color: var(--dc-gray-245-005);
-  font: var(--dc-type-content);
-  line-height: var(--dc-type-content-multiline-line-box);
+  font: var(--dc-type-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3349,7 +3347,7 @@ input[type='number']::-webkit-outer-spin-button {
 .search-rich-card__initial {
   display: grid;
   place-items: center;
-  font: var(--dc-type-content);
+  font: var(--dc-type-body);
   color: var(--dc-gray-165-045);
 }
 
@@ -3375,9 +3373,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .search-rich-card__identity h3 {
   margin: 0;
-  /* UI type-label-ui-multiline: explicit composition, Design System § 7. */
-  font: var(--dc-type-label);
-  line-height: var(--dc-type-label-multiline-line-box);
+  font: var(--dc-type-heading);
 }
 
 .search-rich-card__meta,
@@ -3401,9 +3397,8 @@ input[type='number']::-webkit-outer-spin-button {
 
 .search-rich-card__section h4 {
   color: var(--dc-gray-165-045);
-  /* Canonical untracked heading text (denseData.css), not Quasar h4
-     tracking. Preserve this rich section's existing Content UI metrics. */
   letter-spacing: normal;
+  font: var(--dc-type-heading);
 }
 
 .search-rich-card__effect {
@@ -3424,8 +3419,7 @@ input[type='number']::-webkit-outer-spin-button {
    grid and inline value/label flow, including its natural wrap behavior. */
 .search-rich-card__weapon-standard {
   align-items: center;
-  font: var(--dc-type-content);
-  line-height: 1;
+  font: var(--dc-type-data);
 }
 
 /* B: unbounded, wrapping Search readout. Derive one value track from the
@@ -3468,7 +3462,7 @@ input[type='number']::-webkit-outer-spin-button {
 .search-rich-card__bullet {
   display: grid;
   place-items: center;
-  font: var(--dc-type-content);
+  font: var(--dc-type-body);
   color: var(--dc-gray-165-045);
 }
 
@@ -4470,16 +4464,14 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
   margin: 0;
   color: var(--dc-gray-245-005);
-  font: var(--dc-type-label);
-  /* Composition canonique type-label-ui-multiline : wrap autorisé. */
-  line-height: var(--dc-type-label-multiline-line-box);
+  font: var(--dc-type-heading);
 }
 
 .set-bonus-card header > span {
   min-width: 0;
   margin: 0;
   color: var(--dc-gray-165-045);
-  font: var(--dc-type-content);
+  font: var(--dc-type-data);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -4542,18 +4534,16 @@ input[type='number']::-webkit-outer-spin-button {
 
 .set-bonus-items b {
   color: var(--dc-gray-165-045);
-  font: var(--dc-type-content);
+  font: var(--dc-type-body);
 }
 
 .set-bonus-effects {
-  /* Bonus Pano : corpus + formatter fr-FR + Contenu UI tabulaire.
-     La mesure canonique chargée de 2 500 est 29,030273 px : le rôle commun
-     capacity-4 l'arrondit à 30 px; le % reste dans le libellé. */
+  /* Bounded Data capacity-4 (36px at reference); the % remains in the label. */
   gap: var(--dc-dense-stat-row-gap);
 }
 
 .set-bonus-effects .set-bonus-stat-fallback {
-  font: var(--dc-type-content);
+  font: var(--dc-type-data);
   color: var(--dc-gray-165-045);
 }
 
@@ -4680,9 +4670,8 @@ input[type='number']::-webkit-outer-spin-button {
 .build-name-dialog h2 {
   margin: 0;
   color: var(--text);
-  font-size: 23px;
-  font-weight: 950;
-  line-height: 1.1;
+
+  font: var(--dc-type-heading);
 }
 
 .build-library-head-actions,
@@ -4913,7 +4902,7 @@ input[type='number']::-webkit-outer-spin-button {
 .build-library-head h2 {
   margin: 0;
   color: var(--dc-gray-245-005);
-  font: var(--dc-type-label);
+  font: var(--dc-type-heading);
 }
 
 .build-library-head-actions {
@@ -5009,19 +4998,19 @@ input[type='number']::-webkit-outer-spin-button {
 .saved-build-open strong {
   overflow: hidden;
   color: var(--text);
-  font-size: 14px;
-  font-weight: 900;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  font: var(--dc-type-heading);
 }
 
 .saved-build-open small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  font: var(--dc-type-body);
 }
 
 .build-library-list {
@@ -5308,8 +5297,7 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
   overflow: hidden;
   color: var(--dc-gray-245-005);
-  font: var(--dc-type-label);
-  line-height: 1;
+  font: var(--dc-type-heading);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -5371,9 +5359,8 @@ input[type='number']::-webkit-outer-spin-button {
   max-inline-size: var(--condition-identity-target);
   align-self: center;
   display: grid;
-  /* Les deux pistes partagent 116 px, sans réduire le contenu intrinsèque :
-     noms 1/2 lignes = 58/58 ; 3 lignes = 63/53 ; 4 lignes = 84/32.
-     Ces hauteurs découlent du Label UI multiligne, pas de nouveaux tokens. */
+  /* Two intrinsic tracks share 116px; names use the canonical Heading linebox,
+     never a height-specific local typography override. */
   grid-template-rows: repeat(2, minmax(min-content, 1fr));
   justify-content: stretch;
 }
@@ -5388,17 +5375,14 @@ input[type='number']::-webkit-outer-spin-button {
 
 .condition-issues-card__identity strong {
   color: var(--dc-text);
-  font: var(--dc-type-label);
-  /* Composition canonique type-label-ui-multiline : quatre lignes au plus. */
-  line-height: var(--dc-type-label-multiline-line-box);
+  font: var(--dc-type-heading);
   overflow-wrap: normal;
   word-break: normal;
 }
 
 .condition-issues-card__identity small {
   color: var(--dc-text-muted);
-  font: var(--dc-type-content);
-  line-height: 1;
+  font: var(--dc-type-body);
   overflow-wrap: normal;
   word-break: normal;
 }
@@ -5420,8 +5404,7 @@ input[type='number']::-webkit-outer-spin-button {
 .condition-issues-card__condition {
   display: contents;
   color: var(--dc-text);
-  font: var(--dc-type-content);
-  line-height: 1;
+  font: var(--dc-type-body);
 }
 
 .condition-issues-card__condition > img,
@@ -5454,6 +5437,7 @@ input[type='number']::-webkit-outer-spin-button {
   justify-self: stretch;
   text-align: right;
   white-space: nowrap;
+  font: var(--dc-type-body);
 }
 
 .build-library-empty {
@@ -5503,9 +5487,8 @@ input[type='number']::-webkit-outer-spin-button {
 .build-name-dialog p {
   margin: 10px 0 16px;
   color: var(--muted);
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.35;
+
+  font: var(--dc-type-body);
 }
 
 .build-name-dialog input {
@@ -5517,9 +5500,8 @@ input[type='number']::-webkit-outer-spin-button {
   outline: none;
   background: var(--item);
   color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 750;
+
+  font: var(--dc-type-compact);
 }
 
 .build-name-dialog input:focus {
@@ -5540,8 +5522,8 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 34px;
   padding: 0 12px;
   border-radius: 11px;
-  font-size: 12px;
-  font-weight: 760;
+
+  font: var(--dc-type-compact);
 }
 
 .build-name-dialog footer .q-btn .q-icon {
@@ -5918,8 +5900,7 @@ input[type='number']::-webkit-outer-spin-button {
 .active-build-tags-panel > header > small {
   min-width: 0;
   color: var(--dc-gray-165-045);
-  font: var(--dc-type-content);
-  line-height: 1;
+  font: var(--dc-type-body);
   text-align: center;
 }
 
@@ -6049,8 +6030,8 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .allocation-power-heading b {
-  font-size: 14px;
-  line-height: 1;
+
+  font: var(--dc-type-heading);
 }
 
 .allocation-power-heading img {
@@ -6301,8 +6282,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .global-forgemagie-panel .empty-state.compact {
   color: var(--dc-gray-165-045);
-  font: var(--dc-type-content);
-  line-height: var(--dc-type-content-multiline-line-box);
+  font: var(--dc-type-body);
 }
 
 .global-forgemagie-list.two-columns {
@@ -6618,10 +6598,8 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--text);
   background-color: var(--frost-base);
   box-shadow: var(--frost-tooltip-shadow);
-  /* Tooltip simple couvert : rôle Contenu UI. */
-  font: var(--dc-type-content);
-  /* Composition multiligne : ce n'est pas une troisième typographie. */
-  line-height: var(--dc-type-content-multiline-line-box);
+  /* Tooltip simple couvert : rôle Body. */
+  font: var(--dc-type-body);
   pointer-events: none;
 }
 
@@ -7265,7 +7243,7 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
   overflow: hidden;
   color: var(--dc-gray-245-005);
-  font: var(--dc-type-label);
+  font: var(--dc-type-heading);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -7371,7 +7349,7 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
   overflow: hidden;
   color: var(--dc-gray-245-005);
-  font: var(--dc-type-label);
+  font: var(--dc-type-heading);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -7508,7 +7486,7 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
   overflow: hidden;
   color: var(--dc-gray-245-005);
-  font: var(--dc-type-label);
+  font: var(--dc-type-heading);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;

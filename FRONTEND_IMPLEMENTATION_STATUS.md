@@ -6,6 +6,126 @@
 
 ## Preuves communes à toute occurrence déclarée
 
+**13 septembre — checkpoint B5 / Liquid / Search compact SC2.5, Search NON COVERED.**
+
+UI poussée `806d41b738002a1e550ed772d6f6cf64b315bac3`, repin/install Git normal :
+B5 canonique ; Liquid nullable-primary/identité DOM validé humainement.
+Les décisions compact SC1→SC2.5 sont acquises. Conditions SC2.5 validées et
+inchangées : uniquement échecs connus après équipement, warning Danger,
+icônes dédupliquées, aria et comportement OU/inconnu préservés.
+Unique delta final : `auto_awesome` remplacé par l'asset existant `dmgSort.png`
+via le cache d'icônes ; `special.name` brut, descriptions complètes conservées.
+Dimensions18/24/36, gaps4/5/8, texte12/700/18 projeté. Effect724 inchangé,
+aucune confusion avec ItemSpecialEffect et aucun séparateur fantôme.
+
+Validation sur le **package Git réellement installé**, sans injection : UI111/111,
+Liquid19/19, runtime UI55 assertions ; BP255/255, ciblés Search/Bonus77/77,
+build/typecheck, validate/strict0, boundaries/governance/diff PASS.
+Legacy697/dynamic29 inchangés. QA108 cartes aux1920/2560/3840 dark/light,
+0/2064 fractions structurelles,375 lignes S1/arme protégées, zéro overflow
+nouveau ni nouvelle URL404 (18 routes optionnelles préexistantes).
+Liquid : cinq cycles par thème en Edge isolé et cinq dans Tauri/WebView2,
+targets recréées, temps GPU arrêté sans primary et repris à la fermeture.
+Tauri affiche Crocobur avec asset chargé18×18, SHA identique au fichier source ;
+warning Conditions/aria contrôlé sur Limbes. Pas d'erreur JS/WebGL/Vite.
+
+Audit catalogue produit et versionné comme **audit seulement**, aucune exclusion.
+NEXT appartient à PROJECT_STATE ; inspection humaine de la nouvelle icône utile,
+aucune nouvelle promotion. Roadmap exclue et byte-identical ; drift OUI.
+Preuves détaillées : audit Search, section checkpoint du13 septembre.
+
+Les entrées datées ci-dessous décrivent les validations historiques de chaque passe ;
+leurs attentes de retour humain/repin sont remplacées par le checkpoint ci-dessus.
+
+**12 septembre — SC2.4, base antérieure conservée hors deltas SC2.5 ; NON COVERED.**
+
+Gate PASS : rangée icône locale28 remplacée par la fondation dense qui taille
+déjà son image, sans nouvelle métrique. Suppression du seul offset vertical
+`sc21-icon-top` ; bloc50→40/66→53/100→80, gap réel4/5/8.
+QA45 cartes,93 centres X égaux,0/2088 fractions,375 lignes S1/arme inchangées.
+Séparateurs SC2.3, Conditions, header et géométrie horizontale préservés.
+Audit sans écriture produit :21 lignes effect724 « Titre : #3 », une famille
+de titres accordés, pas des ItemSpecialEffect privés de leur nom.75 vrais effets
+nommés conservent nom et description ; aucune correction des21 descriptions.
+Ciblés42/42, typecheck/strict0/boundaries PASS ; legacy697/dynamic29 inchangés.
+Tauri/HMR5175 conservés ; validation humaine SC2.4 attendue, aucune promotion.
+Sources et limites détaillées dans l'audit Search, section SC2.4.
+
+**12 septembre — SC2.3, base antérieure conservée hors rangée Weapon Info ; NON COVERED.**
+
+Deux seuls deltas : gap vertical Weapon Info via le dense-row-gap projeté4/5/8,
+et séparateur SC2 appliqué aussi au premier bloc réel après le header.
+Grille54→50/72→66/108→100 ; cellule fixe36/48/72 et géométrie horizontale intactes.
+Rangée icône28 préservée : gap CSS4 mais distance image→ligne9 à1920.
+Body absent :0 séparateur ; sinon un par bloc visible, sans ligne doublée/finale.
+QA45 cartes aux trois résolutions,93 centres X égaux,0/2088 fractions et375
+lignes S1/arme inchangées ; Conditions, spéciaux et header interne préservés.
+Ciblés41/41, typecheck/strict0/boundaries PASS ; legacy697/dynamic29 inchangés.
+Tauri/HMR5175 laissé actif ; pas de certification optique WebView2 automatique.
+NEXT historique remplacé par SC2.4 ; aucun nouveau rendu Conditions / Effets spéciaux.
+
+**12 septembre — SC2.2B, base antérieure conservée ; NON COVERED.**
+
+Gate corpus769 validé : `20–21`35,109375px, Roboto12/700/18 tabulaire ;
+31 formats, aucun inconnu. Cellules Weapon Info fixes36/48/72, icônes18/24/36,
+aucune colonne Critique si probabilité source≤0. Gaps et rangée verticale inchangés.
+À1920 :4 blocs168/marges3–3 ;3 blocs124/marges25–25, intérieur174.
+QA66 cartes aux trois résolutions :150 centres communs exacts,0/2160 fractions,
+3037 valeurs par résolution sans dépassement ;273 lignes S1/arme protégées.
+Header, Conditions, effets spéciaux et modèles complets inchangés.
+Ciblés47/47, typecheck/strict0/boundaries PASS ; legacy697/dynamic29 : retrait
+du seul binding de placement individuel devenu inutile, sans baseline modifiée.
+Tauri/HMR5175 conservés ; validation optique WebView2 réservée à l'humain.
+UI et roadmap byte-identical. Détails et NEXT : audit spécialisé / PROJECT_STATE.
+
+**12 septembre — SC2.1, témoin antérieur conservé dans les preuves ; NON COVERED.**
+
+Coût/portée raccourcis au compact uniquement, vrais noms d'effets spéciaux
+propagés sans supprimer les descriptions. Candidate icônes dense18 canonique,
+sans changer pistes/gaps/rangées SC2 ; témoin28 conservé en captures isolées.
+Ciblés38/38, typecheck/strict0/boundaries PASS ; legacy698/dynamic30 inchangés.
+48 cartes aux trois résolutions : géométrie A/B égale, 273 lignes S1/arme et
+Conditions inchangées, 0/1188 coordonnées fractionnaires. Tauri/HMR conservés ;
+pas de certification optique WebView2 automatique ni nouvelle promotion.
+Point de reprise dans PROJECT_STATE ; audit SC2 ci-dessous byte-identical.
+
+**12 septembre — Search compact SC2 actif, NON COVERED, test humain attendu.**
+
+Composition locale superposée à B5/SC1 : en-tête centré, séparateurs conditionnels,
+mini-grille d'informations d'arme et résumé de conditions sans nouveau parser.
+Pas de nouvelle fondation UI ni modification des relevés S1/arme SC1. Critique
+condensé seulement à l'affichage ; formats source et bonus intégral conservés.
+Ciblés26/26, typecheck/build/strict0/boundaries PASS ; QA réelle isolée aux trois
+résolutions et aux deux thèmes. Legacy698/dynamic30 : +2 bindings géométriques
+SC2 bornés signalés par le validateur, sans baseline/fingerprint/allowlist modifiée.
+Tauri/Vite5175 conservés ; validation optique WebView2 réservée à l'humain.
+[Preuves SC2](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#sc2--compact-local-12-septembre-2026).
+
+**12 septembre — TYPOGRAPHY B5 CANONICAL : implémentation locale conservée.**
+
+Heading14/900/20, Data14/700/18, Body12/500/18, Compact12/500/16 ;
+projection indépendante des huit métriques physiques. Les consumers conformes
+affectés (relevés, Allocation, FM, Tags/header, Bonus, Conditions et actions)
+sont recontrôlés techniquement ; aucune promotion Search NON COVERED.
+La validation perceptuelle finale B5 dans Tauri reste à faire par l'humain.
+Library date8/700/10 reste C LEGACY / NON CONFORME (collision connue),
+badges historiques conservés ; C5 focus et detailed filters hors périmètre.
+
+QA réelle isolée : 21 états, 1596 fragments B5 conformes aux trois résolutions,
+0/2700 fractions structurelles et Prospection0/0/0 pixel perdu. Data36/44,
+quick64×32/pistes28/36, rangées/coques/espaces inchangés. La fixture C8b
+pré-Geometry172px est remplacée par la géométrie publique réelle existante,
+sans changement produit ni relâchement du test de capacité des libellés.
+UI106/106, BP238/238, builds/typechecks/strict0/boundaries PASS ; legacy696,
+dynamic28 inchangés. Aucun baseline/fingerprint/allowlist modifié.
+
+Consommation pré-checkpoint explicitement autorisée : dist UI local copié
+dans node_modules, 141/141 fichiers identiques. Le pin Git demeure6c4c434…,
+sans prétendre identifier les bytes B5 locaux. Aucun staging/commit/push.
+[Détails, reliquats et preuves](research/frontend-audit/TYPOGRAPHY_B5_CANONICALIZATION_2026-09-12.md).
+
+### Checkpoint géométrique antérieur — avant B5 local
+
 **11 septembre — GEOMETRY CANONIQUE : VALIDATION HUMAINE ET REPIN GIT.**
 
 Le runtime utilise `compositions/buildGeometry`, sans variante expérimentale.

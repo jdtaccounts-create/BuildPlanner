@@ -78,7 +78,12 @@ test('C6 shared projection feeds Search, equipment, hover and all three replacem
   }
   assert.equal((app.match(/v-for="special in itemSpecialEffects\(/g) || []).length, 5)
   const card = readFileSync(new URL('../src/components/SearchRichItemCard.vue', import.meta.url), 'utf8')
-  assert.match(card, /v-for="special in choice.specialEffects"[^>]*>\{\{ special.description \}\}/)
+  // SC2.1 only condenses named ItemSpecialEffect entries in compact Search;
+  // the shared full description and all five detailed consumers remain intact.
+  assert.match(card, /v-for="special in choice.specialEffects"/)
+  assert.match(card, /v-if="special.name !== undefined"/)
+  assert.match(card, /<p v-else>\{\{ special.description \}\}<\/p>/)
+  assert.match(shared, /name: effect.name, description: effect.description.trim\(\)/)
   assert.doesNotMatch(card, /v-html/)
 })
 

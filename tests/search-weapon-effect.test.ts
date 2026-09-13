@@ -93,8 +93,8 @@ test('weapon roles retain the two-track grid and inline flow; no wrapping protot
   assert.doesNotMatch(weapon, /dc-dense-stat-line|tabindex|role="button"/)
   const rule = css.match(/\.search-rich-card__weapon-standard\s*\{([^}]+)\}/)![1]!
   assert.match(rule, /align-items: center/)
-  assert.match(rule, /font: var\(--dc-type-content\)/)
-  assert.match(rule, /line-height: 1/)
+  assert.match(rule, /font: var\(--dc-type-data\)/)
+  assert.doesNotMatch(rule, /line-height:/)
   assert.doesNotMatch(rule, /width|display|wrap|white-space|grid|margin|padding/)
 })
 
@@ -127,8 +127,8 @@ test('C9 dense roles render neutral values and secondary labels, 18px rows, in b
         })
       }, { theme, width })
       for (const row of result) {
-        assert.deepEqual(row.value, ['12px', '700', '12px', 'tabular-nums', theme === 'dark' ? 'rgb(245, 245, 245)' : 'rgb(5, 5, 5)'])
-        assert.deepEqual(row.label, ['12px', '700', '12px', theme === 'dark' ? 'rgb(165, 165, 165)' : 'rgb(45, 45, 45)'])
+        assert.deepEqual(row.value, ['14px', '700', '18px', 'tabular-nums', theme === 'dark' ? 'rgb(245, 245, 245)' : 'rgb(5, 5, 5)'])
+        assert.deepEqual(row.label, ['14px', '700', '18px', theme === 'dark' ? 'rgb(165, 165, 165)' : 'rgb(45, 45, 45)'])
         assert.equal(row.gap, '4px'); assert.equal(row.align, 'center'); assert.equal(row.height, 18)
         assert.equal(row.fits, true); assert.equal(row.sameLine, true)
       }

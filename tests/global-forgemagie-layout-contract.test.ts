@@ -77,9 +77,9 @@ test('global forgemagie shares capacity-5 without a local 43px track', async () 
     await page.setContent(`
       <style>
         @font-face { font-family: Roboto; font-style: normal; font-weight: 700; src: url(data:font/woff;base64,${roboto700}) format('woff'); }
-        .measure, .track { box-sizing:border-box; font:700 12px/1 Roboto; font-variant-numeric:tabular-nums; white-space:nowrap; }
+        .measure, .track { box-sizing:border-box; font:700 14px/18px Roboto; font-variant-numeric:tabular-nums; white-space:nowrap; }
         .measure { display:inline-block; }
-        .track { width:36px; overflow:hidden; }
+        .track { width:44px; overflow:hidden; }
       </style>
       <span id="positive" class="measure">${formatted[2]}</span>
       <span id="negative" class="measure">${formatted[5]}</span>
@@ -94,9 +94,9 @@ test('global forgemagie shares capacity-5 without a local 43px track', async () 
 
     assert.equal(formatted[2], '99\u202f999')
     assert.equal(formatted[5], '-9\u202f999')
-    assert.equal(metrics.positive, 35.921875)
-    assert.equal(metrics.negative, 33.765625)
-    assert.equal(Math.ceil(Math.max(metrics.positive, metrics.negative)), 36)
+    assert.equal(metrics.positive, 41.90625)
+    assert.equal(metrics.negative, 39.390625)
+    assert.equal(Math.ceil(Math.max(metrics.positive, metrics.negative)), 42)
     assert.ok(metrics.tracks.every(({ client, scroll }) => scroll <= client))
   } finally {
     await browser.close()
@@ -133,15 +133,15 @@ test('global forgemagie uses the real icon-first DOM without a DEV projection', 
       }
     })
 
-    assert.equal(geometry.tracks, '18px 36px 110px')
+    assert.equal(geometry.tracks, '18px 44px 102px')
     assert.equal(geometry.gap, '4px')
     assert.deepEqual(
       [geometry.icon.x, geometry.value.x, geometry.label.x],
-      [0, 22, 62],
+      [0, 22, 70],
     )
     assert.deepEqual(
       [geometry.icon.width, geometry.value.width, geometry.label.width],
-      [18, 36, 110],
+      [18, 44, 102],
     )
     assert.equal(geometry.icon.center, geometry.value.center)
     assert.equal(geometry.value.center, geometry.label.center)
@@ -212,11 +212,11 @@ test('global forgemagie test fixture certifies one/two columns and overflow with
   }
 })
 
-test('global forgemagie empty copy uses canonical secondary Content UI without promoting its legacy frame', () => {
+test('global forgemagie empty copy uses the Body role without promoting its legacy frame', () => {
   const empty = cssRule('.global-forgemagie-panel .empty-state.compact')
   assert.match(empty, /color:\s*var\(--dc-gray-165-045\);/)
-  assert.match(empty, /font:\s*var\(--dc-type-content\);/)
-  assert.match(empty, /line-height:\s*var\(--dc-type-content-multiline-line-box\);/)
+  assert.match(empty, /font:\s*var\(--dc-type-body\);/)
+  assert.doesNotMatch(empty, /line-height:/)
 })
 
 test('global forgemagie empty state fills and centers in the real scroll content viewport', async () => {

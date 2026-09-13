@@ -109,7 +109,7 @@ test('Bonus Pano item initial uses canonical text in both themes with structural
           track: [shell.clientWidth - parseFloat(shellStyle.paddingLeft) - parseFloat(shellStyle.paddingRight),
             shell.clientHeight - parseFloat(shellStyle.paddingTop) - parseFloat(shellStyle.paddingBottom)] }
       }, theme)
-      assert.deepEqual(result.font, ['12px', '700', '12px'])
+      assert.deepEqual(result.font, ['12px', '500', '18px'])
       assert.equal(result.color, theme === 'dark' ? 'rgb(165, 165, 165)' : 'rgb(45, 45, 45)')
       assert.deepEqual(result.shell, [40, 40])
       assert.deepEqual(result.track, [32, 32])
@@ -118,11 +118,11 @@ test('Bonus Pano item initial uses canonical text in both themes with structural
     }
     const sentinel = await page.evaluate(() => {
       document.documentElement.style.setProperty('--dc-gray-165-045', 'rgb(12 34 56)')
-      document.documentElement.style.setProperty('--dc-type-content', '700 13px/1 monospace')
+      document.documentElement.style.setProperty('--dc-type-body', '500 13px/1 monospace')
       const style = getComputedStyle(document.querySelector('.set-bonus-item > b')!)
       return [style.color, style.fontSize, style.fontWeight, style.lineHeight]
     })
-    assert.deepEqual(sentinel, ['rgb(12, 34, 56)', '13px', '700', '13px'])
+    assert.deepEqual(sentinel, ['rgb(12, 34, 56)', '13px', '500', '13px'])
   } finally { await browser.close() }
 })
 
@@ -152,7 +152,7 @@ test('Bonus Pano decorative bullet consumes the canonical typography and pigment
           centerY: rect.y + rect.height / 2 - trackRect.y - trackRect.height / 2, hidden: bullet.getAttribute('aria-hidden') }
       }, theme)
       assert.equal(result.color, theme === 'dark' ? 'rgb(165, 165, 165)' : 'rgb(45, 45, 45)')
-      assert.deepEqual([result.fontSize, result.fontWeight, result.lineHeight], ['12px', '700', '12px'])
+      assert.deepEqual([result.fontSize, result.fontWeight, result.lineHeight], ['14px', '700', '18px'])
       assert.deepEqual(result.track, [18, 18])
       assert.equal(result.centerX, 0)
       assert.equal(result.centerY, 0)
@@ -164,7 +164,7 @@ test('Bonus Pano decorative bullet consumes the canonical typography and pigment
     }
     const sentinel = await page.evaluate(() => {
       document.documentElement.style.setProperty('--dc-gray-165-045', 'rgb(12 34 56)')
-      document.documentElement.style.setProperty('--dc-type-content', '700 13px/1 monospace')
+      document.documentElement.style.setProperty('--dc-type-data', '700 13px/1 monospace')
       const style = getComputedStyle(document.querySelector('.set-bonus-stat-fallback')!)
       return [style.color, style.fontSize]
     })
@@ -366,7 +366,7 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
       const result = await page.evaluate(`(async () => {
         const theme = ${JSON.stringify(theme)}
         const root = document.documentElement
-        for (const token of ['--dc-gray-024-243', '--dc-gray-040-235', '--dc-gray-030-240', '--dc-gray-050-230', '--dc-gray-245-005', '--dc-gray-165-045', '--dc-gray-255-000', '--dc-danger', '--dc-deemphasized-opacity', '--dc-radius-action', '--dc-radius-compact', '--dc-type-label', '--dc-type-content']) root.style.removeProperty(token)
+        for (const token of ['--dc-gray-024-243', '--dc-gray-040-235', '--dc-gray-030-240', '--dc-gray-050-230', '--dc-gray-245-005', '--dc-gray-165-045', '--dc-gray-255-000', '--dc-danger', '--dc-deemphasized-opacity', '--dc-radius-action', '--dc-radius-compact', '--dc-type-heading', '--dc-type-data', '--dc-type-body', '--dc-type-compact']) root.style.removeProperty(token)
         root.dataset.theme = theme === 'light' ? 'light' : ''
         root.dataset.dcInputModality = 'keyboard'
         document.activeElement?.blur()
@@ -422,8 +422,10 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         root.style.setProperty('--dc-control-compact-height', '31px')
         await settle()
         const compactHeights = [readStyle('action-dense'), readStyle('action-colored'), readStyle('text'), readStyle('number'), readStyle('segmented'), readStyle('labelled-number'), readStyle('compact')]
-        root.style.setProperty('--dc-type-label', '800 19px/1 Arial')
-        root.style.setProperty('--dc-type-content', '700 18px/1 Arial')
+        root.style.setProperty('--dc-type-heading', '900 19px/27px Arial')
+        root.style.setProperty('--dc-type-data', '700 18px/24px Arial')
+        root.style.setProperty('--dc-type-body', '500 17px/25px Arial')
+        root.style.setProperty('--dc-type-compact', '500 16px/21px Arial')
         await settle()
         const typography = [readStyle('action'), readStyle('action-colored'), readStyle('search'), readStyle('text'), readStyle('number'), readStyle('tooltip'), readStyle('labelled-number-label'), readStyle('labelled-number-input'), readStyle('dense-heading'), readStyle('dense-label'), readStyle('dense-value'), readStyle('dense-footer'), readStyle('dense-budget'), readStyle('compact')]
         root.style.setProperty('--dc-gray-245-005', 'rgb(10 88 188)')
@@ -462,13 +464,16 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
       assert.deepEqual(result.radii.slice(0, 5).map((style) => style.radius), ['17px', '17px', '17px', '17px', '17px'])
       assert.deepEqual(result.radii.slice(5).map((style) => style.radius), ['9px', '9px', '9px', '9px', '9px'])
       assert.deepEqual(result.compactHeights.map((style) => style.height), ['31px', '31px', '31px', '31px', '31px', '31px', '31px'], `${theme}: the compact control-height foundation reaches every covered compact primitive`)
-      assert.equal(result.typography[0].fontSize, '19px')
-      assert.ok(result.typography.slice(1, 8).every((style) => style.fontSize === '18px'))
+      assert.ok(result.typography.slice(0, 5).every((style) => style.fontSize === '16px'))
+      assert.equal(result.typography[5].fontSize, '17px')
+      assert.ok(result.typography.slice(6, 8).every((style) => style.fontSize === '16px'))
       assert.equal(result.typography[8].fontSize, '19px')
-      assert.ok(result.typography.slice(9).every((style) => style.fontSize === '18px'))
-      assert.equal(result.typography.at(-1).fontWeight, '700')
+      assert.ok(result.typography.slice(9, 11).every((style) => style.fontSize === '18px'))
+      assert.equal(result.typography[11].fontSize, '17px')
+      assert.equal(result.typography[12].fontSize, '18px')
+      assert.equal(result.typography.at(-1).fontWeight, '500')
       assert.match(result.typography.at(-1).fontFamily, /Arial/)
-      assert.equal(result.typography.at(-1).lineHeight, '18px')
+      assert.equal(result.typography.at(-1).lineHeight, '21px')
       assert.ok(result.typography.every((style) => style.numeric.includes('tabular-nums')))
       assert.equal(result.denseData.heading.color, 'rgb(10, 88, 188)')
       assert.equal(result.denseData.label.color, 'rgb(188, 88, 10)')

@@ -88,12 +88,13 @@ test('the BuildPlanner Quasar adapter delegates neutral actions without local ma
 test('BuildPlanner legacy and rich tooltips keep their host typography boundaries', () => {
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
-  assert.match(legacyStyles, /\.frost-tooltip \{[\s\S]*?font: var\(--dc-type-content\);[\s\S]*?line-height: var\(--dc-type-content-multiline-line-box\);/)
+  assert.match(legacyStyles, /\.frost-tooltip \{[\s\S]*?font: var\(--dc-type-body\);/)
+  assert.doesNotMatch(legacyStyles.match(/\.frost-tooltip \{[\s\S]*?\n\}/)?.[0] ?? '', /line-height:/)
   assert.match(legacyStyles, /\.frost-tooltip\.is-rich \{[\s\S]*?font: 700 12px\/1\.42 var\(--font\);/)
   assert.doesNotMatch(legacyStyles, /\.clear-build-menu-option/)
 })
 
-test('covered Liquid Overlay headers use Label UI and the panoply action reuses DcAction text', () => {
+test('covered Liquid Overlay headers use Heading and the panoply action reuses DcAction text', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
   const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
@@ -105,7 +106,7 @@ test('covered Liquid Overlay headers use Label UI and the panoply action reuses 
   for (const selector of ['.build-library-head h2', '.item-set-dialog-head h2', '.equipment-replacement-title h2', '.item-set-conflict-title h2', '.condition-issues-dialog-title h2']) {
     const rule = lastCssRule(styles, selector)
     assert.match(rule, /color: var\(--dc-gray-245-005\)/, `${selector} uses the canonical primary pigment`)
-    assert.match(rule, /font: var\(--dc-type-label\)/, `${selector} uses Label UI`)
+    assert.match(rule, /font: var\(--dc-type-heading\)/, `${selector} uses Heading`)
     assert.doesNotMatch(rule, /font-weight: 750/, `${selector} keeps no legacy 750 weight`)
   }
 })

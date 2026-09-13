@@ -15,10 +15,10 @@ const fontPath = require.resolve('@quasar/extras/roboto-font/roboto-font.css')
 const fonts = readFileSync(fontPath, 'utf8').replace(/url\(['"]?([^)'"\s]+)['"]?\)/g, (_, path: string) =>
   `url(data:font/woff;base64,${readFileSync(resolve(dirname(fontPath), path)).toString('base64')})`)
 
-test('Conditions measures its four-line capacity with the resolved multiline typography', () => {
+test('Conditions measures its four-line capacity with the resolved Heading typography', () => {
   const measure = app.slice(app.indexOf('function measureConditionSafeNameWidth'), app.indexOf('function conditionIssueCardMeasure'))
-  assert.match(measure, /font:var\(--dc-type-label\)/)
-  assert.match(measure, /line-height:var\(--dc-type-label-multiline-line-box\)/)
+  assert.match(measure, /font:var\(--dc-type-heading\)/)
+  assert.doesNotMatch(measure, /line-height:/)
   assert.match(measure, /Number\.parseFloat\(getComputedStyle\(witness\)\.lineHeight\)/)
   assert.match(measure, /Math\.ceil\(witness\.getBoundingClientRect\(\)\.height \/ lineHeight\)/)
   assert.match(measure, /lineCount <= 4/)
@@ -58,21 +58,21 @@ test('canonical wrapped titles preserve Conditions card geometry and natural Bon
           }),
         }
       }, theme)
-      assert.deepEqual(result.conditions.map(c => c.nameHeight), [21, 42, 63, 84], theme)
-      assert.deepEqual(result.conditions.map(c => c.rows), ['58px 58px', '58px 58px', '63px 53px', '84px 32px'], theme)
+      assert.deepEqual(result.conditions.map(c => c.nameHeight), [20, 40, 60, 80], theme)
+      assert.deepEqual(result.conditions.map(c => c.rows), ['58px 58px', '58px 58px', '60px 56px', '80px 36px'], theme)
       for (const card of result.conditions) {
         assert.equal(card.height, 134, '116px slot + two canonical 8px panel insets and 1px borders')
         assert.equal(card.slot, 116)
-        assert.deepEqual(card.type, ['14px', '800', '21px', 'clip', 'none'])
-        assert.deepEqual(card.categoryType.slice(0, 3), ['12px', '700', '12px'])
+        assert.deepEqual(card.type, ['14px', '900', '20px', 'clip', 'none'])
+        assert.deepEqual(card.categoryType.slice(0, 3), ['12px', '500', '18px'])
         assert.equal(card.contained, true)
         assert.equal(card.overflow, false)
       }
-      assert.deepEqual(result.bonus.map(c => c.titleHeight), [21, 42])
+      assert.deepEqual(result.bonus.map(c => c.titleHeight), [20, 40])
       for (const card of result.bonus) {
         assert.equal(card.width, 200)
         assert.equal(card.padding, '7px', '8px outer inset includes the unscaled 1px border')
-        assert.deepEqual(card.type, ['14px', '800', '21px', 'clip', 'none'])
+        assert.deepEqual(card.type, ['14px', '900', '20px', 'clip', 'none'])
       }
     }
   } finally { await browser.close() }

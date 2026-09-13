@@ -3373,3 +3373,797 @@ Roadmap byte-identical ; DOCUMENTATION_DRIFT_PENDING OUI.
 NEXT après checkpoint : audit des fondations visuelles, **typographie → iconographie
 → rayons**, avant detailed filters et les autres sous-zones produit.
 La passe de checkpoint ne commence aucun de ces travaux ; roadmap exclue du staging.
+
+## SC2 — compact local, 12 septembre 2026
+
+**ACTIF / HUMAN_VALIDATION_REQUIRED / NON COVERED.** Mandat SC2 repris après
+validation humaine des deux D de preflight : fallback Conditions et condensation
+du critique. B5 canonique local et le prototype SC1 restent actifs ; les sections
+antérieures de ce rapport décrivent leurs checkpoints historiques, pas SC2.
+UI/package/lock inchangés, toujours SHA6c4c434… avec le dist B5 local autorisé.
+
+### Composition et provenance
+
+- En-tête centré : image existante48, Heading14/900/20, métadonnée
+  `Niveau {niveau} · {catégorie}` Body12/500/18, puis l'action Panoplie C5 intacte.
+  Wrap naturel conservé ; Danger du niveau limité à son fragment.
+- Les cinq headings visibles sont retirés, leurs `aria-label` restent.
+  Corps : informations compactes, arme, stats, spéciaux, conditions ; blocs vides
+  non rendus. `.search-rich-card__section + .search-rich-card__section` porte le
+  bord supérieur : `--dc-material-border-width`1 et pigment neutre de liseré
+  existant `--dc-gray-040-235` (dark40/light235). Ce n'est pas un nouveau token
+  ou matériau. Gap contenu8 avant, padding contenu8 après ; bord1 non scalé.
+- S1 et armes standard : DOM, texte, icônes, rôle/pigment, alignement et dimensions
+  des fragments comparés avant/après, inchangés. SC1 conserve12/700/18 ;
+  spéciaux conservés intégralement en Body12/500/18, sans heading.
+- Sous-agents : aucun. Modification cohésive de la projection et de son rendu ;
+  aucune branche indépendante utile. Main intégrateur, Fast non utilisé.
+
+### Mini-grille d'arme
+
+Les clés stables `cost`, `range`, `critical`, `casts` possèdent les colonnes1–4.
+Assets réutilisés, déjà présents : `pa.png`, `po.png`, `critique.png`,
+`dmgArme.png` (épée). Chargement explicite via le cache d'icônes existant pour
+les armes visibles, sans Sync. Icônes décoratives ; cellule `role=group`,
+`aria-label` et `title` conservent le libellé et la valeur source complète.
+Une clé absente laisse son emplacement vide : ni zéro ni « illimité » inventés.
+Les autres informations restent dans `choice.information`, sans rendu compact.
+
+| Mesure | 1920 | 2560 | 3840 |
+| --- | ---: | ---: | ---: |
+| Carte extérieure | 192 | 256 | 384 |
+| Intérieur disponible | 174 | 232 | 350 |
+| Grille usuelle | 152 | 205 | 304 |
+| Pistes usuelles | 4×32 | 4×43 | 4×64 |
+| Gap horizontal / vertical | 8 / 8 | 11 / 11 | 16 / 16 |
+| Box icône | 28×28 | 37×37 | 56×56 |
+| Ligne valeurs | 18 | 24 | 36 |
+| Hauteur du bloc | 54 | 72 | 108 |
+| Grille portée maximale | 160 | 216 | 320 |
+| Pistes portée maximale | 32/40/32/32 | 43/54/43/43 | 64/80/64/64 |
+
+28 est le candidat SC2 temporaire explicitement autorisé, pas une fondation UI.
+32 est une piste minimale locale, pas une capacité universelle. La portée
+`20 à 21` de l'Arc de Mech Riorraw2341 mesure39.9375/53.234375/79.859375px :
+une piste fixe32 ne suffirait pas à1920. Chaque piste utilise
+`max(piste candidate projetée, ceil(largeur DOM de la valeur réelle))`.
+Mesure après chargement de Roboto ; reads → computes → write idempotent.
+Les gouttières de centrage et celles des icônes consomment la distribution
+entière existante de Geometry, avec résidu éventuel d'un pixel dans les espaces.
+Aucune modification de la stratégie Geometry globale ni reformat coût/portée.
+
+Surface alpha visible dans les boxes28 à1920 : PA28×26.47, PO28×22.91,
+Crit14.25×26.98, Arme24.95×24.44 (assets55×55 avec transparence intrinsèque).
+Ces dimensions optiques ne sont pas des tracks structurels ni de nouveaux tokens.
+
+### Critique : preuve corpus et préservation
+
+Corpus réel :21748 items,4093 résultats d'équipement Search,769 avec informations
+d'arme.733 cellules Critique,84 chaînes distinctes, toutes reconnues par la
+projection bornée `critical`. Aucun format réel inconnu. La chance seule est
+rendue ; tout format futur inconnu reste intact et est signalé par le résultat
+`unrecognizedCritical`, sans extraction devinée.
+
+- Crocobur20353 : modèle `10% (+7 Dommages)` → cellule `10%`.
+- Crocobur20210/20213 : modèle `30% (+14 Dommages)` → cellule `30%`.
+- Ciseaux du Destin20354 : `100%` compact tient.
+
+Les769 modèles d'informations sont comparés avant/après : aucune valeur source
+ni bonus détruit. Aucun formatter métier, fichier de corpus ou stockage modifié.
+
+### Conditions : décision humaine appliquée
+
+Sur4093 résultats Search :3491 sans condition ;602 conditionnés, dont451 aux
+critères complètement reconnus et151 au résumé de repli (149 non parsés,
+2 partiellement évalués). La détection réutilise le contrôle de couverture
+existant, après retrait des seules parenthèses de groupement ; pas de nouveau
+parser ni d'évaluation des critères PZ/Qa/BI/OS/Ps.
+
+| Témoin | Affichage réel | État dans la fixture courante |
+| --- | --- | --- |
+| La crinière de Badoul66 | 1 condition | principal, satisfaite |
+| Ailes du Chaos25221 | 2 conditions | principal, toutes satisfaites |
+| Bélier de Gargandyas31788 | 1 condition | Danger, Vitalité évaluée échouée |
+| La Baguette des Limbes180 | 3 conditions | Danger, Sagesse évaluée échouée |
+| Crocobur20210/20213, PZ/Qa | Conditions | principal, inconnu seul |
+| Couteaux sacrés15660, BI | Conditions | principal |
+| Gelano Ankarton27284, OS | Conditions | principal |
+| L'Ami Léhunui2367 / Ramoume2368, CW + Ps | Conditions | Danger seulement à cause du CW évalué échoué |
+
+Le test unitaire couvre aussi un cas partiel dont la ligne connue réussit :
+principal, jamais Danger du seul fait de l'inconnu. Jamais `0 conditions` pour
+un item conditionné. Le résumé n'est pas une certification de réussite d'une
+expression inconnue ; l'état principal ne signifie pas « succès vert ».
+
+### Mesures avant / après à1920
+
+Header mono sans panoplie :72→94 (image48, nom20, métadonnée18, deux gaps4).
+Avec panoplie mono :94→116. Le titre deux lignes reste40 ; image48 inchangée.
+
+| Témoin | Hauteur contenu SC1 → SC2 | Carte affichée SC1 → SC2 |
+| --- | --- | --- |
+| Crocobur20353 | 852 → 759 | 852 → 759 |
+| La Baguette des Limbes180 | 570 → 389 | 736 → 662 |
+| Dofus Tacheté7112 | 378 → 353 | 736 → 662 |
+| Couteaux sacrés15660 | 242 → 209 | 852 → 759 |
+| Gelano Ankarton27284 | 166 → 160 | 736 → 662 |
+
+Les cartes continuent de s'étirer à la hauteur maximale de leur rangée : ne pas
+confondre hauteur intrinsèque du contenu et hauteur extérieure affichée. Aucun
+changement de grille de cartes ni de packing pour compenser cet effet existant.
+
+### QA et limites
+
+Navigateur Edge headless isolé, URL127.0.0.1:5175 ; Browser plugin absent,
+fallback Playwright existant, aucune dépendance ajoutée ni contrôle du bureau.
+20 mêmes témoins avant/après aux1920/2560/3840 :0/3144 fractions sur cartes,
+headers, images, sections et cellules de mini-grille ;0 overflow de texte ;
+0 changement des fragments S1/arme SC1 comparés. Les boîtes de glyphes et
+l'action C5 intrinsèque ne sont pas assimilées à des pistes structurelles.
+14 témoins supplémentaires aux deux thèmes et aux trois résolutions : portée
+maximale, coût20PA, critique100%, sections absentes et conditions ci-dessus.
+Compteur de séparateurs = max(0, blocs présents−1), vérifié sur chaque carte.
+Gelano : bloc Conditions seul, aucun séparateur ; Couteaux : infos + Conditions,
+un séparateur ; Crocobur : quatre blocs, trois séparateurs. Pas de h4 ni hr.
+Action Panoplie réelle ouverte par clic aux trois résolutions, aucun équipement
+ou import effectué. Recherche et données de test uniquement en mémoire isolée.
+
+Aucune erreur JavaScript/pageerror ou overlay Vite. Les404 du pont DEV ont été
+isolés : tentatives d'icônes `stat-icons` et JSON optionnel de modificateurs au
+démarrage ; `effect-icons/tx_trap.png`, `tx_trapPercent.png`, `tx_return.png`
+pendant Search (assets de ces filtres dans le cache characteristics). Ces chemins
+préexistants ne sont pas modifiés par SC2. Les quatre assets ajoutés au rendu
+compact sont effectivement chargés. Aucune réparation de données/Sync entreprise.
+Build : avertissements préexistants de chunks et imports Tauri mixtes conservés.
+
+Tests Search/arme/compact26/26, `vue-tsc --noEmit`, build, strict0 et boundaries
+PASS. Legacy696→698, dynamic28→30 : uniquement les deux bindings de dimensions
+SC2 `infoGridStyle` et placement de cellule/icône. Classés localement **B — LOCAL
+JUSTIFIÉ** (grille mesurée entière), pas une nouvelle recette matérielle. Aucun
+changement de baseline, fingerprint ou allowlist ; aucun autre finding nettoyé.
+
+Tauri PID34108 conservé ; journal Vite confirme HMR App/SearchRichItemCard,
+5175 HTTP200. La QA mesurée est celle d'Edge isolé, pas une certification optique
+WebView2. **SC2 laissé actif pour le test humain dans l'application bureau.**
+
+### Fichiers et suite
+
+SC2 : `src/components/SearchRichItemCard.vue`, `src/compositions/searchCompactCard.ts`,
+type d'information dans `src/compositions/searchRichChoice.ts`, câblage d'icônes
+dans `src/App.vue`, `tests/search-compact-card.test.ts`, assertions SC2 dans
+`tests/search-rich-choice.test.ts`, ce rapport, PROJECT_STATE et FRONTEND status.
+Les hunks B5/SC1 préexistants sont conservés. UI, autres fichiers B5, stylesheet
+global, package/lock et roadmap non modifiés par cette passe.
+Roadmap SHA25649F055F4B7EAFBC64D07A4FA06D273A1EDE45401A0902ECD6230FC841B3B0D63.
+DOCUMENTATION_DRIFT_PENDING OUI ; aucun staging/commit/push.
+
+Preuves locales : `D:\Temp\BuildPlanner-search-sc2-2026-09-12` (`before.json`,
+`after.json`, captures, `health.json`). **NEXT : retour humain SC2 uniquement.**
+Pas de satellites ni promotion de Search ou de la taille d'icône28.
+
+## SC2.2B — portée compacte et cellules fixes36, 12 septembre 2026
+
+**ACTIF / HUMAN_VALIDATION_REQUIRED / NON COVERED.** Cette section porte la
+reprise actuelle ; SC2 ci-dessus est le témoin historique. B5/SC1/SC2.1 restent
+la base hors des seuls deltas Weapon Info explicitement autorisés.
+
+### Preflight avant écriture produit
+
+Mesure DOM en Edge isolé, DPR1,1920, Roboto Bold réellement chargé,
+12/700/18, chiffres tabulaires, letter-spacing normal.769 armes Search,
+3037 informations visibles. Les portées candidates sont dérivées en mémoire
+des `item.weapon.min_range/max_range`, sans modifier le corpus ni les formatters.
+Si égales : valeur unique ; sinon U+2013 sans espaces.31 chaînes distinctes,
+deux formes (valeur/plage), aucun format inattendu ni arme sans données weapon.
+
+| Champ | Maximum rendu | Largeur exacte à1920 | Témoin |
+|---|---|---:|---|
+| Coût |20|13,78125|Pioche à usage unique26198|
+| Portée |20–21|35,109375|Arc de Mech Riorraw2341|
+| Critique |100%|29,53125|Ciseaux du Destin20354|
+| Utilisations |1/2/3, ex æquo|6,890625|Aiguille de Psikopompe32244 notamment|
+| Icône |piste dense|18|fondation publique existante|
+
+Ancien `20 - 21` :38,234375px ; nouveau35,109375px ≤36 : **GATE36 PASS**.
+36 est la cellule locale décidée, pas une capacité numérique S1 partagée.
+Aucune réduction de fonte, gap, lettre ou carte. Tout changement futur du
+corpus/formatter/typo impose ce preflight ; aucune croissance automatique de piste.
+
+### Projection et structure
+
+`SEARCH_WEAPON_INFO_BLOCK_REFERENCE = 36` est déclaré dans BuildPlanner Geometry,
+projeté par le quantificateur existant en `--bp-geo-weapon-info-block`.
+Une cellule contient son image et sa valeur ; sous-grille verticale existante
+conservée. Suppression des mesures de texte cachées SC2/SC2.1 et du binding
+individuel des anciennes colonnes. Les cellules présentes occupent des colonnes
+contiguës ; leur grille entière est recentrée par `distributePixelRemainder`.
+Icône : même fondation dense18, aucun nouveau choix18/28.
+
+| Mesure runtime |1920|2560|3840|
+|---|---:|---:|---:|
+| Carte extérieure |192|256|384|
+| Intérieur |174|232|350|
+| Cellule fixe |36|48|72|
+| Icône |18|24|36|
+| Gap horizontal/vertical |8|11|16|
+| Rangée icône préservée |28|37|56|
+| Ligne valeur préservée |18|24|36|
+| Hauteur bloc préservée |54|72|108|
+| Grille4 blocs |168|225|336|
+| Marges4 blocs gauche/droite |3/3|4/3|7/7|
+| Grille3 blocs |124|166|248|
+| Marges3 blocs gauche/droite |25/25|33/33|51/51|
+| Plus grande valeur |35,109375|46,8125|70,21875|
+
+Le résidu2560 de1px appartient uniquement aux marges ; les centres des cellules,
+images et boîtes de valeurs sont exactement égaux, sans demi-pixel aux trois
+résolutions. Les boîtes de glyphes intrinsèques ne sont pas des pistes structurelles.
+
+### Présence et données préservées
+
+Le producteur partagé `itemWeaponInformation` contient déjà le test raw
+`critical_hit_probability > 0` ; il reste byte-identical.36 armes sans critique :
+aucun bloc, icône, colonne réservée ou texte0% ajouté. Arc Honte14164, Baguette
+des égarés15779, Claymomore27510 et Couteaux sacrés15660 rendent PA/PO/CASTS,
+centrés comme une seule grille. L'Arc de Mech Riorraw2341 est aussi sans critique.
+Les733 critiques restent condensés en chance ; bonus complet et libellé source
+conservés dans le modèle, title et aria-label de la cellule.
+
+Exception corpus préexistante : Balai rudimentaire27645, Boufballe25952 et
+Bounihimée30828 n'ont pas de bloc utilisations (`max_cast_per_turn <= 0`).
+Aucune valeur n'est inventée :3/2/3 cellules réelles respectivement, recentrées.
+Coût sans PA, casts numérique et critiques SC2.1 inchangés ; portée compacte
+`min–max` locale uniquement. Le formatter global reste `minimum à maximum`.
+S1 garde sa piste dynamique par carte ; aucun couplage à la cellule fixe36.
+
+### QA, conformité et limites
+
+47/47 tests ciblés Search/compact/armes/descriptions/Geometry. Typecheck,
+strict0, boundaries PASS. Legacy698→697 et dynamic30→29 : uniquement retrait
+du binding de colonnes/icônes individuel devenu inutile ; aucune baseline,
+fingerprint ni allowlist modifiée. Governance et diff vérifiés en fin de passe.
+
+QA isolée sur127.0.0.1:5175,22 témoins ×3 résolutions, dont tous les témoins
+demandés :150 cellules aux centres égaux (tolérance0),0/2160 coordonnées
+structurelles fractionnaires,0 overflow/crop,3037 valeurs mesurées par résolution.
+Les769 modèles complets restent identiques aux preuves SC2.1 ;273 lignes S1/arme,
+header (texte/dimensions), Conditions, noms/descriptions spéciaux et séparateurs
+comparés sans delta. Interactions limitées à la recherche en mémoire isolée,
+aucun équipement/import, accès profil réel ou Sync.
+Pas d'erreur JavaScript ni overlay Vite ;404 optionnels préexistants hors scope.
+Browser plugin absent : compétences frontend-testing-debugging et Playwright,
+réutilisation de playwright-core/Edge sans installation ni contrôle du bureau.
+
+Tauri PID34108 conservé ; Vite/HMR5175 répond200 et journal de mise à jour observé.
+Les captures sont celles d'Edge isolé, pas une certification optique WebView2.
+**SC2.2B laissé actif pour validation humaine**, sans nouvelle décision/perfectionnement.
+Sources et preuves : `D:\Temp\BuildPlanner-search-sc22b-2026-09-12`
+(`preflight.json`, `after.json`, `verification.json`, captures des8 témoins).
+Sous-agents : aucun, passe locale séquentielle, main intégrateur.
+
+Fichiers de cette passe : composant SearchRichItemCard, searchCompactCard,
+ajout borné buildGeometry, test search-compact-card, ce rapport et deux statuts.
+Tous les autres hunks préexistants, le repo UI et la roadmap sont préservés.
+Roadmap SHA25649F055F4B7EAFBC64D07A4FA06D273A1EDE45401A0902ECD6230FC841B3B0D63.
+DOCUMENTATION_DRIFT_PENDING OUI ; aucun staging/commit/push.
+
+## SC2.3 — micro-gap Weapon Info et frontière Header/Body, 12 septembre 2026
+
+**ACTIF / HUMAN_VALIDATION_REQUIRED / NON COVERED.** SC2.2B ci-dessus devient
+la preuve de la base précédente. Deux changements CSS seulement, sans retoucher
+le template, les projections métier, Geometry, la typo ou le package UI.
+
+### Weapon Info : deux axes indépendants
+
+`column-gap: var(--dc-space-content)` conserve8/11/16. Le seul axe vertical
+consomme désormais `row-gap: var(--dc-dense-row-gap)` =4/5/8, token déjà public,
+stable et projeté par Geometry. Aucune longueur4 locale ni compensation ajoutée.
+Cellules36/48/72, icônes18/24/36, mêmes centres X ; rangées d'icône28/37/56 et
+de valeur18/24/36 inchangées. Important : le gap CSS n'est pas la distance entre
+les deux boîtes internes, puisque l'image18 reste centrée dans sa rangée28.
+
+| Mesure avant→après |1920|2560|3840|
+|---|---:|---:|---:|
+| Gap vertical CSS |8→4|11→5|16→8|
+| Boîte image→boîte valeur |13→9|17→11|26→18|
+| Cellule / grille Weapon Info |54→50|72→66|108→100|
+| Crocobur, hauteur intrinsèque contenu |543→548|721→727|1081→1090|
+| Couteaux sacrés, hauteur intrinsèque contenu |209→214|279→285|415→424|
+
+La grille perd4/6/8px. La frontière Header/Body ajoute séparément le bord1 et
+son padding8/11/16 : les cartes armes gagnent donc au total5/6/9px intrinsèques,
+sans padding compensatoire dans Weapon Info. L'étirement extérieur des cartes
+à la hauteur de rangée reste inchangé ; il ne mesure pas leur contenu intrinsèque.
+
+### Frontière Header/Body conditionnelle
+
+Ajout du sélecteur `.search-rich-card__identity + .search-rich-card__section`
+à la règle `.search-rich-card__section + .search-rich-card__section` existante.
+Le premier bloc réel porte le bord : aucun hr, wrapper vide ou seconde recette.
+Même `--dc-material-border-width`1 non scalé, même `--dc-gray-040-235`, même
+padding supérieur `--dc-space-content`. Le gap du parent contenu garde8/11/16
+avant la ligne ; le padding8/11/16 reste après. Aucune double ligne/gap, aucun
+bord inférieur ou final. Panoplie reste dans le header avant la frontière.
+
+| Témoin réel | Panoplie | Blocs body | Séparateurs SC2.3 |
+|---|---|---:|---:|
+| Crocobur20353 |non|4|4|
+| Couteaux sacrés15660 |non|2|2|
+| Alliance Brûlâme19264, non-arme |oui|1|1|
+| Gelano Ankarton27284, Conditions seules |oui|1|1|
+| Dofus Sylvestre29134, header seul |non|0|0|
+
+102 résultats réels Search sans body identifiés par les prédicats de rendu
+existants ; Dofus Sylvestre utilisé comme témoin, aucune fixture produit inventée.
+Son contenu intrinsèque reste112/149/222px. Cas0/1/3/5 sections avec/sans
+Panoplie également testés en fixture de stylesheet réelle, dark/light.
+
+### Preuves, préservation et reprise
+
+Tests ciblés41/41 ; typecheck, strict0, boundaries PASS ; governance/diff vérifiés
+en fin de passe. Legacy697/dynamic29 inchangés ; aucune baseline modifiée.
+QA avant/après :15 cartes ×3 résolutions,93 cellules aux centres exactement égaux,
+0/2088 coordonnées structurelles fractionnaires, aucun dépassement des valeurs.
+375 lignes S1/arme comparées identiques (texte/typo/pigment/dimensions), Conditions,
+spéciaux et header interne identiques ; largeurs/gaps X/crit absents inchangés.
+Aucune erreur JavaScript/Vite nouvelle ; mêmes404 optionnels préexistants.
+URL127.0.0.1:5175, Edge headless isolé via compétences frontend-testing-debugging
+et Playwright, Browser plugin absent ; aucune prise de contrôle du bureau,
+écriture de données utilisateur, Sync ou installation de dépendance.
+Sous-agents : aucun, micro-ajustement séquentiel sans branche indépendante utile.
+
+Tauri PID34108 et Vite5175 conservés ; HMR CSS observé. SC2.3 laissé actif,
+validation optique WebView2 encore humaine. Preuves/captures dans
+`D:\Temp\BuildPlanner-search-sc23-2026-09-12` : before/after/verification.json.
+Fichiers de cette passe : SearchRichItemCard.vue, search-compact-card.test.ts,
+ce rapport, PROJECT_STATE, FRONTEND_IMPLEMENTATION_STATUS. UI, roadmap et tous
+les autres changements locaux sont préservés. DOCUMENTATION_DRIFT_PENDING OUI.
+Aucun staging/commit/push ; aucune promotion. **NEXT : retour humain SC2.3,
+puis seulement Conditions / Effets spéciaux sous mandat distinct.**
+
+## SC2.4 — vrai gap dense et audit des 21 descriptions, 12 septembre 2026
+
+**ACTIF / HUMAN_VALIDATION_REQUIRED / NON COVERED.** SC2.3 est désormais
+la base précédente. Aucun autre rendu ni donnée métier modifié.
+
+### Gate de conformité Weapon Info : PASS
+
+La rangée28 était la boîte de l'icône28 expérimentale SC2 (preuve historique
+ci-dessus). SC2.1 a réduit seulement l'image à la fondation dense18, en gardant
+cette rangée ; SC2.2B/SC2.3 ont explicitement préservé ce témoin vertical.
+Elle ne porte ni typographie, ni autre contenu, ni contrainte responsive.
+Le seul offset `sc21-icon-top` et l'argument `iconRow` de `searchCompactGrid`
+ne sont consommés que par SearchRichItemCard et ses tests.
+
+La fondation stable UI `data-icon-track-dense` décrit « Piste/taille
+iconographique seulement ; ne prescrit ni gap ni hauteur de ligne »
+(`src/catalog/foundations.ts:212`). Elle peut donc dimensionner cette zone
+d'icône et son image, sans gouverner la ligne de valeur ni le gap.
+Zone et image consomment `--dc-data-icon-track-size-dense` ; retrait du
+calcul/binding/margin vertical devenu inutile. Aucun nouveau token, variante,
+padding ou translate. Geometry global et son `--bp-geo-s28` restent inchangés :
+ce dernier est encore utilisé ailleurs, notamment par le bouton de filtres.
+
+### Mesures réelles avant→après
+
+|Mesure|1920|2560|3840|
+|---|---:|---:|---:|
+|Zone icône|28→18|37→24|56→36|
+|Image, inchangée|18×18|24×24|36×36|
+|Gap CSS dense, inchangé|4|5|8|
+|Distance image box→value box|9→4|11→5|18→8|
+|Line-box valeur, inchangée|18|24|36|
+|Cellule / grille Weapon Info|50→40|66→53|100→80|
+|Section Weapon Info avec son bord et padding supérieurs conservés|59→49|78→65|117→97|
+|Typo locale SC1 valeur, inchangée|12/700/18|16/700/24|24/700/36|
+|Largeur cellule, inchangée|36|48|72|
+|Gap horizontal, inchangé|8|11|16|
+|Largeur grille4 / grille3|168 /124|225 /166|336 /248|
+|Crocobur, contenu intrinsèque|548→538|727→714|1090→1070|
+|Couteaux sacrés, contenu intrinsèque|214→204|285→272|424→404|
+
+CenterX cellule=image=valeur pour93 cellules comparées, delta horizontal nul.
+Exemple Crocobur (coût/portée/crit/casts), coordonnées viewport du témoin :
+1920 :1538/1582/1626/1670 ;2560 :2050/2109/2168/2227 ;
+3840 :3076/3164/3252/3340. Trois cellules sans crit restent contiguës/recentrées.
+Portée maximale20–21 :35,109375/46,8125/70,21875px dans36/48/72, sans overflow.
+
+Les séparateurs SC2.3 sont inchangés : bord1, pigment neutre, gap et padding
+de part et d'autre8/11/16. Même nombre de sections et mêmes hauteurs hors
+Weapon Info ; elles remontent naturellement de10/13/20 après sa réduction.
+Aucune nouvelle règle de carte, de wrap, de Conditions ou de données.
+
+### Audit READ-ONLY : 21 lignes, une seule famille
+
+Corpus Search réel4093 équipements, catalogue commun21748 items. La rubrique
+locale `specialEffects` assemble deux collections de nature différente :
+
+- **75** vrais effets liés à des sorts : `CatalogItem.special_effects`,
+  avec `spell_id/name/description` ; nom et description propagés ;
+- **21** effets ordinaires descriptifs : `CatalogItem.effects[0]`,
+  tous `effectId=724`, `characteristic=0`, `category=7`, `to=0`.
+  Famille : titre accordé par un équipement. Ce ne sont ni des S1 ni des
+  ItemSpecialEffect dont le nom serait perdu.
+
+Réponse à la question : **catégorie1=0, catégorie2=21, mélange=0**.
+Le texte réellement affiché est **Titre : #3** pour chacun des21 ; la
+substitution de titre est non résolue, pas un nom absent effacé par SC2.1.
+
+|Item ID|Nom item|Effect ID|Characteristic ID|from / diceNum|Texte visible exact|
+|---:|---|---:|---:|---:|---|
+|10158|Bouclier trophée du Dark Vlad|724|0|17|Titre : #3|
+|10159|Bouclier trophée du Moon|724|0|16|Titre : #3|
+|10160|Bouclier trophée du Chêne Mou|724|0|15|Titre : #3|
+|10161|Bouclier trophée du Dragon Cochon|724|0|14|Titre : #3|
+|10162|Bouclier trophée du Minotoror|724|0|13|Titre : #3|
+|10163|Bouclier trophée du Kimbo|724|0|12|Titre : #3|
+|10164|Bouclier trophée du Wa Wabbit|724|0|11|Titre : #3|
+|10165|Bouclier trophée du Koulosse|724|0|10|Titre : #3|
+|10166|Bouclier trophée du Sphincter Cell|724|0|9|Titre : #3|
+|10167|Bouclier trophée du Bworker|724|0|8|Titre : #3|
+|10657|Chercheur d'Ogrines|724|0|99|Titre : #3|
+|11563|Amulette Ementaire|724|0|58|Titre : #3|
+|11792|Amulette Ementaire Deluxe|724|0|59|Titre : #3|
+|11794|Racine Hueuse|724|0|61|Titre : #3|
+|13095|Bandeau Rokwa|724|0|86|Titre : #3|
+|13135|Casque de Metag Robill|724|0|91|Titre : #3|
+|13170|Amulette de Pwâk|724|0|90|Titre : #3|
+|13194|Chapeau Potin|724|0|94|Titre : #3|
+|13197|Cape Reski|724|0|93|Titre : #3|
+|13424|Troma du Vieux John|724|0|98|Titre : #3|
+|14810|Insigne de Keukeuf|724|0|149|Titre : #3|
+
+Sources exactes communes à chaque ligne du tableau :
+
+- `C:\Users\Moufle\AppData\Local\DofusCompanionData\catalog\catalog.json`,
+  `items["<Item ID>"].effects[0]` et `items["<Item ID>"].possible_effects[0]`.
+  Les deux entrées effect724 correspondent ; `diceNum=from`, `diceSide=0`,
+  `spellId=-1`, `special_effects=[]` pour21/21. Aucun champ nominal de
+  titre/effet dans l'entrée brute conservée.
+- Même dossier, `effects.json[316]` (rechercher `id=724`, pas utiliser
+  l'index comme clé métier) : description `Titre : #3`, show_in_tooltip=true,
+  hide_value_in_tooltip=true, use_dice=false, is_in_percent=false, icon_id=0 ;
+  aucun `name` ni `category`. Attention : category7 de l'instance n'est pas
+  `EffectDefinition.category` ; le filtre actuel teste ce dernier, absent ici.
+  Aucune modification de ce filtre pendant cet audit.
+- Lecture via `src/data/storage.ts:146` / `loadStoredCatalog` ; le pont
+  `vite.config.ts:17` et `src-tauri/src/lib.rs:81` pointent le même cache.
+- Projection : `App.vue:itemSpecialEffects` → `specialEffectDescription`
+  (remplace #1/#2, pas #3) → `projectItemDescription` (C6 item/sprite,
+  pas une table des titres) → `searchRichChoice.specialEffects` →
+  `SearchRichItemCard` : `special.name ?? special.description`.
+  Les descriptions et le code de cette chaîne restent byte-identical.
+
+### Recherche de nom canonique : borne et résultat
+
+**NO_CANONICAL_NAME_AVAILABLE**, famille titre accordé, **dans les sources
+déjà consommées et disponibles localement**. Ce résultat ne prouve pas qu'un
+nom de titre n'existe nulle part chez l'éditeur ; il prouve qu'aucune relation
+nominale de titre n'est disponible ici pour résoudre ces21 références.
+
+Vérifications : special_effects vide21/21 ; EffectDefinition sans name ; brut
+possible_effects sans champ nominal ; catalogue sans table titres ; manifeste
+Sync cinq datasets items/recipes/itemSets/characteristics/effects, aucun titles.
+La source amont déjà consommée est DofusDB, /items et /effects ; le normaliseur
+Sync conserve possibleEffects brut dans possible_effects (main.rs:981).
+Les seuls noms d'effets spéciaux récupérés séparément sont ceux des sorts
+explicitement liés (main.rs:808) ; ces21 instances ont spellId=-1, sans lien1175.
+Aucun ID de titre n'est traité comme spell_id par simple égalité numérique.
+Aucune nouvelle requête amont ni Sync, aucun téléchargement de table supplémentaire.
+
+Le catalogue de sorts déjà livré (`public/data/generated/spell_catalog.json`,
+aussi source du module `src/data/generated/spellCatalog.ts`) fournit bien
+les75 sorts réellement liés : zéro divergence de name/description avec les
+75 enregistrements spéciaux du cache. Il ne fournit pas une table de titres.
+Les JSON métier livrés/curated n'en contiennent pas non plus.
+Aucun mapping heuristique, pseudo-titre ou fallback nouveau n'a été créé.
+
+### ItemSpecialEffect : intégrité
+
+75 occurrences Search, **75 noms non vides,75 descriptions non vides**,
+aucun name null/undefined/vide. Le nom est exactement celui de la source ;
+la description complète reste disponible dans le modèle, avec uniquement la
+projection C6 déjà existante des références item/sprite. Comparaison runtime
+75/75 avec cette projection attendue ; aucune description supprimée.
+Crocobur20353 : `Appétit de Crocobur`. Le composant compact affiche son nom,
+pas sa description, par la décision SC2.1 conservée.
+Les éventuels sorts déclenchés de repli1175 sans description n'ajoutent pas de
+ligne visible ; ils ne sont pas confondus avec les21 titres.
+
+### QA, moyens et reprise
+
+42/42 tests ciblés (Search/compact/arme/descriptions), typecheck, strict0,
+boundaries PASS. Nouveau test de stylesheet réel : trois résolutions,
+dark/light,3/4 cellules ; gap réel=token dense, offset vertical0.
+QA Search réelle Edge headless, URL127.0.0.1:5175, mêmes15 témoins×3 :
+93 centres alignés,0/2088 fractions structurelles,375 lignes S1/arme identiques.
+Conditions, Header, spéciaux et séparateurs comparés sans delta.
+Aucun crop/collision/overflow Weapon Info ; page significative, aucune overlay
+Vite ni erreur JavaScript nouvelle ; mêmes404 optionnels préexistants hors scope.
+Les21 descriptions ont aussi été rendues via la vraie Recherche et comparées
+à leur projection exacte. Données en mémoire isolée, aucun équipement/import.
+
+Browser plugin absent : skills frontend-testing-debugging / Playwright,
+workflow existant réutilisé sans installation ni contrôle du bureau.
+Un sous-agent Luna/high READ-ONLY a inventorié les21 sources indépendamment ;
+utile pour la distinction catégorie d'instance/définition et les champs nominaux.
+Le main a relu les preuves critiques et vérifié le corpus/rendu lui-même.
+Preuves : `D:\Temp\BuildPlanner-search-sc24-2026-09-12`
+(after.json, verification.json, descriptions.json et captures) ;
+baseline SC2.3 : dossier homonyme sc23, after.json.
+
+Legacy697/dynamic29 inchangés, aucune baseline/fingerprint/allowlist modifiée.
+Tauri PID34108 conservé, Vite5175 HTTP200, HMR du composant observé :
+**SC2.4 actif**. Pas de certification optique automatique WebView2.
+
+Fichiers SC2.4 : SearchRichItemCard.vue, searchCompactCard.ts,
+search-compact-card.test.ts, cet audit et les deux statuts. Autres hunks
+préexistants conservés ; UI et roadmap byte-identical.
+Roadmap SHA25649F055F4B7EAFBC64D07A4FA06D273A1EDE45401A0902ECD6230FC841B3B0D63.
+DOCUMENTATION_DRIFT_PENDING OUI. Aucun staging/commit/push.
+
+**NEXT : validation humaine du vrai gap dense dans Tauri. Aucun changement
+des21 titres ou de Conditions sans mandat humain suivant.**
+
+## SC2.5 — effets spéciaux nommés et signal d’échec Conditions (13 septembre 2026)
+
+**Décision humaine explicite ; prototype local ACTIF / NON COVERED.** Deux
+changements uniquement. B5/SC1/SC2.4, header, Weapon Info, S1/armes, Panoplie,
+largeurs192/256/384 et layout Search conservés. Aucun audit catalogue commencé.
+
+### Sources / iconographie
+
+Sources rechargées : AGENTS/startup, PROJECT_STATE, roadmap lue seulement,
+modèle opératoire V2, cet audit et statuts frontend ; Design System, registre,
+catalogue/playbook/status UI locaux, composants et tests concernés.
+HEAD BP648f9d29938776a2aecc1f7f10000d3b476d904d ; pin UI6c4c434… et copie
+locale B5 déjà autorisée inchangés. Roadmap SHA-256 avant/après :
+`49F055F4B7EAFBC64D07A4FA06D273A1EDE45401A0902ECD6230FC841B3B0D63`.
+
+- `auto_awesome` : icône applicative déjà utilisée pour le catalogue de
+  sorts, la prévisualisation et les capacités d'équipement de SpellSimulator
+  (groupes classId>=100000 issus des special_effects). Retenue pour ce rôle,
+  sans la promouvoir en nouveau rôle DS.
+- `auto_fix_high` : forgemagie/arme magique ; non retenue.
+- Les images `/spell-icons/<iconId>.png` représentent des sorts individuels,
+  pas le signal générique demandé ; aucun nouvel asset ni téléchargement.
+- Warning : `error_outline` du bouton Conditions existant ; même Danger
+  `--dc-danger`. Les assets caractéristiques restent colorés comme dans
+  Conditions, pas de recoloration locale.
+
+### Vrais effets nommés, descriptions intactes
+
+La projection `itemSpecialEffects` reste inchangée : seuls les vrais
+ItemSpecialEffect ont un `name`, directement issu du modèle spell_id/name/
+description. Le compact rend ce nom avec une icône décorative, une ligne par
+effet. Aucun nom extrait de la description, aucune concaténation.
+Typo expérimentale SC1 déjà autorisée12/700/18, projetée16/700/24 puis24/700/36.
+Piste dense18/24/36, inline-gap4/5/8 ; rythme entre lignes dense4/5/8 existant.
+Pas de badge, plaque, heading, nouvelle couleur ou métrique.
+
+Crocobur20353 : « Appétit de Crocobur » ; Ciseaux du Destin20354 :
+« Destin Fatidique ». Aucun item avec plusieurs special_effects n'a été trouvé
+dans le corpus actuel lors de la recherche de ce témoin ; le multi-effets est
+donc prouvé par une fixture explicitement synthétique réunissant ces deux noms
+et leurs descriptions réelles. Deux lignes, gap4 à1920, descriptions conservées.
+
+**Les21 effets ordinaires724 « Titre : #3 » ne sont pas des ItemSpecialEffect.**
+Leur branche sans nom rend toujours la description, sans icône sort ni
+correction de #3. Chapeau Potin13194 vérifié au runtime. Futur audit catalogue/
+items à exclure, non entrepris ici.
+
+### COMPACT CONDITIONS CONTRACT TEMPORAIRE
+
+- succès / aucun échec connu → invisible ;
+- échec connu → (!) + icônes fautives ;
+- inconnu uniquement → invisible, sans le considérer satisfait ;
+- évaluation sur **build résultant après équipement**.
+
+SC2.5 transporte les `issues` de `evaluateCriterionExpression` dans le cache
+des previews visibles. Il réutilise `itemPreviewConditionContext` : clone du
+build, résolution du slot, remplacement, retrait d'un doublon éventuel, FM du
+slot remise à zéro puis `buildStats`. Le fallback de projection Search utilise
+également ce contexte candidat, jamais le build avant équipement.
+Aucun changement d'évaluateur, de parseur, de source ou de formatter S1.
+
+La détection ne repose plus sur les feuilles `rows.some(!satisfied)` :
+un OU avec une branche vraie ne signale rien ; faux OU inconnu reste inconnu ;
+faux ET inconnu conserve les échecs connus. Déduplication des icônes seulement
+par `issue.code`, ordre de première apparition ; liste métier complète intacte.
+Le niveau minimum de l'item reste signalé dans le header existant
+`tooHigh` : pas de seconde alerte de niveau ajoutée au compact. Les critères
+explicites PL continuent d'être évalués ; sans asset correspondant, le warning
+et le nom accessible restent présents, sans pictogramme inventé.
+
+Accessibilité : nom « Conditions non respectées : Force, Agilité » sur le
+signal ; aucun texte visuel Conditions/compteur/succès. Icônes décoratives.
+La détermination du slot de remplacement en recherche globale multi-slot
+occupée reste celle du preview existant (premier compatible en attendant le
+choix) ; aucune nouvelle politique de remplacement dans SC2.5.
+
+### Preuves métier et rendu
+
+|Témoin|Résultat SC2.5|
+|---|---|
+|Tout passe / OU satisfait|Aucun bloc Conditions|
+|Arc Honte14164|(!) Intelligence, Chance, Agilité|
+|Baguette des égarés15779|(!) Force, Chance|
+|Limbes180|(!) Sagesse|
+|L’Ami Léhunui2367 : CW>49 & Ps=1|(!) Sagesse seule ; partie inconnue non affichée|
+|Crocobur20210/20213 PZ/Qa, Couteaux15660 BI, Gelano27284 OS|Aucun bloc Conditions|
+|Fixture deux échecs CS|Deux issues conservées, une seule icône Force|
+|Fixture PV500 + item100, CV>=600|Avant faux ; preview600 satisfait, aucun signal|
+|Fixture réelle Ami +25 Sagesse, critère de test CW>=25|Avant0, preview25, aucun signal|
+|Remplacement d’un item+200 par candidat+100|Preview600, pas800 ; état original inchangé|
+
+Les fixtures ne modifient ni catalogue source ni bibliothèque utilisateur.
+
+Séparateurs : CSS SC2.3 inchangé, nombre = blocs réellement présents.
+À1920 : Couteaux2→1, Gelano1→0 (header seul normal), Chapeau Potin3→2 ;
+Crocobur reste4. Pas de ligne finale, bord réservé, gap vide ou règle spéciale.
+
+### QA / validations
+
+Navigateur skill absent : fallback Playwright/Edge headless selon le skill
+frontend-testing-debugging. Flux : Search ouverte → témoins réels / états
+isolés → signal ou absence + vrais noms. Aucune prise de contrôle du bureau.
+QA locale `http://127.0.0.1:5175/`, profils navigateur temporaires sans Tauri,
+écritures réseau bloquées ; aucun build sauvegardé/importé, aucune Sync.
+
+- 18 cartes ×3 résolutions ×2 thèmes = **108 cartes** ;
+- **0/2064 fractions structurelles**, aucun overflow des nouveaux blocs ;
+- **375 lignes S1/arme** comparées byte-logiquement au témoin mesuré SC2.4
+  (texte, dimensions, styles et fragments), header et Weapon Info identiques ;
+- icônes Conditions réellement chargées ; warning Danger rgb(200,0,0) ;
+- **22 états complémentaires** du vrai composant compilé, sombre/clair :
+  succès, échec simple/multiple, dedup, self, unknown, mixed, OU, multi-spécial,
+  effet724. Aucun séparateur fantôme ;
+- aucun pageerror/Vite overlay ; aucune nouvelle URL en erreur HTTP par
+  rapport à SC2.4. Les tentatives/fallbacks d'assets et JSON optionnel
+  préexistants restent hors scope ;
+- ciblés Search compact/rich-choice/weapon/item-description **45/45** ;
+  `vue-tsc --noEmit`, strict **0**, boundaries, governance et diff PASS ;
+  legacy **697**, dynamic **29**, aucun changement de baseline/fingerprint.
+
+Les deux premières assertions échouées attendaient le markup SC2.1 supprimé :
+elles ont été adaptées pour protéger les nouvelles branches nom/description.
+Le harness multi-effets a d'abord omis le contexte Quasar ; cette erreur du
+harness a été corrigée en réutilisant le contexte Quasar de l'application
+isolée, sans correction produit supplémentaire.
+
+Preuves hors repo :
+`D:\Temp\BuildPlanner-search-sc25-2026-09-13\runtime.json`,
+`fixtures.json` et captures dark/light. La QA ne certifie pas l'optique WebView2.
+Tauri relancé une seule fois en direct, flag DEV conservé ; Vite5175 HTTP200,
+HMR reçu. Application laissée ouverte pour décision perceptuelle humaine.
+
+Sous-agent Terra/high READ-ONLY : contre-vérification indépendante du preview/
+évaluateur ; utile pour confirmer auto-satisfaction, OU/AND/inconnu et limite
+multi-slot. Main intégrateur, aucune délégation d'écriture.
+
+**NEXT historique SC2.5 : retour humain avant audit catalogue complet.**
+UI/roadmap et autres changements locaux préservés ; staging vide,
+aucun commit/push. DOCUMENTATION_DRIFT_PENDING OUI maintenu.
+
+## Checkpoint B5 + Liquid + Search compact, 13 septembre 2026
+
+### Autorité et scope
+
+Autorisation humaine fraîche de finalisation, commit et push UI puis repin Git
+et checkpoint BuildPlanner. Conditions SC2.5 et lifecycle Liquid explicitement
+validés humainement. Cette section remplace les attentes de retour humain,
+d'injection locale et de non-checkpoint des passes historiques ci-dessus.
+Search reste **NON COVERED** ; aucune exclusion catalogue ni promotion nouvelle.
+
+Unique delta produit ajouté au compact : remplacement de `auto_awesome` par
+**l'asset existant `dmgSort.png`**, sans autre retouche d'anatomie.
+`STAT_ICON_FILES.dealtDamageMultiplierSpells` fournit son nom de fichier ;
+`overviewIconUrl` réutilise le cache d'assets existant. La projection
+`searchRichChoice` attache cette URL seulement aux effets dont `name` existe.
+Le composant rend `img` décoratif + `special.name` brut, une ligne par effet ;
+les descriptions complètes restent dans le modèle. Aucun nouvel asset, token,
+fallback Material ni correction optique. Les21 effets724 restent ordinaires,
+`Titre : #3` inchangé et sans cette icône.
+
+Source réellement lue :
+`%LOCALAPPDATA%\DofusCompanionData\icons\effects\dmgSort.png`.
+SHA-256 fichier = SHA-256 blob réellement chargé dans Tauri :
+`2ab66e1ea462ebc2392431c908054304ba93f751e3838d36a35625299bd08a30`.
+
+| Résolution | Icône | Gap inline | Texte taille/poids/line-box |
+|---|---|---|---|
+|1920|18×18|4|12/700/18|
+|2560|24×24|5|16/700/24|
+|3840|36×36|8|24/700/36|
+
+Sources inchangées : `--dc-data-icon-track-size-dense`,
+`--dc-dense-inline-gap` et Data interne SC1. Header, Weapon Info36/gap8,
+S1 dynamique, armes, Panoplie, séparateurs et largeur192 conservés.
+Conditions : aucun hunk métier/rendu ajouté lors de cette finalisation ;
+contrat temporaire SC2.5 acquis, après équipement, OU/inconnu, dedup et aria.
+
+### Package Git et Liquid
+
+UI commit poussé `806d41b738002a1e550ed772d6f6cf64b315bac3`,
+`feat(ui): finalize typography and liquid lifecycle`,33 fichiers B5/Liquid.
+Un seul checkpoint cohérent : les documents partagés mélangent les deux sujets,
+aucune réécriture/partial-stage artificiel pour séparer les historiques.
+Ancienne dépendance BP `6c4c43407af0047df0036c42cd2a9941f646bc47` remplacée
+par ce SHA exact dans package/lock via `npm install`, confirmé par `npm ls`.
+Version UI0.1.1 inchangée, aucune branche mutable ou injection finale.
+
+Distribution : **141 fichiers des deux côtés**,135 byte-identical au build UI.
+Les six autres sont `styles.css` et les cinq modules catalogue
+`CatalogComponentCard.vue.js`, `CatalogContractDetails.vue.js`,
+`InlineActionSpecimen.vue.js`, `UiCatalog.vue.js`, `UiCatalog2.vue.js`.
+Différences prouvées uniquement sur quatre identifiants CSS scoped générés
+(source et sélecteurs cohérents) et les bindings minifiés de deux wrappers.
+Après normalisation de ces seuls identifiants : contenu identique ; aucune
+différence fonctionnelle/optique ni fichier manquant. Renderer/shaders identiques.
+
+Contrat Liquid conservé : primary explicite ou null, aucune dernière surface
+de secours ; frame propre sans primary ; ancienne target désobservée, nouvelle
+réobservée ; adaptateur BP transmet `key: element`. Aucune constante optique
+modifiée. La validation humaine du spot est acquise, pas réouverte ici.
+
+### Validation du package effectivement consommé
+
+- UI : **111/111** tests, **19/19** Liquid ciblés, build/typecheck,
+  validate/strict0, boundaries/diff PASS. Tests catalogue/registre compris dans
+  la suite ; pas de commande governance séparée native au package.
+- Runtime UI natif : **55 assertions** PASS (primary null/recréée, observers,
+  frame sans primary, temps GPU, dispose) sur Edge153/GaneshGL.
+- BP : **255/255** tests ; ciblés Search compact/rich-choice/armes/descriptions/
+  Bonus **77/77**. Le seul échec initial venait des deux assertions de SHA
+  dans le test Bonus, encore fixées au précédent commit ; mises à jour vers
+  le nouveau SHA sans relâcher les assertions de géométrie.
+- Build/typecheck, validate/strict **0**, boundaries, governance, diff PASS ;
+  **legacy697/dynamic29** inchangés, aucune baseline/fingerprint/allowlist modifiée.
+- L'installation initiale a signalé le Node21 du shell face à l'engine UI24.x.
+  Les suites complètes et builds/typechecks des deux repos ont aussi été
+  relancés avec **Node24.19.0** embarqué, PASS ; aucun changement de config globale.
+- **108 cartes réelles** en dark/light aux1920/2560/3840 : zéro nouvel overflow,
+  clipping des blocs concernés ou Vite overlay ; **0/2064 fractions structurelles**.
+  **375 lignes S1/arme** comparées au témoin SC2.4 sans changement. Warning
+  Conditions et icônes chargés, unknown-only/724 inchangés, séparateurs sans fantôme.
+- Les **18 routes404 optionnelles préexistantes** restent exactement les mêmes :
+  zéro nouvelle URL en erreur, zéro erreur JS. Aucun audit/patch d'assets ajouté.
+- Liquid applicatif : **5 cycles par thème** en Edge isolé, target/null/recréée,
+  temps arrêté sans primary et repris après fermeture, observers exacts.
+- **Tauri/WebView2 réel** après redémarrage normal et réoptimisation Vite due
+  au lock : **5 cycles supplémentaires** PASS ; code renderer chargé en WebView
+  SHA-identique au module servi, donc pas l'ancien cache injecté. Aucun problème
+  JS/WebGL/Vite. Crocobur affiche le vrai blob dmgSort18×18/gap4 ; Limbes affiche
+  les échecs PA/PM du build utilisateur actuel, icônes chargées et aria complet.
+  Aucun équipement/import/sauvegarde/Sync déclenché par la QA.
+
+Preuves et captures hors repo :
+`D:\Temp\BuildPlanner-final-checkpoint-2026-09-13` (`runtime.json`,
+`bp-runtime.json`, `ui-runtime.json`, `tauri-runtime.json`,
+`tauri-conditions.json`, captures dark/light et `tauri-crocobur.png`).
+Browser plugin absent : Playwright existant, Edge isolé ; diagnostic Tauri
+par CDP local temporaire, sans prise de contrôle du bureau.
+Après diagnostic, Tauri relancé sans argument/port CDP, garde DEV Sync/updater
+conservé. Vite/HMR5175 et application bureau restent ouverts sur le package Git.
+
+### Documents et reprise
+
+Audits typographiques Foundations/Candidate B/B3/B4/B5 conventionnel/B5 canonique
+conservés comme preuves datées, pas des statuts actifs concurrents.
+Le rapport `ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md` est versionné comme
+**audit seulement** : aucune exclusion, correction de classe/Pk/monture/critère.
+NEXT : reprendre ce rapport, **classer d'abord ce qu'on GARDE** avant toute
+décision de retrait. Ne pas commencer ce travail dans le checkpoint.
+
+Roadmap hors ownership/exclue du staging, SHA-256 initial et final attendu :
+`49F055F4B7EAFBC64D07A4FA06D273A1EDE45401A0902ECD6230FC841B3B0D63`.
+DOCUMENTATION_DRIFT_PENDING OUI maintenu. Les changements antérieurs B5,
+SC1→SC2.5 et Liquid sont conservés, pas annulés ou reclassés COVERED.
+
+Délégation V2 : **Terra/high READ-ONLY**, contre-revue indépendante des33
+fichiers UI ; utile pour identifier deux anciennes capacités textuelles30/36
+à réconcilier avec36/44, et vérifier scope/lifecycle. Main intégrateur : code,
+preuves critiques, QA et Git. Aucune récursion ni Fast.
+La même branche a relu les huit audits BP : aucun obstacle de scope ni secret,
+preuves historiques distinguées du checkpoint courant. Le contrôle staged a
+retiré seulement une ligne vide finale dans B3 et B4, sans changer leur contenu.

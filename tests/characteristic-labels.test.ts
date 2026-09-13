@@ -10,6 +10,7 @@ import { characteristicSearchAliases } from '../src/domain/characteristicSearchA
 import { searchStatSemantics } from '../src/compositions/searchRichChoice'
 import { summonCharacteristicRow, summonResource } from '../src/domain/summonCharacteristicPresentation'
 import { SUMMON_PROFILES } from '../src/data/summonCatalog'
+import { geometryFixtureCss, geometryFixtureStyles } from './helpers/buildGeometryFixture'
 
 const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
 const registry = readFileSync(new URL('../src/domain/characteristicLabels.ts', import.meta.url), 'utf8')
@@ -193,33 +194,39 @@ test('C8b summon projection separates stable keys/assets from labels without rew
   assert.match(summon, /summonCharacteristicRow\(stat, 'percent'\)/)
 })
 
-test('C8b canonical labels fit the tightest covered dense track with its maximum formatted value', async () => {
+test('B5 canonical labels and capacity-5 values fit the actual two-column dense readout at every reference viewport', async () => {
   const uiCss = readFileSync(fileURLToPath(import.meta.resolve('@dofus-companion/ui/styles.css')), 'utf8')
   const appCss = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
   const font = readFileSync(new URL('../node_modules/@quasar/extras/roboto-font/web-font/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjalmUiAw.woff', import.meta.url)).toString('base64')
   const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true })
   try {
-    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
+    const page = await browser.newPage({ deviceScaleFactor: 1 })
     const rows = Object.entries(CHARACTERISTIC_LABELS).map(([key, label]) => `<div class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5" data-key="${key}"><span class="dc-dense-stat-line__icon"></span><strong class="dc-dense-data-value dc-dense-stat-line__value">99 999</strong><span class="dc-dense-data-label dc-dense-stat-line__label">${characteristicLabelWithUnit(label, denseCharacteristicUsesPercent(key))}</span></div>`).join('')
-    await page.setContent(`<style>${appCss}${uiCss}
-      @font-face {font-family:Roboto;font-style:normal;font-weight:700;src:url(data:font/woff;base64,${font}) format('woff')}
-    </style><div style="width:172px">${rows}</div>`)
-    await page.evaluate(() => document.fonts.ready)
-    for (const theme of ['dark', 'light']) {
-      await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
-      const metrics = await page.locator('.dc-dense-stat-line').evaluateAll(rows => rows.map(row => {
-        const number = row.querySelector('strong')!, label = row.querySelector('.dc-dense-stat-line__label')!
-        const numberRange = document.createRange(), labelRange = document.createRange()
-        numberRange.selectNodeContents(number)
-        labelRange.selectNodeContents(label)
-        return { key: row.getAttribute('data-key'), grid: getComputedStyle(row).gridTemplateColumns, number: numberRange.getBoundingClientRect().width, numberTrack: number.getBoundingClientRect().width, label: labelRange.getBoundingClientRect().width, labelTrack: label.getBoundingClientRect().width, lineHeight: getComputedStyle(label).lineHeight, font: getComputedStyle(label).fontFamily }
-      }))
-      for (const row of metrics) {
-        assert.equal(row.grid, '18px 36px 110px')
-        assert.equal(row.lineHeight, '12px')
-        assert.match(row.font, /Roboto/)
-        assert.ok(row.number <= row.numberTrack, JSON.stringify(row))
-        assert.ok(row.label <= row.labelTrack, JSON.stringify(row))
+    for (const width of [1920, 2560, 3840]) {
+      const { geometry } = geometryFixtureStyles(width)
+      await page.setViewportSize({ width, height: Math.round(1080 * geometry.scale) })
+      await page.setContent(`<style>${appCss}${uiCss}${geometryFixtureCss(width)}
+        @font-face {font-family:Roboto;font-style:normal;font-weight:700;src:url(data:font/woff;base64,${font}) format('woff')}
+      </style><main class="app-shell dc-geometry-context"><div class="build-workspace"><aside class="stats-panel build-left-panel glass-surface"><div class="characteristic-panel-content"><section class="dc-frost-panel dc-dense-stat-readout dc-dense-stat-readout__grid"><div class="dc-dense-stat-readout__column">${rows}</div><div class="dc-dense-stat-readout__column">${rows}</div></section></div></aside><section class="build-panel"></section><aside class="stats-panel build-right-panel"></aside></div></main>`)
+      await page.evaluate(() => document.fonts.ready)
+      const expectedPanelContent = geometry.side - geometry.sideInsets.reduce((sum, inset) => sum + inset, 0)
+      const expectedRowWidth = (expectedPanelContent - 2 - (2 * Math.round(8 * geometry.scale)) - Math.round(8 * geometry.scale)) / 2
+      for (const theme of ['dark', 'light']) {
+        await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+        const metrics = await page.locator('.dc-dense-stat-line').evaluateAll(rows => rows.map(row => {
+          const number = row.querySelector('strong')!, label = row.querySelector('.dc-dense-stat-line__label')!
+          const numberRange = document.createRange(), labelRange = document.createRange()
+          numberRange.selectNodeContents(number)
+          labelRange.selectNodeContents(label)
+          return { key: row.getAttribute('data-key'), rowWidth: row.getBoundingClientRect().width, grid: getComputedStyle(row).gridTemplateColumns, number: numberRange.getBoundingClientRect().width, numberTrack: number.getBoundingClientRect().width, label: labelRange.getBoundingClientRect().width, labelTrack: label.getBoundingClientRect().width, lineHeight: getComputedStyle(label).lineHeight, font: getComputedStyle(label).fontFamily }
+        }))
+        for (const row of metrics) {
+          assert.equal(row.rowWidth, expectedRowWidth)
+          assert.equal(row.lineHeight, `${Math.round(18 * geometry.scale)}px`)
+          assert.match(row.font, /Roboto/)
+          assert.ok(row.number <= row.numberTrack, JSON.stringify({ width, theme, ...row }))
+          assert.ok(row.label <= row.labelTrack, JSON.stringify({ width, theme, ...row }))
+        }
       }
     }
   } finally { await browser.close() }

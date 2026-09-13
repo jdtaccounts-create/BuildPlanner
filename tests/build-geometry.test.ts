@@ -10,7 +10,7 @@ const read = (path: string) => readFileSync(new URL('../' + path, import.meta.ur
 const geometry = read('src/compositions/buildGeometry.css')
 const sum = (values: number[]) => values.reduce((a,b)=>a+b,0)
 
-test('Typography projects physical reference lengths independently and deterministically', () => {
+test('B5 typography projects Heading, Data, Body and Compact lengths independently and deterministically', () => {
   const require = createRequire(import.meta.url)
   const css = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
   const reference = Object.fromEntries(DC_GEOMETRY_METRIC_PROPERTIES.map(property => {
@@ -19,15 +19,19 @@ test('Typography projects physical reference lengths independently and determini
     return [property, Number(match[1])]
   })) as UiGeometryReference
   const before = { ...reference }
-  for (const [width, labelSize, labelBox, contentSize, contentBox] of [
-    [1920, 14, 21, 12, 18], [2560, 19, 28, 16, 24], [3840, 28, 42, 24, 36],
+  for (const [width, headingSize, headingBox, dataSize, dataBox, bodySize, bodyBox, compactSize, compactBox] of [
+    [1920, 14, 20, 14, 18, 12, 18, 12, 16],
+    [2560, 19, 27, 19, 24, 16, 24, 16, 21],
+    [3840, 28, 40, 28, 36, 24, 36, 24, 32],
   ]) {
     const scale = width! / 1920, projected = projectUiGeometry(reference, scale)
     assert.deepEqual(projected, projectUiGeometry(reference, scale))
     assert.deepEqual([
-      projected['--dc-type-label-size'], projected['--dc-type-label-multiline-line-box'],
-      projected['--dc-type-content-size'], projected['--dc-type-content-multiline-line-box'],
-    ], [labelSize, labelBox, contentSize, contentBox].map(value => `${value}px`))
+      projected['--dc-type-heading-size'], projected['--dc-type-heading-line-box'],
+      projected['--dc-type-data-size'], projected['--dc-type-data-line-box'],
+      projected['--dc-type-body-size'], projected['--dc-type-body-line-box'],
+      projected['--dc-type-compact-size'], projected['--dc-type-compact-line-box'],
+    ], [headingSize, headingBox, dataSize, dataBox, bodySize, bodyBox, compactSize, compactBox].map(value => `${value}px`))
     assert.ok(Object.values(projected).every(value => Number.isInteger(parseFloat(value))))
   }
   assert.deepEqual(reference, before)
@@ -108,7 +112,7 @@ test('Canonical CSS renders integer topology, homologous boxes, capacity and uns
       <div class="character-stage"><div class="character-layout">${bonus('left')}${bonus('right')}<section class="character-center"></section></div></div><footer></footer>
       </section><aside class="build-right-panel"></aside>
       <section class="search-choice-workspace" style="position:absolute;inset:0"><div class="search-choice-workspace__inset">
-      <aside class="bp-geo-quick-filters">${'<div class="bp-geo-quick-column"><button class="characteristic-field-button dc-compact-labeled-number"><span class="characteristic-field-button__tracks"><span class="characteristic-field-button__icon"></span><span class="characteristic-field-button__value dc-dense-data-value"></span></span></button></div>'.repeat(4)}</aside>
+      <aside class="bp-geo-quick-filters">${'<div class="bp-geo-quick-column"><button class="characteristic-field-button dc-compact-labeled-number"><span class="characteristic-field-button__tracks"><span class="characteristic-field-button__icon"></span><span class="characteristic-field-button__value dc-type-compact"></span></span></button></div>'.repeat(4)}</aside>
       <div class="search-choice-grid">${'<article class="search-rich-card"><div class="search-rich-card__identity"><h3>Un titre complet naturellement réparti sur plusieurs lignes</h3></div><div class="dc-dense-data-value">12</div><div class="dc-dense-data-heading">Titre</div><p>Description multiligne qui conserve son rôle même sur une seule ligne.</p></article>'.repeat(8)}</div></div></section></main></div>`)
 
     await page.evaluate('window.__name = fn => fn')
@@ -160,7 +164,7 @@ test('Canonical CSS renders integer topology, homologous boxes, capacity and uns
       assert.deepEqual(result.fractions,[]);assert.ok(result.borders.every(v=>v==='1px'))
       const q = (value: number) => Math.round(value * g.scale)
       assert.deepEqual(result.typography.map(t => [t.size, t.line]), [
-        [q(14),q(21)], [q(14),q(21)], [q(12),q(18)], [q(12),q(12)], [q(14),q(14)],
+        [q(14),q(20)], [q(14),q(20)], [q(12),q(18)], [q(14),q(18)], [q(14),q(20)],
       ])
       assert.ok(result.typography.every(t => Number.isInteger(t.height)), JSON.stringify(result.typography))
     }

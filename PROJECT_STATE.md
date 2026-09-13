@@ -1,9 +1,94 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 11 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 13 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **CHECKPOINT B5 + LIQUID + SEARCH COMPACT SC2.5 — autorisé humainement.**
+  Typography B5 canonique et lifecycle Liquid consommés par le SHA UI poussé
+  `806d41b738002a1e550ed772d6f6cf64b315bac3` (package/lock/npm install),
+  sans injection locale finale. UI111/111 et Liquid19/19 ; distribution141 fichiers,
+  135 byte-identical, six écarts limités aux scope IDs catalogue/noms minifiés.
+  Conditions SC2.5 **VALIDÉES HUMAINEMENT et inchangées** : échec connu seul,
+  warning Danger + icônes dédupliquées, après équipement, OU/inconnu et aria.
+  Unique delta final : vrais ItemSpecialEffect en `dmgSort.png` + `special.name`,
+  dense18/gap4/texte12/700/18 à1920, projetés ; descriptions conservées.
+  Les21 effets724 « Titre : #3 » restent ordinaires, sans cette icône.
+  QA108 cartes dark/light1920/2560/3840 :0/2064 fractions structurelles,
+  375 lignes S1/arme protégées ; Conditions/Weapon Info/header inchangés.
+  BP255/255, ciblés77/77, build/typecheck/validate/strict0/boundaries/governance PASS ;
+  legacy697/dynamic29. Tauri réel : cinq cycles fermé→Search→refermé PASS,
+  asset chargé18×18, SHA source identique ; aucun pageerror/nouvelle404.
+  Le correctif Liquid est validé humainement ; seule inspection de la nouvelle
+  icône reste utile, sans autre décision d'anatomie ni promotion Search.
+  **NEXT : reprendre l'audit catalogue déjà produit, classer d'abord les items
+  à GARDER avant toute décision d'exclusion. Aucune exclusion appliquée.**
+  [Rapport catalogue](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md) :
+  4093 recherchables, KEEP3207 / DATA_ISSUE200 / REVIEW680 / candidats6.
+  [Preuves du checkpoint](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#checkpoint-b5--liquid--search-compact-13-septembre-2026).
+  Search reste **NON COVERED**. Roadmap exclue, byte-identical ;
+  **DOCUMENTATION_DRIFT_PENDING OUI** (ownership préexistante inchangée).
+
+### Historique B5 / SC2.x — états des passes avant le checkpoint ci-dessus
+
+- **SEARCH COMPACT CARD SC2.4 — base antérieure conservée hors deltas SC2.5.**
+  Gate PASS : la rangée28 du prototype n'a plus de responsabilité propre ;
+  zone et image consomment ensemble `--dc-data-icon-track-size-dense`18/24/36.
+  Décalage vertical local retiré ; gap réel image→valeur = dense4/5/8,
+  bloc40/53/80. Largeurs36/48/72, centres X, séparateurs SC2.3, header,
+  S1/armes, Conditions et données descriptives conservés.
+  QA45 cartes :93 centres alignés,0/2088 fractions,375 lignes protégées.
+  Ciblés42/42, typecheck/strict0/boundaries PASS ; legacy697/dynamic29 inchangés.
+  Audit READ-ONLY :21 lignes ordinaires effect724 « Titre : #3 », pas des noms
+  ItemSpecialEffect perdus ;75 vrais effets nommés conservent nom/description.
+  Aucun masquage, renommage ou nouveau rendu des21 lignes.
+  **NEXT historique remplacé par SC2.5 ci-dessus.** B5/SC1/SC2.1/SC2.2B/SC2.3 conservés
+  hors cette seule réduction verticale ; Search NON COVERED.
+  [Preuves SC2.4](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#sc24--vrai-gap-dense-et-audit-des-21-descriptions-12-septembre-2026).
+  Tauri/HMR5175 conservés ; QA Edge isolée, pas de certification optique WebView2.
+  UI/roadmap byte-identical ; DOCUMENTATION_DRIFT_PENDING OUI maintenu.
+  Aucun staging/commit/push ni promotion.
+
+- **SEARCH COMPACT CARD SC2.3 — base antérieure conservée hors rangée Weapon Info.**
+  Deux deltas sur SC2.2B : Weapon Info `row-gap: var(--dc-dense-row-gap)`,
+  et frontière Header→premier bloc réel via le séparateur SC2 existant.
+  Gap vertical8→4 à1920 (11→5/16→8 projetés), bloc54→50/72→66/108→100.
+  Rangée icône28 conservée : distance image→line-box13→9 à1920, distincte du gap.
+  Aucun séparateur si body absent ; sinon nombre de séparateurs = blocs body.
+  Cellules36/48/72, icônes18/24/36, gap horizontal8/11/16, formats SC2.2B,
+  Critique absent quand impossible et centres X inchangés.
+  QA45 cartes aux trois résolutions :93 centres alignés,0/2088 fractions,
+  375 lignes S1/arme et Conditions/spéciaux/header interne inchangés.
+  Ciblés41/41, typecheck/strict0/boundaries PASS ; legacy697/dynamic29 inchangés.
+  NEXT historique remplacé par SC2.4 ci-dessus ; Conditions / rendu des effets
+  descriptifs restent hors mandat d'implémentation.
+  B5/SC1/SC2/SC2.1/SC2.2B préservés hors ces deltas, Search NON COVERED.
+  [Preuves SC2.3](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#sc23--micro-gap-weapon-info-et-frontière-headerbody-12-septembre-2026).
+  Mesures/captures : `D:\Temp\BuildPlanner-search-sc23-2026-09-12`.
+  UI/roadmap byte-identical ; DOCUMENTATION_DRIFT_PENDING OUI maintenu.
+  Aucun satellite, promotion, staging/commit/push.
+
+- **TYPOGRAPHY B5 CANONICAL — état historique avant validation/checkpoint ci-dessus.**
+  Heading14/900/20, Data14/700/18, Body12/500/18, Compact12/500/16 ;
+  tailles et line-boxes projetées indépendamment. Data capacities36/44 ;
+  quick64×32/pistes28/36 et toutes les coques conservées.
+  QA isolée aux1920/2560/3840 : 21 états, 1596 fragments B5 conformes,
+  0/2700 fractions structurelles, Prospection0/0/0 pixel perdu.
+  UI106/106 et BP238/238 ; builds/typechecks, strict0, boundaries PASS ;
+  legacy696/dynamic28 inchangés. Search reste NON COVERED.
+  Library date8/700/10 = **C — LEGACY / NON CONFORME**, collision connue
+  non corrigée. C5 focus, detailed filters, icônes/Renvoi et renderer gelés.
+  UI consommée par copie locale autorisée du dist (141/141 fichiers identiques),
+  conservée pour le test ; package/lock restent au vrai SHA6c4c434….
+  **Aucun nouveau repin Git effectué pour B5**, aucun staging/commit/push.
+  Tauri/WebView2 lancés, Vite/HMR5175 HTTP200 ; garde DEV Sync/updater actif.
+  **NEXT : tester le confort, la densité et la hiérarchie B5 dans Tauri ;
+  attendre ensuite une autorisation Git fraîche avant checkpoint UI et repin.**
+  [Preuves et inventaire des reliquats](research/frontend-audit/TYPOGRAPHY_B5_CANONICALIZATION_2026-09-12.md).
+  Roadmap et cinq audits historiques byte-identical ; DOCUMENTATION_DRIFT_PENDING OUI.
+
+### Checkpoint antérieur — historique, avant B5 local
 
 - **Geometry canonique — VALIDÉE HUMAINEMENT, repin Git effectué.**
   UI_LOCAL_READY = OUI ; BUILDPLANNER_LOCAL_READY = OUI.

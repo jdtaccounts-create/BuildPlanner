@@ -738,12 +738,13 @@ const visibleSearchItems = computed(() => {
   return activeSlot.value ? visibleSlotPickerResults.value : visibleGlobalSearchResults.value
 })
 const visibleItemConditionPreviews = computed(() => {
-  const previews = new Map<number, { rows: ItemConditionRow[]; className: string | null }>()
+  const previews = new Map<number, { rows: ItemConditionRow[]; failures: ItemConditionIssue[]; className: string | null }>()
   visibleSearchItems.value.forEach((item) => {
     if (!itemConditions(item)) return
     const context = itemPreviewConditionContext(item)
     previews.set(item.id, {
       rows: itemConditionRows(item, context),
+      failures: evaluateCriterionExpression(itemConditions(item), context).issues,
       className: itemConditionIssues(item, context).length ? 'conditions-preview-failed' : 'conditions-preview-satisfied',
     })
   })
@@ -2247,6 +2248,14 @@ const STAT_ICON_FILES: Record<string, string> = {
   receivedDamageMultiplierSpells: 'resSort.png',
 }
 
+/** SC2 presentation reuses the existing PA / PO / critical / sword assets. */
+const SEARCH_COMPACT_INFO_ICONS: Record<string, string | undefined> = {
+  cost: STAT_ICON_FILES.actionPoints,
+  range: STAT_ICON_FILES.range,
+  critical: STAT_ICON_FILES.criticalHit,
+  casts: STAT_ICON_FILES.dealtDamageMultiplierWeapon,
+}
+
 const BUILD_TAG_ICON_FILES: Partial<Record<BuildTagId, string>> = {
   earth: 'terre.png',
   fire: 'feu.png',
@@ -2651,7 +2660,7 @@ function ensureTriggeredItemSpecialEffects(): void {
     })
 }
 
-function itemSpecialEffects(item: CatalogItem): Array<{ id: string; description: string }> {
+function itemSpecialEffects(item: CatalogItem): Array<{ id: string; name?: string; description: string }> {
   const describedEffects = isWeaponItem(item) ? [] : (item.effects || []).flatMap((effect) => {
     if (effect.characteristic > 0) return []
     const definition = effectDefinitionById.value.get(effect.effectId)
@@ -2672,7 +2681,7 @@ function itemSpecialEffects(item: CatalogItem): Array<{ id: string; description:
         .filter((effect): effect is ItemSpecialEffect => Boolean(effect))
     })())
     .filter((effect) => Boolean(effect.description?.trim()))
-    .map((effect) => ({ id: `spell-${effect.spell_id}`, description: effect.description.trim() }))
+    .map((effect) => ({ id: `spell-${effect.spell_id}`, name: effect.name, description: effect.description.trim() }))
   return [...describedEffects, ...linkedSpellEffects].map((effect) => ({
     ...effect,
     description: projectItemDescription(effect.description, data.value?.items || {}).text,
@@ -2921,7 +2930,9 @@ function searchRichChoice(item: CatalogItem): SearchRichChoice {
     setId: itemSetIdForItem(item), setName: itemSetName(item),
     profile: isLegendaryItem(item) ? LEGENDARY_ACCENT_PROFILE : undefined,
     accentLevel: isLegendaryItem(item) ? 'asserted' : undefined,
-    information: searchWeaponInformation(itemWeaponInformation(item)),
+    information: searchWeaponInformation(itemWeaponInformation(item)).map(info => ({
+      ...info, icon: overviewIconUrl(SEARCH_COMPACT_INFO_ICONS[info.id] || ''),
+    })),
     weaponEffects: itemWeaponEffects(item).map((effect) => searchWeaponEffect(effect, overviewIconUrl)),
     effects: itemVisibleEffects(item).map((effect, index) => {
       const characteristic = effectCharacteristic(effect)
@@ -2931,8 +2942,13 @@ function searchRichChoice(item: CatalogItem): SearchRichChoice {
         label: effectDisplayName(effect), icon: effectIconUrl(effect), negative: effectTone(effect) === 'negative',
       }, characteristic ? forgemagieCharacteristicLabel(characteristic) : undefined)
     }),
-    specialEffects: itemSpecialEffects(item),
+    specialEffects: itemSpecialEffects(item).map((special) => special.name === undefined ? special : {
+      ...special, icon: overviewIconUrl(STAT_ICON_FILES.dealtDamageMultiplierSpells),
+    }),
     conditionExpression: expression,
+    conditionFailures: (visibleItemConditionPreviews.value.get(item.id)?.failures
+      ?? evaluateCriterionExpression(expression, itemPreviewConditionContext(item)).issues)
+      .map(({ code, label, iconFile }) => ({ code, label, icon: iconFile ? overviewIconUrl(iconFile) : '' })),
     conditions: itemPreviewConditionRows(item).map((condition) => ({
       ...condition, icon: condition.iconFile ? overviewIconUrl(condition.iconFile) : '',
       expected: formatEffectNumber(condition.expected), actual: formatEffectNumber(condition.actual),
@@ -2992,8 +3008,7 @@ function measureConditionSafeNameWidth(name: string, naturalWidth: number): numb
     'inset:0 auto auto -10000px',
     'display:block',
     'box-sizing:border-box',
-    'font:var(--dc-type-label)',
-    'line-height:var(--dc-type-label-multiline-line-box)',
+    'font:var(--dc-type-heading)',
     'white-space:normal',
     'overflow-wrap:normal',
     'word-break:normal',
@@ -3021,8 +3036,8 @@ function measureConditionSafeNameWidth(name: string, naturalWidth: number): numb
 
 function conditionIssueCardMeasure(entry: EquippedConditionIssue) {
   const referenceStyle = getComputedStyle(document.documentElement)
-  const labelFont = referenceStyle.getPropertyValue('--dc-type-label').trim()
-  const contentFont = referenceStyle.getPropertyValue('--dc-type-content').trim()
+  const labelFont = referenceStyle.getPropertyValue('--dc-type-heading').trim()
+  const contentFont = referenceStyle.getPropertyValue('--dc-type-body').trim()
   const nameWidth = measureConditionText(entry.item.name, labelFont)
   const type = entry.item.type_name || entry.item.raw_type || 'Type inconnu'
   const typeWidth = measureConditionText(type, contentFont)
@@ -3269,6 +3284,7 @@ function visibleIconFiles(): string[] {
 function visibleEffectIconFiles(): string[] {
   return [...new Set([
     ...(searchOpen.value ? itemSearchStatFilters.value.map(filter => filter.iconFile) : []),
+    ...(visibleSearchItems.value.some(isWeaponItem) ? Object.values(SEARCH_COMPACT_INFO_ICONS) : []),
     ...visibleSearchItems.value.flatMap(item => itemWeaponEffects(item).map(searchWeaponIconFile)),
     ...[
       ...visibleSearchItems.value,

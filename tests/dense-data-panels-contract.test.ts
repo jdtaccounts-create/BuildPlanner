@@ -42,8 +42,8 @@ test('the four BuildPlanner dense-stat panels consume the public readout classes
 
 test('the numeric track is derived from the approved fr-FR Roboto envelope', async () => {
   const capacities = [
-    { token: '--dc-data-value-track-capacity-4', positive: 9_999, negative: -999, expectedCeil: 30, expectedMaximumWidth: 29.0302734375 },
-    { token: '--dc-data-value-track-capacity-5', positive: DC_DENSE_STAT_VALUE_ENVELOPE.positiveMaximum, negative: DC_DENSE_STAT_VALUE_ENVELOPE.negativeMinimum, expectedCeil: 36, expectedMaximumWidth: 35.9150390625 },
+    { token: '--dc-data-value-track-capacity-4', positive: 9_999, negative: -999, expectedCeil: 34, expectedTrack: 36, expectedMaximumWidth: 33.875 },
+    { token: '--dc-data-value-track-capacity-5', positive: DC_DENSE_STAT_VALUE_ENVELOPE.positiveMaximum, negative: DC_DENSE_STAT_VALUE_ENVELOPE.negativeMinimum, expectedCeil: 42, expectedTrack: 44, expectedMaximumWidth: 41.90625 },
   ]
   assert.equal(new Intl.NumberFormat('fr-FR').format(capacities[0].positive), '9\u202f999')
   assert.equal(new Intl.NumberFormat('fr-FR').format(capacities[0].negative), '-999')
@@ -61,17 +61,17 @@ test('the numeric track is derived from the approved fr-FR Roboto envelope', asy
       <style>
         ${uiStyles}
         @font-face { font-family: RobotoMeasured; font-style: normal; font-weight: 700; src: url(data:font/woff;base64,${font}) format('woff'); }
-        .value { box-sizing: border-box; display: inline-block; font: 700 12px/1 RobotoMeasured; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .value { box-sizing: border-box; display: inline-block; font: 700 14px/18px RobotoMeasured; font-variant-numeric: tabular-nums; white-space: nowrap; }
       </style>
       ${capacities.map(({ token, positive, negative }) => `<span class="value" data-token="${token}" style="width:var(${token})" data-positive="${new Intl.NumberFormat('fr-FR').format(positive)}" data-negative="${new Intl.NumberFormat('fr-FR').format(negative)}"></span>`).join('')}
     `)
     const result = await page.evaluate(async () => {
-      await document.fonts.load('700 12px RobotoMeasured', '9\u202f999-99999\u202f999-9\u202f999')
+      await document.fonts.load('700 14px RobotoMeasured', '9\u202f999-99999\u202f999-9\u202f999')
       const canvas = document.createElement('canvas')
       const context = canvas.getContext('2d')!
-      context.font = '700 12px RobotoMeasured'
+      context.font = '700 14px RobotoMeasured'
       return {
-        fontLoaded: document.fonts.check('700 12px RobotoMeasured', '9\u202f999'),
+        fontLoaded: document.fonts.check('700 14px RobotoMeasured', '9\u202f999'),
         measurements: Array.from(document.querySelectorAll<HTMLElement>('.value'), (element) => {
         const positive = element.dataset.positive!
         const negative = element.dataset.negative!
@@ -84,6 +84,7 @@ test('the numeric track is derived from the approved fr-FR Roboto envelope', asy
         probe.remove()
         return {
           token: element.dataset.token!,
+          trackWidth: element.getBoundingClientRect().width,
           positiveWidth: context.measureText(positive).width,
           negativeWidth: context.measureText(negative).width,
           positiveFits,
@@ -99,6 +100,7 @@ test('the numeric track is derived from the approved fr-FR Roboto envelope', asy
       const expected = capacities.find((capacity) => capacity.token === measurement.token)!
       assert.ok(Math.abs(Math.max(measurement.positiveWidth, measurement.negativeWidth) - expected.expectedMaximumWidth) < .01, JSON.stringify(measurement))
       assert.equal(Math.ceil(Math.max(measurement.positiveWidth, measurement.negativeWidth)), expected.expectedCeil, JSON.stringify(measurement))
+      assert.equal(measurement.trackWidth, expected.expectedTrack, JSON.stringify(measurement))
       assert.equal(measurement.positiveFits, true, JSON.stringify(measurement))
       assert.equal(measurement.negativeFits, true, JSON.stringify(measurement))
     }
@@ -168,7 +170,7 @@ test('the dense-stat grid and state tokens resolve identically in dark and light
       assert.equal(geometry.columnGap, '8px')
       assert.equal(geometry.rowGap, '4px')
       assert.equal(geometry.inlineGap, '4px')
-      assert.equal(geometry.rowColumns, '18px 36px 110px')
+      assert.equal(geometry.rowColumns, '18px 44px 102px')
       assert.equal(geometry.rowHeight, 18)
       assert.notEqual(geometry.negative, geometry.buff)
     }
@@ -236,10 +238,10 @@ test('the four covered readouts use the real icon-first DOM without a DEV projec
         negative: getComputedStyle(row.querySelector('strong')!).color,
       }
     })
-    assert.equal(geometry.columns, '18px 36px 110px')
+    assert.equal(geometry.columns, '18px 44px 102px')
     assert.equal(geometry.gap, '4px')
     assert.equal(geometry.rowWidth, 172)
-    assert.deepEqual(geometry.values.map(({ x, width }) => [x, width]), [[0, 18], [22, 36], [62, 110]])
+    assert.deepEqual(geometry.values.map(({ x, width }) => [x, width]), [[0, 18], [22, 44], [70, 102]])
     assert.deepEqual(geometry.values.map(({ y, height }) => y + height / 2), [9, 9, 9])
     assert.notEqual(geometry.negative, '')
   } finally {

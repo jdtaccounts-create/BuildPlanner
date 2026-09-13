@@ -102,6 +102,7 @@ function surfaceFromElement(element: HTMLElement, id: string, composition: Liqui
   const radius = Number.parseFloat(getComputedStyle(element).borderTopLeftRadius)
   return {
     id,
+    key: element,
     composition,
     rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
     radius: Number.isFinite(radius) ? radius : LIQUID_MATERIAL.radius,

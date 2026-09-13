@@ -42,11 +42,16 @@ export interface SearchRichChoice {
   setName: string
   profile?: AccentProfile
   accentLevel?: AccentLevel
-  information: Array<{ id: string; label?: string; value: string }>
+  information: Array<{ id: string; label?: string; value: string; icon?: string }>
   weaponEffects: SearchWeaponEffect[]
   effects: SearchRichStat[]
-  specialEffects: Array<{ id: string; description: string }>
+  // Only ItemSpecialEffect supplies a real name. Descriptive item effects
+  // (e.g. granted titles) remain unnamed; never infer a name from their text.
+  specialEffects: Array<{ id: string; name?: string; description: string; icon?: string }>
   conditionExpression: string
+  // Failures of the complete existing evaluator, with the candidate equipped.
+  // Unlike leaf rows, these respect satisfied OR branches and unknown criteria.
+  conditionFailures: Array<{ code: string; label: string; icon: string }>
   conditions: Array<{
     id: string; label: string; operator: string; expected: string; actual: string
     satisfied: boolean; icon: string; joiner?: string
