@@ -105,9 +105,7 @@ Page BuildPlanner non blanche, sans overlay Vite ni exception JavaScript dans
 les interactions ciblées. Des réponses404 d'assets existaient déjà dans ce
 profil QA; elles ne sont pas masquées et ne sont pas résolues dans cette passe.
 La qualification optique Tauri repose sur la validation humaine, non sur le
-backend du navigateur de mesure. Captures locales de Conditions vérifiées :
-`D:\Temp\bp-conditions-spacing-normal.png` et
-`D:\Temp\bp-conditions-spacing-overflow.png` (preuves auxiliaires non versionnées).
+backend du navigateur de mesure. Captures de Conditions inspectées lors de la QA.
 
 Gardes : `search-edge-blur-scroll.test.ts` (nom historique, tests stables),
 `set-bonus-layout.test.ts`, `scroll-area-contract.test.ts`,

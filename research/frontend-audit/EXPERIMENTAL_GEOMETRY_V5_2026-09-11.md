@@ -207,8 +207,7 @@ aucun audit assets ni régénération. 0 pageerror /0 overlay d'erreur Vite.
   style dynamique calculé de la racine V5, couvert par tests de dérivation/DOM.
   Aucune baseline/fingerprint/allowlist changée.
 - `ui:boundaries`, `governance:check`, `git diff --check` : PASS.
-- QA réelle isolée : `bp-geometry-v5-runtime.cjs` et JSON homonyme ;
-  captures `bp-v5-{1920,1921,2560,3840}-{equipped,search}.png`.
+- QA réelle isolée : scènes équipée et Search aux largeurs1920/1921/2560/3840.
   Capture Build4K et Search2560 relues ; observations et mesures ne prétendent
   pas certifier le backend optique WebView2.
 

@@ -35,8 +35,6 @@ Quelques lignes S1 mesurées se trouvent sous le premier écran ; les captures
 complètes montrent notamment Dofusteuse, Cauchemar et Ébène.
 
 Résolutions : 1920×1040, 2560×1387, 3840×2080.
-Helper, JSON détaillés et captures :
-`D:/Temp/BuildPlanner-typography-b4-2026-09-12/`.
 
 ## Différence unique entre B3 et B4
 
@@ -158,14 +156,9 @@ Hauteurs B3=B4 des autres blocs :
 
 Crops identiques par résolution, sans redimensionnement :
 
-| Viewport | B3 | B4 |
-|---|---|---|
-| 1920 | [panneau B3](D:/Temp/BuildPlanner-typography-b4-2026-09-12/1920-B3-main-panel.png) | [panneau B4](D:/Temp/BuildPlanner-typography-b4-2026-09-12/1920-B4-main-panel.png) |
-| 2560 | [panneau B3](D:/Temp/BuildPlanner-typography-b4-2026-09-12/2560-B3-main-panel.png) | [panneau B4](D:/Temp/BuildPlanner-typography-b4-2026-09-12/2560-B4-main-panel.png) |
-| 3840 | [panneau B3](D:/Temp/BuildPlanner-typography-b4-2026-09-12/3840-B3-main-panel.png) | [panneau B4](D:/Temp/BuildPlanner-typography-b4-2026-09-12/3840-B4-main-panel.png) |
+Comparaison B3/B4 inspectée sur les panneaux aux trois résolutions1920/2560/3840.
 
-Les captures complètes1920 `B3-build.png`, `B4-build.png`,
-`B3-search.png`, `B4-search.png` sont également conservées.
+Les panneaux et Search complets à1920 ont également été comparés en B3/B4.
 
 - 1920 : **0 pixel différent dans le crop du panneau**, baseline identique.
 - 2560 : 6 536 pixels du crop diffèrent avec la phase raster de texte déplacée

@@ -150,9 +150,6 @@ strictement dans sa recette antérieure. Les badges legacy restent inchangés.
 
 ## QA de l'implémentation réellement consommée
 
-Preuves locales : `D:\Temp\BuildPlanner-typography-b5-canonical-2026-09-12`.
-`verify.cjs`, `validate.cjs`, trois `measurements-*.json`, `validation.json`,
-captures1920 et paires raster Prospection pour chaque largeur.
 
 Edge headless isolé, profils jetables, DPR1 ; viewports1920×1040,
 2560×1387,3840×2080. Même témoin réel chargé parmi21748 items : équipement

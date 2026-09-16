@@ -66,6 +66,10 @@ test('weapon information separates labelled values without dropping or prefixing
 
 test('Search preserves unknown and grouped condition expressions rather than hiding partial parses', () => {
   assert.equal(searchNeedsConditionExpression('CS>100&CI>100'), false)
+  assert.equal(searchNeedsConditionExpression('Pk<3'), false)
+  assert.equal(searchNeedsConditionExpression('PK<3'), true, 'case is semantic, not normalized')
+  assert.equal(searchNeedsConditionExpression('PO!10119'), true, 'preserve unevaluable inventory criterion in the full model')
+  assert.equal(searchNeedsConditionExpression('CS>100&PO!42'), true, 'generic token, not a Vampyre ID exception')
   assert.equal(searchNeedsConditionExpression('(CS>100|CI>100)&CA>100'), true)
   assert.equal(searchNeedsConditionExpression('CS>100&Pe=1'), true)
   assert.equal(searchNeedsConditionExpression('unrecognized expression'), true)
@@ -101,7 +105,7 @@ test('Search stats share a derived value column while labels wrap and set action
 })
 
 test('Search compact body preserves block order and separates data Negative from level/condition Danger', () => {
-  const sections = ['v-if="compactInformation.length"', 'choice.weaponEffects.length', 'choice.effects.length', 'choice.specialEffects.length', 'v-if="conditionSummary"']
+  const sections = ['v-if="compactInformation.length"', 'choice.weaponEffects.length', 'choice.effects.length', 'compactSpecialEffects.length', 'v-if="conditionSummary"']
   const positions = sections.map((name) => card.indexOf(name))
   assert.ok(positions.every((position, i) => position >= 0 && (i === 0 || position > positions[i - 1])))
   assert.match(card, /class="search-rich-card__bullet" aria-hidden="true">•/)
@@ -142,7 +146,7 @@ test('S1 reuses the actual covered FM vocabulary, never a parallel Search alias 
   }
   assert.match(app, /searchStatSemantics\([\s\S]*?characteristic \? forgemagieCharacteristicLabel\(characteristic\) : undefined/)
   assert.match(card, /:data-stat-kind="effect.kind"/)
-  const statTemplate = card.slice(card.indexOf('v-for="effect in choice.effects"'), card.indexOf('choice.specialEffects.length'))
+  const statTemplate = card.slice(card.indexOf('v-for="effect in choice.effects"'), card.indexOf('compactSpecialEffects.length'))
   assert.ok(statTemplate.indexOf('<img') < statTemplate.indexOf('<strong'))
   assert.ok(statTemplate.indexOf('<strong') < statTemplate.indexOf('class="search-rich-card__stat-label"'))
   assert.match(statTemplate, /<img v-if="effect.icon" :src="effect.icon" alt=""/)
@@ -182,7 +186,7 @@ test('other S2 units/ranges, unknown stats and D descriptions remain unchanged',
     assert.deepEqual(searchStatSemantics(input, canonical), { ...input, kind: expectedKind })
   }
   assert.equal(searchStatSemantics({ id: 'large', value: '9\u202f999', label: 'Vitalité', icon: '', negative: false }, 'Vitalité').kind, 'S1')
-  assert.match(card, /<template v-for="special in choice.specialEffects" :key="special.id">/)
+  assert.match(card, /<template v-for="special in compactSpecialEffects" :key="special.id">/)
   assert.match(card, /<span>\{\{ special.name \}\}<\/span>/)
   assert.match(card, /<p v-else>\{\{ special.description \}\}<\/p>/)
   assert.match(app, /specialEffects: itemSpecialEffects\(item\)/)

@@ -123,9 +123,8 @@ Browser plugin absent ; Playwright/Edge isolé utilisé sans contrôle du bureau
 sans stockage du profil utilisateur, Sync ou téléchargement du corpus.
 Vite5175 et Tauri existants laissés actifs. Pas de certification optique
 automatisée WebView2 : la validation humaine reste requise.
-Mesures avant/après : `bp-geo-before.json`, `bp-geo-final.json` et
-`bp-geo-detail.json`. Captures `bp-geo-witness.png`, `bp-geo-final-closed.png`,
-`bp-geo-final-search.png`, `bp-geo-final-filters.png`, `bp-geo-library.png`.
+Mesures avant/après sur les scènes fermée, Search, filtres et Bibliothèque ;
+les dimensions et limites sont transcrites dans cet audit.
 Tailles observées :1920,2560,3840,1800,1600,1440,1280 ; hauteur1080 conservée
 pour isoler l'effet de largeur, aucune certification4K globale revendiquée.
 

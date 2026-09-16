@@ -131,19 +131,12 @@ perceptuelle inchangée, aucune nouvelle exception iconographique.
 
 ## Témoins et limites
 
-Preuve machine : `bp-geometry-v3-runtime.json`.
-Script QA isolé : `bp-geometry-v3-runtime.cjs`.
-Captures produites dans le dossier de QA externe :
+Témoins de la QA isolée, dont les mesures sont transcrites dans cet audit :
 
-- A `bp-v3-equipped.png` : shell complet équipé.
-- B `bp-v3-center.png` : centre/slots96/minis40.
-- C `bp-v3-search.png` : Search complet.
-- D `bp-v3-quick-filters.png` : module rapide64.
-- E `bp-v3-positive.png` : valeur positive.
-- F `bp-v3-negative.png` : malus rouge/contour vert.
-- G `bp-v3-excluded.png` : exclusion.
-- H `bp-v3-long.png` : -9 999.
-- I `bp-v3-detailed.png` : coexistence avec l'ancien détaillé.
+- A : shell complet équipé ; B : centre/slots96/minis40.
+- C : Search complet ; D : module rapide64.
+- E : valeur positive ; F : malus rouge/contour vert.
+- G : exclusion ; H : -9 999 ; I : coexistence avec l'ancien détaillé.
 
 Captures inspectées : shell, centre via shell, Search, valeur longue, détaillé.
 QA via skills frontend-testing-debugging et Playwright, projet Playwright-core

@@ -6,6 +6,57 @@
 
 ## Preuves communes à toute occurrence déclarée
 
+### Statut actuel — Search Item Card, 14 septembre 2026
+
+**Search Item Card = COMPOSITION COVERED**, sur décision humaine explicite
+après audit final : **A=11 / B=10 / C=0 / D=0**,
+`SEARCH_ITEM_CARD_COMPLIANCE = PASS_WITH_LOCAL_JUSTIFICATIONS`.
+UI réellement consommée : `b297138a073cc1f00c1fdf026fdffdcfc375d1fa`.
+Les10 B restent **LOCAL JUSTIFIÉ** : notamment typo compacte SC1, anatomie et
+capacités/pistes mesurées par carte, composition et projections métier locales.
+Ils ne deviennent ni fondations ni nouvelle composition STABLE du package UI.
+
+La certification couvre la carte et ses descendants participants en Search
+globale et par slot : S1, Weapon Info, dégâts/effets d'arme, Conditions,
+ItemSpecialEffect, effet724 dans son seul rendu actuel,616 modificateurs de
+sorts, séparateurs, interactions/accessibilité et tooltips simples concernés.
+Géométrie publique tooltip entière : `BORDERED_TOOLTIP_FRACTIONS = 0` ;
+validation humaine Tauri acquise pour présentation, centrage, bords et thèmes.
+Audit final :372 mesures tooltip (216 survols réels de sorts et156 contrôles
+géométriques par dispatcher de métadonnées non interactives),168 rendus de
+14 cartes dans12 configurations globale/slot ×3résolutions ×2thèmes.
+Aucun nouveau wrap/crop/overflow, aucune régression des descendants ; ciblés
+55/55, suite308/308, build/typecheck, validate/strict0, boundaries/governance/
+diff PASS. Legacy698/dynamic30 inchangés. Preuves et limites dans
+[l'audit final](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search-item-card--composition-covered-14-septembre-2026).
+
+**Search global = NON COVERED.** Les autres sous-zones/filtres et les consumers
+dérivés, menus, conflits/remplacements, tooltips riches restent hors promotion.
+Collision `PA / Panoplie du Blanc Pa Wabbit` et contraste de certaines icônes en
+clair restent différés, sans correction ni validation implicite.
+Le déclenchement d'une action de carte ne certifie pas le menu qu'elle ouvre.
+
+### Actualisation catalogue — clôture technique du16 septembre2026
+
+Offre3759,334 exclusions source-only,4093/4093 décisions résolues,0 unresolved.
+L'effet724 n'est plus un lot d'offre à arbitrer :11 retraits décidés,10 objets
+utiles conservés, ligne cosmétique omise du compact ; donnée source complète
+conservée, pas de résolution des titres ni de mutation du corpus.
+Outil/Pioche sont visibles par décision locale ; montures/certificats, Pk,
+Vampyre/PO et les autres Conditions suivent leurs décisions documentées.
+Les contrats visuels de carte ne sont ni modifiés ni promus par ce bilan.
+La preuve de rendu datée du14 septembre ci-dessus reste celle de son périmètre ;
+les deltas ultérieurs et leurs éventuelles réserves humaines restent dans les
+audits spécialisés. Cette passe tests/docs n'en fabrique aucune validation.
+Voir [clôture catalogue](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#catalog_technical_closure_2026_09_16)
+et [Conditions](research/frontend-audit/ITEM_CONDITIONS_SAFE_FIX_2026-09-15.md).
+
+### Preuves historiques — avant clôture de la Search Item Card
+
+Les mentions NON COVERED de la carte et les attentes humaines ci-dessous
+restent des faits de leur passe datée ; elles ne remplacent pas le statut
+actuel ci-dessus. La non-couverture de Search global demeure en vigueur.
+
 **13 septembre — checkpoint B5 / Liquid / Search compact SC2.5, Search NON COVERED.**
 
 UI poussée `806d41b738002a1e550ed772d6f6cf64b315bac3`, repin/install Git normal :
@@ -288,6 +339,7 @@ DOCUMENTATION_DRIFT_PENDING OUI.
 
 | Composition BuildPlanner | Statut actuel | Preuves BuildPlanner |
 | --- | --- | --- |
+| Search Item Card — Search globale et par slot | COMPOSITION COVERED | Décision humaine du14 septembre2026 ; A11/B10/C0/D0, PASS_WITH_LOCAL_JUSTIFICATIONS. Carte et descendants participants : S1, Weapon Info, effets d'arme, Conditions, ItemSpecialEffect, rendu724,616 modificateurs, séparateurs, interactions/accessibilité et tooltips simples Search. UI `b297138a073cc1f00c1fdf026fdffdcfc375d1fa`, géométrie tooltip entière ; typo compacte SC1 et autres B restent locaux justifiés. `search-compact-card.test.ts`, `search-rich-choice.test.ts`, `item-spell-modifiers.test.ts`, `simple-tooltip-geometry.test.ts` ; [audit final](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search-item-card--composition-covered-14-septembre-2026). Ne certifie ni Search global ni les consumers dérivés. |
 | Stats principales et secondaires | COMPOSITION COVERED | DOM réel `icône → valeur → libellé` via `dense-stat-line` dense/capacity-5, certifié avec le package Git UI `42294db`. `overview-frost-panels`, `four-dense-stat-readouts`, `dense-data-panels-contract.test.ts` |
 | Allocation | COMPOSITION COVERED | Seul le premier triplet consomme `dense-stat-line` roomy/capacity-5, validé humainement ; bonus équipement, Base et Parcho restent inchangés. `characteristic-allocation-*`, `compact-control-contract.test.ts`, `field-contract.test.ts` |
 | Tags actifs | COMPOSITION COVERED | `active-build-tags-*`, `compact-control-contract.test.ts` |
@@ -312,6 +364,11 @@ Preuve détaillée dans la section de reprise
 du [rapport Bonus](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md).
 
 ## Chantier ouvert
+
+### Actualisations historiques des8–9 septembre2026
+
+Leurs anciens NEXT, fontes, SHA et mentions de carte NON COVERED ne décrivent
+pas l'état actif. Les statuts actuels figurent en tête et dans le tableau ci-dessous.
 
 **Actualisation C6 — 9 septembre 2026 : FERMÉ sur les descriptions du corpus
 actuel, sans promotion Recherche.** Les six marqueurs techniques de Dofusteuse
@@ -364,18 +421,21 @@ Les preuves historiques ci-dessus restent historiques ; aucune nouvelle capture
 WebView2 n'est revendiquée. Search C1/C2/C8 inchangés, Search NON COVERED,
 chantier global labels et dix rôles indéterminés toujours ouverts.
 
+### Périmètres restant ouverts actuellement
+
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
-| Recherche / choix / cartes d'équipement | EXPERIMENTAL / CANDIDAT — NON COVERED | UI `a15419b88cbf13ad20799514756ecdcae171be31` réellement résolue. C1/C2/C3/C4/C6/C7/C8a/C8b/C9 validés dans le périmètre du checkpoint ; C5 focus géométrique différé. Dix colonnes179/243/371 aux1920/2560/3840. Filtres NON COVERED : prochain chantier séparé. État et preuves en section AC de l'audit Search ; futur audit exhaustif avant promotion. |
-| Item cards riches et tooltips riches | EXPERIMENTAL / DEFERRED | Hors des contrats `item-card` et `frost-tooltip` stables ; ne pas les promouvoir par analogie. |
+| Search global / choix / filtres, hors Search Item Card certifiée | NON COVERED | La clôture de la carte n'est pas celle de l'ensemble Search. UI `b297138a073cc1f00c1fdf026fdffdcfc375d1fa` installée ; sous-zones/chantiers restants à certifier sous mandat distinct. Collision PA/Wabbit et autres dettes différées non traitées ; NEXT dans PROJECT_STATE. |
+| Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Hors du périmètre Search Item Card certifié ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |
 
 L'ancien `DcExperimentalEdgeBlurScrollArea` demeure EXPERIMENTAL / DEPRECATION
 CANDIDATE dans le package, pas dans le runtime BuildPlanner : zéro import,
 paramètre ou marqueur de fragment expérimental consommé. Edge-fade sera
 privilégié pour les prochains scrolls pertinents; le rail reste le défaut
-historique de `DcScrollArea`. Sync, asset integrity, catalogue/import et Launcher
-restent DEFERRED, hors Phase 1 graphique. Aucun changement de baseline,
+historique de `DcScrollArea`. L'audit d'offre4093/4093 est clos ; Sync, asset
+integrity, orchestration catalogue/import et Launcher restent DEFERRED,
+hors de cette clôture. Aucun changement de baseline,
 fingerprint ni allowlist pour cette certification.
 
 Les certifications antérieures des compositions restent référencées sans

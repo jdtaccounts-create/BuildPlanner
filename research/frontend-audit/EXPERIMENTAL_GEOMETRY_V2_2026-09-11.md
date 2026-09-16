@@ -128,10 +128,7 @@ Renvoi Stalak chargé, asset32×32, boîte18×18 inchangée ; pas d'audit percep
 - Garde-fou DEV Sync/updater conservé. QA navigateur avec profil éphémère
   séparé : équipement de témoins en mémoire, aucune importation/sauvegarde
   de bibliothèque utilisateur, aucune synchronisation.
-- Mesures/snapshots : `bp-geometry-v2-runtime.json`.
-- Script de QA : `bp-geometry-v2-runtime.cjs`.
-- Captures inspectées : `bp-v2-equipped.png`, `bp-v2-search.png`,
-  `bp-v2-capacity--9999.png`, `bp-v2-light-negative.png`.
+- Captures inspectées : scène équipée, Search, valeur−9999 et malus en clair.
 - Aucun pageerror ni overlay d'erreur Vite. 81 réponses404 de chemins historiques
   stat-icons/effect-icons et métadonnée sort optionnelle : toutes déjà présentes
   dans la preuve V1 (93 réponses). **Aucune nouvelle URL en échec** ; aucun

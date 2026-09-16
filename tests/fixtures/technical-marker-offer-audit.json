@@ -1,0 +1,603 @@
+{
+  "catalogSha256": "61169e5da9825905ab7cd61bfdc631df72d24742856cad334387f9f66acd1f21",
+  "items": [
+    {
+      "id": 2154,
+      "name": "Bague De Sendar",
+      "raw_type": "Anneau",
+      "type_id": 9,
+      "type_name": "Anneau",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        2,
+        4
+      ],
+      "effects": [
+        {
+          "category": 1,
+          "characteristic": 58,
+          "effectId": 244,
+          "elementId": -1,
+          "from": 100,
+          "to": 0
+        },
+        {
+          "category": 1,
+          "characteristic": 54,
+          "effectId": 240,
+          "elementId": -1,
+          "from": 100,
+          "to": 0
+        },
+        {
+          "category": 1,
+          "characteristic": 55,
+          "effectId": 243,
+          "elementId": -1,
+          "from": 100,
+          "to": 0
+        },
+        {
+          "category": 1,
+          "characteristic": 56,
+          "effectId": 241,
+          "elementId": -1,
+          "from": 100,
+          "to": 0
+        },
+        {
+          "category": 1,
+          "characteristic": 57,
+          "effectId": 242,
+          "elementId": -1,
+          "from": 100,
+          "to": 0
+        }
+      ],
+      "weapon": null,
+      "criterions": "PN~Silaisie&BI=1"
+    },
+    {
+      "id": 2155,
+      "name": "Amulette de Jiva",
+      "raw_type": "Amulette",
+      "type_id": 1,
+      "type_name": "Amulette",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        0
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 11,
+          "effectId": 125,
+          "elementId": -1,
+          "from": 400,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 1,
+          "effectId": 111,
+          "elementId": -1,
+          "from": 4,
+          "to": 0
+        }
+      ],
+      "weapon": null,
+      "criterions": "PN~Silaisie&BI=1"
+    },
+    {
+      "id": 2156,
+      "name": "Épée de Justice",
+      "raw_type": "Arme",
+      "type_id": 6,
+      "type_name": "Épée",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 95,
+          "elementId": 0,
+          "from": 41,
+          "to": 60
+        }
+      ],
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 30,
+        "critical_hit_probability": 25,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": "PN~Silaisie&BI=1"
+    },
+    {
+      "id": 8575,
+      "name": "Le Ramboton",
+      "raw_type": "Arme",
+      "type_id": 4,
+      "type_name": "Bâton",
+      "level": 200,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 13,
+          "to": 20
+        },
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 94,
+          "elementId": 2,
+          "from": 4,
+          "to": 6
+        },
+        {
+          "category": 0,
+          "characteristic": 11,
+          "effectId": 125,
+          "elementId": -1,
+          "from": 250,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 15,
+          "effectId": 126,
+          "elementId": 2,
+          "from": 50,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 14,
+          "effectId": 119,
+          "elementId": 4,
+          "from": 30,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 12,
+          "effectId": 124,
+          "elementId": -1,
+          "from": 40,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 25,
+          "effectId": 138,
+          "elementId": 5,
+          "from": 25,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 18,
+          "effectId": 115,
+          "elementId": -1,
+          "from": 5,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 23,
+          "effectId": 128,
+          "elementId": -1,
+          "from": 1,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 19,
+          "effectId": 117,
+          "elementId": -1,
+          "from": 1,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 16,
+          "effectId": 112,
+          "elementId": 5,
+          "from": 10,
+          "to": 0
+        }
+      ],
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 7,
+        "critical_hit_probability": 13,
+        "max_cast_per_turn": 2,
+        "max_range": 2,
+        "min_range": 1,
+        "raw_zone": "T1,10,1",
+        "two_handed": false
+      },
+      "criterions": "PN~xxramboplxx&BI=1"
+    },
+    {
+      "id": 9396,
+      "name": "Le sceau des Zewouan",
+      "raw_type": "Anneau",
+      "type_id": 9,
+      "type_name": "Anneau",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        2,
+        4
+      ],
+      "effects": [],
+      "weapon": null,
+      "criterions": "PX=3|PX=5|PX=2"
+    },
+    {
+      "id": 10830,
+      "name": "Banana Cape",
+      "raw_type": "Cape",
+      "type_id": 17,
+      "type_name": "Cape",
+      "level": 28,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        7
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 11,
+          "effectId": 125,
+          "elementId": -1,
+          "from": 41,
+          "to": 60
+        },
+        {
+          "category": 0,
+          "characteristic": 25,
+          "effectId": 138,
+          "elementId": 5,
+          "from": 11,
+          "to": 15
+        },
+        {
+          "category": 0,
+          "characteristic": 44,
+          "effectId": 174,
+          "elementId": -1,
+          "from": 101,
+          "to": 150
+        }
+      ],
+      "weapon": null,
+      "criterions": "Sc=14"
+    },
+    {
+      "id": 10836,
+      "name": "Boufbamu",
+      "raw_type": "Amulette",
+      "type_id": 1,
+      "type_name": "Amulette",
+      "level": 64,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        0
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 13,
+          "effectId": 123,
+          "elementId": 3,
+          "from": 7,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 1,
+          "effectId": 111,
+          "elementId": -1,
+          "from": 1,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 19,
+          "effectId": 117,
+          "elementId": -1,
+          "from": 1,
+          "to": 0
+        }
+      ],
+      "weapon": null,
+      "criterions": "Sc=18"
+    },
+    {
+      "id": 10846,
+      "name": "Phéro-Cape",
+      "raw_type": "Cape",
+      "type_id": 17,
+      "type_name": "Cape",
+      "level": 61,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        7
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 11,
+          "effectId": 125,
+          "elementId": -1,
+          "from": 41,
+          "to": 50
+        },
+        {
+          "category": 0,
+          "characteristic": 25,
+          "effectId": 138,
+          "elementId": 5,
+          "from": 21,
+          "to": 30
+        },
+        {
+          "category": 0,
+          "characteristic": 19,
+          "effectId": 117,
+          "elementId": -1,
+          "from": 1,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 44,
+          "effectId": 174,
+          "elementId": -1,
+          "from": 201,
+          "to": 250
+        },
+        {
+          "category": 0,
+          "characteristic": 40,
+          "effectId": 158,
+          "elementId": -1,
+          "from": 101,
+          "to": 150
+        }
+      ],
+      "weapon": null,
+      "criterions": "Sc=19"
+    },
+    {
+      "id": 10971,
+      "name": "Sac ripant",
+      "raw_type": "Cape",
+      "type_id": 17,
+      "type_name": "Cape",
+      "level": 20,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        7
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 40,
+          "effectId": 158,
+          "elementId": -1,
+          "from": 251,
+          "to": 300
+        }
+      ],
+      "weapon": null,
+      "criterions": "Sc=23"
+    },
+    {
+      "id": 15157,
+      "name": "Casquête",
+      "raw_type": "Chapeau",
+      "type_id": 16,
+      "type_name": "Chapeau",
+      "level": 10,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        6
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 812,
+          "elementId": -1,
+          "from": 20,
+          "to": 20
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "weapon": null,
+      "criterions": "(Sc=994&SG=03&Sd<9)|PX=A"
+    },
+    {
+      "id": 15660,
+      "name": "Couteaux sacrés",
+      "raw_type": "Arme",
+      "type_id": 5,
+      "type_name": "Dague",
+      "level": 200,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "effects": [],
+      "weapon": {
+        "ap_cost": 0,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": "BI=1"
+    },
+    {
+      "id": 18145,
+      "name": "Chapeau Transparent",
+      "raw_type": "Chapeau",
+      "type_id": 16,
+      "type_name": "Chapeau",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        6
+      ],
+      "effects": [],
+      "weapon": null,
+      "criterions": "BI=1"
+    },
+    {
+      "id": 18146,
+      "name": "Cape Transparente",
+      "raw_type": "Cape",
+      "type_id": 17,
+      "type_name": "Cape",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        7
+      ],
+      "effects": [],
+      "weapon": null,
+      "criterions": "BI=1"
+    },
+    {
+      "id": 19637,
+      "name": "Fléau d'armes",
+      "raw_type": "Arme",
+      "type_id": 7,
+      "type_name": "Marteau",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 2,
+          "to": 3
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 2818,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "weapon": {
+        "ap_cost": 7,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "X1,0,10,1",
+        "two_handed": false
+      },
+      "criterions": "BI=1"
+    },
+    {
+      "id": 19639,
+      "name": "Écu Rikulome",
+      "raw_type": "Bouclier",
+      "type_id": 82,
+      "type_name": "Bouclier",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        15
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 2818,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "weapon": null,
+      "criterions": "BI=1"
+    },
+    {
+      "id": 19641,
+      "name": "Tabard Nak",
+      "raw_type": "Cape",
+      "type_id": 17,
+      "type_name": "Cape",
+      "level": 1,
+      "item_type_category_id": 0,
+      "slot_positions": [
+        7
+      ],
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 2818,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "weapon": null,
+      "criterions": "BI=1"
+    }
+  ]
+}

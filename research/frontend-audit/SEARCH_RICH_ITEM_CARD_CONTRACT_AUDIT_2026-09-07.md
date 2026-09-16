@@ -1,10 +1,26 @@
 # Recherche / Item Card riche — gate de contrats et prototype réel
 
-> **Reprise actuelle — 10 septembre 2026 : section AC (checkpoint validé).**
+> **Reprise actuelle — 14 septembre 2026 : Search Item Card = COMPOSITION COVERED.**
+> Décision humaine acquise, A11/B10/C0/D0, PASS_WITH_LOCAL_JUSTIFICATIONS.
+> UI installée `b297138a073cc1f00c1fdf026fdffdcfc375d1fa` ; tooltips simples
+> participants canoniques et entiers. Les B restent locaux justifiés.
+> **Search global reste NON COVERED.** Voir la [clôture bornée finale](#search-item-card--composition-covered-14-septembre-2026).
+
+> **Actualisation documentaire du16 septembre2026 :** audit d'offre clos,
+> 4093/4093 =3759 KEEP +334 exclus source-only,0 unresolved.
+> [Bilan technique et décisions catalogue](ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#catalog_technical_closure_2026_09_16).
+> Effet724 : décision d'offre/omission compacte appliquée le14 septembre,
+> donnée source conservée ; ce lot n'est plus à arbitrer. Outil/Pioche et
+> Conditions suivent les décisions ultérieures, sans nouvelle recette de carte.
+> Les mesures, comptes et réserves visuelles des sections datées restent
+> historiques ; seuls les retours humains explicitement enregistrés les lèvent.
+> Cette clôture tests/docs ne change aucun rendu et ne certifie pas Search global.
+
+> **État historique — 10 septembre 2026 : section AC (checkpoint alors validé).**
 > Grammaire locale C9 pilotée par l'icône validée humainement, sans nouveau wrap.
 > UI consommée `a15419b88cbf13ad20799514756ecdcae171be31`, inchangée.
 > Search NON COVERED ; filtres NON COVERED, prochain chantier séparé.
-> C5 focus géométrique différé. Les états historiques ne remplacent pas AC.
+> C5 focus géométrique alors différé. Cet état ne remplace pas la clôture bornée du14 septembre.
 
 > État historique du 9 septembre 2026 : UI alors consommée
 > `78e7c4af0a29b037d78296237cccc31d57e45afa`. C7 est en comparaison humaine :
@@ -17,11 +33,12 @@
 > Recherche reste NON COVERED, `item-card / rich-choice` reste candidat
 > EXPERIMENTAL. Aucun statut COVERED existant n'est modifié.
 
-La section **AC** décrit l'état courant. Les sections A–AB et leurs références
-de lignes conservent les preuves historiques, notamment le défaut avant migration ;
-leurs gates et prochaines actions ne remplacent pas le point de reprise AC.
+La section finale **Search Item Card — COMPOSITION COVERED, 14 septembre 2026**
+porte le statut actuel. Les sections précédentes et leurs références de lignes
+conservent les preuves historiques, notamment les défauts avant migration ;
+leurs gates, statuts et prochaines actions ne remplacent pas cette clôture bornée.
 
-## Périmètre et sources initiales (historique ; état courant en AC)
+## Périmètre et sources initiales (historique ; état courant dans la clôture finale)
 
 - BuildPlanner : `a0a9a851c0f3bd22322f97743b454d75bfa45003`, master,
   origin/master identique au début de la passe.
@@ -249,7 +266,7 @@ Aucun staging, commit ou push dans cette passe ; UI et package/lock inchangés.
   préexistantes (2 modérées, 4 hautes) ne sont pas corrigées dans cette passe.
 - Inventaire indépendant Luna/high READ-ONLY : formatters, armes, conditions
   et témoins. Fonctions critiques et données témoins relues par le main.
-- Catalogue actif lu uniquement : `C:\Users\Moufle\AppData\Local\DofusCompanionData\catalog\catalog.json`,
+- Catalogue actif lu uniquement : `%LOCALAPPDATA%\DofusCompanionData\catalog\catalog.json`,
   schéma 2, 21 748 items / 929 panoplies ; 4 093 items dans le sous-ensemble
   éligible Recherche. Aucun changement de données, Sync, import ou réparation.
 - Roadmap Sync préservée : SHA-256 de référence de la section E.
@@ -349,7 +366,6 @@ texte métier masqué par les règles de la carte.
   haut32+bas32 au milieu, haut32 seul au bas réel (distance restante 0).
   Liste courte Carapace : `scrollHeight = clientHeight = 938`, masque `none`.
 - Dark/light : tailles/typos mesurées ; pas une validation DA automatique.
-  Captures/scripts hors repo : `D:\Temp\BuildPlanner-search-rich-20260907`.
 - Tauri dev lancé directement avec `VITE_BONUS_PANO_SURFACE_COMPARISON=1` :
   garde-fou Sync/updater actif. Vite 5175/HMR et fenêtre BuildPlanner laissés
   ouverts. Les manipulations automatisées utilisent un navigateur jetable,
@@ -457,8 +473,7 @@ Mesure **navigateur isolé, pas WebView2**, Chrome 152, 1920×1080 DPR1, requêt
 | Chevauchement vertical viewport/bouton | 19 px ; aucune correction géométrique appliquée |
 | Grille inchangée | 5 colonnes, gap8, première carte ≈194,39 px de large / 666 px de haut pour ce témoin |
 
-Preuve hors repo : `D:\Temp\BuildPlanner-search-rich-20260907\liquid-repin-gate.js`
-et `liquid-repin-gate.png`. Le fichier image a été relu visuellement. Le défaut
+La capture du diagnostic a été inspectée. Le défaut
 est expliqué par `src/style.css` (canvases 158–185, workspace 2870, Search 3222),
 `src/components/LiquidGlassLayer.vue` et l'adaptateur Liquid. Un z-index local
 Recherche ne permet pas de sortir du contexte de stacking de son ancêtre.
@@ -688,9 +703,6 @@ liste longue72 cartes →88 via scroll, focus réel sur l'action carte sans ferm
 de scroll/fragment/rail. Filtres et recherche par slot opérationnels. Aucun
 changement des recettes de carte, min/max, accents panoplie ou typographie.
 
-Sondes/captures hors repo :
-`D:\Temp\BuildPlanner-search-rich-20260907\overlay-layout-probe.js`,
-`overlay-migration-smoke.js` et `overlay-migration-*.png`.
 Les builds/équipements de QA appartiennent exclusivement au navigateur headless
 isolé, jamais à la bibliothèque Tauri. Aucune Sync/réparation/updater déclenché.
 
@@ -837,9 +849,7 @@ suppression d'indicateur clavier. Passe UI séparée nécessaire.
 - Tauri36232 et WebView2 actifs ; Vite5175 HTTP200, HMR conservé. Computer Use
   list_windows/list_apps ne retournent aucune fenêtre BuildPlanner ciblable
   cette passe ; ni relancement, ni capture forcée. La session native n'a reçu
-  aucun équipement QA. Les captures navigateur sont dans
-  `D:/Temp/BuildPlanner-search-rich-20260907` : `bottom-after.png`,
-  `bonus-bottom-after.png` et les deux preuves focus, avec scripts de mesure.
+  aucun équipement QA.
 - Les128 erreurs console accumulées sont des assets locaux manquants, déjà
   présents/rencontrés par les témoins ; aucun écran d'erreur Vite. Aucune Sync
   ni réparation d'assets. Aucune nouvelle exception Vue observée.
@@ -933,9 +943,7 @@ fragment. Aucun overlap footer dans ce mode puisque le contrôle n'existe pas.
 - Tauri PID36232 et WebView2 actifs, Vite5175 HTTP200. Aucun relancement, aucune
   manipulation du profil utilisateur. La limite de ciblage natif signalée dans
   la passe précédente n'est pas contournée ni retestée ici ; pas de nouvelle
-  certification optique WebView2. Capture navigateur `search-no-footer.png`
-  inspectée ; scripts `search-footer-mode-qa.js` et `search-final-row-qa.js`
-  dans `D:/Temp/BuildPlanner-search-rich-20260907`.
+  certification optique WebView2. Capture navigateur inspectée.
 
 Modifications de cette passe : `src/App.vue`, `src/style.css`,
 `tests/liquid-host-layering.test.ts`, les audits Search/Bonus,
@@ -1035,7 +1043,7 @@ effets spéciaux complets), Limbes180 (6 stats), Ranshi14063 (10 stats,
 personnage199, filtre max200 pour rendre visible le Danger niveau200).
 Toutes les valeurs partagent leur axe droit par carte ; icône/valeur/libellé
 commencent sur la même ligne. Aucun overflow horizontal, ellipsis ou contrôle
-imbriqué. Captures `rich-corrected-26019/33581/20353/180.png` hors repo.
+imbriqué. Captures des quatre témoins inspectées lors de cette QA.
 
 Pressed neutre après fin de transition : RGB24 → RGB50, bouton actif et root
 sans outline. Clic équipe ; Espace équipe ; action set indépendante vérifiée.
@@ -1053,9 +1061,6 @@ captures utiles aux faits de contenu/géométrie, pas oracle final du rim Liquid
 Zéro `pageerror` ou overlay Vite nouveau pendant les smokes. Les404 d'icônes
 locales déjà observés restent hors chantier, aucune Sync/réparation lancée.
 
-Preuves reproductibles : `D:/Temp/BuildPlanner-search-rich-20260907/`
-`focus-repin-gate.js`, `rich-focus-corrections-qa.js`,
-`focus-rich-corrections-results.json` et captures associées.
 
 ### A/B/C/D provisoire et validation
 
@@ -1265,10 +1270,6 @@ pendant Search, fermeture restitue820/1017/280/34. Fade32 inchangé.
 Zéro pageerror/overlay Vite nouveau. Tauri36232 répondant et Vite5175 HTTP200
 laissés ouverts ; aucune nouvelle capture ni certification optique WebView2.
 
-Preuves hors repo : `D:/Temp/BuildPlanner-search-rich-20260907/`
-`semantics-before.js`, `semantics-corpus-before.js`, `semantics-after.js`,
-`semantics-after-results.json`, `semantics-push.js`,
-`semantics-stalak-after.png`, `rich-focus-corrections-qa.js`.
 
 ### Validation, conformité et reprise
 
@@ -1391,7 +1392,7 @@ universelle ni une promotion automatique de cette grille.
   réel du package dans les deux thèmes, Negative sur valeur seule, pourcentages
   simples et préservation des autres S2/D/X, ordre DOM, subgrid et interactions.
 - Navigateur isolé : témoin Alliance affiché, aucune erreur Vite bloquante.
-  Capture inspectée : `D:/Temp/search-c128-after.png`. Les 404 d'icônes
+  Capture inspectée. Les 404 d'icônes
   alternatives préexistants ne sont pas réparés dans cette passe.
 - Tauri et Vite/HMR laissés actifs avec garde-fou DEV Sync/updater. Le contrôle
   de fenêtres ne fournit pas de cible BuildPlanner, malgré le processus
@@ -1459,8 +1460,7 @@ optique WebView2 affirmée. Tauri reste ouvert pour validation humaine C1/C2.
 - Ciblés Search/scroll/Bonus-SHA : **46/46**.
 - Suite complète : **192/192** ; build/typecheck PASS.
 - ui:validate/strict : **0 erreur**, legacy **691→691**, dynamic14.
-- Boundaries, governance et diff check : PASS. Capture navigateur inspectée :
-  `D:/Temp/search-c12-final.png` ; aucun pageerror ni overlay Vite nouveau.
+- Boundaries, governance et diff check : PASS. Capture navigateur inspectée ; aucun pageerror ni overlay Vite nouveau.
   Les 404 d'icônes alternatives préexistants restent hors périmètre.
 - Aucun changement de baseline, fingerprint ou allowlist.
 - Zéro sous-agent : tâche localisée/séquentielle, pas de branche indépendante utile.
@@ -1502,8 +1502,7 @@ fermé : la source de vérité des libellés reste OUVERTE.
 - Ciblés Search/scroll/Bonus-SHA/registry59/59 ; suite194/194.
 - Build/typecheck, validate, strict0, boundaries, governance et diff PASS.
   Legacy691→691, dynamic14 ; aucune baseline/fingerprint/allowlist modifiée.
-- Runner isolé `D:/Temp/BuildPlanner-c5-tab-20260908.js` ; capture inspectée
-  `D:/Temp/BuildPlanner-c5-panoplie-20260908.png`. Pas de nouvelle exception
+- QA isolée, capture inspectée. Pas de nouvelle exception
   JavaScript ; erreurs404 du pont d'assets préexistantes, hors périmètre.
 - Seuls les deux scrolls Bonus utilisent `viewportTabbable=false` ; Search
   garde son viewport tabbable0 et son edge-fade32, focus/pagination inchangés.
@@ -1529,7 +1528,7 @@ de focus rejeté n'est réintroduit ici. C8 et les labels globaux restent hors s
 ### Inventaire reproductible et provenance
 
 Catalogue actif lu sans écriture :
-`C:/Users/Moufle/AppData/Local/DofusCompanionData/catalog/catalog.json`,
+`%LOCALAPPDATA%/DofusCompanionData/catalog/catalog.json`,
 schema2, **21 748 items**, SHA256
 `2BC456E55B8FA70541F1C1E3A5A478BF59C6BFD39B2D9563A985B3A224F72569`.
 Parcours des champs d'items, puis contrôle `special_effects[].spell_id`,
@@ -1605,9 +1604,6 @@ les descriptions source : aucune perte de dépendance Dorigami/Domakuro.
   `window.__TAURI_INTERNALS__` absent. Recherche → Dofusteuse/Tacheté → cartes
   réelles ; équipement puis hover des deux dans ce profil jetable : texte
   complet et zéro token cible brut. Aucun autre item partageant l'effet à tester.
-- Runners `D:/Temp/BuildPlanner-c6-runtime.js` et
-  `D:/Temp/BuildPlanner-c6-consumers.js` ; captures inspectées
-  `D:/Temp/BuildPlanner-c6-958.png` et `D:/Temp/BuildPlanner-c6-7112.png`.
 - Pas d'overlay d'erreur Vite ;404 du pont stat-icons préexistants, hors C6.
   Le runtime Tauri antérieur n'était plus ouvert : aucune preuve WebView2
   revendiquée. Vite5175 laissé actif avec garde-fou DEV Sync/updater.
@@ -1811,8 +1807,6 @@ Tauri PID39296 et Vite5175 restent actifs. **Aucune prise de contrôle du PC** �
 la demande utilisateur : pas de clic/saisie/capture dans Tauri, pas de changement
 de fenêtre. Tests exclusivement Edge headless en profil éphémère séparé ; build
 témoin monté en mémoire, jamais importé dans la bibliothèque utilisateur.
-Preuve QA locale : `D:\Temp\BuildPlanner-c7-final-runtime.cjs`, capture inspectée
-`D:\Temp\BuildPlanner-c7-final-1920.png`. Ces temporaires ne sont pas un contrat.
 
 ### Validations et ownership
 
@@ -1939,9 +1933,6 @@ de rendre automatique l'absence de Tab stop/ring edge-fade. Rail inchangé.
 - QA navigateur éphémère headless uniquement : aucune prise de contrôle du PC,
   aucun lancement Sync, ni écriture bibliothèque/catalogue utilisateur. Pas de pageerror.
   Les404 d'icônes historiques observés auparavant restent hors de cette passe.
-- Runner local `D:\Temp\BuildPlanner-liquid-scroll-audit.cjs` ; captures inspectées
-  `D:\Temp\BuildPlanner-liquid-restored.png` et `D:\Temp\BuildPlanner-conditions-small-window.png`.
-  Ce sont des preuves de cette passe, pas des artefacts contractuels du package.
 - Tauri PID39296 laissé actif, Vite5175 HTTP200. Pas de certification optique
   WebView2 affirmée ; rendu Liquid à regarder humainement dans l'app.
 - Délégation V2 : Terra/high `passive_scroll_contract`, read-only sans récursion,
@@ -2054,10 +2045,7 @@ contrôle supplémentaire ni résolution accessibilité introduit. Conditions re
 - Suite204/204, build/typecheck PASS ; avertissements préexistants chunks/imports
   Tauri, sans erreur de compilation.
 - Validate/strict :0 erreur, legacy691/dynamic14 inchangés ; boundaries/governance/diff PASS.
-- QA : aucune pageerror ou overlay Vite. Captures Search et Conditions inspectées :
-  `D:/Temp/BuildPlanner-edge-fade-canonical-search.png`,
-  `D:/Temp/BuildPlanner-edge-fade-canonical-conditions.png`.
-  Runner : `D:/Temp/BuildPlanner-liquid-scroll-audit.cjs`.
+- QA : aucune pageerror ou overlay Vite. Captures Search et Conditions inspectées.
 - Installation :1 package changé ; npm signale les6 vulnérabilités déjà connues,
   aucune correction de dépendance hors UI. L'installation initiale a signalé
   Node21 vs engines24 ; build/typecheck et tests sont exécutés sous Node24.19.0.
@@ -2117,8 +2105,7 @@ Opt-out Tab **ne signifie pas interdiction du focus programmatique** :
 le contrat rail conserve son ring si son viewport est focalisé au clavier par code.
 Aucun contournement de ce contrat n'est introduit.
 
-Runner isolé : `D:/Temp/BuildPlanner-fm-c8-audit.cjs`.
-Capture inspectée : `D:/Temp/BuildPlanner-fm-tab-opt-out.png`.
+QA isolée, capture inspectée.
 Page BuildPlanner non vide, aucune pageerror ni overlay Vite. Tauri existant
 laissé ouvert ; cette QA ne prétend pas être une capture native WebView2.
 
@@ -2541,13 +2528,8 @@ C8a inchangé ; C8b OUVERT ; Recherche NON COVERED. Aucun autre C rouvert.
 
 ### Preuves / contrôles
 
-- Données détaillées : `D:/Temp/BuildPlanner-label-capacity.json`
-  (géométrie, styles,4093 cartes, valeurs/labels mesurés, probes).
-- `BuildPlanner-label-boundary-probes.json` : vrais cas de wrap et ellipsis ;
-  `BuildPlanner-condition-capacity.json` : parent134/display:contents ;
-  `BuildPlanner-tier-capacity.json` :521 dialogues réels ;
-  `BuildPlanner-detail-capacity.json` : fiche/remplacement/conflit.
-  Fichiers tous sous D:/Temp, hors contrat produit.
+- Mesures détaillées sur les cartes, wraps/ellipsis, Conditions,521 dialogues
+  et fiche/remplacement/conflit ; résultats synthétisés dans cette section.
 - Page BuildPlanner non vide, Vite5175, aucune pageerror/overlay Vite.
   Screenshot isolé inspecté ; pas de manipulation du bureau/Tauri.
 - Aucun test/source/package produit modifié ; pas de rebuild/suite inutile
@@ -2723,9 +2705,7 @@ Les scopes non simples ne sont pas transformés en dense-stat-readout.
 - FM `viewportTabbable=false` conservé (tabindex−1 runtime) ;
   liste d'exceptions clavier inchangée : Conditions / FM globale.
 
-Preuves hors repo : `D:/Temp/BuildPlanner-c8-registry-runtime.json`,
-`BuildPlanner-c8-registry-panels.png`, `BuildPlanner-c8-registry-search.png`
-et `BuildPlanner-c8-summon-runtime.json`. Screenshots inspectés, aucune
+Screenshots inspectés, aucune
 pageerror ni overlay Vite ; Tauri existant non manipulé. Cette QA navigateur
 ne revendique pas une nouvelle validation optique native WebView2.
 
@@ -2990,8 +2970,6 @@ Pas de correction produit, de formatter, de valeur, de layout ni de wrap.
 - Page BuildPlanner sur5175, chargement achevé, aucun overlay Vite ni pageerror ;
   zéro marqueur du prototype. Aucun contrôle du bureau ou nouvelle capture native.
 - Les 1 310 couples item/valeur/libellé correspondent à l'inventaire précédent.
-- Preuve isolée : `D:/Temp/BuildPlanner-weapon-labels-readonly.json` et
-  `BuildPlanner-weapon-reverted-pioche.png`.
 - Aucun sous-agent : annulation ciblée et lecture séquentielle d'un helper unique.
   Skills frontend-testing-debugging/playwright : preuve runtime de retour,
   Browser plugin absent, Playwright existant sans installation.
@@ -3083,8 +3061,6 @@ historique reste à décider. Aucun de ces16 textes/valeurs n'est renommé.
 - Build/typecheck OK ; strict0/legacy691/dynamic14, boundaries et governance OK.
 - Runtime : aucune pageerror, aucune valeur changée ; clic Mauvaise Pioche
   équipe et ferme Search dans le profil navigateur éphémère uniquement.
-- Preuves hors repo : `D:/Temp/BuildPlanner-c9-runtime.json` et captures
-  `BuildPlanner-c9-1439/19270/31790/32163.png`. Capture Arc corrompu inspectée.
 - Tauri relancé directement en mode DEV protégé Sync/updater ; fenêtre
   BuildPlanner et WebView2 actifs, Vite/HMR5175 conservé. Pas de prise de contrôle
   du bureau. Pas de port CDP natif exposé : positionnement natif sur les témoins
@@ -3175,8 +3151,6 @@ pour127px disponibles à179, soit22,78125px de réserve, sans nouvelle règle CS
 - QA Playwright/Edge isolée : identité BuildPlanner sur5175, contenu chargé,
   pas d'overlay d'erreur ni pageerror ; clic Mauvaise Pioche équipe puis ferme
   Search uniquement dans ce contexte éphémère. Aucun build utilisateur modifié.
-- Preuves : `D:/Temp/BuildPlanner-c9-icon-runtime.json` et captures
-  `BuildPlanner-c9-icon-1439/19270/31790/32163.png`. Pioche et Ferveur inspectées.
 - Tauri19116 et Vite/HMR5175 restent ouverts, sans relancement ni prise de contrôle
   du bureau. Le positionnement natif sur les témoins et l'optique WebView2 restent
   humains ; les captures Edge ne sont pas présentées comme captures Tauri.
@@ -3225,8 +3199,6 @@ minimum/instructions ; icône décorative, aucun input ni édition numérique cl
 `-120` mesure25,390625px et reste dans la coque34 ; contour vert et texte Negative.
 Fond sombre mesuré identique rgb(24,24,24) en neutre/numérique/exclusion.
 Renvoi Stalak : image chargée identique au filtre. Pas d'erreur JS/Vite.
-Preuve externe : `BuildPlanner-characteristic-field-runtime.cjs` et
-`BuildPlanner-characteristic-field-negative.png` (hors dépôt).
 La lisibilité perceptuelle de l'icône sous le nombre et le confort de molette
 restent à valider humainement dans Tauri ; pas de prise de contrôle du bureau.
 
@@ -3262,7 +3234,6 @@ Pour cette seule entrée, il réutilise maintenant `overviewIconUrl`, déjà uti
 par les filtres. Pas de nouvel asset, label, source de données ou layout.
 QA Edge headless isolée sur5175 : Bouclier du Stalak18715, ligne15 Renvoi,
 image chargée32px intrinsèques, URL identique au filtre, aucune pageerror/Vite.
-Capture externe : `BuildPlanner-renvoi-restored.png` (hors dépôt).
 Ciblés12/12, suite221/221, build/typecheck PASS ; strict0, legacy691,
 dynamic14, boundaries, governance et diff PASS. Tauri laissé ouvert.
 Luna/medium READ-ONLY a confirmé séparément le mapping/cache ; le main a
@@ -3537,8 +3508,7 @@ global, package/lock et roadmap non modifiés par cette passe.
 Roadmap SHA25649F055F4B7EAFBC64D07A4FA06D273A1EDE45401A0902ECD6230FC841B3B0D63.
 DOCUMENTATION_DRIFT_PENDING OUI ; aucun staging/commit/push.
 
-Preuves locales : `D:\Temp\BuildPlanner-search-sc2-2026-09-12` (`before.json`,
-`after.json`, captures, `health.json`). **NEXT : retour humain SC2 uniquement.**
+**NEXT historique : retour humain SC2 uniquement.**
 Pas de satellites ni promotion de Search ou de la taille d'icône28.
 
 ## SC2.2B — portée compacte et cellules fixes36, 12 septembre 2026
@@ -3637,8 +3607,6 @@ réutilisation de playwright-core/Edge sans installation ni contrôle du bureau.
 Tauri PID34108 conservé ; Vite/HMR5175 répond200 et journal de mise à jour observé.
 Les captures sont celles d'Edge isolé, pas une certification optique WebView2.
 **SC2.2B laissé actif pour validation humaine**, sans nouvelle décision/perfectionnement.
-Sources et preuves : `D:\Temp\BuildPlanner-search-sc22b-2026-09-12`
-(`preflight.json`, `after.json`, `verification.json`, captures des8 témoins).
 Sous-agents : aucun, passe locale séquentielle, main intégrateur.
 
 Fichiers de cette passe : composant SearchRichItemCard, searchCompactCard,
@@ -3713,8 +3681,7 @@ et Playwright, Browser plugin absent ; aucune prise de contrôle du bureau,
 Sous-agents : aucun, micro-ajustement séquentiel sans branche indépendante utile.
 
 Tauri PID34108 et Vite5175 conservés ; HMR CSS observé. SC2.3 laissé actif,
-validation optique WebView2 encore humaine. Preuves/captures dans
-`D:\Temp\BuildPlanner-search-sc23-2026-09-12` : before/after/verification.json.
+validation optique WebView2 encore humaine.
 Fichiers de cette passe : SearchRichItemCard.vue, search-compact-card.test.ts,
 ce rapport, PROJECT_STATE, FRONTEND_IMPLEMENTATION_STATUS. UI, roadmap et tous
 les autres changements locaux sont préservés. DOCUMENTATION_DRIFT_PENDING OUI.
@@ -3815,7 +3782,7 @@ substitution de titre est non résolue, pas un nom absent effacé par SC2.1.
 
 Sources exactes communes à chaque ligne du tableau :
 
-- `C:\Users\Moufle\AppData\Local\DofusCompanionData\catalog\catalog.json`,
+- `%LOCALAPPDATA%\DofusCompanionData\catalog\catalog.json`,
   `items["<Item ID>"].effects[0]` et `items["<Item ID>"].possible_effects[0]`.
   Les deux entrées effect724 correspondent ; `diceNum=from`, `diceSide=0`,
   `spellId=-1`, `special_effects=[]` pour21/21. Aucun champ nominal de
@@ -3888,9 +3855,6 @@ workflow existant réutilisé sans installation ni contrôle du bureau.
 Un sous-agent Luna/high READ-ONLY a inventorié les21 sources indépendamment ;
 utile pour la distinction catégorie d'instance/définition et les champs nominaux.
 Le main a relu les preuves critiques et vérifié le corpus/rendu lui-même.
-Preuves : `D:\Temp\BuildPlanner-search-sc24-2026-09-12`
-(after.json, verification.json, descriptions.json et captures) ;
-baseline SC2.3 : dossier homonyme sc23, after.json.
 
 Legacy697/dynamic29 inchangés, aucune baseline/fingerprint/allowlist modifiée.
 Tauri PID34108 conservé, Vite5175 HTTP200, HMR du composant observé :
@@ -4031,9 +3995,7 @@ Le harness multi-effets a d'abord omis le contexte Quasar ; cette erreur du
 harness a été corrigée en réutilisant le contexte Quasar de l'application
 isolée, sans correction produit supplémentaire.
 
-Preuves hors repo :
-`D:\Temp\BuildPlanner-search-sc25-2026-09-13\runtime.json`,
-`fixtures.json` et captures dark/light. La QA ne certifie pas l'optique WebView2.
+La QA ne certifie pas l’optique WebView2.
 Tauri relancé une seule fois en direct, flag DEV conservé ; Vite5175 HTTP200,
 HMR reçu. Application laissée ouverte pour décision perceptuelle humaine.
 
@@ -4137,10 +4099,6 @@ modifiée. La validation humaine du spot est acquise, pas réouverte ici.
   les échecs PA/PM du build utilisateur actuel, icônes chargées et aria complet.
   Aucun équipement/import/sauvegarde/Sync déclenché par la QA.
 
-Preuves et captures hors repo :
-`D:\Temp\BuildPlanner-final-checkpoint-2026-09-13` (`runtime.json`,
-`bp-runtime.json`, `ui-runtime.json`, `tauri-runtime.json`,
-`tauri-conditions.json`, captures dark/light et `tauri-crocobur.png`).
 Browser plugin absent : Playwright existant, Edge isolé ; diagnostic Tauri
 par CDP local temporaire, sans prise de contrôle du bureau.
 Après diagnostic, Tauri relancé sans argument/port CDP, garde DEV Sync/updater
@@ -4167,3 +4125,181 @@ preuves critiques, QA et Git. Aucune récursion ni Fast.
 La même branche a relu les huit audits BP : aucun obstacle de scope ni secret,
 preuves historiques distinguées du checkpoint courant. Le contrôle staged a
 retiré seulement une ligne vide finale dans B3 et B4, sans changer leur contenu.
+
+## 14 septembre — tooltips simples Search, géométrie publique
+
+UI installée normalement depuis `b297138a073cc1f00c1fdf026fdffdcfc375d1fa`.
+Seuls les déclencheurs Search travaillés (dont nom de sort) rejoignent la
+géométrie entière opt-in ; cartes/616 modificateurs/wording/aliases inchangés.
+Les tooltips riches, détails différés et le simulateur ne sont pas migrés.
+[Inventaire borné, mesures et lifecycle](SIMPLE_TOOLTIP_GEOMETRY_MIGRATION_2026-09-14.md).
+À l'issue de cette migration, Search restait NON COVERED et la validation
+visuelle humaine des tooltips était attendue ; cette attente est levée pour
+les tooltips Search participants par la clôture ci-dessous. Aucun nouveau
+chantier catalogue ou frontend n'avait été commencé.
+
+## Search Item Card — COMPOSITION COVERED, 14 septembre 2026
+
+### Décision, périmètre et ownership
+
+**Décision humaine explicite du14 septembre2026 : Search Item Card =
+COMPOSITION COVERED.** Audit final :
+`SEARCH_ITEM_CARD_COMPLIANCE = PASS_WITH_LOCAL_JUSTIFICATIONS`.
+
+| Classification BuildPlanner | Avant migration tooltip | Audit final |
+| --- | ---: | ---: |
+| A — CANONIQUE | 10 | 11 |
+| B — LOCAL JUSTIFIÉ | 10 | 10 |
+| C — LEGACY / NON CONFORME | 1 | 0 |
+| D — DÉCISION HUMAINE REQUISE | 0 | 0 |
+
+L'unique C, géométrie fractionnaire de la tooltip de sort, devient A par
+consommation de `createDcTooltipGeometry`, API publique stable UI.
+Les10 B restent **LOCAL JUSTIFIÉ** : notamment typo compacte SC1
+(12/700/18 à la référence1920), anatomie compacte, capacités et pistes
+mesurées par carte, composition/projections métier. Leur justification locale
+est conservée ; ni métrique nouvelle ni fondation commune n'est promue.
+
+Périmètre certifié : **SearchRichItemCard et ses descendants participants**,
+en Search globale et par slot : S1, Weapon Info, dégâts/effets d'arme,
+Conditions compactes, ItemSpecialEffect, effet724 dans son rendu actuel,
+modificateurs de sorts, séparateurs, interactions/accessibilité et tooltips
+simples Search concernés. La validation humaine couvre les616 modificateurs
+et les tooltips migrées, centrage/bords/dark-light jugés satisfaisants dans Tauri.
+Elle est acquise, non déduite des seuls tests automatiques.
+
+**Search global = NON COVERED.** Ni ses autres sous-zones/filtres ni une
+composition générique UI `item-card` ne sont promus. Le déclenchement des actions
+de carte ne certifie pas leurs destinations : fiche active, previews, consumers
+dérivés/menus/conflits/remplacements, tooltips riches, SpellSimulator et
+spellzone-lab restent hors périmètre. Aucun changement du package commun.
+
+### Preuves finales — audit read-only précédent
+
+- HEAD BuildPlanner `48deae85f88442879cb5e00019ac9eaf662e5128`, master,
+  origin0/0 ; package/lock/installation UI
+  `b297138a073cc1f00c1fdf026fdffdcfc375d1fa` concordants.
+- Catalogue local au recontrôle :21776 objets, SHA-256
+  `61169e5da9825905ab7cd61bfdc631df72d24742856cad334387f9f66acd1f21`,
+  distinct du snapshot historique21748. Aucun mélange de comptes : offre
+  Search toujours4088 et616 modificateurs ; aucun audit ni changement catalogue.
+- Edge isolé, Vite5175, DPR1 :1920×1080/2560×1440/3840×2160,
+  dark/light, Search globale et par slot, **12 configurations**.
+  **372 mesures tooltip** :216 survols réels de noms de sorts ;156 contrôles
+  de géométrie via le dispatcher sur les métadonnées Weapon Info non
+  interactives. Ces156 mesures ne prétendent pas prouver un nouveau survol
+  ou arrêt de Tab sur ces métadonnées ; leurs rôles accessibles restent inchangés.
+- **BORDERED_TOOLTIP_FRACTIONS = 0** : width/height/x/y entiers partout.
+  Aucun nouveau wrap/crop/ellipsis/overflow de tooltip. Exemple Fétiches
+  Calcinés, boîte121×40 : x/y1466/228,1974/302,2991/446 en Search globale
+  aux trois résolutions, identiques dans les deux thèmes.
+- **14 témoins /168 rendus de cartes**, sans overflow ni image manquante ;
+  aucune dimension/contenu de carte perturbé par les tooltips.384 séparateurs
+  vérifiés, zéro section vide ou séparateur fantôme. Noms accessibles complets
+  conservés ;14 parcours clavier focus de carte/fermeture Search PASS.
+- Sources des cartes, styles et modificateurs byte-identical à l'audit complet
+  antérieur ; seul raccordement tooltip changé dans App.vue. Les autres A/B
+  n'ont pas régressé : S1, Weapon Info, Conditions, effets spéciaux/724,
+  projections616, séparateurs et interactions conservés. Pas de réouverture
+  des choix validés sans preuve de régression.
+- Ciblés Search/tooltips :**55/55** ; suite complète **308/308** ; build/typecheck,
+  ui:validate, ui:validate:strict **0**, boundaries, governance et diff PASS.
+  Legacy698/dynamic30 inchangés ; aucune baseline/fingerprint/allowlist modifiée.
+  Zéro erreur JS/framework nouvelle ; mêmes18 routes404 optionnelles du bridge.
+  Aucun contrôle du bureau réel ; la validation optique Tauri est humaine.
+
+Ce recontrôle ciblé s’appuie sur l’audit
+complet antérieur et les tests des616 projections ; il ne prétend pas mesurer
+les616 tooltips à chaque résolution.
+Sources spécialisées conservées comme preuves datées :
+[modificateurs](CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md#validation-humaine-acquise--clôture-documentaire-bornée-du-14-septembre-2026)
+et [migration tooltip](SIMPLE_TOOLTIP_GEOMETRY_MIGRATION_2026-09-14.md).
+Leurs mentions historiques sans promotion/validation encore attendue ne
+remplacent pas la décision actuelle, limitée à la Search Item Card.
+
+### Dettes différées et clôture documentaire
+
+Restent différés, sans correction ni motif d'échec de ce périmètre certifié :
+collision `PA / Panoplie du Blanc Pa Wabbit`, contraste de certaines icônes en
+clair, données de l'effet724, consumers dérivés/menus/conflits/remplacements
+et tooltips riches. La certification du rendu724 ne valide pas sa donnée.
+
+Passe actuelle : uniquement cet audit, FRONTEND_IMPLEMENTATION_STATUS et
+PROJECT_STATE ; aucun fichier produit, UI, roadmap ou test modifié.
+Validation documentaire : governance:check et git diff --check ; les résultats
+produit ci-dessus sont ceux de l'audit final, pas un nouveau run de cette passe.
+**HUMAN_VISUAL_VALIDATION_REQUIRED = NON pour ce périmètre.**
+**DOCUMENTATION_DRIFT_PENDING = OUI** préexistant conservé, roadmap hors ownership.
+Jalon documentaire local sans staging/commit/push ; pas un checkpoint Git.
+Délégation : aucun sous-agent, tâche documentaire localisée sans gain indépendant.
+**NEXT : attendre un mandat humain distinct ; aucun prochain sujet commencé.**
+
+## Delta effet724 — décision humaine du 14 septembre 2026, validation visuelle en attente
+
+La certification Search Item Card précédente reste un jalon acquis. Le nouveau
+mandat retire onze objets de l'offre (4088→4077) et omet seulement la ligne
+cosmétique724 dans la carte compacte des dix équipements utiles conservés.
+Ce delta visible n'est pas encore certifié humainement ; Search global reste
+NON COVERED. Les comptes A11/B10/C0/D0 ci-dessus concernent le jalon antérieur,
+pas une auto-promotion de ce nouveau rendu.
+
+Projection bornée `searchCompactSpecialEffects(choice.specialEffects)` : seul
+`effect-724` est absent de la liste visible. Le helper partagé App, les modèles
+complets et les détails restent identiques. `spell-724`, autres effets, S1,
+Weapon Info, Conditions, modificateurs, interactions et tooltips sont préservés.
+La présence du bloc dépend de cette même liste : pas de ligne/séparateur/gap
+fantôme quand724 en était le seul contenu. Aucun CSS ou layout modifié.
+
+QA headless Edge isolée : dix objets,120 configurations
+globale/slot ×dark/light ×1920/2560/3840. Toutes les lignes de statistiques
+correspondent au modèle complet ; aucun724 visible, overflow, image défaillante,
+section vide ou fraction structurelle nouvelle. Clic équiper vérifié dans un
+profil éphémère ; zéro erreur JS, mêmes18 routes404 optionnelles qu'avant.
+
+Ciblés69/69 ; suite315/316 (seule assertion documentaire stale préexistante,
+`tests/ui-runtime-certification.test.ts:71`, non modifiée). Build/typecheck,
+validate/strict0 et boundaries PASS, legacy698/dynamic30 inchangés.
+Aucune baseline/fingerprint/allowlist modifiée ; aucune nouvelle régression
+produit détectée sur le périmètre de cette passe.
+
+**HUMAN_VISUAL_VALIDATION_REQUIRED = OUI** : Amulette Ementaire Deluxe11792
+(15 stats) et Chercheur d'Ogrines10657 (deux stats). Captures dark/light inspectées.
+Vite5175 a été suspendu pour éviter le rechargement
+Tauri pouvant activer Sync ; Tauri reste ouvert sur l'ancien état chargé.
+Pas de contrôle du bureau. Le nouveau rendu a été mesuré dans le navigateur isolé uniquement.
+
+Voir [la décision catalogue](ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#effect724_offer_decision_2026_09_14)
+pour les onze retraits, les dix conservés et les preuves d'intégrité.
+UI/roadmap préservées ; DOCUMENTATION_DRIFT_PENDING OUI, aucune résolution du drift.
+Délégation : aucun sous-agent, changement localisé dont les preuves suivent
+le même chemin d'index/projection ; aucun gain indépendant justifiant une branche.
+**NEXT : validation humaine du delta724 uniquement.** Aucun autre sujet démarré.
+
+## 15 septembre 2026 — Outil / Pioche, boutons existants rendus visibles
+
+La décision catalogue des41 types masqués retire dix IDs précis et en garde31 :
+[politique et preuves](ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#hidden_types_offer_decision_2026_09_15).
+Offre3798 ; Outil27/Pioche4 accessibles par les filtres existants. Seuls les
+deux noms sont retirés du Set de masquage UI ; Arme magique reste inchangé.
+Ni nouveau type source, ni composant, style, géométrie, icône ou mécanisme d'état.
+Les représentants sont résolus par l'algorithme existant ; groupes et ordre des
+vingt-cinq autres boutons sont conservés. La taille demeure calculée par la
+fonction existante de capacité de la ligne, sans nouvelle formule.
+
+QA sur six configurations dark/light ×1920/2560/3840 : boutons à la même taille
+que leurs voisins, pas d'overflow panneau/row, sélection/désélection et reset,
+`aria-pressed`, focus clavier et Espace fonctionnels. Outil seul27, Pioche seule4,
+OU31 ; ET avec niveau minimum100 et Vitalité minimum1 vérifiés (Kamapêche).
+Témoins présents : Balai rudimentaire27645, Mauvaise Pioche1439, Kamapêche10829 ;
+Peluche-boule absente. Source et anciens IDs résolvables, aucune recette de carte touchée.
+Zéro erreur JS ; mêmes18 routes404 optionnelles.
+
+Tests ciblés11/11 ; suite finale329/330 (unique assertion documentaire stale
+connue), build/typecheck, validate/strict0, boundaries PASS. Legacy698/dynamic30
+inchangés ; aucun nouveau contournement/baseline/fingerprint/allowlist.
+Search Item Card : jalon COMPOSITION COVERED préservé ; **Search global NON COVERED**.
+Vite5175 disponible, garde-fou existant anti-Sync activé seulement en mémoire
+par le serveur temporaire. Relance Tauri refusée par l'environnement ; pas de
+contrôle du bureau. **HUMAN_VISUAL_VALIDATION_REQUIRED = OUI**, pour ces deux
+boutons et les résultats disponibles seulement. Aucun autre sujet ouvert.
+Le NEXT courant est dans PROJECT_STATE ; aucun staging/commit/push.

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import { startSimpleTooltipGeometry, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
@@ -16,6 +17,7 @@ import {
   createEmptyBuildState,
   createEquipmentSearchIndex,
   equippedItems,
+  equippedSetBonusCount,
   itemEffectKey,
   itemForgemagieExoticCharacteristicId,
   itemForgemagieExoticKey,
@@ -31,6 +33,7 @@ import {
 import { BUILD_TAG_GROUPS, buildDisplayTags, cloneBuildState, createBuildLibraryWorkspace, createSavedBuild, normalizeBuildLibraryWorkspace, renameSavedBuild, sameBuildState, updateSavedBuild, updateSavedBuildTags } from './domain/library'
 import { normalizeText } from './domain/catalog'
 import { projectItemDescription } from './domain/itemDescription'
+import { createItemSpellReferenceIndex, hasItemSpellModifiers, projectItemSpellModifiers, type ItemSpellReferenceIndex } from './domain/itemSpellModifiers'
 import { characteristicLabel } from './domain/characteristicLabels'
 import { characteristicLabelWithUnit, denseCharacteristicUsesPercent } from './domain/characteristicUnits'
 import { characteristicSearchAliases } from './domain/characteristicSearchAliases'
@@ -42,6 +45,8 @@ import DofusCharacterRenderer from './components/DofusCharacterRenderer.vue'
 import LiquidGlassLayer from './components/LiquidGlassLayer.vue'
 import SpellSimulator from './components/SpellSimulator.vue'
 import SearchRichItemCard from './components/SearchRichItemCard.vue'
+import ItemSpellModifierList from './components/ItemSpellModifierList.vue'
+import { compactItemSpellModifier, ITEM_SPELL_MODIFIER_ICON_FILES } from './compositions/itemSpellModifierPresentation'
 import SearchQuickFilters from './components/SearchQuickFilters.vue'
 import { readUiReferencePixels, useBuildGeometry } from './compositions/useBuildGeometry'
 import { geometryQuickFilterColumns } from './compositions/searchQuickFilters'
@@ -76,6 +81,9 @@ const characteristics = ref<Characteristic[]>([])
 const effectDefinitions = ref<EffectDefinition[]>([])
 const triggeredItemSpecialEffects = shallowRef<Map<number, ItemSpecialEffect>>(new Map())
 let triggeredItemSpecialEffectsLoad: Promise<void> | null = null
+const itemSpellReferences = shallowRef<ItemSpellReferenceIndex | null>(null)
+const itemSpellCatalogFailed = ref(false)
+let itemSpellReferencesLoad: Promise<void> | null = null
 const build = ref<BuildState>(createEmptyBuildState())
 const buildWorkspace = shallowRef<BuildLibraryWorkspace>(createBuildLibraryWorkspace())
 const activeBuildId = ref<string | null>(null)
@@ -167,8 +175,9 @@ const showAppUpdatePrompt = ref(false)
 const checkingAppUpdate = ref(false)
 const installingAppUpdate = ref(false)
 const appUpdateProgress = ref('')
-const appTooltip = ref<{ text: string; iconUrl: string; x: number; y: number } | null>(null)
+const appTooltip = ref<{ text: string; iconUrl: string; x: number; y: number; canonical?: boolean } | null>(null)
 const appTooltipTarget = ref<HTMLElement | null>(null)
+let simpleTooltipGeometry: ReturnType<typeof startSimpleTooltipGeometry> | undefined
 const characterCanvas = ref<HTMLCanvasElement | null>(null)
 const characterLayout = ref<HTMLElement | null>(null)
 const characterLayoutSnapX = ref(0)
@@ -246,8 +255,6 @@ const ITEM_SEARCH_FILTER_GROUPS: ItemSearchFilterGroup[] = [
 
 const HIDDEN_ITEM_SEARCH_TYPE_NAMES = new Set([
   'arme magique',
-  'outil',
-  'pioche',
 ])
 
 const ITEM_SEARCH_TYPE_ORDER: Record<ItemSearchFilterGroupId, string[]> = {
@@ -541,13 +548,17 @@ interface ItemConditionRow {
   iconFile: string
   operator: string
   expected: number
-  actual: number
-  satisfied: boolean
+  actual: number | null
+  satisfied: boolean | null
   joiner?: 'et' | 'ou'
 }
 
 interface ConditionEvaluationContext {
   level: number
+  breed: number | null
+  sex: number | null
+  setBonusCount: number
+  onlySetIds: Array<number | null>
   statValues: Map<string, number>
   characteristicValues: Map<AllocatableCharacteristic, number>
 }
@@ -595,7 +606,7 @@ let syncHideTimer: number | undefined
 let experimentalCharacterMesh: CharacterMeshData | null = null
 let experimentalCharacterAtlas: HTMLImageElement | null = null
 
-const searchIndex = computed(() => data.value ? createEquipmentSearchIndex(data.value.items) : null)
+const searchIndex = computed(() => data.value ? createEquipmentSearchIndex(data.value.items, data.value.itemSets) : null)
 const activeSlot = computed(() => activeSlotKey.value ? slotForKey(activeSlotKey.value) : null)
 const activeSlotItem = computed(() => activeSlot.value ? slotItems.value[activeSlot.value.key] || null : null)
 const allEquipmentSearchResults = computed(() => searchIndex.value
@@ -738,14 +749,16 @@ const visibleSearchItems = computed(() => {
   return activeSlot.value ? visibleSlotPickerResults.value : visibleGlobalSearchResults.value
 })
 const visibleItemConditionPreviews = computed(() => {
-  const previews = new Map<number, { rows: ItemConditionRow[]; failures: ItemConditionIssue[]; className: string | null }>()
+  const previews = new Map<number, { rows: ItemConditionRow[]; valid: boolean | null; failures: ItemConditionIssue[]; className: string | null }>()
   visibleSearchItems.value.forEach((item) => {
     if (!itemConditions(item)) return
     const context = itemPreviewConditionContext(item)
+    const evaluation = itemConditionEvaluation(item, context)
     previews.set(item.id, {
       rows: itemConditionRows(item, context),
-      failures: evaluateCriterionExpression(itemConditions(item), context).issues,
-      className: itemConditionIssues(item, context).length ? 'conditions-preview-failed' : 'conditions-preview-satisfied',
+      valid: evaluation.valid,
+      failures: evaluation.criteria.issues,
+      className: conditionPreviewClass(evaluation.valid),
     })
   })
   return previews
@@ -2660,6 +2673,18 @@ function ensureTriggeredItemSpecialEffects(): void {
     })
 }
 
+function itemSpellModifiers(item: CatalogItem) {
+  if (!hasItemSpellModifiers(item)) return []
+  if (!itemSpellReferences.value && !itemSpellReferencesLoad && !itemSpellCatalogFailed.value) {
+    itemSpellReferencesLoad = loadSpellCatalog()
+      .then(catalog => { itemSpellReferences.value = createItemSpellReferenceIndex(catalog) })
+      .catch(() => { itemSpellCatalogFailed.value = true })
+      .finally(() => { itemSpellReferencesLoad = null })
+  }
+  return projectItemSpellModifiers(item, effectDefinitionById.value, itemSpellReferences.value, itemSpellCatalogFailed.value)
+    .map(modifier => ({ ...modifier, icon: overviewIconUrl(compactItemSpellModifier(modifier)?.iconFile || '') }))
+}
+
 function itemSpecialEffects(item: CatalogItem): Array<{ id: string; name?: string; description: string }> {
   const describedEffects = isWeaponItem(item) ? [] : (item.effects || []).flatMap((effect) => {
     if (effect.characteristic > 0) return []
@@ -2689,22 +2714,16 @@ function itemSpecialEffects(item: CatalogItem): Array<{ id: string; name?: strin
 }
 
 function itemConditions(item: CatalogItem): string {
-  const expression = String(item.criterions || '').trim()
-  // Qa / Qf and the other Q-prefixed criteria are quest flags. They gate an
-  // item's acquisition or a temporary event, not whether the equipped build
-  // meets an actual stat requirement.
-  return expression
-    .replace(/(?:^|[|&])\s*Q[a-zA-Z]\s*(?:>=|<=|!=|!|=|>|<)\s*-?\d+\s*/g, '')
-    .replace(/^[|&]+|[|&]+$/g, '')
-    .replace(/[|&]{2,}/g, '|')
-    .trim()
+  // Unknown criteria, including quests, remain in their original AND/OR
+  // expression. No quest state is available: their evaluation stays null.
+  return String(item.criterions || '').trim()
 }
 
 function isTooHighLevel(item?: CatalogItem | null): boolean {
   return Boolean(item && Number(item.level || 0) > characterLevel.value)
 }
 
-const CONDITION_STATUSES: Record<string, { keyword: string }> = {
+const CONDITION_STATUSES: Record<string, { keyword: string | null; kind?: 'object-possession' | 'only-set' }> = {
   CS: { keyword: 'strength' },
   CI: { keyword: 'intelligence' },
   CC: { keyword: 'chance' },
@@ -2713,9 +2732,19 @@ const CONDITION_STATUSES: Record<string, { keyword: string }> = {
   CV: { keyword: 'vitality' },
   CP: { keyword: 'actionPoints' },
   CM: { keyword: 'movementPoints' },
-  PO: { keyword: 'range' },
+  // PO checks real inventory, not Range or just equipped slots. Without that
+  // input it is recognized but unevaluable; null must never imply success.
+  PO: { keyword: null, kind: 'object-possession' },
+  OS: { keyword: null, kind: 'only-set' },
   PL: { keyword: 'level' },
+  PG: { keyword: 'breed' },
+  PS: { keyword: 'sex' },
+  Pk: { keyword: 'setBonusCount' },
 }
+
+// OnlySetCriterion's occupied positions 0–7 and 15. Dofus/trophies and pet
+// (including mounts) are deliberately outside this equipment constraint.
+const ONLY_SET_CONDITION_SLOTS = ['weapon', 'hat', 'cloak', 'amulet', 'ring1', 'ring2', 'belt', 'boots', 'shield'] as const
 
 function criterionMatches(actual: number, operator: string, expected: number): boolean {
   if (operator === '>') return actual > expected
@@ -2729,7 +2758,7 @@ function criterionMatches(actual: number, operator: string, expected: number): b
 
 function conditionIconFile(code: string): string {
   const condition = CONDITION_STATUSES[code]
-  return condition && condition.keyword !== 'level' ? STAT_ICON_FILES[condition.keyword] || '' : ''
+  return condition?.keyword && condition.keyword !== 'level' ? STAT_ICON_FILES[condition.keyword] || '' : ''
 }
 
 function createConditionEvaluationContext(state = build.value): ConditionEvaluationContext {
@@ -2741,10 +2770,21 @@ function createConditionEvaluationContext(state = build.value): ConditionEvaluat
     const scroll = Math.max(0, Math.min(100, Math.trunc(Number(state.characteristicScroll?.[key]) || 0)))
     return [key, allocation + scroll + (statValues.get(key) || 0)]
   }))
-  return { level, statValues, characteristicValues }
+  const setBonusCount = data.value ? equippedSetBonusCount(equippedItems(data.value, state)) : 0
+  const breed = CHARACTER_CLASSES.find((entry) => entry.key === state.classKey)?.id ?? null
+  const sex = state.gender === 'male' ? 0 : state.gender === 'female' ? 1 : null
+  const onlySetIds = ONLY_SET_CONDITION_SLOTS.flatMap((slot): Array<number | null> => {
+    const id = state.slots[slot]
+    if (id == null) return [] // Empty slots are valid, not missing data.
+    const item = data.value?.items[id]
+    if (!item) return [null] // An unresolved equipped ID cannot imply success.
+    const setId = Number(item.item_set_id ?? 0)
+    return [Number.isSafeInteger(setId) ? setId : null]
+  })
+  return { level, breed, sex, statValues, characteristicValues, setBonusCount, onlySetIds }
 }
 
-function conditionActualValue(keyword: string, context?: ConditionEvaluationContext): number {
+function conditionActualValue(keyword: string, context?: ConditionEvaluationContext): number | null {
   if (!context) return conditionActualValue(keyword, createConditionEvaluationContext())
   const statValueForContext = (...keywords: string[]) => {
     for (const candidate of keywords) {
@@ -2754,6 +2794,9 @@ function conditionActualValue(keyword: string, context?: ConditionEvaluationCont
     return 0
   }
   if (keyword === 'level') return context.level
+  if (keyword === 'breed') return context.breed ?? null
+  if (keyword === 'sex') return context.sex ?? null
+  if (keyword === 'setBonusCount') return context.setBonusCount
   if (keyword === 'actionPoints') {
     return 6 + (context.level >= 100 ? 1 : 0) + statValueForContext('actionPoints')
   }
@@ -2766,16 +2809,18 @@ function conditionActualValue(keyword: string, context?: ConditionEvaluationCont
 
 function itemConditionRows(item: CatalogItem, context?: ConditionEvaluationContext): ItemConditionRow[] {
   const expression = itemConditions(item)
-  const matches = [...expression.matchAll(/\b([A-Z]{2})\s*(>=|<=|!=|!|=|>|<)\s*(-?\d+)/g)]
+  const matches = [...expression.matchAll(/\b([A-Z][A-Za-z])\s*(>=|<=|!=|!|=|>|<)\s*(-?\d+)/g)]
   return matches
     .map<ItemConditionRow | null>((match, index) => {
       const [, code, operator, rawExpected] = match
       const condition = CONDITION_STATUSES[code]
-      if (!condition) return null
+      if (!condition?.keyword) return null
       const expected = Number(rawExpected)
       const actual = conditionActualValue(condition.keyword, context)
       const nextMatch = matches[index + 1]
-      const betweenConditions = nextMatch
+      // Leaf rows are a partial projection. Never leave a connector pointing
+      // at an unknown, unrendered leaf (nor bridge across that leaf).
+      const betweenConditions = nextMatch && CONDITION_STATUSES[nextMatch[1]]?.keyword
         ? expression.slice((match.index || 0) + match[0].length, nextMatch.index || expression.length)
         : ''
       const joiner: ItemConditionRow['joiner'] = betweenConditions.includes('|')
@@ -2785,12 +2830,16 @@ function itemConditionRows(item: CatalogItem, context?: ConditionEvaluationConte
           : undefined
       return {
         id: `${code}-${operator}-${rawExpected}-${index}`,
-        label: condition.keyword === 'level' ? 'Niveau' : characteristicLabel(condition.keyword, characteristicByKeyword.value.get(condition.keyword)?.name),
+        label: condition.keyword === 'level' ? 'Niveau'
+          : condition.keyword === 'breed' ? 'Classe'
+            : condition.keyword === 'sex' ? 'Sexe'
+              : condition.keyword === 'setBonusCount' ? 'Bonus de panoplie'
+                : characteristicLabel(condition.keyword, characteristicByKeyword.value.get(condition.keyword)?.name),
         iconFile: conditionIconFile(code),
         operator,
         expected,
         actual,
-        satisfied: criterionMatches(actual, operator, expected),
+        satisfied: actual === null ? null : criterionMatches(actual, operator, expected),
         joiner,
       }
     })
@@ -2853,16 +2902,37 @@ function evaluateCriterionExpression(rawExpression: string, context?: ConditionE
     return { valid: null, issues: [] }
   }
 
-  const match = expression.match(/^([A-Z]{2})\s*(>=|<=|!=|!|=|>|<)\s*(-?\d+)$/)
+  const match = expression.match(/^([A-Z][A-Za-z])\s*(>=|<=|!=|!|=|>|<)\s*(-?\d+)$/)
   if (!match) return { valid: null, issues: [] }
   const [, code, operator, rawExpected] = match
   const condition = CONDITION_STATUSES[code]
-  if (!condition) return { valid: null, issues: [] }
+  if (condition?.kind === 'only-set') {
+    const expected = Number(rawExpected)
+    // Only equality against a set ID is demonstrated; no invented !/> rules.
+    if (operator !== '=' || !Number.isSafeInteger(expected) || expected <= 0) return { valid: null, issues: [] }
+    const setIds = (context || createConditionEvaluationContext()).onlySetIds
+    if (!setIds) return { valid: null, issues: [] }
+    const incompatible = setIds.find((id): id is number => id !== null && id !== expected)
+    if (incompatible === undefined) return { valid: setIds.includes(null) ? null : true, issues: [] }
+    const label = 'Panoplie exclusive'
+    const setName = data.value?.itemSets[expected]?.name || `#${expected}`
+    return {
+      valid: false,
+      issues: [{ code, label, iconFile: '', operator, expected, actual: incompatible,
+        message: `Seuls les objets de « ${setName} » sont autorisés dans les emplacements contrôlés.` }],
+    }
+  }
+  if (!condition?.keyword) return { valid: null, issues: [] }
 
   const expected = Number(rawExpected)
   const actual = conditionActualValue(condition.keyword, context)
+  if (actual === null) return { valid: null, issues: [] }
   if (criterionMatches(actual, operator, expected)) return { valid: true, issues: [] }
-  const label = condition.keyword === 'level' ? 'Niveau' : characteristicLabel(condition.keyword, characteristicByKeyword.value.get(condition.keyword)?.name)
+  const label = condition.keyword === 'level' ? 'Niveau'
+    : condition.keyword === 'breed' ? 'Classe'
+      : condition.keyword === 'sex' ? 'Sexe'
+        : condition.keyword === 'setBonusCount' ? 'Bonus de panoplie'
+          : characteristicLabel(condition.keyword, characteristicByKeyword.value.get(condition.keyword)?.name)
   return {
     valid: false,
     issues: [{
@@ -2877,8 +2947,11 @@ function evaluateCriterionExpression(rawExpression: string, context?: ConditionE
   }
 }
 
-function itemConditionIssues(item?: CatalogItem | null, context?: ConditionEvaluationContext): ItemConditionIssue[] {
-  if (!item) return []
+function itemConditionEvaluation(item?: CatalogItem | null, context?: ConditionEvaluationContext): {
+  valid: boolean | null; issues: ItemConditionIssue[]
+  criteria: { valid: boolean | null; issues: ItemConditionIssue[] }
+} {
+  if (!item) return { valid: true, issues: [], criteria: { valid: true, issues: [] } }
 
   const evaluatedContext = context || createConditionEvaluationContext()
 
@@ -2895,7 +2968,22 @@ function itemConditionIssues(item?: CatalogItem | null, context?: ConditionEvalu
     }]
     : []
   const evaluatedCriteria = itemConditions(item) ? evaluateCriterionExpression(itemConditions(item), evaluatedContext) : { valid: true, issues: [] }
-  return [...levelIssues, ...evaluatedCriteria.issues]
+  return {
+    valid: levelIssues.length ? false : evaluatedCriteria.valid,
+    issues: [...levelIssues, ...evaluatedCriteria.issues],
+    criteria: evaluatedCriteria,
+  }
+}
+
+function itemConditionIssues(item?: CatalogItem | null, context?: ConditionEvaluationContext): ItemConditionIssue[] {
+  // This failure-only projection does not claim unknown requirements pass.
+  return itemConditionEvaluation(item, context).issues
+}
+
+function conditionPreviewClass(valid: boolean | null): string | null {
+  if (valid === true) return 'conditions-preview-satisfied'
+  if (valid === false) return 'conditions-preview-failed'
+  return null
 }
 
 function itemPreviewConditionContext(item: CatalogItem): ConditionEvaluationContext {
@@ -2924,6 +3012,8 @@ function itemPreviewConditionClass(item: CatalogItem): string | null {
 /** Search-only projection: no change to equipped cards or condition evaluation. */
 function searchRichChoice(item: CatalogItem): SearchRichChoice {
   const expression = itemConditions(item)
+  const preview = visibleItemConditionPreviews.value.get(item.id)
+  const evaluation = preview ? null : itemConditionEvaluation(item, itemPreviewConditionContext(item))
   return {
     id: item.id, name: item.name, image: imageUrl(item), level: item.level,
     type: item.type_name || item.raw_type, tooHigh: isTooHighLevel(item),
@@ -2942,16 +3032,18 @@ function searchRichChoice(item: CatalogItem): SearchRichChoice {
         label: effectDisplayName(effect), icon: effectIconUrl(effect), negative: effectTone(effect) === 'negative',
       }, characteristic ? forgemagieCharacteristicLabel(characteristic) : undefined)
     }),
+    spellModifiers: itemSpellModifiers(item),
     specialEffects: itemSpecialEffects(item).map((special) => special.name === undefined ? special : {
       ...special, icon: overviewIconUrl(STAT_ICON_FILES.dealtDamageMultiplierSpells),
     }),
     conditionExpression: expression,
-    conditionFailures: (visibleItemConditionPreviews.value.get(item.id)?.failures
-      ?? evaluateCriterionExpression(expression, itemPreviewConditionContext(item)).issues)
+    // Preserve null itself: nullish coalescing would erase an unknown result.
+    conditionValidity: preview ? preview.valid : evaluation!.valid,
+    conditionFailures: (preview?.failures ?? evaluation!.criteria.issues)
       .map(({ code, label, iconFile }) => ({ code, label, icon: iconFile ? overviewIconUrl(iconFile) : '' })),
     conditions: itemPreviewConditionRows(item).map((condition) => ({
       ...condition, icon: condition.iconFile ? overviewIconUrl(condition.iconFile) : '',
-      expected: formatEffectNumber(condition.expected), actual: formatEffectNumber(condition.actual),
+      expected: formatEffectNumber(condition.expected), actual: condition.actual === null ? '?' : formatEffectNumber(condition.actual),
     })),
     showConditionExpression: searchNeedsConditionExpression(expression),
   }
@@ -3034,6 +3126,14 @@ function measureConditionSafeNameWidth(name: string, naturalWidth: number): numb
   }
 }
 
+function conditionIssueExclusiveSetName(issue: ItemConditionIssue): string | null {
+  if (issue.code !== 'OS' || issue.operator !== '=') return null
+  const name = data.value?.itemSets[issue.expected]?.name?.trim()
+  // The modal already names the set relationship; omit only the redundant noun.
+  // Missing catalogue names must not leak the technical set ID into the label.
+  return name ? name.replace(/^Panoplie\s+/u, '') : 'Nom indisponible'
+}
+
 function conditionIssueCardMeasure(entry: EquippedConditionIssue) {
   const referenceStyle = getComputedStyle(document.documentElement)
   const labelFont = referenceStyle.getPropertyValue('--dc-type-heading').trim()
@@ -3042,9 +3142,13 @@ function conditionIssueCardMeasure(entry: EquippedConditionIssue) {
   const type = entry.item.type_name || entry.item.raw_type || 'Type inconnu'
   const typeWidth = measureConditionText(type, contentFont)
   const conditionColumns = deriveConditionIssueColumns(entry.issues.map((issue) => {
-    const expression = `${issue.label} ${issue.operator} ${formatEffectNumber(issue.expected)}`
+    const setName = conditionIssueExclusiveSetName(issue)
+    const expression = setName === null
+      ? `${issue.label} ${issue.operator} ${formatEffectNumber(issue.expected)}`
+      : `${issue.label} : ${setName}`
     return measureConditionText(expression, contentFont)
   }), entry.issues.map((issue) => {
+    if (conditionIssueExclusiveSetName(issue) !== null) return 0
     const actual = `(${formatEffectNumber(issue.actual)})`
     return measureConditionText(actual, contentFont)
   }))
@@ -3283,6 +3387,7 @@ function visibleIconFiles(): string[] {
 
 function visibleEffectIconFiles(): string[] {
   return [...new Set([
+    ...ITEM_SPELL_MODIFIER_ICON_FILES,
     ...(searchOpen.value ? itemSearchStatFilters.value.map(filter => filter.iconFile) : []),
     ...(visibleSearchItems.value.some(isWeaponItem) ? Object.values(SEARCH_COMPACT_INFO_ICONS) : []),
     ...visibleSearchItems.value.flatMap(item => itemWeaponEffects(item).map(searchWeaponIconFile)),
@@ -5284,13 +5389,48 @@ function tooltipTarget(target: EventTarget | null): HTMLElement | null {
 function showAppTooltip(event: MouseEvent | FocusEvent): void {
   const target = tooltipTarget(event.target)
   if (!target) return
-  const text = target.dataset.appTooltip || target.getAttribute('title') || ''
-  if (!text.trim()) return
+  showTooltipForTarget(target)
+}
+
+function showTooltipForTarget(target: HTMLElement): void {
+  const legacyText = target.dataset.appTooltip || target.getAttribute('title') || ''
+  const isEligible = usesSimpleTooltipGeometry(target, legacyText)
+  // Only migrated sources refresh a native title rewritten by Vue after its
+  // initial interception. Non-migrated sources keep their historical behavior.
+  const nativeTitle = target.getAttribute('title')
+  const text = isEligible && nativeTitle !== null ? nativeTitle : legacyText
+  if (!text.trim()) {
+    if (appTooltip.value?.canonical && appTooltipTarget.value === target) hideAppTooltip()
+    return
+  }
   // Title would otherwise also summon the native browser bubble after its
   // delay. Keep its value as data and use our shared Dofus-styled surface.
-  target.dataset.appTooltip = text
-  target.removeAttribute('title')
-  if (appTooltipTarget.value === target && appTooltip.value?.text === text) return
+  if (target.dataset.appTooltip !== text) target.dataset.appTooltip = text
+  if (target.hasAttribute('title')) target.removeAttribute('title')
+  if (appTooltipTarget.value === target && appTooltip.value?.text === text
+    && (!appTooltip.value.canonical || appTooltip.value.iconUrl === (target.dataset.appTooltipIcon || ''))) {
+    simpleTooltipGeometry?.refresh()
+    return
+  }
+  simpleTooltipGeometry?.destroy()
+  simpleTooltipGeometry = undefined
+  if (usesSimpleTooltipGeometry(target, text)) {
+    appTooltipTarget.value = target
+    const tooltipState = { text, iconUrl: target.dataset.appTooltipIcon || '', x: 0, y: 0, canonical: true }
+    appTooltip.value = tooltipState
+    void nextTick(() => {
+      if (appTooltipTarget.value !== target || appTooltip.value?.text !== text || !appTooltip.value.canonical) return
+      const tooltip = document.querySelector<HTMLElement>('.app-global-tooltip')
+      if (!tooltip) return
+      simpleTooltipGeometry?.destroy()
+      simpleTooltipGeometry = startSimpleTooltipGeometry(tooltip, target, {
+        contentChanged: () => showTooltipForTarget(target),
+        unavailable: () => hideAppTooltip(),
+      })
+    })
+    return
+  }
+  // Non-migrated simple sources and every rich branch retain their placement.
   const bounds = target.getBoundingClientRect()
   const gap = 8
   appTooltipTarget.value = target
@@ -5302,7 +5442,7 @@ function showAppTooltip(event: MouseEvent | FocusEvent): void {
   }
   void nextTick(() => {
     const tooltip = document.querySelector<HTMLElement>('.app-global-tooltip')
-    if (!tooltip || !appTooltip.value) return
+    if (!tooltip || !appTooltip.value || appTooltip.value.canonical) return
     const tooltipBounds = tooltip.getBoundingClientRect()
     const opensAbove = bounds.bottom + gap + tooltipBounds.height > window.innerHeight - gap
     appTooltip.value = {
@@ -5317,6 +5457,8 @@ function hideAppTooltip(event?: MouseEvent | FocusEvent): void {
   const target = tooltipTarget(event?.target || null)
   const related = event?.relatedTarget
   if (target && related instanceof Node && target.contains(related)) return
+  simpleTooltipGeometry?.destroy()
+  simpleTooltipGeometry = undefined
   appTooltipTarget.value = null
   appTooltip.value = null
 }
@@ -5383,6 +5525,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  hideAppTooltip()
   setBonusResizeObserver?.disconnect()
   if (setBonusMeasurementFrame) cancelAnimationFrame(setBonusMeasurementFrame)
   removeTauriWindowShellListeners.forEach((remove) => remove())
@@ -5839,6 +5982,7 @@ onBeforeUnmount(() => {
                   <small class="effect-range">{{ effectRangeLabel(row.effect) }}</small>
                 </span>
               </section>
+              <ItemSpellModifierList :modifiers="itemSpellModifiers(activeSlotItem)" />
               <section v-if="itemSpecialEffects(activeSlotItem).length" class="equipment-special-effects">
                 <span class="equipment-effects-title">Effets spéciaux</span>
                 <span v-for="special in itemSpecialEffects(activeSlotItem)" :key="`${activeSlotItem.id}-special-${special.id}`" class="equipment-special-effect-row">
@@ -5852,12 +5996,12 @@ onBeforeUnmount(() => {
                 <template v-for="condition in itemConditionRows(activeSlotItem)" :key="`${activeSlotItem.id}-${condition.id}`">
                   <span
                     class="equipment-condition-row"
-                    :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }"
+                    :class="{ satisfied: condition.satisfied === true, failed: condition.satisfied === false }"
                   >
                     <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
                     <q-icon v-else name="rule" />
                     <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                    <small>({{ formatEffectNumber(condition.actual) }})</small>
+                    <small>({{ condition.actual === null ? '?' : formatEffectNumber(condition.actual) }})</small>
                   </span>
                   <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
                 </template>
@@ -6340,6 +6484,7 @@ onBeforeUnmount(() => {
             <small class="effect-range">{{ effectRangeLabel(row.effect) }}</small>
           </span>
         </section>
+        <ItemSpellModifierList :modifiers="itemSpellModifiers(slotHoverPreview.item)" />
         <section v-if="itemSpecialEffects(slotHoverPreview.item).length" class="equipment-special-effects">
           <span class="equipment-effects-title">Effets spéciaux</span>
           <span v-for="special in itemSpecialEffects(slotHoverPreview.item)" :key="`${slotHoverPreview.item.id}-hover-special-${special.id}`" class="equipment-special-effect-row">
@@ -6603,8 +6748,11 @@ onBeforeUnmount(() => {
                   <span v-for="(issue, issueIndex) in entry.issues" :key="`${entry.slot.key}-${issue.code}-${issue.operator}-${issue.expected}-${issueIndex}`" class="condition-issues-card__condition">
                     <img v-if="issue.iconFile && overviewIconUrl(issue.iconFile)" :src="overviewIconUrl(issue.iconFile)" alt="">
                     <q-icon v-else name="rule" />
-                    <span class="condition-expression"><span>{{ issue.label }} {{ issue.operator }}</span> <strong>{{ formatEffectNumber(issue.expected) }}</strong></span>
-                    <small>({{ formatEffectNumber(issue.actual) }})</small>
+                    <span v-if="conditionIssueExclusiveSetName(issue) !== null" class="condition-expression"><span>{{ issue.label }} :</span> <strong>{{ conditionIssueExclusiveSetName(issue) }}</strong></span>
+                    <template v-else>
+                      <span class="condition-expression"><span>{{ issue.label }} {{ issue.operator }}</span> <strong>{{ formatEffectNumber(issue.expected) }}</strong></span>
+                      <small>({{ formatEffectNumber(issue.actual) }})</small>
+                    </template>
                   </span>
                 </div>
               </DcFrostPanel>
@@ -6794,6 +6942,7 @@ onBeforeUnmount(() => {
                     <span>{{ effectDisplayName(effect) }}</span>
                   </span>
                 </section>
+                <ItemSpellModifierList v-if="conflict.existing" :modifiers="itemSpellModifiers(conflict.existing)" />
                 <section v-if="conflict.existing && itemSpecialEffects(conflict.existing).length" class="equipment-special-effects">
                   <span class="equipment-effects-title">Effets spéciaux</span>
                   <span v-for="special in itemSpecialEffects(conflict.existing)" :key="`${conflict.slotKey}-keep-special-${special.id}`" class="equipment-special-effect-row">
@@ -6805,11 +6954,11 @@ onBeforeUnmount(() => {
                   <span class="equipment-effects-title">Conditions</span>
                   <template v-if="itemPreviewConditionRows(conflict.existing).length">
                     <template v-for="condition in itemPreviewConditionRows(conflict.existing)" :key="`${conflict.slotKey}-keep-condition-${condition.id}`">
-                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }">
+                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied === true, failed: condition.satisfied === false }">
                         <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
                         <q-icon v-else name="rule" />
                         <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                        <small>({{ formatEffectNumber(condition.actual) }})</small>
+                        <small>({{ condition.actual === null ? '?' : formatEffectNumber(condition.actual) }})</small>
                       </span>
                       <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
                     </template>
@@ -6866,6 +7015,7 @@ onBeforeUnmount(() => {
                     <span>{{ effectDisplayName(effect) }}</span>
                   </span>
                 </section>
+                <ItemSpellModifierList :modifiers="itemSpellModifiers(conflict.item)" />
                 <section v-if="itemSpecialEffects(conflict.item).length" class="equipment-special-effects">
                   <span class="equipment-effects-title">Effets spéciaux</span>
                   <span v-for="special in itemSpecialEffects(conflict.item)" :key="`${conflict.slotKey}-replace-special-${special.id}`" class="equipment-special-effect-row">
@@ -6877,11 +7027,11 @@ onBeforeUnmount(() => {
                   <span class="equipment-effects-title">Conditions</span>
                   <template v-if="itemPreviewConditionRows(conflict.item).length">
                     <template v-for="condition in itemPreviewConditionRows(conflict.item)" :key="`${conflict.slotKey}-replace-condition-${condition.id}`">
-                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }">
+                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied === true, failed: condition.satisfied === false }">
                         <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
                         <q-icon v-else name="rule" />
                         <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                        <small>({{ formatEffectNumber(condition.actual) }})</small>
+                        <small>({{ condition.actual === null ? '?' : formatEffectNumber(condition.actual) }})</small>
                       </span>
                       <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
                     </template>
@@ -6956,6 +7106,7 @@ onBeforeUnmount(() => {
                   <span>{{ effectDisplayName(effect) }}</span>
                 </span>
               </section>
+              <ItemSpellModifierList :modifiers="itemSpellModifiers(candidate.existing)" />
               <section v-if="itemSpecialEffects(candidate.existing).length" class="equipment-special-effects">
                 <span class="equipment-effects-title">Effets spéciaux</span>
                 <span v-for="special in itemSpecialEffects(candidate.existing)" :key="`${candidate.slot.key}-replacement-special-${special.id}`" class="equipment-special-effect-row">
@@ -6967,11 +7118,11 @@ onBeforeUnmount(() => {
                 <span class="equipment-effects-title">Conditions</span>
                 <template v-if="itemPreviewConditionRows(candidate.existing).length">
                   <template v-for="condition in itemPreviewConditionRows(candidate.existing)" :key="`${candidate.slot.key}-replacement-condition-${condition.id}`">
-                    <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied, failed: !condition.satisfied }">
+                    <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied === true, failed: condition.satisfied === false }">
                       <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
                       <q-icon v-else name="rule" />
                       <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                      <small>({{ formatEffectNumber(condition.actual) }})</small>
+                      <small>({{ condition.actual === null ? '?' : formatEffectNumber(condition.actual) }})</small>
                     </span>
                     <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
                   </template>
@@ -7036,7 +7187,7 @@ onBeforeUnmount(() => {
     class="app-global-tooltip"
     :class="{ 'frost-tooltip': appTooltip.text.includes('\n'), 'is-rich': appTooltip.text.includes('\n') }"
     role="tooltip"
-    :style="{ left: `${appTooltip.x}px`, top: `${appTooltip.y}px` }"
+    :style="appTooltip.canonical ? undefined : { left: `${appTooltip.x}px`, top: `${appTooltip.y}px` }"
   >
     <img v-if="appTooltip.iconUrl" class="app-global-tooltip-icon" :src="appTooltip.iconUrl" alt="">
     <span

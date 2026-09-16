@@ -1,4 +1,6 @@
 import { compactText, normalizeText } from './catalog'
+import { CLASS_EQUIPMENT_SEARCH_ALIASES } from './equipmentSearchAliases'
+import { isEquipmentOfferExcluded } from './equipmentOfferPolicy'
 import type { AllocatableCharacteristic, BuildState, CatalogData, CatalogItem, Characteristic, ExoticBonus, ItemEffect, ItemSet } from './types'
 
 export interface BuildSlot {
@@ -49,8 +51,10 @@ export interface BuildConstraint {
   item: CatalogItem
 }
 
+interface EquipmentSearchTerm { normalized: string; compact: string }
+
 export interface EquipmentSearchIndex {
-  rows: Array<{ item: CatalogItem; normalized: string; compact: string }>
+  rows: Array<EquipmentSearchTerm & { item: CatalogItem; setAlias?: EquipmentSearchTerm; classAlias?: EquipmentSearchTerm }>
 }
 
 export interface EquipmentSlotResolution {
@@ -281,11 +285,34 @@ export function isBuildEquipment(item: CatalogItem): boolean {
   return itemCompatibleSlots(item).length > 0
 }
 
-export function createEquipmentSearchIndex(items: Record<string, CatalogItem>): EquipmentSearchIndex {
+export function createEquipmentSearchIndex(
+  items: Record<string, CatalogItem>,
+  itemSets: Record<string, ItemSet> = {},
+): EquipmentSearchIndex {
+  // Prepare each set once. Keystrokes use only these normalized terms, never
+  // a catalogue join or the spell catalogue. Shared terms stay index-local.
+  const aliases = new Map(Object.values(itemSets).map((set) => {
+    const character = CLASS_EQUIPMENT_SEARCH_ALIASES[set.id]
+    return [set.id, {
+      // Source caches may use another normalizer (e.g. œ). New aliases must
+      // normalize the real name with the same functions as the current query.
+      setAlias: { normalized: normalizeText(set.name), compact: compactText(set.name) },
+      classAlias: character ? { normalized: normalizeText(character.name), compact: compactText(character.name) } : undefined,
+      classMembers: character ? new Set(set.item_ids) : undefined,
+    }] as const
+  }))
   return {
     rows: Object.values(items)
       .filter(isBuildEquipment)
-      .map((item) => ({ item, normalized: item.name_norm || normalizeText(item.name), compact: item.compact || compactText(item.name) })),
+      .filter((item) => !isEquipmentOfferExcluded(item.id))
+      .map((item) => {
+        const alias = item.item_set_id ? aliases.get(item.item_set_id) : undefined
+        return {
+          item, normalized: item.name_norm || normalizeText(item.name), compact: item.compact || compactText(item.name),
+          setAlias: alias?.setAlias,
+          classAlias: alias?.classMembers?.has(item.id) ? alias.classAlias : undefined,
+        }
+      }),
   }
 }
 
@@ -302,7 +329,13 @@ export function searchEquipment(index: EquipmentSearchIndex, query: string, limi
   if (!normalized) return []
   const compactQuery = normalized.replace(/\s/g, '')
   return index.rows
-    .map((row) => ({ item: row.item, score: score(normalized, compactQuery, row.normalized, row.compact) }))
+    .map((row) => ({ item: row.item, score: Math.min(
+      score(normalized, compactQuery, row.normalized, row.compact),
+      // Four existing match tiers per source: any direct name match outranks
+      // a set alias, which outranks a class alias. Equal scores keep old sorting.
+      row.setAlias ? 4 + score(normalized, compactQuery, row.setAlias.normalized, row.setAlias.compact) : Infinity,
+      row.classAlias ? 8 + score(normalized, compactQuery, row.classAlias.normalized, row.classAlias.compact) : Infinity,
+    ) }))
     .filter((row) => Number.isFinite(row.score))
     .sort((a, b) => a.score - b.score || (b.item.level || 0) - (a.item.level || 0) || a.item.name.localeCompare(b.item.name, 'fr'))
     .slice(0, limit)
@@ -384,6 +417,21 @@ function addEffects(target: Map<number, number>, effects: ItemEffect[]): void {
   for (const effect of effects || []) {
     addEffect(target, effect)
   }
+}
+
+/** Pk / BonusSetItemCriterion: sum(max(equipped pieces per set - 1, 0)).
+ * Count equipment membership, not effect lines, complete sets or the largest set.
+ * See the semantic proof in ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md. */
+export function equippedSetBonusCount(items: CatalogItem[]): number {
+  const seenSets = new Set<number>()
+  let count = 0
+  for (const item of items) {
+    const setId = Number(item.item_set_id)
+    if (!Number.isFinite(setId) || setId <= 0) continue
+    if (seenSets.has(setId)) count += 1
+    else seenSets.add(setId)
+  }
+  return count
 }
 
 export function selectedSetBonuses(data: CatalogData, items: CatalogItem[]): BuildSetBonus[] {

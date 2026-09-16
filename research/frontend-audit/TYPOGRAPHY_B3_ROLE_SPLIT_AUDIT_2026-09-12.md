@@ -29,15 +29,10 @@ Les arrière-plans Liquid restent animés ; aucune modification de leur recette.
 
 Captures 1920×1040 :
 
-- [A — panneaux](D:/Temp/BuildPlanner-typography-b3-2026-09-12/A-build.png)
-- [B3 — panneaux](D:/Temp/BuildPlanner-typography-b3-2026-09-12/B3-build.png)
-- [A — Search et quick filters](D:/Temp/BuildPlanner-typography-b3-2026-09-12/A-search.png)
-- [B3 — Search et quick filters](D:/Temp/BuildPlanner-typography-b3-2026-09-12/B3-search.png)
+Comparaison inspectée : A/B3, panneaux et Search avec quick filters.
+Les résultats de mesure sont transcrits ci-dessous.
 
 Mesures complémentaires : 2560×1387 et 3840×2080.
-Helper hors repo : `D:/Temp/BuildPlanner-typography-b3-2026-09-12/compare.cjs`.
-Preuves détaillées dans ce même dossier : `measurements-{1920,2560,3840}.json`,
-`summary.json` et paires de crops Prospection.
 
 ## A et B3
 

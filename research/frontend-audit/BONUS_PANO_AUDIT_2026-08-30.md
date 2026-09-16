@@ -25,11 +25,9 @@ carte202, inset14 et fade32 mesurés inchangés ; aucun changement LPT ou métie
 Les cartes plus hautes que le viewport ne sont pas redimensionnées.
 À1920×1080 : overflow15/0 ; à1920×1800 :0/0. Parcours Tab intégral et inverse
 réussis sur chaque pile, cartes révélées, sortie sans piège, aucun ring parent.
-Capture complémentaire inspectée : `D:/Temp/BuildPlanner-edge-fade-canonical-bonus.png`.
 
 Ciblés79/79 et suite204/204, build/typecheck PASS, strict0,
-legacy691/dynamic14 inchangés ; boundaries/governance/diff PASS. Runner isolé :
-`D:/Temp/BuildPlanner-liquid-scroll-audit.cjs`. Aucun profil utilisateur modifié,
+legacy691/dynamic14 inchangés ; boundaries/governance/diff PASS. QA isolée. Aucun profil utilisateur modifié,
 Tauri existant conservé, Vite5175 redémarré seul pour recharger le package avec
 le garde DEV Sync/updater. Contrôle humain Tauri attendu ; pas de capture native.
 **COMPOSITION COVERED conservée**, aucun nouveau choix DA.
@@ -61,8 +59,6 @@ inset14 ; carte202, mini40×40, img32×32, fade32. Hauteurs553/380/490/487
 inchangées depuis la recertification wrap. LPT, matériaux, fragments,
 grayscale et actions métier préservés. Aucune donnée du build témoin changée.
 
-Runner reproductible isolé : `D:/Temp/BuildPlanner-c5-tab-20260908.js` ;
-capture inspectée : `D:/Temp/BuildPlanner-c5-bonus-20260908.png`.
 Les tests source protègent les deux opt-outs seulement ; UI valide rail et
 edge-fade, touches du viewport focalisé, molette/touch, reveal et garde-fous.
 Ciblés BuildPlanner59/59, suite194/194, build/typecheck PASS ; strict0,
@@ -107,9 +103,6 @@ lignes avec les CSS et fontes du package installé, dark/light, ainsi que les
 noms Conditions jusqu'à quatre lignes. Les tests Bonus/Conditions/registry
 restent verts, suite194/194, build/typecheck et validateurs verts, strict0,
 legacy691/dynamic14 inchangés. Aucune baseline/fingerprint/allowlist modifiée.
-Smokes isolés : `D:/Temp/BuildPlanner-wrap-rule-20260908.js`, captures
-`D:/Temp/BuildPlanner-wrap-bonus-20260908.png` et
-`D:/Temp/BuildPlanner-wrap-conditions-20260908.png`.
 Pas de nouvelle erreur JavaScript pendant le smoke ; les404 d'assets du pont
 navigateur existaient déjà et ne sont pas corrigés dans cette passe.
 
@@ -142,7 +135,6 @@ A : primitives/focus/fade32/fondations stables ; B : géométrie et métier loca
 validés ; C=0 / D=0 sur ce périmètre. Le sous-ensemble de tests ciblé passe47/47,
 suite187/187, build/strict/boundaries verts, legacy691/dynamic14. La restitution
 CSS du consommateur est protégée dans `tests/liquid-host-layering.test.ts`.
-Smokes reproductibles hors repo : `D:/Temp/BuildPlanner-search-rich-20260907/focus-repin-gate.js`.
 Tauri36232 actif ; aucune nouvelle capture optique WebView2 n'est revendiquée.
 La validation humaine de l'inset est antérieure et conservée.
 
@@ -205,9 +197,7 @@ Preuves : tests Bonus/scroll/layering et reproduction du focus dans
 PASS ; strict0, legacy691, dynamic14, aucune baseline/fingerprint/allowlist.
 Tauri PID36232/WebView2 actifs, Vite5175 répond200 ; aucune fenêtre native
 ciblable retournée par Computer Use cette passe, aucune preuve optique native
-nouvelle revendiquée. Artefacts QA hors repo dans
-`D:/Temp/BuildPlanner-search-rich-20260907` (`bonus-focus-pointer.png`,
-`bonus-focus-keyboard.png`, `bonus-bottom-after.png`, scripts de mesures).
+n’est revendiquée.
 
 ## Certification de référence — consommateurs edge-fade stables
 
@@ -285,8 +275,8 @@ Preuve sur le vrai frontend isolé 1920×1080/DPR1 : une URL d'effet (`pv.png`)
 retirée du cache mémoire QA déclenche la vraie branche Vue; cache restauré après
 mesure. Roboto12/700, line-height12, secondaire rgb(165,165,165) sombre et
 rgb(45,45,45) clair. Boîte du glyph4,3125×12 centrée dans18×18 (mesure, pas token).
-Captures `D:/Temp/bp-c2-final-dark.png` et `D:/Temp/bp-c2-final-light.png`
-inspectées : pas de rendu inattendu. L'arbre accessible ne contient pas `•`.
+Captures inspectées dans les deux thèmes : pas de rendu inattendu.
+L'arbre accessible ne contient pas `•`.
 Les cinq cartes, leurs hauteurs, les hosts et tous les libellés gardent leurs
 rectangles/contenus avant/après. Aucun build ou stockage utilisateur modifié.
 
@@ -343,8 +333,7 @@ Le centre vertical du glyphe ne bouge pas. Le delta horizontal−0,0078125px
 est inférieur à une unité de layout1/64px, conséquence de l'arrondi de centrage
 avec la largeur du poids700. Aucune compensation optique. Rectangles des cinq
 cartes, deux hosts et tous les wrappers32×32 identiques avant/après, dans les
-deux thèmes. Captures `D:/Temp/bp-c3-1-dark.png`, `bp-c3-2-dark.png` et
-`bp-c3-2-light.png` inspectées : aucun rendu inattendu.
+deux thèmes. Captures inspectées : aucun rendu inattendu.
 
 **C : aucun élément restant. D : aucun élément restant** dans le périmètre
 D1–D5/C1–C3 audité. Initiale, padding3, géométrie et métier restent B.
@@ -526,7 +515,7 @@ historiques sont conservés.
 ## B. Corpus et cas limites
 
 Catalogue audité :
-`C:\Users\Moufle\AppData\Local\DofusCompanionData\catalog\catalog.json`.
+`%LOCALAPPDATA%\DofusCompanionData\catalog\catalog.json`.
 SHA-256 : `2BC456E55B8FA70541F1C1E3A5A478BF59C6BFD39B2D9563A985B3A224F72569`.
 
 | Périmètre | Nombre |
@@ -997,19 +986,9 @@ perceptuellement dans la vraie fenêtre Tauri; D3 global reste ouvert.
 
 ### Pièces de mesure locales
 
-Dossier : `D:\Temp\BuildPlanner-bonus-pano-2026-08-30\`.
-`runtime-before.json`, `runtime-after.json`, `runtime-final.json`,
-`corpus-dom-198.json`, `corpus-dom-viewport-*.json`, `resize-measures.json`,
-`runtime-1280.json`, `counts-and-focus.json`, `dead-css-proof.json`,
-`interactions.json`, logs `baseline-*` / `final-*`,
-`final-validation-summary.md`.
 
-Corpus reproductible : `D:\Temp\bonus-pano-corpus-20260830.mts` / `.json` ;
-optimisation sur hauteurs mesurées :
-`D:\Temp\bonus-pano-measured-height-20260830.mts` / `.json`.
-L'instrumentation est temporaire, hors sources produit. Les mesures ne sont pas
-des baselines visuelles à promouvoir. Les IDs utiles et formules sont aussi
-conservés dans ce rapport pour ne pas dépendre uniquement de fichiers Temp.
+Les IDs utiles et les formules sont conservés dans ce rapport. Les mesures
+ne sont pas des baselines visuelles à promouvoir.
 
 ## H. Statut
 

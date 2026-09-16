@@ -1,5 +1,6 @@
 import type { AccentLevel, AccentProfile } from '@dofus-companion/ui'
 import type { SearchWeaponEffect } from './searchWeaponEffect'
+import type { ItemSpellModifierView } from './itemSpellModifierPresentation'
 
 /** Local rich-choice presentation, not a shared item-card contract. */
 export interface SearchRichEffect {
@@ -45,16 +46,21 @@ export interface SearchRichChoice {
   information: Array<{ id: string; label?: string; value: string; icon?: string }>
   weaponEffects: SearchWeaponEffect[]
   effects: SearchRichStat[]
+  // Dedicated description family; neither S1 nor ItemSpecialEffect.
+  spellModifiers?: ItemSpellModifierView[]
   // Only ItemSpecialEffect supplies a real name. Descriptive item effects
   // (e.g. granted titles) remain unnamed; never infer a name from their text.
   specialEffects: Array<{ id: string; name?: string; description: string; icon?: string }>
   conditionExpression: string
+  // Full evaluated state, independent of the failure-only compact signal.
+  // Unknown expressions remain traceable even when the compact renders nothing.
+  conditionValidity: boolean | null
   // Failures of the complete existing evaluator, with the candidate equipped.
   // Unlike leaf rows, these respect satisfied OR branches and unknown criteria.
   conditionFailures: Array<{ code: string; label: string; icon: string }>
   conditions: Array<{
     id: string; label: string; operator: string; expected: string; actual: string
-    satisfied: boolean; icon: string; joiner?: string
+    satisfied: boolean | null; icon: string; joiner?: string
   }>
   showConditionExpression: boolean
 }
@@ -65,10 +71,11 @@ export function searchWeaponInformation(rows: SearchRichChoice['information']): 
   return rows.map(row => row.label ? { ...row, label: row.label.replace(/\s*:\s*$/, '') } : { ...row })
 }
 
-/** Keep group syntax / unknown criteria visible in addition to existing
- * evaluated rows. No new evaluator or acquisition-condition normalization. */
+/** Preserve group syntax / unevaluable criteria for the complete projection.
+ * PO requires real inventory, so it must not be stripped as an evaluated stat.
+ * The compact renders only known failures, never this retained expression. */
 export function searchNeedsConditionExpression(expression: string): boolean {
   return /[()]/.test(expression) || Boolean(expression
-    .replace(/\b(?:CS|CI|CC|CA|CW|CV|CP|CM|PO|PL)\s*(?:>=|<=|!=|!|=|>|<)\s*-?\d+/g, '')
+    .replace(/\b(?:CS|CI|CC|CA|CW|CV|CP|CM|PL|Pk)\s*(?:>=|<=|!=|!|=|>|<)\s*-?\d+/g, '')
     .replace(/[&|\s]/g, ''))
 }

@@ -4,6 +4,13 @@ import type { SearchRichChoice } from './searchRichChoice'
 /** SC2 display slots only; the complete information model remains unchanged. */
 export const SEARCH_COMPACT_INFO_KEYS = ['cost', 'range', 'critical', 'casts'] as const
 
+/** Human decision 2026-09-14: cosmetic title 724 is omitted only in compact
+ * Search. The upstream projection namespaces ordinary effects as effect-ID,
+ * distinct from real ItemSpecialEffect spell-ID. Preserve source/detail data. */
+export function searchCompactSpecialEffects(rows: SearchRichChoice['specialEffects']) {
+  return rows.filter(row => row.id !== 'effect-724')
+}
+
 export function searchCompactCritical(value: string): string | null {
   return /^(\d+%) \(\+-?\d+ Dommages\)$/.exec(value)?.[1] ?? null
 }
@@ -25,12 +32,28 @@ export function searchCompactInformation(rows: SearchRichChoice['information']) 
   }).map((row, index) => ({ ...row, column: index + 1 }))
 }
 
+/** Human decision 2026-09-15, Search compact only. Exact case-sensitive tokens
+ * from the conditions audit; SG/Sd included by explicit follow-up decision.
+ * This projection does not evaluate, strip or satisfy a raw criterion. */
+export const SEARCH_COMPACT_HIDDEN_CONDITION_CODES: readonly string[] = Object.freeze([
+  'Qa', 'Qf', 'Qo', // quests / objectives
+  'Pa', 'Ps',       // alignment, never PS (sex)
+  'PJ', 'PK',       // jobs / kamas, never Pk (set bonuses)
+  'SG', 'Sd',       // calendar: display only, no clock/evaluation added
+  'BI', 'Sc', 'PX', // audited technical/contextual markers
+  'PN',            // character name: human-approved compact-only omission
+])
+
 /** SC2.5 temporary compact signal. Evaluation belongs to the existing engine;
  * unknown criteria are not successes, and never invent a compact failure.
  * Deduplicate by the evaluator's business code, keeping first appearance. */
-export function searchCompactConditions(choice: Pick<SearchRichChoice, 'conditionFailures'>) {
+export function searchCompactConditions(choice: Pick<SearchRichChoice, 'conditionFailures'> & Partial<Pick<SearchRichChoice, 'id'>>) {
   const seen = new Set<string>()
   const failures = choice.conditionFailures.filter(failure => {
+    if (SEARCH_COMPACT_HIDDEN_CONDITION_CODES.includes(failure.code)) return false
+    // Human decision 2026-09-16: map context is not part of this build.
+    // Scope is the audited Réanimée only; preserve Pm and all full-model data.
+    if (choice.id === 19105 && failure.code === 'Pm') return false
     if (seen.has(failure.code)) return false
     seen.add(failure.code)
     return true

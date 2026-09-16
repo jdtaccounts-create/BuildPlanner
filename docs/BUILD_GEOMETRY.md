@@ -238,31 +238,13 @@ restaient au SHA Git a15419b… Cette installation est maintenant remplacée.
 Cette ancienne installation était une exception **TEMPORAIRE DEV/QA ONLY** :
 elle n'est plus active. Son manifest reste uniquement une preuve externe.
 
-## Artefacts temporaires explicites
+## Statut des instruments de validation
 
-Preuves externes du package local (hors dépôt) :
-- `dofus-companion-ui-0.1.1.tgz`
-- `LOCAL_UI_VALIDATION.json`
-
-Runners et captures externes de validation (hors dépôt) :
-- `bp-local-ui-identity.cjs`
-- `bp-canonical-runtime.cjs`, `bp-canonical-runtime.json`
-- `bp-covered-canonical-runtime.cjs`, `bp-covered-canonical-runtime.json`
-- `bp-canonical-test-reporter.mjs`
-- `bp-canonical-validator-before.json`, `bp-canonical-validator-delta.mjs`
-- `bp-canonical-preservation-baseline.json`, `bp-canonical-preservation-check.cjs`
-- `bp-canonical-1920-equipped.png`, `bp-canonical-1920-search.png`
-- `bp-canonical-1921-equipped.png`, `bp-canonical-1921-search.png`
-- `bp-canonical-2560-equipped.png`, `bp-canonical-2560-search.png`
-- `bp-canonical-3840-equipped.png`, `bp-canonical-3840-search.png`
-- `bp-covered-1920-conditions.png`, `bp-covered-1920-library.png`
-- `bp-covered-2560-conditions.png`, `bp-covered-2560-library.png`
-- `bp-covered-3840-conditions.png`, `bp-covered-3840-library.png`
-
-Ils ne sont pas des dépendances produit. Après le vrai repin et ses contrôles,
-l'archive et ces helpers de QA pourront être retirés sous
-autorisation appropriée ; aucune suppression faite ici. Les anciens témoins
-V0→V5 restent des preuves historiques distinctes.
+Le package local provisoire, les helpers, mesures brutes et captures ponctuelles
+ne sont pas des dépendances produit. Leur conservation n'est plus nécessaire
+après le repin canonique. Les contrats,
+résultats chiffrés et limites de validation sont conservés dans ce document et
+les audits datés V0→V5 ; les tests Geometry restent les protections actives.
 
 ## Classification et sortie
 

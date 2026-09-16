@@ -223,22 +223,17 @@ centrage historique snap : marge16/15 ; à1903 :8/7 ;1889 :1/0 ;1888 :0/0 ;
   positif/négatif/exclusion, clic/Entrée/Espace, focus, roue+detent,
   interop détaillé/quick et pagination72→144. Aucune exception JS nouvelle.
 
-Preuves hors repo : `bp-geometry-v1-runtime.json` (mesures/flows),
-`bp-v1-detail.json` (header, dark/light, petits seuils), runners voisins
-`.cjs`. Les deux erreurs initiales du complément étaient des erreurs de sonde
+Les mesures/flows, header, dark/light et petits seuils ont été contrôlés en QA.
+Les deux erreurs initiales du complément étaient des erreurs de sonde
 (clic dans zone transparente ; thème sans dataset racine), corrigées dans la
 sonde uniquement. Le dernier passage dark/light et seuils réussit.
 
-Captures1920 exportées :
+Témoins1920 inspectés lors de la QA :
 
-- A : `bp-v1-equipped.png` (16 slots équipés).
-- B : `bp-v1-center.png`.
-- C : `bp-v1-left.png`, `bp-v1-right.png`.
-- D : `bp-v1-search.png` (51 rapides permanents).
-- E : `bp-v1-detailed.png` (détaillé52 + rapides51).
-- F/G/H/I/J : `bp-v1-positive.png`, `bp-v1-negative.png`,
-  `bp-v1-excluded.png`, `bp-v1-zero.png`, `bp-v1-long.png` dans le même dossier.
-- Focus : `bp-v1-focus.png`, `bp-v1-light-focus.png`.
+- A :16 slots équipés ; B : centre ; C : panneaux gauche/droit.
+- D : Search avec51 rapides permanents ; E : détaillé52 + rapides51.
+- F/G/H/I/J : valeurs positive/négative, exclusion, zéro et valeur longue.
+- Focus dans les deux thèmes.
 
 Tauri DEV lancé directement avec `VITE_BONUS_PANO_SURFACE_COMPARISON=1`,
 garde-fou Sync/updater conservé ; Vite5175 et BuildPlanner desktop laissés ouverts.

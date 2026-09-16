@@ -11,6 +11,22 @@ const projectRoot = resolve(import.meta.dirname, '..')
 const read = (path: string) => readFileSync(resolve(projectRoot, path), 'utf8')
 const commonCss = readFileSync(fileURLToPath(import.meta.resolve('@dofus-companion/ui/styles.css')), 'utf8')
 
+const searchCoverageRows = [
+  ['Search Item Card — Search globale et par slot', 'COMPOSITION COVERED'],
+  ['Search global / choix / filtres, hors Search Item Card certifiée', 'NON COVERED'],
+] as const
+
+function assertSearchCoverageScope(document: string) {
+  // Check the status cells, not a historical sentence or a mention in the proof
+  // column: the human-certified card must not implicitly certify all of Search.
+  const rows = document.split('\n').filter(line => line.startsWith('|')).map(line => line.split('|').map(cell => cell.trim()))
+  for (const [scope, expected] of searchCoverageRows) {
+    const matches = rows.filter(cells => cells[1] === scope)
+    assert.equal(matches.length, 1, `${scope}: one unambiguous status row required`)
+    assert.equal(matches[0][2], expected, scope)
+  }
+}
+
 test('the common package stays independent and the catalogue host is only an integration', () => {
   const main = read('src/main.ts')
 
@@ -51,7 +67,7 @@ test('Conditions keeps its existing COVERED identities after stable edge-fade re
   assert.ok(status.includes('EDGE_FADE_CONSUMERS_CERTIFICATION_2026-09-05.md'))
 })
 
-test('Bonus Pano complete A/B audit is COVERED after generic selector ownership correction, without promoting Search', () => {
+test('Bonus Pano complete A/B audit is COVERED after generic selector ownership correction, without promoting Search globally', () => {
   const markers = BUILDPLANNER_COVERED_CONTRACTS.map(({ consumerId, marker }) => `${consumerId} ${marker}`).join('\n')
   assert.doesNotMatch(markers, /search-results-scroll-viewport|equipment-choice-card/)
   const bonus = BUILDPLANNER_COVERED_CONTRACTS.filter(({ consumerId }) => consumerId.startsWith('bonus-pano-'))
@@ -68,7 +84,7 @@ test('Bonus Pano complete A/B audit is COVERED after generic selector ownership 
     assert.equal(count, occurrence.contractId === 'scroll-area' ? 1 : 2, `${occurrence.consumerId}: both stacks must participate`)
   }
   const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
-  assert.match(status, /\| Recherche \/ choix \/ cartes d'équipement \| EXPERIMENTAL \/ CANDIDAT — NON COVERED \|/)
+  assertSearchCoverageScope(status)
   assert.match(status, /\| Bonus Pano \| COMPOSITION COVERED \|/)
   const audit = read('research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md').split('## Journal historique')[0]
   assert.match(audit, /C2 fermé — fallback typographique neutre/)
@@ -82,6 +98,18 @@ test('Bonus Pano complete A/B audit is COVERED after generic selector ownership 
   assert.match(audit, /Attribution corrigée — enregistrement COMPOSITION COVERED/)
   assert.match(audit, /covered-contract-local-override/)
   assert.match(audit, /D : aucun élément restant/)
+})
+
+test('Search status guard rejects global promotion, card demotion and missing or conflicting scope rows', () => {
+  const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
+  assert.doesNotThrow(() => assertSearchCoverageScope(status))
+  for (const [scope, expected] of searchCoverageRows) {
+    const row = `| ${scope} | ${expected} |`
+    const wrong = expected === 'NON COVERED' ? 'COMPOSITION COVERED' : 'NON COVERED'
+    assert.throws(() => assertSearchCoverageScope(status.replace(row, `| ${scope} | ${wrong} |`)), assert.AssertionError)
+    assert.throws(() => assertSearchCoverageScope(status.split('\n').filter(line => !line.startsWith(row)).join('\n')), assert.AssertionError)
+    assert.throws(() => assertSearchCoverageScope(`${status}\n| ${scope} | ${wrong} | conflicting declaration |`), assert.AssertionError)
+  }
 })
 
 test('Bonus Pano item initial uses canonical text in both themes with structural centering and unchanged padding', async () => {

@@ -60,9 +60,6 @@ matériau, icône, permission de wrap ou boîte de layout n'est corrigé.
 La préparation des captures attend le rendu après les sondes DOM ; une première
 capture B4 transitoire incomplète a été remplacée, pas interprétée comme produit.
 
-Preuves et helpers hors repo : `D:/Temp/BuildPlanner-typography-b5-2026-09-12/` :
-`compare.cjs`, `measurements-{1920,2560,3840}.json`, `summary.json`,
-`summarize.cjs`, `evidence.cjs`, captures B4/B5 et sondes Prospection.
 
 ## PROFILE_B5 / projection
 
@@ -246,13 +243,8 @@ stratégie de cette exception restent humaines ; aucun standard n'est décidé i
 
 ## Captures comparatives1920×1040
 
-| Scène | B4 | B5 |
-| --- | --- | --- |
-| Panneaux | [B4](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B4-build.png) | [B5](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B5-build.png) |
-| Search + quicks | [B4](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B4-search.png) | [B5](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B5-search.png) |
-| Bibliothèque | [B4](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B4-library.png) | [B5](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B5-library.png) |
-| Renommer | [B4](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B4-name-dialog.png) | [B5](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B5-name-dialog.png) |
-| Conditions | [B4](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B4-conditions.png) | [B5](D:/Temp/BuildPlanner-typography-b5-2026-09-12/B5-conditions.png) |
+Comparaison B4/B5 inspectée : panneaux, Search/quicks, Bibliothèque,
+Renommer et Conditions. Les résultats sont transcrits dans cet audit.
 
 ## VALIDATION / GIT
 

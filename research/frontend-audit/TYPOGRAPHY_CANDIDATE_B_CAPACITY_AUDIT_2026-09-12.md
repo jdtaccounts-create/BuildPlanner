@@ -32,10 +32,6 @@ modifié. Les styles du prototype ont été restaurés dans chaque contexte isol
   bornes et consumers. Résultat utile pour distinguer capacité et domaine ; preuves
   critiques relues par le main, qui a réalisé les mesures et l'intégration.
 
-Preuves détaillées et helper reproductible hors dépôt :
-`D:\Temp\BuildPlanner-typography-capacity-2026-09-12\` :
-`compare.cjs`, `measurements-1920.json`, `measurements-2560.json`,
-`measurements-3840.json`, `summary.json`, six captures A/B/C.
 
 ## NUMERIC_TRACKS — contrats et consumers
 
@@ -178,11 +174,8 @@ Toutes à 1920×1040, mêmes données/cadrages ; seuls les métriques/poids de t
 et, pour C, les pistes autorisées changent. Les matériaux animés peuvent être
 à des phases différentes, sans modification de leurs paramètres.
 
-| Variante | Build / panneaux | Search / quick |
-| --- | --- | --- |
-| A — référence | [A build](D:/Temp/BuildPlanner-typography-capacity-2026-09-12/A-build.png) | [A Search](D:/Temp/BuildPlanner-typography-capacity-2026-09-12/A-search.png) |
-| B — brute | [B build](D:/Temp/BuildPlanner-typography-capacity-2026-09-12/B-build.png) | [B Search](D:/Temp/BuildPlanner-typography-capacity-2026-09-12/B-search.png) |
-| C — pistes 36/44/40 | [C build](D:/Temp/BuildPlanner-typography-capacity-2026-09-12/C-build.png) | [C Search](D:/Temp/BuildPlanner-typography-capacity-2026-09-12/C-search.png) |
+Comparaison inspectée sur Build et Search : A référence, B brute et
+C avec pistes36/44/40. Les capacités mesurées sont transcrites dans cet audit.
 
 A offre davantage de blanc autour des relevés. B rend les données plus présentes
 mais sa valeur quick négative est serrée/coupée et les extrémités contractuelles
@@ -248,8 +241,8 @@ clipping ». Le cas 3840 existe déjà dans A ; le 2560 est nouvellement exposé
 par Data19. La sonde suggère 2px de débordement d'encre dans C à 3840.
 Les autres occurrences signalées ne sont pas toutes certifiées pixel par pixel.
 Search, dont le texte n'a pas le même clipping caché, n'est pas marqué coupé
-par cette sonde. Les paires `*-Prospection-clipped.png` / `*-visible-probe.png`
-sont conservées dans le dossier de preuves.
+par cette sonde. Les paires Prospection avec/sans clip ont été comparées
+lors de cette mesure.
 
 EXTREME_PROBE : `É À Ç` à14/700 a une encre de16px pour une line-box14 dans
 la sonde. Ce cas est distinct du corpus réel ci-dessus. **Aucune line-box n'a

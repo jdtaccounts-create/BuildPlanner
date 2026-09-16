@@ -2,11 +2,13 @@
 import { DcColoredFrost } from '@dofus-companion/ui'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type CSSProperties } from 'vue'
 import type { SearchRichChoice } from '../compositions/searchRichChoice'
-import { searchCompactConditions, searchCompactGrid, searchCompactInformation } from '../compositions/searchCompactCard'
+import { searchCompactConditions, searchCompactGrid, searchCompactInformation, searchCompactSpecialEffects } from '../compositions/searchCompactCard'
+import ItemSpellModifierRows from './ItemSpellModifierRows.vue'
 
 const props = defineProps<{ choice: SearchRichChoice }>()
 const emit = defineEmits<{ equip: []; openSet: [setId: number] }>()
 const compactInformation = computed(() => searchCompactInformation(props.choice.information))
+const compactSpecialEffects = computed(() => searchCompactSpecialEffects(props.choice.specialEffects))
 const conditionSummary = computed(() => searchCompactConditions(props.choice))
 const infoGrid = ref<HTMLElement | null>(null)
 const infoGridStyle = shallowRef<CSSProperties>({})
@@ -105,11 +107,16 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
           </div>
         </div>
       </section>
-      <section v-if="choice.specialEffects.length" class="search-rich-card__section" aria-label="Effets spéciaux">
+      <section v-if="choice.spellModifiers?.length" class="search-rich-card__section" aria-label="Modificateurs de sorts">
+        <div class="search-rich-card__section-content">
+          <ItemSpellModifierRows :modifiers="choice.spellModifiers" @click.stop="emit('equip')" />
+        </div>
+      </section>
+      <section v-if="compactSpecialEffects.length" class="search-rich-card__section" aria-label="Effets spéciaux">
         <div class="search-rich-card__section-content">
           <!-- Named ItemSpecialEffect uses the existing game spell asset.
-               Ordinary effect724 stays unnamed/unmodified. -->
-          <template v-for="special in choice.specialEffects" :key="special.id">
+               Title 724 is omitted by the compact projection, not from data. -->
+          <template v-for="special in compactSpecialEffects" :key="special.id">
             <p v-if="special.name !== undefined" class="search-rich-card__special-name">
               <img v-if="special.icon" :src="special.icon" alt="" aria-hidden="true">
               <span>{{ special.name }}</span>
@@ -131,6 +138,12 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
 </template>
 
 <style scoped>
+/* Human-specified class-modifier experiment inherits SC1's physical size.
+   Data weight/line-box/pigments remain owned by the shared row. */
+.search-rich-card :deep(.item-spell-modifier.item-spell-modifier--resolved) {
+  font-size: var(--dc-type-body-size);
+}
+
 /* B5-SC1 — human-authorized, reversible Search-only visual experiment.
    Card data uses the already projected physical 12px size and Data 18px
    line-box, with real Bold700. This is NOT a new DS role or a COVERED claim.

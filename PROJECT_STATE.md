@@ -1,9 +1,659 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 13 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 16 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Clôture technique catalogue / Search / documentation — 16 septembre 2026.**
+  **CATALOG_AUDIT_RESOLUTION = 4093 / 4093 ; UNRESOLVED = 0.**
+  Offre = **3759 RESOLVED_KEEP** ; **334 RESOLVED_EXCLUDED_SOURCE_ONLY**.
+  Recalcul depuis le catalogue courant et le vrai index :3759+334=4093,
+  aucun doublon/manquant/chevauchement ;334/334 anciens IDs hydratables.
+  Source complète21776, SHA61169e5d…c1f21 ; les4093 sont le seul périmètre
+  d'équipements audité, pas une certification d'obtenabilité live.
+  **EQUIPMENT_OFFER_POLICY_ARCHITECTURE = PASS** : huit cohortes explicites,
+  lookup Set unique, uniquement à l'entrée de l'offre ; aucune refonte produit.
+  Test documentaire stale corrigé : il gelait l'ancienne ligne fusionnant
+  Search et ses cartes. Deux statuts distincts et des sentinelles protègent
+  désormais **Search Item Card COMPOSITION COVERED / Search global NON COVERED**.
+  Les B restent LOCAL JUSTIFIÉ ; aucune promotion supplémentaire.
+  [Preuves de clôture, tests et limites](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#catalog_technical_closure_2026_09_16).
+  Ciblés **152/152**, suite complète **368/368**, build/typecheck,
+  validate/strict0 et boundaries PASS ; legacy698/dynamic30 inchangés.
+  **VISUAL_DELTA = NONE pour cette passe tests/docs uniquement.** Aucun rendu
+  ni nouvelle validation humaine nécessaire ; les réserves historiques non
+  explicitement levées ne sont pas validées rétroactivement.
+  PA/Wabbit, contraste light, tooltips riches/consumers dérivés et autres
+  dettes frontend hors catalogue restent séparés. Aucun nouveau sujet lancé.
+  **DOCUMENTATION_DRIFT_PENDING = OUI** : roadmap utilisateur byte-identical,
+  clôture documentaire totale non revendiquée. Aucun staging/commit/push.
+  **NEXT = décision humaine sur un checkpoint Git borné**, avec autorisation
+  fraîche et ownership explicite des fichiers ; aucun checkpoint commencé.
+
+## Passe précédente — exclusion finale7913 (NEXT supersédé ci-dessus)
+
+- **7913 — exclusion finale d'offre, décision humaine du 16 septembre 2026.**
+  Le Diviseur (MJ), alias anglais Animagi (GM), rejoint uniquement la liste
+  déterministe `FINAL_CATALOG_OFFER_EXCLUDED_IDS` de la politique locale.
+  Destination MJ/GM fortement corroborée ; aucune stat, aucun dégât ni autre
+  effet build démontré ; accessibilité joueur non prouvée. Aucune règle dynamique.
+  **Offre3760 →3759 : retrait exact {7913}, aucun ajout.** Catalogue source et
+  résolution par ID conservés, y compris anciens builds/bibliothèque/partages.
+  **RESOLVED_KEEP =3759 ; RESOLVED_EXCLUDED_SOURCE_ONLY =334 ; UNRESOLVED =0.**
+  **CATALOG_AUDIT_RESOLUTION = 4093 / 4093** ;3759+334=4093, sans chevauchement
+  ni manquant. Ce périmètre d'équipements n'est pas le catalogue entier de21776.
+  [Clôture du registre, preuves et limites](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#final_catalog_offer_decision_2026_09_16).
+  **VISUAL_DELTA = OFFER_ONLY** : « Le Diviseur » et « Animagi » ne proposent
+  aucun résultat. Aucun composant/CSS/carte/condition/alias/tooltip modifié.
+  Search Item Card COMPOSITION COVERED conservée ; Search global NON COVERED.
+  Les validations humaines OS/Pm et les wordings OS/Pk acquis restent conservés.
+  Ciblés offre/policy35/35 ; suite365/366, seul documentaire stale préexistant
+  `tests/ui-runtime-certification.test.ts:71`, reproduit avant cette modification.
+  Build/typecheck, validate/strict0, boundaries PASS ; legacy698/dynamic30.
+  UI, catalogue/hash61169e5d…c1f21, roadmap et autres changements locaux préservés.
+  DOCUMENTATION_DRIFT_PENDING OUI maintenu ; aucun staging/commit/push.
+  **NEXT = passe de clôture globale**, non démarrée, sans checkpoint Git autorisé.
+
+## Passe précédente — OS/Pm et wording Conditions (NEXT supersédé ci-dessus)
+
+- **OS / Pm — implémentation bornée locale, décision humaine du 16 septembre 2026.**
+  `OS=<setId>` évalue les neuf slots occupés équivalents aux positions client
+  **0–7 +15** : weapon,hat,cloak,amulet,ring1,ring2,belt,boots,shield.
+  Vides autorisés ; sans panoplie/autre panoplie = échec. Dofus1–6 et pet
+  (Dofus,trophées,familiers,montiliers,montures) libres. Aucun minimum de pièces.
+  Contexte existant après simulation/remplacement, sans exception par ID Ankarton.
+  True/false/null et AND/OR préservés ; Danger/aria existants seulement sur échec.
+  `Pm` reste brut/structuré et inconnu ; masquage compact limité à **19105**,
+  sans contexte carte ni satisfaction forcée. Les neuf objets restent proposés.
+  **3750 →3759 RESOLVED_KEEP ; 10 →1 UNRESOLVED ; 333 exclus source-only.**
+  **Offre3760 inchangée**, différence d'ensemble vide ;3759+1+333=4093,
+  aucun doublon/manquant. Seul **7913**, inchangé, reste unresolved.
+  [Décision, sémantique et preuves OS/Pm](research/frontend-audit/ITEM_CONDITIONS_SAFE_FIX_2026-09-15.md#os_pm_implementation_2026_09_16).
+  Ciblés60/60 ; suite358/359, seul documentaire stale préexistant
+  `tests/ui-runtime-certification.test.ts:71`, reproduit avant modification.
+  Build/typecheck, validate/strict0, boundaries PASS ; legacy698/dynamic30.
+  Tauri/WebView2 : six scénarios réels vérifiés, aucun message runtime nouveau.
+  QA isolée72 cas : Search globale/par slot ×dark/light ×1920/2560/3840,
+  aucun overflow/bloc vide,0 fraction sur288 métriques de carte,0 erreur JS.
+  Témoins : Broche Ankarton seule ; +Chapeau Pointu629 = Danger ;
+  +Dofus694/trophée12622/pet1711/monture33001 = aucun nouveau Danger ;
+  Réanimée19105 = null conservé, aucun bloc Conditions/trou résiduel.
+  Tauri/Vite5175 laissés ouverts sur Ankarton avec la coiffe hors set.
+  Témoins temporaires sans sauvegarde automatique du brouillon, sans Sync/update,
+  via hôte de QA hors repo ; aucun contrôle souris/clavier du bureau.
+  **Validation humaine acquise le 16 septembre 2026** : OS Ankarton, masquage
+  Pm sur19105 et projection modale `Panoplie exclusive : Ankarton` validés.
+  Le wording Pk existant `Bonus de panoplie < 3 (3)` est conservé volontairement.
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = NON** pour ces seuls deltas Conditions.
+  Search Item Card garde son jalon COMPOSITION COVERED ; aucune nouvelle
+  certification globale Search, aucun CSS/composant changé.
+  UI, catalogue/hash61169e5d…c1f21, roadmap et travail local hors ownership préservés.
+  DOCUMENTATION_DRIFT_PENDING OUI maintenu. Aucun staging/commit/push.
+  **NEXT = décision humaine sur7913**, après son audit final read-only.
+  Aucun retrait ni reclassement appliqué :7913 reste le seul UNRESOLVED.
+
+## Passe précédente — PN (NEXT supersédé ci-dessus)
+
+- **PN — masquage compact appliqué, décision humaine du 15 septembre 2026.**
+  Les cinq IDs **2154,2155,2156,6713,8575** restent proposés. Seul le code exact
+  `PN` rejoint la politique d'affichage de Search compact : ni texte, ni Danger,
+  ni aria PN, ni bloc/séparateur vide. Critères bruts et arbre conservés ; aucune
+  modification de parsing/évaluation, aucun `null` forcé à `true`.
+  Le registre démontre que PN était leur seul blocage restant (BI déjà masqué).
+  **3745 →3750 RESOLVED_KEEP ; 15 →10 UNRESOLVED ; 333 exclus source-only.**
+  **Offre3760 inchangée**, différence d'ensemble vide ;3750+10+333=4093,
+  aucun doublon/manquant. Reste **8 OS +1 Pm +7913** ; aucun de ces cas modifié.
+  [Décision et preuves PN](research/frontend-audit/ITEM_CONDITIONS_SAFE_FIX_2026-09-15.md#pn_compact_decision_2026_09_15).
+  Ciblés54/54 ; suite352/353, seul documentaire stale préexistant
+  `tests/ui-runtime-certification.test.ts:71`, reproduit avant modification.
+  Build/typecheck, validate/strict0, boundaries PASS ; legacy698/dynamic30.
+  Dix cartes dark/light : mêmes textes, aria, blocs et rectangles, aucune erreur
+  runtime nouvelle, aucun overflow/gap fantôme. PN était déjà inconnu/silencieux ;
+  aucune nouvelle validation visuelle requise pour ce seul masquage.
+  Search Item Card COMPOSITION COVERED conservée ; aucun CSS/composant modifié.
+  Catalogue/hash61169e5d…c1f21, UI, roadmap et travail local hors ownership préservés.
+  DOCUMENTATION_DRIFT_PENDING OUI maintenu. Aucun staging/commit/push.
+  **NEXT = OS/Pm**, sous mandat humain distinct, **non démarré**.7913 reste hors lot.
+
+## Passe précédente — 18 derniers cas hors Conditions (NEXT supersédé ci-dessus)
+
+- **18 DERNIERS CAS HORS CONDITIONS — décisions appliquées localement, 15 septembre 2026.**
+  Gate exact : **Flûte de Sarr Ys = 8627** ; 8927 est Dagues Eudin, inchangé.
+  Quatre nouveaux KEEP : **2341,2361,8627,9627**. Treize retraits explicitement
+  listés dans la politique d'offre ; six contreparties normales déjà KEEP
+  conservées, dont13245. **7913 reste UNRESOLVED et proposé**, faute de paire
+  normale démontrée. Aucune correction1175/38 ni modification des armes extrêmes.
+  Offre **3773 →3760**,13 retraits sans ajout ; **3745 KEEP +15 UNRESOLVED =3760**,
+  **333 exclus source-only**, tous hydratables ; total4093 sans doublon/perte.
+  Reste exactement **14 Conditions +7913**. Catalogue21776/hash61169e5d…c1f21,
+  453 montures/familiers et31 Outils/Pioches conservés.
+  [Décisions, paires et preuves](research/frontend-audit/ITEM_CATALOG_LAST18_DECISION_2026-09-15.md).
+  Ciblés32/32 ; suite350/351, seul documentaire stale préexistant
+  `tests/ui-runtime-certification.test.ts:71`. Build/typecheck, validate/strict0,
+  boundaries PASS ; legacy698/dynamic30 inchangés, aucune baseline modifiée.
+  **VISUAL_DELTA = OFFER_ONLY** ; aucun changement de carte, Conditions,
+  stats, alias, tooltip ou UI. Search Item Card COMPOSITION COVERED conservé,
+  Search global NON COVERED. Vite5175 sert la politique ; Tauri reste actif.
+  **NEXT : retour humain Search** : Flûte8627 présente, Bague du hibou9919
+  absente, Canne Hassukre13245 présente/13063 absente, Arc de Mulic Bere2361 présent.
+  Ne pas démarrer les14 Conditions ni trancher7913. Roadmap/UI/AppData et
+  changements préexistants hors ownership préservés ; drift OUI maintenu.
+  Aucun staging/commit/push.
+
+## Passe précédente — 18 items sans bénéfice build (NEXT supersédé ci-dessus)
+
+- **18 ITEMS SANS BÉNÉFICE BUILD — exclusions humaines appliquées localement, 15 septembre 2026.**
+  Liste explicite `EMPTY_EFFECTS_OFFER_EXCLUDED_IDS` dans la politique d'offre
+  existante ; aucune règle générale par absence de stats/dégâts, nom ou type.
+  Offre **3791 → 3773**, exactement les18 retraits autorisés, aucun ajout.
+  **3741 RESOLVED_KEEP +32 UNRESOLVED =3773** ; **320 exclus source-only**,
+  tous encore résolvables/hydratables. Population4093 sans chevauchement ni perte.
+  Reste **14 conditions +18 autres** ; aucune autre population reclassée.
+  Catalogue21776/hash61169e5d…c1f21 inchangé ;302 exclusions précédentes,
+  453 montures/familiers et31 Outils/Pioches conservés sans changement.
+  [Décision,18 IDs et preuves](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#empty_effects_offer_decision_2026_09_15).
+  Ciblés d'offre26/26 ; suite344/345 : seul test documentaire stale préexistant
+  `tests/ui-runtime-certification.test.ts:71`. Build/typecheck, validate/strict0,
+  boundaries PASS ; legacy698/dynamic30 inchangés, aucune baseline modifiée.
+  **VISUAL_DELTA = OFFER_ONLY** : aucun composant/CSS/layout de carte modifié.
+  Vite5175 sert la nouvelle politique ; Tauri actif, sans contrôle du bureau.
+  **NEXT : retour humain sur l'absence de « Cape Banale » et « Pandaclier »
+  dans Search**, sans ouvrir d'autre population catalogue.
+  Search Item Card conserve son jalon COMPOSITION COVERED ; Search global NON COVERED.
+  Roadmap/UI/AppData et autres changements locaux préservés ;
+  DOCUMENTATION_DRIFT_PENDING OUI maintenu. Aucun staging/commit/push.
+
+## Passe précédente — conditions non-build et16 items (NEXT supersédé ci-dessus)
+
+- **CONDITIONS NON-BUILD + 16 ITEMS TECHNIQUES — décision appliquée localement, 15 septembre 2026.**
+  Search compact masque uniquement Qa/Qf/Qo, Pa/Ps, PJ/PK, SG/Sd et BI/Sc/PX.
+  **SG/Sd : option 1 explicitement autorisée**, projection compacte seulement.
+  Moteur, données, parsing, AND/OR et true/false/null inchangés ; aucune condition
+  inconnue déclarée satisfaite. PG/PS validés humainement, Pk et PO conservés.
+  Neuf KEEP parmi les16 ; sept retraits exacts :9396,15157,15660,18145,18146,19639,19641.
+  Offre **3798 →3791**, zéro ajout ; catalogue21776/hash61169e5d…c1f21 inchangé.
+  **3741 RESOLVED_KEEP +50 UNRESOLVED =3791** ;302 exclus source-only,
+  tous hydratables ; total4093 sans chevauchement ni perte.
+  Les28 nouveaux KEEP sont résolus pour l'offre/compact selon la décision,
+  pas par décodage ou évaluation des critères non-build. Parmi les16, PN reste
+  ouvert sur2154/2155/2156/8575 malgré leur conservation pour stats/dégâts.
+  Reste conditions :5 PN,8 OS,1 Pm ;36 autres unresolved strictement préservés.
+  [Politique, listes et preuves](research/frontend-audit/ITEM_CONDITIONS_SAFE_FIX_2026-09-15.md#conditions-non-build-et-tri-des16--décision-du15-septembre-2026).
+  Ciblés69/69 ; suite340/341, seul test documentaire stale préexistant
+  `tests/ui-runtime-certification.test.ts:71`. Build/typecheck, validate/strict0,
+  boundaries PASS ; legacy698/dynamic30 inchangés, aucune baseline modifiée.
+  QA isolée36 témoins avant/après, dark/light ×1920/2560/3840 : mêmes textes
+  et rectangles,0 fraction/overflow/bloc vide,32 captures byte-identical sur36.
+  Aucun nouveau warning/erreur JS ; sept recherches exclues désormais absentes.
+  Aucun CSS/DOM de carte modifié ; jalon Search Item Card COMPOSITION COVERED
+  conservé, Search global NON COVERED. Aucun contrôle du bureau ni Sync lancé.
+  **NEXT : validation humaine du delta d'offre dans Tauri**, avec Fléau,
+  Banana Cape, Scalpel de Bworknroll et Enutrofion/Chapeau de la Mariée.
+  HUMAN_VISUAL_VALIDATION_REQUIRED OUI pour les résultats Search modifiés.
+  Roadmap/UI/AppData et autres changements locaux préservés ; drift OUI maintenu.
+  Aucun staging/commit/push ; aucune autre population à traiter dans cette passe.
+
+## Passe précédente — conditions sûres (NEXT supersédé ci-dessus)
+
+- **CONDITIONS SÛRES — correction bornée locale, 15 septembre 2026.**
+  PG lit la classe existante, PS le sexe existant (homme0/femme1), sans nouvelle
+  source d'état ni confusion avec Ps. True/false/null conservés jusqu'au modèle
+  Search ; inconnu n'est ni satisfied ni failed. Dix expressions de quête
+  conservées, dont sept auparavant vidées ; aucun état de quête évalué.
+  ET/OU, contexte après équipement, Pk et PO Vampyre inchangés.
+  **6 items B→A** dans l'audit sémantique :1499,6506,6660,6662,6839,6840.
+  Les12237/12238 restent unresolved pour Qf=714 ; aucune résolution automatique
+  des autres critères. Lot55 :6 résolus /49 restants.
+  **3713 RESOLVED_KEEP +85 UNRESOLVED =3798** ;295 exclus source-only,
+  toujours hydratables ;4093 IDs sans doublon/manquant, aucun retrait/ajout.
+  Catalogue21776/hash61169e5d…c1f21 et UI b297138a…d1fa inchangés.
+  [Audit, preuves et frontière](research/frontend-audit/ITEM_CONDITIONS_SAFE_FIX_2026-09-15.md).
+  Ciblés52/52 ; suite335/336 : seul test documentaire stale préexistant
+  `tests/ui-runtime-certification.test.ts:71`. Build/typecheck, validate/strict0,
+  boundaries PASS ; legacy698/dynamic30 conservés. Aucun CSS/layout/carte modifié.
+  QA isolée42 captures par état avant/après et13 scénarios métier runtime :
+  aucun overflow/erreur JS,0 fraction dans les168 métriques de cartes après.
+  **VISUAL_DELTA = PRESENT** : le Danger existant apparaît pour PG/PS faux ;
+  inconnu seul reste sans signal ni section. Pas de nouvelle politique visuelle.
+  **NEXT : validation humaine de ces signaux dans Tauri** (Enutrofion, Chapeau
+  du Marié, Amourlettes, Scalpel de Bworknroll), sans ouvrir d'autre critère.
+  Tauri/Vite5175 laissés disponibles ; aucun contrôle du bureau ni Sync lancé.
+  Search Item Card garde son jalon COMPOSITION COVERED ; Search global NON COVERED.
+  Roadmap/UI et état local préexistants préservés ; DOCUMENTATION_DRIFT_PENDING OUI.
+  Aucun staging/commit/push.
+
+## Passe précédente — types masqués (NEXT supersédé ci-dessus)
+
+- **41 TYPES MASQUÉS — décision humaine appliquée localement, 15 septembre 2026.**
+  **31 KEEP / 10 EXCLUDE**, liste exacte issue de l'audit, sans filtre par nom/type.
+  Offre **3808 → 3798**, dix retraits et aucun ajout ; les31 conservés, dont
+  Balai rudimentaire27645, restent présents. La source conserve les dix exclus.
+  Partition recalculée : **3707 RESOLVED_KEEP +91 UNRESOLVED =3798** ;
+  **295 RESOLVED_EXCLUDED_SOURCE_ONLY**, tous hydratables, total4093 sans chevauchement.
+  Les285 exclusions antérieures et tous les KEEP déjà décidés sont préservés.
+  Snapshot21776/hash `61169e5da9825905ab7cd61bfdc631df72d24742856cad334387f9f66acd1f21` inchangé.
+  Outil et Pioche rejoignent les boutons de types existants :27 Outils et4 Pioches,
+  sélection OU, combinaisons ET avec niveau/statistiques, reset/clavier préservés.
+  Arme magique reste masqué ; aucun CSS, taxonomie, composant de carte ou contrat UI modifié.
+  Search Item Card conserve son jalon COMPOSITION COVERED ; Search global NON COVERED.
+  [Décision, IDs et preuves](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#hidden_types_offer_decision_2026_09_15).
+  Ciblés11/11 ; suite finale329/330 : seul échec documentaire stale déjà présent
+  `tests/ui-runtime-certification.test.ts:71`. Un échec de couleur DcAction au
+  premier run complet ne se reproduit ni isolément ni au second run ; aucun correctif ajouté.
+  Build/typecheck, validate/strict0, boundaries PASS ; legacy698/dynamic30 inchangés.
+  QA Edge headless isolée : dark/light ×1920/2560/3840, six configurations,
+  aucun débordement du panneau ni erreur JS ; mêmes18 routes optionnelles404.
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = OUI** pour l'apparition Outil/Pioche.
+  Vite5175 disponible avec le garde-fou anti-Sync existant activé en mémoire
+  uniquement par le serveur temporaire. Lancement Tauri refusé par l'environnement ;
+  aucune fenêtre bureau pilotée. Témoins : Kamapêche, Mauvaise Pioche,
+  Balai rudimentaire présents ; Peluche-boule absente ; boutons Outil/Pioche.
+  **NEXT : retour humain sur ces filtres et résultats dans Tauri**, sans démarrer
+  les91 autres unresolved. Aucun déchiffrage1175 ni autre décision catalogue.
+  Roadmap/UI préservées ; DOCUMENTATION_DRIFT_PENDING OUI préexistant.
+  Aucun staging/commit/push.
+
+## Passe précédente — recalage catalogue (NEXT supersédé ci-dessus)
+
+- **RECALAGE CATALOGUE READ-ONLY — 14 septembre 2026.**
+  Recalcul par le vrai index courant sur le snapshot SHA-256
+  `61169e5da9825905ab7cd61bfdc631df72d24742856cad334387f9f66acd1f21` :
+  **21776 objets source ; 4093 équipements concernés ; offre3808**.
+  Partition exacte : **3676 RESOLVED_KEEP**, **132 UNRESOLVED** dans l'offre,
+  **285 RESOLVED_EXCLUDED_SOURCE_ONLY**, toujours résolvables depuis la source.
+  Zéro doublon/manquant :3676 +132 =3808 ; +285 =4093.
+  L'union des décisions est reconstruite par IDs ; les familles ne sont pas
+  additionnées naïvement. Les3207 KEEP initiaux restent une baseline acceptée,
+  pas une certification de disponibilité live.
+  **Validation humaine montures acquise dans Tauri** : certificat générique
+  absent, Dragodinde Amande présente, Kouin-Kouin et amélioré présents.
+  Le lot722 est résolu ; aucune validation de rendu des autres lots n'est déduite.
+  Reste exclusif :41 types masqués,55 conditions/restrictions,4 déclencheurs1175
+  hors types masqués,2 références characteristic38 hors arme extrême,
+  7 versions dégradées/échange,3 armes extrêmes,18 sans effet exploitable/techniques,
+  2 candidats de cohorte MJ. Les9 déclencheurs1175 restent bien présents dans
+  cette vue :5 sont déjà comptés parmi les41 types masqués.
+  [Inventaire, preuves et priorité proposée](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#catalog_reconciliation_2026_09_14).
+  **NEXT proposé, à autoriser : auditer les41 types masqués mais recherchables**,
+  puis les conditions et les déclencheurs1175. Aucun nouveau statut produit,
+  retrait ou correctif appliqué ; aucun chantier suivant commencé.
+  Seuls cet état et l'audit catalogue évoluent. Roadmap/UI/données et changements
+  produit antérieurs préservés ; DOCUMENTATION_DRIFT_PENDING OUI préexistant.
+  Diagnostic ciblé, `governance:check` et `git diff --check` PASS.
+  Aucun staging/commit/push.
+
+## Passe précédente montures — validation humaine désormais acquise
+
+- **MONTURES / CERTIFICATS — décision humaine appliquée localement, 14 septembre 2026.**
+  Offre **4077 → 3808**, différence exacte **269 IDs**, aucun ajout :
+  les267 certificats de l'inventaire exhaustif +6894/6895 (Chachas MJ).
+  **453 conservés** :308 montures actuelles,143 familiers/montiliers normaux,
+  6604 Kouin-Kouin et11104 Kouin-Kouin amélioré. La population722 est
+  entièrement arbitrée (269 exclus de l'offre +453 gardés), sans règle par nom/type.
+  Liste typée `src/domain/equipmentOfferPolicy.ts`, uniquement consommée par
+  l'index d'offre ;16 exclusions précédentes conservées, total285.
+  Les269 IDs restent dans le catalogue, compatibles et résolvables dans les
+  anciens builds/partages. Aucun CSS ni composant Search modifié.
+  [Décision, inventaire et preuves](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#mount_offer_decision_2026_09_14).
+  Tests ciblés87/87 ; suite324/325 : unique échec documentaire stale connu
+  `tests/ui-runtime-certification.test.ts:71`, laissé intact. Build/typecheck,
+  validate/strict0, boundaries PASS ; legacy698/dynamic30 inchangés.
+  Source21776/hash61169e5d… et UI b297138a… conservés ;12 Pattes,87Pk,
+  six Vampyre,95 équipements de classe/616 modificateurs et dix724 gardés.
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = NON pour ce lot** : retour humain acquis
+  sur « Certificat de Monture » absent, « Dragodinde Amande » présente,
+  « Kouin-Kouin » et « Kouin-Kouin amélioré » présents.
+  À la fin de l'implémentation, Tauri laissé ouvert, aucun contrôle du bureau.
+  Vite5175 servait le nouveau code
+  avec le garde-fou `isSmokeMode` existant activé en mémoire par un serveur
+  temporaire isolé, pour empêcher Sync au rechargement. Aucun changement
+  de configuration/source produit ; un redémarrage Vite normal retire ce garde-fou.
+  La fenêtre n'a pas été pilotée par l'agent pour sélectionner une recherche.
+  L'attente de retour humain est close ; le NEXT est celui du recalage ci-dessus.
+  Search Item Card garde son jalon COMPOSITION COVERED ; Search global NON COVERED.
+  Roadmap hors ownership préservée ; DOCUMENTATION_DRIFT_PENDING OUI préexistant.
+  Aucun staging/commit/push.
+
+## Passe précédente Vampyre — contexte conservé
+
+Le NEXT PO ci-dessous décrit sa fin de passe ; il est supersédé par la reprise
+montures/certificats ci-dessus, sans réouverture des autres populations.
+
+- **VAMPYRE / PO — correction bornée appliquée, 14 septembre 2026.**
+  Décision humaine : garder les six équipements10054,10055,10056,10058,10061,
+  10102 et leurs critères `PO!10119`. PO signifie possession d'objet dans
+  l'inventaire réel, pas Portée. Sans inventaire fiable, moteur existant :
+  **reconnu / non évaluable (`valid:null`)**, aucun succès/échec fabriqué.
+  Search compact : aucun signal PO, ni ligne ou séparateur fantôme ; critères
+  source et modèle complet conservés. Les six sortent du DATA_ISSUE actif de
+  mauvais mapping, sans prétendre que leur condition est satisfaite.
+  [Décision et preuves](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#vampyre_po_unsupported_2026_09_14).
+  Offre4077 identique ;16 exclusions,12 Pattes,87Pk,95 équipements de classe/
+  616 modificateurs, dix724 conservés, aliases et tooltips inchangés.
+  QA72 rendus avant/après globale/slot ×dark/light ×1920/2560/3840 :
+  **VISUAL_DELTA = NONE**, rectangles/textes/sections identiques, zéro fraction
+  nouvelle/overflow/erreur JS. Pas de nouvelle validation optique requise pour PO.
+  Ciblés93/93 ; suite318/319, seul test documentaire stale connu
+  `tests/ui-runtime-certification.test.ts:71`. Build/typecheck, validate/strict0
+  et boundaries PASS ; legacy698/dynamic30 inchangés. Aucune baseline modifiée.
+  HEAD48deae85f88442879cb5e00019ac9eaf662e5128 ; UI
+  b297138a073cc1f00c1fdf026fdffdcfc375d1fa inchangée. Snapshot21776/hash61169e5d…
+  préservé ; données utilisateur contrôlées inchangées. Les quatre fichiers
+  de suivi catalogue réécrits après HMR sont documentés séparément dans l'audit,
+  sans Sync manuel ni intervention sur AppData. Vite5175 rétabli lors du
+  diagnostic précédent ; QA isolée, aucun contrôle du bureau.
+  Search Item Card garde sa certification antérieure ; Search global NON COVERED.
+  **NEXT : attendre un mandat humain distinct, ne traiter ni POX ni inventaire
+  ni autre famille catalogue.** Les réserves visuelles Pk/724 précédentes
+  restent historiques et non levées sans retour humain explicite.
+  Roadmap hors ownership préservée ; DOCUMENTATION_DRIFT_PENDING OUI préexistant.
+  Aucun staging/commit/push ; aucun autre chantier commencé.
+
+## Passe précédente724 — contexte conservé
+
+Son NEXT et son état runtime ci-dessous décrivent la fin de la passe724,
+avant le diagnostic puis la correction PO ; aucune validation humaine724
+n'est déduite du mandat PO.
+
+- **EFFET 724 — décision humaine appliquée localement, 14 septembre 2026.**
+  Offre **4088 → 4077**, différence exacte : **10158–10167 et 13424**.
+  Le mécanisme d'exclusion existant porte désormais16 IDs (cinq historiques
+  + onze autorisés) ; aucune suppression du catalogue ni des builds sauvegardés.
+  Les dix équipements utiles portant724 et les douze Pattes restent proposés.
+  La carte Search omet uniquement `effect-724` dans sa liste visible ; les
+  données source/normalisées, le helper détaillé et les autres effets restent
+  intacts. Aucun changement de CSS, S1, Conditions, Weapon Info ou tooltip.
+  [Décision, IDs et preuves](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#effect724_offer_decision_2026_09_14).
+  QA : dix cartes dans120 configurations globale/slot ×dark/light ×1920/2560/3840,
+  zéro fraction structurelle/overflow/section vide ; statistiques conservées.
+  Ciblés69/69 ; suite315/316, seul échec documentaire préexistant à
+  `tests/ui-runtime-certification.test.ts:71` (ancien statut Search attendu).
+  Build/typecheck, validate/strict0 et boundaries PASS ; legacy698/dynamic30
+  inchangés. Aucune baseline/fingerprint/allowlist modifiée.
+  **NEXT : validation humaine du delta724 Search compact uniquement** :
+  Amulette Ementaire Deluxe11792 (15 lignes de stats) et Chercheur d'Ogrines10657
+  (deux lignes). **HUMAN_VISUAL_VALIDATION_REQUIRED = OUI** ; ne pas étendre
+  automatiquement la certification antérieure au nouveau delta visible.
+  Search Item Card conserve son jalon antérieur ; Search global NON COVERED.
+  Pour éviter le montage Tauri susceptible de relancer Sync, Vite5175 a été
+  suspendu avant les modifications ; QA isolée dans le navigateur isolé, sans bureau réel.
+  Tauri reste ouvert sur l'ancien état chargé, pas un témoin du nouveau rendu.
+  Le catalogue (huit fichiers contrôlés, contenu/mtime), UI et roadmap sont
+  préservés dans cette passe. DOCUMENTATION_DRIFT_PENDING = OUI préexistant.
+  Aucun staging/commit/push ; aucun autre chantier catalogue commencé.
+
+## Passe précédente `Pk` — contexte conservé
+
+Le NEXT `Pk` et l'interdiction de commencer724 ci-dessous sont historiques,
+supersédés par le mandat724 reçu ensuite. Sa réserve visuelle reste enregistrée,
+sans inventer un retour humain sur le signal `Pk`.
+
+- **TROPHÉES `Pk<3` — KEEP acquis, condition implémentée localement, 14 septembre 2026.**
+  Les87 IDs sont inchangés sur le snapshot21776
+  `61169e5da9825905ab7cd61bfdc631df72d24742856cad334387f9f66acd1f21`.
+  **PK_SEMANTIC_MAPPING_COMPLETE = OUI** : somme, pour chaque panoplie,
+  de `max(nombre de pièces équipées - 1, 0)` ; comparaison source strictement
+  `<3`, sans décalage. Trois pièces d'une panoplie donnent2 et passent ;
+  trois + deux pièces de deux panoplies donnent3 et échouent.
+  Moteur Conditions existant, contexte après équipement/remplacement et
+  sémantique OU/inconnu conservés. Libellé « Bonus de panoplie » ; uniquement
+  le warning Danger SC2.5 existant en cas d'échec, aucune nouvelle icône/CSS.
+  Cette famille sort des DATA_ISSUE actifs ; les comptes historiques restent
+  historiques. Aucun autre sujet catalogue traité. Offre4088, cinq retraits,
+  douze Pattes,95 équipements de classe/616 modificateurs inchangés.
+  [Sémantique, contre-épreuves et QA](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#pk_trophies_conditions_2026_09_14).
+  QA ciblée91/91 ; suite **311/312**, seul échec : assertion documentaire
+  préexistante `tests/ui-runtime-certification.test.ts:71` qui attend encore
+  l'ancienne ligne Search entièrement NON COVERED. Test et statut antérieur
+  préservés, non corrigés dans ce mandat. Build/typecheck, validate/strict,
+  boundaries et governance PASS ; strict0/legacy698/dynamic30 inchangés.
+  **Réserve d'intégrité AppData :** catalogue source inchangé, mais écritures
+  de suivi Sync constatées à17:54 UTC (failed-images/manifest ; deux index
+  d'icônes réécrits à contenu identique). Le chemin automatique de démarrage
+  Tauri peut être réactivé par HMR ; origine probable, non certifiée par PID.
+  Aucun Sync explicitement lancé par les outils ; aucune restauration tentée.
+  Ne pas présenter AppData entier comme byte-identical : détails dans l'audit.
+  **NEXT : validation humaine du signal `Pk` dans Tauri uniquement.**
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = OUI** pour ce nouveau cas de condition ;
+  la certification antérieure Search Item Card ci-dessous reste acquise,
+  Search global reste NON COVERED. Pas de staging/commit/push.
+  Roadmap hors ownership préservée ; **DOCUMENTATION_DRIFT_PENDING = OUI**
+  préexistant. Ne pas démarrer724, Vampyre ou un autre chantier catalogue.
+
+## Dernière certification Search — contexte conservé
+
+La clôture suivante reste acquise ; son NEXT daté est désormais remplacé par
+la validation du delta724 de la reprise immédiate ci-dessus.
+
+- **SEARCH ITEM CARD — COMPOSITION COVERED, décision humaine du 14 septembre 2026.**
+  Jalon documentaire local, sans nouveau commit : HEAD BuildPlanner
+  `48deae85f88442879cb5e00019ac9eaf662e5128`, UI installée
+  `b297138a073cc1f00c1fdf026fdffdcfc375d1fa`.
+  Audit final : **A=11 / B=10 / C=0 / D=0**,
+  `SEARCH_ITEM_CARD_COMPLIANCE = PASS_WITH_LOCAL_JUSTIFICATIONS`.
+  Périmètre : SearchRichItemCard et descendants participants dans Search
+  globale et par slot, S1, Weapon Info, dégâts/effets d'arme, Conditions,
+  ItemSpecialEffect, rendu actuel724, modificateurs de sorts, séparateurs,
+  interactions/accessibilité et tooltips simples Search concernés.
+  Validation humaine acquise pour les616 modificateurs et les tooltips
+  migrées (centrage, bords, dark/light dans Tauri). Dernier C résolu :
+  `BORDERED_TOOLTIP_FRACTIONS = 0`, x/y/width/height entiers sur les12
+  combinaisons globale/slot ×1920/2560/3840 ×dark/light.
+  Les10 B restent **LOCAL JUSTIFIÉ**, dont la typo compacte SC1 ; aucune
+  promotion de ces choix en fondations ou en composition commune UI.
+  **Search global = NON COVERED** : cette certification ne couvre pas les
+  autres sous-zones, filtres, consumers dérivés/menus/conflits/remplacements,
+  tooltips riches, collision PA/Wabbit, contraste clair différé ou données724.
+  [Statut de composition](FRONTEND_IMPLEMENTATION_STATUS.md#compositions-certifiées-dans-lapplication)
+  et [audit final / décision](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search-item-card--composition-covered-14-septembre-2026).
+  QA précédente : ciblés55/55, suite308/308, build/typecheck et validateurs PASS,
+  strict0/legacy698/dynamic30 inchangés. Passe actuelle documentaire seulement :
+  gouvernance/diff ; aucun changement produit, staging, commit ou push.
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = NON pour ce périmètre certifié.**
+  **NEXT : attendre un mandat humain distinct pour le prochain sujet.**
+  Aucun chantier catalogue ni traitement des dettes différées démarré.
+  Roadmap hors ownership préservée ; **DOCUMENTATION_DRIFT_PENDING = OUI**
+  préexistant, non résolu par cette clôture bornée.
+
+## Étapes antérieures — preuves conservées
+
+Les statuts de carte et attentes de validation/NEXT ci-dessous décrivent leur
+passe datée ; pour la Search Item Card et ses tooltips participants, ils sont
+supersédés par la décision de clôture ci-dessus. Search global reste NON COVERED.
+
+- **TOOLTIPS SIMPLES — MIGRATION BORNÉE, 14 septembre 2026.** UI repinnée par
+  installation Git normale sur `b297138a073cc1f00c1fdf026fdffdcfc375d1fa`.
+  30 sites sources éligibles consomment la géométrie publique ; branche riche
+  et consumers différés préservés. 225 mesures simples, fractions x/y/w/h0,
+  aucun nouveau wrap/crop ; suite308/308, build et validateurs PASS,
+  strict0/legacy698/dynamic30. Aucun statut COVERED changé ; Search NON COVERED.
+  [Portée, lifecycle et limites](research/frontend-audit/SIMPLE_TOOLTIP_GEOMETRY_MIGRATION_2026-09-14.md).
+  **NEXT : validation humaine des tooltips simples migrées uniquement.**
+  HUMAN_VISUAL_VALIDATION_REQUIRED OUI ; pas de staging/commit/push.
+  Roadmap et UI préservées ; DOCUMENTATION_DRIFT_PENDING OUI préexistant.
+  Aucun autre sujet ouvert par cette migration.
+
+- **ÉQUIPEMENTS DE CLASSE — PRÉSENTATION VALIDÉE HUMAINEMENT, 14 septembre 2026.**
+  Décision humaine explicite : sémantique descriptive des 616 modificateurs,
+  projection UI actuelle et présentation dans les cartes des 95 équipements
+  validées ; densité et hiérarchie jugées satisfaisantes. Format acquis :
+  icône du sort → icône d'effet → valeur éventuelle → libellé éventuel.
+  Nom complet conservé au tooltip/accessibilité ; booléens sans piste vide,
+  valeurs alignées entre lignes numériques seulement.
+  Présentation seule : Portée maximale/minimale/modifiable, Dommages, Dégâts
+  de base, `% Critique`, Sans lancer en ligne/ligne de vue/case occupée.
+  Lancer par tour/cible conservés ; relance selon magnitude absolue :
+  `-1 Tour de relance` (60 lignes), `-2 Tours de relance` (2 lignes).
+  `%` appartient au libellé, jamais à la valeur ; aucun `+` visible.
+  Source métier/aria/tooltip, icônes, Row/Rows/List, CSS et autres sections
+  inchangés. QA 95 cartes / 616 lignes × 3 résolutions × dark/light :
+  **616 simples / 0 double / 0 triple / 0 >3**, avant comme après ; mêmes
+  hauteurs et capacités par carte, **0/98568 fractions structurelles**.
+  Marge minimale réelle à 1920 : 20,296875 px ; aucun raccourcissement imposé.
+  Ciblés 68/68, suite 306/306, build/typecheck/validate/strict0/boundaries/
+  governance PASS ; legacy698/dynamic30 inchangés. Tauri/Vite5175 avaient été
+  laissés actifs à l'issue de la passe technique.
+  Preuves techniques antérieures en navigateur isolé ; la validation visuelle
+  humaine est désormais acquise explicitement, pas déduite de ces mesures.
+  Témoins minimaux : Ytale8645, Luthe8656, Huée8659, Cible8660 couvrent 12/12 ;
+  Hans8657 permet en complément de voir le pluriel `-2`.
+  [Formes, marges et preuves](research/frontend-audit/CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md#libellés-explicites--14-septembre-2026).
+  **PRÉSENTATION VALIDÉE ; clôture documentaire bornée effectuée.**
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = NON pour cette présentation validée.**
+  Aucun statut STABLE/COVERED promu ; aucune validation de l'application des
+  modificateurs au moteur de sorts/combat. FRONTEND_IMPLEMENTATION_STATUS
+  inchangé : aucun statut canonique d'occurrence/composition n'évolue.
+  **NEXT : attendre le choix humain d'un nouveau sujet sous mandat distinct.**
+  Aucun sujet catalogue démarré : trophées `Pk<3`, effet724, Vampyre, les668
+  objets restants et bug Search PA restent hors de cette clôture.
+  Search NON COVERED ; `PA / Panoplie du Blanc Pa Wabbit` et contraste des
+  icônes claires DOCUMENTED + DEFERRED. UI/AppData/roadmap et tout autre
+  changement préexistant préservés ; DOCUMENTATION_DRIFT_PENDING OUI.
+
+- **ÉQUIPEMENTS DE CLASSE — WORDING COMPACT, 14 septembre 2026.**
+  **État historique : wording et NEXT supersédés par les libellés explicites
+  validés ci-dessus ; les mesures suivantes décrivent la baseline précédente.
+  Les attentes visuelles des prototypes de modificateurs ci-dessous restent
+  historiques, désormais levées pour la seule présentation actuelle.**
+  Structure sort → effet → valeur optionnelle conservée, jugée meilleure par
+  l'humain. Présentation seule : Ligne de vue, Lancer en ligne, Lancer par tour,
+  Lancer par cible et Relance ; positifs sans `+`, critiques sans `%`, négatifs
+  inchangés. Source métier, aria, tooltip, icônes, CSS et DOM byte-identical.
+  QA95 cartes/616 lignes ×1920/2560/3840 ×dark/light : **616 simples /0 double**
+  avant comme après, aucune hauteur de bloc modifiée, **0/96504 fractions**.
+  Pistes numériques naturellement réduites dans94/95 cartes ; aucun réglage
+  de capacité globale. Ciblés67/67, suite305/305, build/typecheck/validate/
+  strict0/boundaries/governance PASS ; legacy698/dynamic30 inchangés.
+  Témoins minimaux exacts : Ytale8645, Luthe8656, Huée8659, Cible8660 couvrent12/12.
+  [Formes, mesures et preuves](research/frontend-audit/CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md#ajustement-des-libellés-et-valeurs--14-septembre-2026).
+  **EXPERIMENTAL / NON CLÔTURÉ ; HUMAN_VISUAL_VALIDATION_REQUIRED = OUI.**
+  **NEXT : uniquement verdict humain sur les nouveaux mots, absence de `+`/`%`,
+  Relance, densité et ordre visuel.** Search NON COVERED. Collision
+  `PA / Panoplie du Blanc Pa Wabbit` et contraste clair DOCUMENTED + DEFERRED.
+  UI/AppData/roadmap et autres changements préexistants préservés ; drift OUI.
+
+- **ÉQUIPEMENTS DE CLASSE — PROTOTYPE SORT → EFFET, 14 septembre 2026.**
+  **État précédent : structure conservée ; wording et NEXT supersédés par
+  la finition ci-dessus. Les mesures suivantes décrivent son état antérieur.**
+  Nouvelle décision humaine : deux pistes d'icônes communes, puis valeur/texte
+  pour les seules lignes numériques ; booléens sans cellule ni réserve valeur.
+  `:` et parenthèses retirés du rendu, source accessible intégrale conservée.
+  403 lignes numériques /213 booléennes,616 mappings/assets et tooltip existant.
+  Capacités numériques mesurées par carte ; icônes18/24/36 et gaps4/5/8 conservés.
+  QA95cartes ×3résolutions ×2thèmes : **616 simples /0 double /0 triple**
+  contre581/35/0, zéro overflow/crop/ellipsis, **0/93528 fractions structurelles**.
+  Ciblés67/67, suite305/305, build/typecheck/validate/strict0/boundaries PASS ;
+  legacy698/dynamic30 inchangés. Resize/remontage/tooltip/clic équipement PASS
+  en navigateur isolé ; Tauri/Vite5175 conservés, aucun contrôle du bureau.
+  [Preuves et hauteurs](research/frontend-audit/CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md#grammaire-sort--effet--valeur-optionnelle--14-septembre-2026).
+  **EXPERIMENTAL / NON CLÔTURÉ ; HUMAN_VISUAL_VALIDATION_REQUIRED = OUI.**
+  **NEXT : verdict humain dans Tauri sur le nouvel ordre, les valeurs alignées,
+  les booléens libérés, la compacité et la reconnaissance des deux icônes.**
+  Search NON COVERED ; contraste clair et collision `PA / Panoplie du Blanc
+  Pa Wabbit` toujours DOCUMENTED + DEFERRED. Aucun chantier suivant.
+  UI, AppData, roadmap et travail antérieur hors delta préservés ; drift OUI.
+
+- **ÉQUIPEMENTS DE CLASSE — PROTOTYPE ICÔNE DU SORT, 13 septembre 2026.**
+  Le nom visible est remplacé par son asset local de sort, dans la quatrième
+  piste existante ; valeur/`:`/booléens/qualificatifs conservés. Gate616/616,
+  zéro manque/ambiguïté, PNG96×96 embarqués comme dans SpellSimulator.
+  Dense18/24/36, nom complet accessible et tooltip DcTooltip existant ; clic
+  sur icône Search conserve l'équipement, sans nouveau Tab stop.
+  QA95cartes/616lignes ×3résolutions ×2thèmes :581simples/35doubles partout,
+  zéro overflow, **0/106272 fractions structurelles**. ZERO_WRAP_1920=NON.
+  Ciblés67/67, suite305/305, build/typecheck/validate/strict0/boundaries PASS ;
+  legacy698/dynamic30 inchangés. Tauri/HMR5175 conservés, QA navigateur isolé.
+  [Preuves du prototype](research/frontend-audit/CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md#icône-du-sort-à-la-place-du-nom--13-septembre-2026).
+  **EXPERIMENTAL / NON CLÔTURÉ ; HUMAN_VISUAL_VALIDATION_REQUIRED = OUI.**
+  **État historique, supersédé par le prototype sort → effet ci-dessus ;
+  aucune validation finale déduite de ces anciennes mesures.** Search NON COVERED.
+  Alias panoplies/classes inchangés ; **SEARCH_FILTER_TOKEN_COLLISION =
+  PA / Panoplie du Blanc Pa Wabbit** reste DOCUMENTED + DEFERRED.
+  Aucun autre chantier ; roadmap/UI/AppData préservés, drift OUI maintenu.
+
+- **SEARCH — ALIAS PANOPLIES / CLASSES, 13 septembre 2026.**
+  Index enrichi, sans changement de rendu : nom item prioritaire, puis nom
+  panoplie, puis alias classe. Gate19/19sets,95items/616références de sorts ;
+  table curatée explicable, normalisation/jointure à la création de l'index.
+  Offre4088 et cinq retraits/12Pattes conservés ;8176requêtes nom/compact sans
+  régression de priorité,521sets/1825membres trouvés au niveau domaine.
+  QA navigateur isolé :19classes/95items, trois panoplies, slot et pagination.
+  **Limite UI préexistante non corrigée :** le parseur de tags consomme `PA`
+  dans « Panoplie du Blanc Pa Wabbit » :0/3 dans la barre contre3/3 au domaine.
+  Les filtres restent hors mandat ; aucun contournement ou nouveau comportement.
+  [Contrat, mapping19 et limites](research/frontend-audit/EQUIPMENT_SEARCH_ALIASES_2026-09-13.md).
+  **NEXT de cette passe supersédé par le prototype icône ci-dessus ; retour
+  humain sur le comportement Search toujours attendu, sans nouvelle correction.**
+  **HUMAN_SEARCH_VALIDATION_REQUIRED = OUI** ; Search NON COVERED.
+  À l'issue de cette passe alias, le chantier visuel était **EN PAUSE, NON CLÔTURÉ** ;
+  il reprend uniquement dans le prototype décrit plus haut. UI/roadmap protégés ; drift OUI maintenu.
+  Aucun autre chantier, staging/commit/push ni contrôle du bureau.
+
+- **ÉQUIPEMENTS DE CLASSE — ALIGNEMENT PAR CARTE, 13 septembre 2026.**
+  Quatre pistes réelles icône/valeur/`:`/libellé ; valeur alignée à droite,
+  cellule vide conservée pour les booléens, wraps indentés dans le libellé.
+  Colonnes valeur/ponctuation mesurées par carte avec la fonte réelle puis ceil ;
+  textes, cinq assets et projection616 inchangés. Grille partagée Search/fiches.
+  QA95cartes/616lignes ×3résolutions ×2thèmes : axes communs exacts, zéro
+  overflow, **0/94008 fractions structurelles**. Lignes1/2/3 :308/299/9 à1920,
+  316/292/8 à2560,320/289/7 à3840. **Wrap accepté ; ZERO_WRAP n'est plus un DONE.**
+  Modificateurs12/12, suite274/274, build/typecheck/validate/strict0/boundaries PASS.
+  Legacy697→698/dynamic29→30 : seul binding local des pistes mesurées,
+  sans recette matérielle ni changement de baseline/fingerprint/allowlist.
+  [Preuves et limites](research/frontend-audit/CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md#alignement-par-carte--13-septembre-2026).
+  **NEXT historique remplacé par le prototype icône du sort ci-dessus :
+  alignement/indentation conservés, nouveau retour visuel attendu ; non clôturé.**
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = OUI** ; Search NON COVERED, aucune
+  clôture optique automatique. Contraste des icônes claires connu/différé,
+  non bloquant, inchangé. Tauri/Vite5175 conservés sans contrôle du bureau.
+  UI/roadmap préservés ; DOCUMENTATION_DRIFT_PENDING OUI. Aucun autre chantier/Git.
+
+- **ÉQUIPEMENTS DE CLASSE — PROTOTYPE COMPACT ANTÉRIEUR, 13 septembre 2026.**
+  Grammaire humaine des12types appliquée aux616lignes, avec les cinq assets
+  existants PO/Dommages/Durée/Critique/Sort. Projection métier complète conservée ;
+  rendu partagé Search/fiches, aucune conversion S1 ni application au combat.
+  QA isolée dark/light : à1920,297/319 lignes simples/doubles →414/202,
+  soit117wraps supprimés (36,68%), aucun nouveau. À2560 :417/199 ;3840 :420/196.
+  **ZERO_WRAP = NON aux trois résolutions** ; aucun ajustement automatique des
+  textes après mesure. Zéro overflow,0/49656fractions structurelles.
+  Modificateurs9/9, suite271/271, build/typecheck/validate/strict0/boundaries/
+  governance/diff PASS ; legacy697/dynamic29 inchangés.
+  [Résultats et limites](research/frontend-audit/CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md#prototype-compact--13-septembre-2026-validation-humaine-requise).
+  **NEXT historique remplacé par l'alignement par carte ci-dessus.**
+  **HUMAN_VISUAL_VALIDATION_REQUIRED = OUI**, Search NON COVERED ; ni autre file
+  catalogue ni opération Git. UI/roadmap préservés, DOCUMENTATION_DRIFT_PENDING OUI.
+
+- **ÉQUIPEMENTS DE CLASSE — résolution et projection locales, 13 septembre 2026.**
+  Gate sémantique complet :95 équipements/19panoplies/616lignes,12effectIds
+  réellement présents ;616sorts nommés, zéro collision/inconnu. Jointure
+  `effectId + from/diceNum` vers `possible_effects.value`, sans mutation source.
+  Descriptions dédiées dans Search et les fiches d'équipement ; aucune conversion
+  S1 ni application au combat. SC2.5/Conditions/724/ItemSpecialEffect et UI conservés.
+  Ciblés43/43, suite269/269, build/typecheck/strict0/boundaries/governance PASS ;
+  legacy697/dynamic29 inchangés. QA isolée570cartes/3696lignes aux trois
+  résolutions dark/light : zéro overflow et0/20088fractions nouvelles.
+  [Preuves et contrat](research/frontend-audit/CLASS_ITEM_SPELL_MODIFIERS_2026-09-13.md).
+  **NEXT historique remplacé par le prototype compact ci-dessus ;
+  ne démarrer aucune autre file catalogue ni opération Git.**
+  Search NON COVERED ; cinq retraits précédents et12Pattes préservés.
+  Roadmap byte-identical ; **DOCUMENTATION_DRIFT_PENDING OUI** reste préexistant.
+
+- **OFFRE CATALOGUE — décision humaine bornée appliquée localement, 13 septembre 2026.**
+  Depuis le checkpoint `48deae85f88442879cb5e00019ac9eaf662e5128`, l'index
+  d'équipements retire uniquement **20210,20213,21186,29134,20833** de la nouvelle
+  offre Search/sélection : **4093 → 4088**, aucun autre retrait ni ajout.
+  Versions conservées : Crocobur20353, Vulbis6980, Sylvestre29136, Cacao20987.
+  Les11 Patte d'Ecaflip et **8966 Patte d'Ecaflip Parfaite** restent proposées.
+  Catalogue source intact ; slots, hydratation de bibliothèque et import BP1
+  conservent les anciens IDs. Overrides, App.vue, UI et SC2.5 inchangés.
+  Tests ciblés32/32, suite262/262 et build/typecheck PASS ; preuves dans
+  [la décision d'offre](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#offer_decision_2026_09_13).
+  **NEXT historique de cette passe : remplacé par le mandat équipements de classe
+  ci-dessus ; aucune nouvelle exclusion ni opération Git autorisée.** Les autres files restent différées.
+  Search **NON COVERED** ; roadmap utilisateur byte-identical ;
+  **DOCUMENTATION_DRIFT_PENDING OUI**, ownership préexistante inchangée.
+  Aucun staging/commit/push pour cette implémentation.
 
 - **CHECKPOINT B5 + LIQUID + SEARCH COMPACT SC2.5 — autorisé humainement.**
   Typography B5 canonique et lifecycle Liquid consommés par le SHA UI poussé
@@ -22,8 +672,8 @@
   asset chargé18×18, SHA source identique ; aucun pageerror/nouvelle404.
   Le correctif Liquid est validé humainement ; seule inspection de la nouvelle
   icône reste utile, sans autre décision d'anatomie ni promotion Search.
-  **NEXT : reprendre l'audit catalogue déjà produit, classer d'abord les items
-  à GARDER avant toute décision d'exclusion. Aucune exclusion appliquée.**
+  **NEXT historique au checkpoint : classer d'abord les items à GARDER ;
+  aucune exclusion n'était alors appliquée. Supersédé par la décision bornée ci-dessus.**
   [Rapport catalogue](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md) :
   4093 recherchables, KEEP3207 / DATA_ISSUE200 / REVIEW680 / candidats6.
   [Preuves du checkpoint](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#checkpoint-b5--liquid--search-compact-13-septembre-2026).
@@ -65,7 +715,6 @@
   descriptifs restent hors mandat d'implémentation.
   B5/SC1/SC2/SC2.1/SC2.2B préservés hors ces deltas, Search NON COVERED.
   [Preuves SC2.3](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#sc23--micro-gap-weapon-info-et-frontière-headerbody-12-septembre-2026).
-  Mesures/captures : `D:\Temp\BuildPlanner-search-sc23-2026-09-12`.
   UI/roadmap byte-identical ; DOCUMENTATION_DRIFT_PENDING OUI maintenu.
   Aucun satellite, promotion, staging/commit/push.
 
@@ -346,15 +995,15 @@
 
 ### Autres bloqueurs et décisions
 
-- Recherche reste **NON COVERED** : les périmètres C1/C2/C3/C4/C6/C7/C8a/C8b/C9
-  sont validés à ce stade, pas l'intégralité de la composition. C5 conserve
-  l'action texte canonique mais sa géométrie de focus reste différée.
-  Les filtres Search restent NON COVERED et constituent le prochain chantier
-  séparé ; leur géométrie/DA ne sont pas certifiées par la grille C7.
-  Références C7 : dix cartes179/243/371 aux1920/2560/3840, gap8, reliquat0.
-  Search conserve la scène Liquid peinte, les trois panneaux arrière inert,
-  le footer absent pendant son ouverture et les actions natives indépendantes.
-  [État courant et preuves, section AC](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#ac--checkpoint-recherche-riche--validation-humaine-du-10-septembre-2026).
+- **Search Item Card COMPOSITION COVERED**, décision du14 septembre2026,
+  A11/B10/C0/D0 et B locaux justifiés. **Search global NON COVERED** : ses
+  filtres, autres sous-zones et consumers dérivés ne sont pas certifiés par
+  analogie. La section AC du10 septembre et ses dimensions pré-Geometry sont
+  historiques, pas l'état courant de la carte.
+  [Statut courant et limites](FRONTEND_IMPLEMENTATION_STATUS.md).
+  PA/Wabbit, contraste de certaines icônes en clair, tooltips riches, menus/
+  conflits/remplacements et normalisation commune du focus inline restent
+  différés ; aucune nouvelle correction ni promotion dans cette clôture.
   Les alertes assets locales restent hors chantier ; aucune réparation/Sync.
 - Bonus Pano : D1–D5 et C1–C3 restent fermés ; **COMPOSITION COVERED conservée**.
   Hosts bas1051, inset14, mini40/image32/carte202 et LPT conservés.
@@ -363,8 +1012,9 @@
   Conditions conserve sa recertification COVERED et l'exception clavier passive
   connue. Aucune baseline, fingerprint ni allowlist adaptée pour ce checkpoint.
   Zéro consommation runtime de l'ancienne API Edge Blur expérimentale.
-- Sync, asset integrity, catalogue/import et Launcher restent **DEFERRED**, hors
-  de la Phase 1 graphique; le fallback défensif n'ouvre aucun de ces chantiers.
+- L'audit d'offre catalogue est clos sur4093/4093. Sync, asset integrity,
+  orchestration catalogue/import et Launcher restent **DEFERRED** ; cette
+  clôture ne valide ni ne lance ces infrastructures.
 - Le garde-fou DEV Bonus Pano est conditionnel et désactivé par défaut ; il
   suspend Sync et l’updater pendant un comparatif sans modifier la résolution
   Git canonique du package UI.
@@ -394,7 +1044,8 @@
 2. Ce fichier et [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md).
 3. Les documents UI communs dans l'ordre imposé par `AGENTS.md`.
 4. [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
-5. [SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md), puis le code et les tests qu'il cite. Les preuves Bonus Pano et Conditions restent dans les sources référencées par le statut frontend.
+5. [Clôture catalogue et décisions d'offre](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#catalog_technical_closure_2026_09_16), puis [Conditions](research/frontend-audit/ITEM_CONDITIONS_SAFE_FIX_2026-09-15.md).
+6. [SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md), puis le code et les tests qu'il cite. Les preuves Bonus Pano et Conditions restent dans les sources référencées par le statut frontend.
 
 ## Frontières à ne pas franchir
 

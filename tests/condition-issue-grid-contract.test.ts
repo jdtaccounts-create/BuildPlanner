@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
+import ts from 'typescript'
 import {
   CONDITION_GRID_MAX_COLUMNS,
   CONDITION_ISSUE_COLUMN_GAP,
@@ -215,4 +216,72 @@ test('Conditions gives every expression and current value of one item a true sha
   const longestExpressionRight = CONDITION_ISSUE_ICON_WIDTH + CONDITION_ISSUE_COLUMN_GAP + columns.expressionWidth
   const valueColumnLeft = longestExpressionRight + CONDITION_ISSUE_COLUMN_GAP
   assert.equal(valueColumnLeft - longestExpressionRight, CONDITION_ISSUE_COLUMN_GAP)
+})
+
+// Exercise the modal's actual projection and measurement, without replacing its evaluator.
+function dialogProjectionHarness() {
+  const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
+  const source = app.slice(app.indexOf('function conditionIssueExclusiveSetName('), app.indexOf('const conditionIssueMeasures ='))
+  const data: { value: { itemSets: Record<number, { name: string }> } | null } = {
+    value: { itemSets: { 505: { name: 'Panoplie Ankarton' }, 777: { name: 'Panoplie Témoin' }, 778: { name: 'Autre ensemble' } } },
+  }
+  const measured: string[] = []
+  const deps = {
+    data, document: { documentElement: {} },
+    getComputedStyle: () => ({ getPropertyValue: () => '700 12px Roboto' }),
+    measureConditionText: (text: string) => { measured.push(text); return text.length },
+    measureConditionSafeNameWidth: () => 0, deriveConditionIssueColumns,
+    formatEffectNumber: (value: number) => String(value),
+  }
+  const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+  const api = new Function(...Object.keys(deps), `${compiled}; return { conditionIssueExclusiveSetName, conditionIssueCardMeasure };`)(...Object.values(deps))
+  return { api, data, measured, app }
+}
+
+test('OS modal resolves the catalogue name generically without changing its condition issue', () => {
+  const { api, data } = dialogProjectionHarness()
+  const issue = Object.freeze({ code: 'OS', label: 'Panoplie exclusive', operator: '=', expected: 505, actual: -1 })
+  assert.equal(api.conditionIssueExclusiveSetName(issue), 'Ankarton')
+  assert.equal(api.conditionIssueExclusiveSetName({ ...issue, expected: 777 }), 'Témoin')
+  assert.equal(api.conditionIssueExclusiveSetName({ ...issue, expected: 778 }), 'Autre ensemble')
+  data.value!.itemSets[505]!.name = 'Panoplie Renommée'
+  assert.equal(api.conditionIssueExclusiveSetName(issue), 'Renommée', 'use current data, not a hardcoded name')
+  assert.equal(issue.expected, 505)
+  assert.equal(issue.actual, -1)
+})
+
+test('OS modal has a non-technical fallback and preserves exact token/operator boundaries', () => {
+  const { api, data } = dialogProjectionHarness()
+  const issue = { code: 'OS', operator: '=', expected: 999, actual: -1 }
+  assert.equal(api.conditionIssueExclusiveSetName(issue), 'Nom indisponible')
+  data.value = null
+  assert.equal(api.conditionIssueExclusiveSetName(issue), 'Nom indisponible')
+  for (const code of ['Os', 'os', 'Pk', 'PG', 'PS', 'PO', 'CW', 'PN', 'Pm']) {
+    assert.equal(api.conditionIssueExclusiveSetName({ ...issue, code }), null, code)
+  }
+  assert.equal(api.conditionIssueExclusiveSetName({ ...issue, operator: '<' }), null)
+})
+
+test('OS modal measures its visible named expression only, with no internal actual-value column', () => {
+  const { api, measured, app } = dialogProjectionHarness()
+  const result = api.conditionIssueCardMeasure({ item: { name: 'Témoin', type_name: 'Amulette' }, issues: [
+    { code: 'OS', label: 'Panoplie exclusive', operator: '=', expected: 505, actual: -1 },
+  ] })
+  assert.deepEqual(measured, ['Témoin', 'Amulette', 'Panoplie exclusive : Ankarton'])
+  assert.equal(result.valueWidth, 0)
+  assert.equal(result.expressionWidth, 'Panoplie exclusive : Ankarton'.length)
+  assert.match(app, /<span v-if="conditionIssueExclusiveSetName\(issue\) !== null" class="condition-expression"><span>\{\{ issue\.label \}\} :<\/span> <strong>\{\{ conditionIssueExclusiveSetName\(issue\) \}\}<\/strong><\/span>\s*<template v-else>/)
+})
+
+test('Pk, PG/PS and other modal comparisons keep their exact expression and actual value', () => {
+  const { api, measured, app } = dialogProjectionHarness()
+  const issues = [
+    { code: 'Pk', label: 'Bonus de panoplie', operator: '<', expected: 3, actual: 3 },
+    { code: 'PG', label: 'Classe', operator: '=', expected: 8, actual: 1 },
+    { code: 'PS', label: 'Sexe', operator: '=', expected: 1, actual: 0 },
+    { code: 'CW', label: 'Sagesse', operator: '>', expected: 100, actual: 0 },
+  ]
+  api.conditionIssueCardMeasure({ item: { name: 'Témoin', type_name: 'Trophée' }, issues })
+  assert.deepEqual(measured, ['Témoin', 'Trophée', 'Bonus de panoplie < 3', 'Classe = 8', 'Sexe = 1', 'Sagesse > 100', '(3)', '(1)', '(0)', '(0)'])
+  assert.match(app, /<template v-else>\s*<span class="condition-expression"><span>\{\{ issue\.label \}\} \{\{ issue\.operator \}\}<\/span> <strong>\{\{ formatEffectNumber\(issue\.expected\) \}\}<\/strong><\/span>\s*<small>\(\{\{ formatEffectNumber\(issue\.actual\) \}\}\)<\/small>/)
 })

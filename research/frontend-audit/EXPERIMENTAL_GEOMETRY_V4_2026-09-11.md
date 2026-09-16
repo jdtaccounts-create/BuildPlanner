@@ -74,11 +74,9 @@ largeurs, les enfants gardent leurs positions relatives au canvas et leur axe y.
 
 ## QA et limites
 
-Script isolé : `bp-geometry-v4-runtime.cjs`.
-Mesures complètes : `bp-geometry-v4-runtime.json`.
+Mesures obtenues en QA isolée et transcrites dans cet audit.
 Témoins réels Daïgoro/Instable et équipement complet, puis Search et détaillé.
-Captures inspectées : `bp-v4-1920-equipped.png`, `bp-v4-2560-equipped.png`,
-`bp-v4-3840-search.png` dans le dossier de QA externe. Les captures grand écran peuvent être
+Captures inspectées : scène équipée1920/2560 et Search3840. Les captures grand écran peuvent être
 réduites par l'outil d'affichage ; les valeurs rapportées sont les DOMRect natifs,
 pas des mesures sur l'image réduite. Aucun scaling CSS n'est appliqué.
 

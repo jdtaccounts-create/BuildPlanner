@@ -1,0 +1,1864 @@
+{
+  "catalogSha256": "61169e5da9825905ab7cd61bfdc631df72d24742856cad334387f9f66acd1f21",
+  "auditProposalSha256": "89abe76877883ac39f5c0639f7308940d6367de282885448d355dd237b347def",
+  "auditInventorySha256": "b91471f55813c695564eb56c47627c5bb43b460185075a09c9a0692609f4e28b",
+  "excludedDIds": [
+    489,
+    1505,
+    6661,
+    16343,
+    25952
+  ],
+  "excludedPelucheIds": [
+    21506,
+    21507,
+    21508,
+    21509,
+    21510
+  ],
+  "keepIds": [
+    1439,
+    6856,
+    10829,
+    12512,
+    14146,
+    15282,
+    15422,
+    15505,
+    15860,
+    15886,
+    16541,
+    16953,
+    18279,
+    18290,
+    18350,
+    18375,
+    19415,
+    19676,
+    21878,
+    22163,
+    23578,
+    25245,
+    25248,
+    26058,
+    26085,
+    26099,
+    26131,
+    26198,
+    27645,
+    29024,
+    30832
+  ],
+  "items": [
+    {
+      "id": 489,
+      "name": "Loupe",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 6,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 1,
+        "critical_hit_probability": 1,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 1439,
+      "name": "Mauvaise Pioche",
+      "type_id": 21,
+      "type_name": "Pioche",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 6,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 96,
+          "elementId": 3,
+          "from": 10,
+          "to": 13
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 4,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 1505,
+      "name": "Flûte",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 6661,
+      "name": "Canne à Koinkoin",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 10,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 6856,
+      "name": "Ciseaux à rose démoniaque",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 3
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 2,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 10829,
+      "name": "Kamapêche",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 40,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 9,
+          "to": 14
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 130,
+          "elementId": -1,
+          "from": 21,
+          "to": 30
+        },
+        {
+          "category": 0,
+          "characteristic": 11,
+          "effectId": 125,
+          "elementId": -1,
+          "from": 6,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 44,
+          "effectId": 174,
+          "elementId": -1,
+          "from": 21,
+          "to": 30
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 7,
+        "critical_hit_probability": 15,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": "Sc=13"
+    },
+    {
+      "id": 12512,
+      "name": "Gants de Mastiqueur",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 2
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 25,
+        "max_cast_per_turn": 2,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 14146,
+      "name": "Pioche Vibrante",
+      "type_id": 21,
+      "type_name": "Pioche",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 100,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 21,
+          "to": 30
+        },
+        {
+          "category": 0,
+          "characteristic": 14,
+          "effectId": 154,
+          "elementId": 4,
+          "from": -11,
+          "to": -20
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 15282,
+      "name": "Cracheur du Major Qiu",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 130,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 97,
+          "elementId": 1,
+          "from": 6,
+          "to": 10
+        },
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 6,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 15,
+        "max_cast_per_turn": 1,
+        "max_range": 6,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 15422,
+      "name": "Attrape-Poussière",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 120,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 4,
+          "to": 8
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 25,
+        "max_cast_per_turn": 2,
+        "max_range": 4,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 15505,
+      "name": "Filet de capture de nécrotique",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 160,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 3,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 1,
+        "critical_hit_probability": 1,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 15860,
+      "name": "Électrofoudre",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 80,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 1,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 7,
+        "critical_hit_probability": 15,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 15886,
+      "name": "Marteau Chronomagique",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 80,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 4,
+        "critical_hit_probability": 15,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 16343,
+      "name": "Pinceau",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 16541,
+      "name": "Pioche Réquisitionnée",
+      "type_id": 21,
+      "type_name": "Pioche",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 50,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 2,
+          "to": 3
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 16953,
+      "name": "Pelle du Clan Terra",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 130,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 10,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 18279,
+      "name": "Baguette de Sourcier bénie",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 170,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 7,
+          "to": 11
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 7,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 1,
+        "max_range": 4,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 18290,
+      "name": "Patatonnerre",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 170,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 10,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 18350,
+      "name": "Gants Grenne",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 60,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 2
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 1,
+        "critical_hit_probability": 10,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 18375,
+      "name": "Baguette de Sourcier",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 170,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 7,
+          "to": 11
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 7,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 1,
+        "max_range": 4,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 19415,
+      "name": "Gants de Zrid",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 2
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 1,
+        "critical_hit_probability": 1,
+        "max_cast_per_turn": 2,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": "Qa=1942&Qo>13493&Qo<13498"
+    },
+    {
+      "id": 19676,
+      "name": "Pioche de Sidoa",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 3,
+          "to": 5
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 21506,
+      "name": "Peluche-boule : Phorreur",
+      "type_id": 114,
+      "type_name": "Arme magique",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 5,
+          "to": 7
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 5,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 21507,
+      "name": "Peluche-boule : Bouftou",
+      "type_id": 114,
+      "type_name": "Arme magique",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 5,
+          "to": 7
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 5,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 21508,
+      "name": "Peluche-boule : Tofu",
+      "type_id": 114,
+      "type_name": "Arme magique",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 5,
+          "to": 7
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 5,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 21509,
+      "name": "Peluche-boule : Chacha",
+      "type_id": 114,
+      "type_name": "Arme magique",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 5,
+          "to": 7
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 5,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 21510,
+      "name": "Peluche-boule : Minikrone",
+      "type_id": 114,
+      "type_name": "Arme magique",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 5,
+          "to": 7
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 5,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 21878,
+      "name": "Attrape-Cauchemar",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 10,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 4,
+          "to": 8
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 722,
+          "elementId": -1,
+          "from": 0,
+          "to": 1
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 2818,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 25,
+        "max_cast_per_turn": 2,
+        "max_range": 4,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 22163,
+      "name": "Pioche solide",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 3,
+          "to": 5
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 23578,
+      "name": "Outil de gravure",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 140,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 2,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 25245,
+      "name": "Pinceau de calligraphie",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 180,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 2,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 25248,
+      "name": "Pinceau des serments",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 180,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 2,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 5,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 25952,
+      "name": "Boufballe",
+      "type_id": 114,
+      "type_name": "Arme magique",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 0,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 0,
+        "max_range": 0,
+        "min_range": 0,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": "PZ=1&Pn!8&(Pm=74186754|Pm=74187778)&BI=1"
+    },
+    {
+      "id": 26058,
+      "name": "Totem de l'équilibre",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 180,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 4,
+          "to": 8
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 25,
+        "max_cast_per_turn": 2,
+        "max_range": 4,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 26085,
+      "name": "Attrape-Cauchemar démoniaque",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 180,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 99,
+          "elementId": 2,
+          "from": 4,
+          "to": 8
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 25,
+        "max_cast_per_turn": 2,
+        "max_range": 4,
+        "min_range": 2,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 26099,
+      "name": "Authentique rouleau d'Ayuto",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 180,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 4,
+          "to": 8
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 5,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 26131,
+      "name": "Croix de Sinane",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 180,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 1,
+          "to": 10
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 4,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 8,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 26198,
+      "name": "Pioche à usage unique",
+      "type_id": 21,
+      "type_name": "Pioche",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 10,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 2,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 20,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 0,
+        "critical_hit_probability": 0,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 27645,
+      "name": "Balai rudimentaire",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 51,
+          "to": 80
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 15,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 0,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": true
+      },
+      "criterions": "Pm=225972993&Qa=2463"
+    },
+    {
+      "id": 29024,
+      "name": "Tapette à moskitos",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 180,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 2822,
+          "elementId": -1,
+          "from": 2,
+          "to": 3
+        },
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 2822,
+          "elementId": -1,
+          "from": 2,
+          "to": 3
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 2,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 3,
+        "critical_hit_probability": 5,
+        "max_cast_per_turn": 3,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    },
+    {
+      "id": 30832,
+      "name": "Couteau de chasse de Berb Nhin",
+      "type_id": 20,
+      "type_name": "Outil",
+      "raw_type": "Arme",
+      "item_type_category_id": 0,
+      "slot_positions": [
+        1
+      ],
+      "level": 1,
+      "effects": [
+        {
+          "category": 2,
+          "characteristic": -1,
+          "effectId": 100,
+          "elementId": 0,
+          "from": 4,
+          "to": 6
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 795,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        },
+        {
+          "category": 0,
+          "characteristic": 0,
+          "effectId": 981,
+          "elementId": -1,
+          "from": 0,
+          "to": 0
+        }
+      ],
+      "image_path": "",
+      "weapon": {
+        "ap_cost": 3,
+        "cast_in_diagonal": false,
+        "cast_in_line": false,
+        "cast_test_los": true,
+        "critical_hit_bonus": 10,
+        "critical_hit_probability": 30,
+        "max_cast_per_turn": 1,
+        "max_range": 1,
+        "min_range": 1,
+        "raw_zone": "P",
+        "two_handed": false
+      },
+      "criterions": ""
+    }
+  ]
+}
