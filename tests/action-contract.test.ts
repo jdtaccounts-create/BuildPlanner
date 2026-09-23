@@ -178,8 +178,6 @@ test('first legacy sweep only migrates exact neutral Frost, action and compact-c
   assert.match(app, /<DcFrostPanel class="active-build-tags-panel">/)
   assert.match(app, /<DcCompactControl[\s\S]*?depth="stacked"[\s\S]*?class="build-library-filter-reset frost-button"/)
   assert.match(app, /<DcQuasarActionAdapter[\s\S]*?variant="text"[\s\S]*?label="Réinitialiser les filtres"/)
-  assert.match(app, /<section\s+ref="itemSearchFilterPanel"[\s\S]*?class="item-search-filter-panel frost-subpanel"/)
-  assert.doesNotMatch(app, /item-search-filter-panel dc-frost-panel/)
   assert.doesNotMatch(app, /build-library-filter-reset[^>]+\btitle=/)
   assert.doesNotMatch(legacyStyles, /\.build-library-empty \.q-btn/)
 })

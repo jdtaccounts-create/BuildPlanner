@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import ts from 'typescript'
 import { createEmptyBuildState, createEquipmentSearchIndex, equippedItems, itemCompatibleSlots, normalizeBuildState, searchEquipment } from '../src/domain/build'
 import { normalizeText } from '../src/domain/catalog'
+import { cycleSearchTypeFilter, matchesSearchTypeFilter } from '../src/compositions/searchQuickFilters'
 import { HIDDEN_TYPE_OFFER_EXCLUDED_IDS, TECHNICAL_MARKER_OFFER_EXCLUDED_IDS, EMPTY_EFFECTS_OFFER_EXCLUDED_IDS, LAST_NON_CONDITION_OFFER_EXCLUDED_IDS, FINAL_CATALOG_OFFER_EXCLUDED_IDS, isEquipmentOfferExcluded } from '../src/domain/equipmentOfferPolicy'
 import { createBuildSharePayload, decodeBuildShare, encodeBuildShare } from '../src/domain/share'
 import type { CatalogData, CatalogItem } from '../src/domain/types'
@@ -74,16 +75,15 @@ function typeFilters(items: CatalogItem[]) {
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
   const source = app.slice(app.indexOf('<script setup lang="ts">') + '<script setup lang="ts">'.length, app.indexOf('</script>'))
   const ast = ts.createSourceFile('App.ts', source, ts.ScriptTarget.Latest, true)
-  const names = ['GLOBAL_SEARCH_BATCH_SIZE', 'ITEM_SEARCH_FILTER_GROUPS', 'HIDDEN_ITEM_SEARCH_TYPE_NAMES', 'ITEM_SEARCH_TYPE_ORDER', 'ITEM_SEARCH_TYPE_REPRESENTATIVES', 'itemSearchTypeFiltersByGroup', 'itemSearchTypeKey', 'itemSearchTypeLabel', 'itemSearchTypeIcon', 'compareItemSearchTypeFilters', 'itemSearchRepresentativeScore', 'itemSearchFilterGroup', 'matchesSelectedItemSearchTypes', 'toggleItemSearchTypeFilter', 'clearItemSearchFilters', 'clearItemSearchLevelRange']
-  names.push('defaultItemSearchLevelRange')
+  const names = ['GLOBAL_SEARCH_BATCH_SIZE', 'ITEM_SEARCH_FILTER_GROUPS', 'HIDDEN_ITEM_SEARCH_TYPE_NAMES', 'ITEM_SEARCH_TYPE_ORDER', 'ITEM_SEARCH_TYPE_REPRESENTATIVES', 'itemSearchTypeFiltersByGroup', 'itemSearchTypeKey', 'itemSearchTypeLabel', 'itemSearchTypeIcon', 'compareItemSearchTypeFilters', 'itemSearchRepresentativeScore', 'itemSearchFilterGroup', 'matchesItemSearchTypes', 'cycleItemSearchTypeFilter']
   const snippets = names.map(name => {
     const node = ast.statements.find(n => ts.isFunctionDeclaration(n) ? n.name?.text === name : ts.isVariableStatement(n) && n.declarationList.declarations.some(d => d.name.getText(ast) === name))
     assert.ok(node, name)
     return node.getText(ast)
   })
-  const refs = { selectedItemSearchTypeKeys: { value: [] as string[] }, itemSearchLevelRange: { value: { min: '', max: '' } }, itemSearchLevelDraft: { value: { min: null, max: null } }, itemSearchStatRanges: { value: {} }, itemSearchExcludedStatKeys: { value: [] as string[] }, searchVisibleLimit: { value: 144 }, characterLevel: { value: 200 }, allEquipmentSearchResults: { value: items } }
+  const refs = { includedItemSearchTypes: { value: new Set<string>() }, excludedItemSearchTypes: { value: new Set<string>() }, searchVisibleLimit: { value: 144 }, characterLevel: { value: 200 }, allEquipmentSearchResults: { value: items } }
   const js = ts.transpileModule(snippets.join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
-  const api = new Function('normalizeText', 'computed', ...Object.keys(refs), js + ';return {itemSearchTypeFiltersByGroup,matchesSelectedItemSearchTypes,toggleItemSearchTypeFilter,clearItemSearchFilters,HIDDEN_ITEM_SEARCH_TYPE_NAMES};')(normalizeText, (getter: () => unknown) => ({ get value() { return getter() } }), ...Object.values(refs))
+  const api = new Function('normalizeText', 'computed', 'cycleSearchTypeFilter', 'matchesSearchTypeFilter', ...Object.keys(refs), js + ';return {itemSearchTypeFiltersByGroup,matchesItemSearchTypes,cycleItemSearchTypeFilter,HIDDEN_ITEM_SEARCH_TYPE_NAMES};')(normalizeText, (getter: () => unknown) => ({ get value() { return getter() } }), cycleSearchTypeFilter, matchesSearchTypeFilter, ...Object.values(refs))
   return { api, refs }
 }
 
@@ -98,25 +98,26 @@ test('Outil and Pioche are separate visible types; Arme magique stays hidden; or
   assert.deepEqual([...api.HIDDEN_ITEM_SEARCH_TYPE_NAMES], ['arme magique'])
 })
 
-test('existing type OR selection, source taxonomy, deselection and full filter reset remain intact', () => {
+test('tri-state types retain source taxonomy, include OR, exclude veto and implicit wildcard', () => {
   const offered = createEquipmentSearchIndex(fixture()).rows.map(r => r.item)
   const { api, refs } = typeFilters(offered)
-  const result = () => offered.filter(api.matchesSelectedItemSearchTypes)
-  api.toggleItemSearchTypeFilter('weapon:outil')
+  const result = () => offered.filter(api.matchesItemSearchTypes)
+  api.cycleItemSearchTypeFilter('weapon:outil')
   assert.equal(result().length, 27)
   assert.ok(result().every(i => i.type_name === 'Outil'))
-  api.toggleItemSearchTypeFilter('weapon:pioche')
+  api.cycleItemSearchTypeFilter('weapon:pioche')
   assert.equal(result().length, 31)
-  api.toggleItemSearchTypeFilter('weapon:outil')
+  api.cycleItemSearchTypeFilter('weapon:outil')
   assert.equal(result().length, 4)
   assert.ok(result().every(i => i.type_name === 'Pioche'))
   assert.ok(result().every(i => !excluded.includes(i.id)))
-  refs.itemSearchStatRanges.value = { strength: { min: '50', max: '' } }
-  refs.itemSearchExcludedStatKeys.value = ['agility']
-  api.clearItemSearchFilters()
-  assert.deepEqual(refs.selectedItemSearchTypeKeys.value, [])
-  assert.deepEqual(refs.itemSearchStatRanges.value, {})
-  assert.deepEqual(refs.itemSearchExcludedStatKeys.value, [])
+  api.cycleItemSearchTypeFilter('weapon:pioche')
+  assert.equal(refs.includedItemSearchTypes.value.size, 0)
+  assert.deepEqual([...refs.excludedItemSearchTypes.value], ['weapon:outil', 'weapon:pioche'])
+  assert.equal(result().length, 3759 - 31)
+  api.cycleItemSearchTypeFilter('weapon:outil')
+  api.cycleItemSearchTypeFilter('weapon:pioche')
+  assert.equal(refs.excludedItemSearchTypes.value.size, 0)
   assert.equal(result().length, 3759)
   assert.equal(refs.searchVisibleLimit.value, 72)
   assert.equal(searchEquipment(createEquipmentSearchIndex(fixture()), 'Peluche-boule').length, 0)

@@ -16,7 +16,9 @@ defineEmits<{ click: []; wheel: [event: WheelEvent] }>()
     :title="characteristicFilterAccessibleName(label, state, formattedValue)"
     @click="$emit('click')" @wheel.prevent.stop="$emit('wheel', $event)">
     <span class="characteristic-field-button__tracks" aria-hidden="true">
-      <span class="characteristic-field-button__icon"><img v-if="icon" :src="icon" alt=""></span>
+      <span class="characteristic-field-button__icon">
+        <img v-if="icon" :src="icon" alt="">
+      </span>
       <span class="characteristic-field-button__value dc-type-compact"
         :data-negative="state.kind === 'numeric' && state.value < 0">{{ state.kind === 'numeric' ? formattedValue : '' }}</span>
     </span>

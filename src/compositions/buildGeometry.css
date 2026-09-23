@@ -33,8 +33,8 @@
 .app-shell .build-header-actions { gap: var(--bp-geo-gap); }
 .app-shell .search-choice-header {
   padding: var(--dc-liquid-structural-inset) var(--dc-liquid-structural-inset) 0;
-  grid-template-columns: var(--bp-geo-side) minmax(0, 1fr) var(--bp-geo-side);
-  column-gap: var(--dc-space-panel);
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: var(--dc-space-content);
 }
 .app-shell :is(.characteristic-panel-content, .stats-list) {
   padding-block: var(--dc-space-panel);
@@ -118,19 +118,17 @@
   width: var(--bp-geo-s30); min-width: var(--bp-geo-s30);
   height: var(--bp-geo-s30); min-height: var(--bp-geo-s30);
 }
-.app-shell .build-search-row .search-filter-button {
-  width: var(--bp-geo-s28); min-width: var(--bp-geo-s28);
-  height: var(--bp-geo-s28); min-height: var(--bp-geo-s28);
-}
 .app-shell .search-icon-button .q-icon { font-size: var(--bp-geo-s21); }
 .app-shell .build-search-row .q-field__prepend > .q-icon { font-size: var(--bp-geo-s24); }
-.app-shell .search-filter-button .q-icon { font-size: var(--bp-geo-s19); }
 .app-shell .build-search-row .q-field__prepend { gap: var(--bp-geo-s2); }
 .app-shell .search-choice-workspace { padding: 0; }
 .app-shell .search-choice-workspace__inset {
   padding: var(--bp-geo-gap) var(--bp-geo-search-inset-right) var(--bp-geo-gap) var(--bp-geo-search-inset-left);
   display: grid;
   grid-template-columns: var(--bp-geo-filter-module) var(--bp-geo-card-module);
+  /* Bound both scroll hosts to the remaining workspace height, not the
+     stats' intrinsic minimum. Each DcScrollArea owns its overflow. */
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--bp-geo-search-module-gap);
 }
 .app-shell .search-choice-grid { grid-template-columns: var(--bp-geo-card-tracks); column-gap: 0; row-gap: var(--bp-geo-gap); }
@@ -143,10 +141,7 @@
 .app-shell .search-choice-grid > :nth-child(8n+7) { grid-column: 13; }
 .app-shell .search-choice-grid > :nth-child(8n+8) { grid-column: 15; }
 .app-shell .search-choice-grid > .search-choice-empty { grid-column: 1 / -1; }
-.app-shell .has-item-search-filters .search-choice-header {
-  grid-template-columns: var(--bp-geo-filter-module) var(--bp-geo-s1022) minmax(0, 1fr);
-  column-gap: var(--bp-geo-gap);
-}
+
 .app-shell .bp-geo-quick-filters {
   display: grid;
   grid-template-columns: var(--bp-geo-quick-tracks);
@@ -160,7 +155,6 @@
 .app-shell .bp-geo-quick-filters > :nth-child(3) { grid-column: 5; }
 .app-shell .bp-geo-quick-filters > :nth-child(4) { grid-column: 7; }
 .app-shell .bp-geo-quick-column { display: grid; grid-auto-rows: var(--bp-geo-control); gap: var(--bp-geo-gap); }
-.app-shell .search-rich-card__representation { grid-template-columns: var(--bp-geo-s48) minmax(0, 1fr); }
 .app-shell :is(.search-rich-card__image, .search-rich-card__initial) { width: var(--bp-geo-s48); height: var(--bp-geo-s48); }
 
 .app-shell .class-picker { --class-choice-gap: var(--bp-geo-s2); }

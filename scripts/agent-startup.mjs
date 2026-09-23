@@ -64,6 +64,20 @@ const lockEntry = lock?.packages?.[`node_modules/${packageName}`] ?? null
 const upstream = gitRoot ? command('git', ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'], root) : null
 const aheadBehind = upstream ? command('git', ['rev-list', '--left-right', '--count', '@{upstream}...HEAD'], root) : null
 const status = gitRoot ? gitStatus(root) : { staged: [], dirty: [], untracked: [] }
+const agentsPath = resolve(root, 'AGENTS.md')
+const agents = existsSync(agentsPath) ? readFileSync(agentsPath, 'utf8') : ''
+const modelPolicySections = agents.split(/^## CODEX MODEL \/ QUOTA POLICY\r?$/m)
+const modelPolicy = modelPolicySections.length === 2 ? modelPolicySections[1].split(/\r?\n## /)[0] : ''
+const requiredModelPolicyMarkers = [
+  'MODEL_POLICY_DEFAULT = GPT-6 Luna / Medium',
+  'MODEL_POLICY_SOL =',
+  'MODEL_POLICY_ASTRA =',
+  'MODEL_POLICY_GPT56 =',
+  'MODEL_POLICY_FAST =',
+  'MODEL_POLICY_EFFORT =',
+  'MODEL_POLICY_SUBAGENTS =',
+  'MODEL_POLICY_CONTEXT =',
+]
 
 let installedPackage = null
 try {
@@ -76,6 +90,8 @@ try {
 const checks = [
   ['git root is expected BuildPlanner root', Boolean(gitRoot) && sameWindowsPath(gitRoot, expectedRoot)],
   ['AGENTS.md exists', existsSync(resolve(root, 'AGENTS.md'))],
+  ['mandatory pre-commit compliance gate is documented', /^## PRE-COMMIT COMPLIANCE GATE — OBLIGATOIRE\r?$/m.test(agents)],
+  ['model and quota policy is documented', Boolean(modelPolicy) && requiredModelPolicyMarkers.every((marker) => modelPolicy.includes(marker))],
   ['PROJECT_STATE.md exists', existsSync(resolve(root, 'PROJECT_STATE.md'))],
   ['master product roadmap exists', existsSync(resolve(root, 'BUILDPLANNER_PRODUCT_ROADMAP.md'))],
   ['BuildPlanner frontend status exists', existsSync(resolve(root, 'FRONTEND_IMPLEMENTATION_STATUS.md'))],
@@ -106,6 +122,10 @@ console.log('REQUIRED_DOCUMENTS:')
 for (const document of requiredDocuments) console.log(`  ${existsSync(resolve(root, document)) ? 'OK' : 'MISSING'} ${document}`)
 console.log('READING_ORDER: AGENTS.md -> agent:startup -> PROJECT_STATE.md -> roadmap -> specialized source')
 console.log('GOVERNANCE_GUARDS: agent:startup and governance:check are expected npm scripts')
+console.log('PRE_COMMIT_GATE: mandatory; read AGENTS.md > PRE-COMMIT COMPLIANCE GATE — OBLIGATOIRE')
+console.log('GIT_AUTHORIZATION: fresh human authorization AFTER the gate verdict; startup does not certify READY or authorize staging/commit/push')
+console.log('MODEL_POLICY: GPT-6 Luna / Medium default; Sol only for justified complexity; Astra requires fresh human approval; Fast only by explicit human request')
+console.log('MODEL_SELECTION: human-controlled in Codex UI; startup does not inspect or change the active model/effort')
 console.log('CHECKS:')
 for (const [label, passed] of checks) console.log(`  ${passed ? 'PASS' : 'FAIL'} ${label}`)
 

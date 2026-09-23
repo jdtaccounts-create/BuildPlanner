@@ -110,6 +110,105 @@ comme terminée sans son audit de clôture exhaustif.
 - Préserver tout changement utilisateur non lié. Ne jamais utiliser `git add .`,
   `git add -A`, `git reset --hard`, `git clean -fd` ou un force push.
 
+## CODEX MODEL / QUOTA POLICY
+
+Cette politique guide les recommandations et délégations du projet ; elle ne
+change pas le modèle actif dans l'interface Codex. Le modèle est choisi par
+l'humain dans Codex. Ne jamais prétendre l'avoir changé ou vérifier un réglage
+UI inaccessible.
+
+- `MODEL_POLICY_DEFAULT = GPT-6 Luna / Medium` — choix par défaut du projet.
+- `MODEL_POLICY_LUNA = travail ordinaire, borné, lecture seule, documentation, tests et petits correctifs`.
+- `MODEL_POLICY_SOL = escalade justifiée pour raisonnement, architecture, refactor, debug ou certification réellement complexes`; Medium par défaut, High seulement si la tâche le justifie.
+- `MODEL_POLICY_ASTRA = exceptionnel, jamais par défaut; autorisation humaine explicite et fraîche avant usage` lorsque son bénéfice attendu face à Sol justifie réellement le coût/quota. L'importance ou la taille d'une tâche ne suffit pas.
+- `MODEL_POLICY_GPT56 = fallback uniquement avec une raison concrète propre au modèle`; aucun GPT-6 Terra ne doit être supposé disponible.
+- `MODEL_POLICY_FAST = interdit sauf demande humaine explicite`.
+- `MODEL_POLICY_EFFORT = Low pour le mécanique simple; Medium par défaut; High pour la complexité réelle; xhigh/max seulement avec forte justification et accord humain préalable si coûteux ou soumis à autorisation`.
+- `MODEL_POLICY_SUBAGENTS = aucun par défaut; déléguer seulement un sous-problème indépendant à valeur nette; éviter les contre-audits redondants; un enfant suffit généralement`.
+- `MODEL_POLICY_CONTEXT = charger les sources requises, chercher d'abord de façon ciblée, éviter les relectures historiques redondantes et rapporter brièvement les faits`.
+
+Si une escalade coûteuse est envisagée, annoncer d'abord le modèle/effort actuel si connu, la recommandation et sa justification, puis attendre l'autorisation requise. Toute capacité observée doit être vérifiée quand elle conditionne une action ; ne pas coder une disponibilité comme permanente. Le main vérifie les preuves critiques et reste intégrateur.
+
+## PRE-COMMIT COMPLIANCE GATE — OBLIGATOIRE
+
+Avant tout commit, checkpoint ou push, Codex main audite le delta exact destiné
+à l'opération. Cette obligation s'applique aussi aux demandes « commit + push »,
+« save/publish changes » et à toute formulation équivalente. La demande initiale
+déclenche le gate, pas une autorisation de staging ou de publication immédiate.
+Les commandes Git de lecture restent autorisées pour établir les preuves.
+
+### Périmètre exact
+
+- Comparer à HEAD les fichiers/hunks destinés au commit : modified, added ou
+  untracked, deleted, assets, tests, docs et config. Énumérer explicitement les
+  inclusions/exclusions ; un fichier partagé exige une inspection par hunk.
+- Lire le contenu réel des untracked ; un simple `git diff` ne les couvre pas.
+  Préserver le travail hors périmètre, y compris tout staging préexistant, sans
+  le vider ni l'inclure implicitement.
+- Ne pas exiger la résolution de toute la dette historique hors delta.
+  Une dette préexistante hors delta bloque uniquement si le delta l'aggrave,
+  en dépend de manière non conforme ou prétend à tort l'avoir résolue.
+- Un push seul inclut également l'audit des commits sortants et de leur delta
+  exact vers l'upstream cible : un worktree propre ne prouve pas leur conformité.
+
+### Conditions de READY
+
+Toutes les conditions suivantes doivent être démontrées sur le périmètre final :
+
+- conformité aux contrats applicables et décisions produit humaines ;
+- validations techniques et tests pertinents réussis, avec leurs résultats ;
+- validation humaine acquise pour les changements UI visibles qui l'exigent ;
+- aucun changement visuel explicitement refusé dans le delta proposé ;
+- documentation canonique cohérente avec le résultat et les limites réelles ;
+- aucun artefact temporaire/debug, capture, log ou chemin local de chantier
+  embarqué dans le delta destiné au commit ;
+- contrôles governance, boundaries, strict et diff-check valides, ainsi que les
+  autres validations imposées par le mandat ou les contrats applicables.
+
+Ne pas modifier de baseline/fingerprint/allowlist pour fabriquer un READY.
+Un contrôle automatique vert ne remplace ni l'audit du delta ni la preuve des
+décisions et validations humaines requises.
+
+### Verdict et blocage
+
+Avant toute opération Git d'écriture, annoncer exactement un de ces verdicts :
+
+- `PRE_COMMIT_COMPLIANCE = READY`
+- `PRE_COMMIT_COMPLIANCE = BLOCKED`
+- `PRE_COMMIT_COMPLIANCE = READY_WITH_EXCLUSIONS`
+
+**BLOCKED : aucun git add, staging, commit ou push.** Pour chaque bloqueur,
+indiquer fichier(s)/hunk(s), changement concerné, raison, correction minimale et
+`HUMAN_VALIDATION_REQUIRED = OUI/NON`. Ne pas corriger silencieusement dans la
+même demande de commit ; attendre un mandat de correction explicite.
+
+**READY_WITH_EXCLUSIONS : identifier les fichiers/hunks à exclure.** Aucun
+staging tant que le périmètre final n'est pas clair. Confirmer explicitement ce
+périmètre avec l'humain, revalider le delta réduit et les preuves applicables,
+puis publier le verdict correspondant à ce seul périmètre. Ne jamais inclure
+les exclusions dans l'opération ni les supprimer du worktree.
+
+### Autorisation Git fraîche
+
+Même après READY, aucun staging, commit ou push sans autorisation humaine
+explicite et FRAÎCHE, donnée APRÈS le résultat du gate pour le périmètre exact
+et les opérations nommées. Une autorisation précédente ne vaut jamais pour une
+nouvelle opération ou un nouveau delta. Une même autorisation fraîche peut
+couvrir la séquence explicitement demandée (staging, commit, puis push), sans
+élargissement de périmètre.
+
+Après cette autorisation seulement, stager explicitement les chemins/hunks
+validés, inspecter `git diff --cached` et `git diff --cached --check`, puis vérifier
+qu'ils correspondent exactement au delta audité. Tout changement non prévu du
+delta, de HEAD ou de la cible Git invalide le verdict précédent : reprendre le
+gate et obtenir une nouvelle autorisation après son résultat. Le commit vérifié
+issu de la séquence autorisée n'invalide pas à lui seul son push déjà autorisé.
+Aucun ajout opportuniste.
+
+`agent:startup` rappelle ce gate ; `governance:check` vérifie seulement la présence
+de ses clauses essentielles dans cette source canonique. Aucun des deux scripts
+ne délivre READY ni n'autorise une opération Git à la place de l'humain.
+
 ## Autorité documentaire et clôture de jalon
 
 | Source | Autorité et déclencheur de mise à jour |
@@ -144,6 +243,9 @@ tant que ce drift reste ouvert.
 
 Avant toute tâche substantielle, évaluer brièvement l'intérêt d'une délégation
 indépendante et suivre [docs/AGENT_OPERATING_MODEL.md](docs/AGENT_OPERATING_MODEL.md).
-Zéro sous-agent reste valide ; Fast est interdit ; le main reste intégrateur.
+Zéro sous-agent est le défaut valide ; ne déléguer que si un sous-problème
+indépendant apporte un gain net. Appliquer la section
+[CODEX MODEL / QUOTA POLICY](#codex-model--quota-policy) ; Fast reste interdit
+sauf demande humaine explicite. Le main reste intégrateur.
 Tout rapport substantiel indique les sous-agents utilisés (modèle, effort,
 scope, motif, utilité), ou l'absence justifiée de délégation.

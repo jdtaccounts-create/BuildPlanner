@@ -1,9 +1,203 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 16 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 18 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Search — nettoyage pré-checkpoint, 18 septembre 2026.**
+  Validations humaines acquises : nouvelle géométrie,27 catégories sur une ligne,
+  tri-state/include-exclude, Niveau/Reset, suivi MAX avec BUILD_LEVEL, famille
+  d'icônes et renommage DofusDB, Pièges/Puissance Pièges/Renvoi et deltas visibles
+  concernés de Search Item Card. Ces jalons ne sont plus en attente humaine.
+  La migration thème DcAction est **REFUSÉE**. Seuls le bouton natif et son CSS
+  historique sont restaurés :30/40/60, glyphe21/28/42, rayon999, mêmes placement,
+  hover/focus/aria/clic/clavier/persistance. Exception humaine transitoire pour
+  ce checkpoint, pas un design final conforme.
+  **THEME_BUTTON_CURRENT_STATE = HISTORICAL_VERSION_RESTORED_FOR_CHECKPOINT**.
+  **THEME_BUTTON_HUMAN_VALIDATED_FOR_CHECKPOINT = YES** ;
+  **THEME_BUTTON_FINAL_DESIGN = OPEN**. Accepté visuellement comme état
+  transitoire ; cela ne prétend pas à une identité pixel-perfect avec l'ancienne
+  version ni à un design final.
+  État vide global corrigé, fixture SC1/SC2 et six groupes CSS morts hors thème
+  conservés. Aucun ancien panneau avancé/framing/legacy non lié restauré.
+  51 mappings/42PNG strictement conservés.
+  **DETTES COMMUNES REPORTÉES, NON BLOQUANTES POUR CE CHECKPOINT** : focus-visible
+  DcCompactControl (27 catégories, Niveau, Reset) et hover/interactivité
+  DcTooltip. Préexistantes dans UI, pas des régressions Search ; chantier UI
+  distinct, aucun workaround local. Capacité numérique et tooltip Échap restent
+  aussi ouverts, sans correction dans cette passe.
+  **SEARCH_GLOBAL_COMPOSITION = PARTIAL ; Search global = NON COVERED**.
+  Search Item Card conserve son jalon COMPOSITION COVERED et ses B locaux ;
+  aucune promotion globale ni fermeture implicite des réserves tooltip.
+  [Preuves et validations](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search--retour-thème-historique-pré-checkpoint-18-septembre-2026).
+  Ciblés73/73, suite394/394, build/typecheck, validate/strict0, boundaries,
+  governance/diff PASS. Legacy669→671 = seuls deux rayons historiques rétablis ;
+  dynamic30 inchangé.12 géométries identiques à l'avant DcAction, captures1920
+  sombre/clair byte-identical ; clic/clavier/persistance vérifiés. Tauri5175
+  relancé sans console, laissé sur Bouftou, build/bibliothèque préservés.
+  **NEXT immédiat : futur chrome applicatif commun** (thème, contrôles fenêtre,
+  drag frameless), sous mandat distinct ; ni chrome ni autres dettes commencés.
+  Roadmap actualisée sur autorisation humaine explicite, reste du contenu
+  humain préservé. **DOCUMENTATION_DRIFT_PENDING = OUI** jusqu'au checkpoint
+  documentaire autorisé, non effectué ici. Aucun staging/commit/push.
+
+## Historique — easy wins, migration thème refusée puis annulée ci-dessus
+
+- **Search — easy wins locaux, 18 septembre 2026.**
+  **IMPLEMENTED / TECHNICALLY_VALIDATED / HUMAN_VISUAL_VALIDATION_REQUIRED.**
+  État vide global basé uniquement sur les résultats finaux, y compris query
+  vide avec filtres ; message et branche slot conservés. Bouton thème migré
+  vers `DcAction` icon, sans override local ni changement de handler/persistance.
+  Sept groupes CSS morts démontrés retirés ; fixture rich-choice réalignée
+  sur SC1/SC2 (identité centrée, métadonnées inline, sans representation/h4).
+  Ciblés73/73, suite394/394, build/typecheck, validate/strict0, boundaries,
+  governance/diff PASS ; legacy671→669, dynamic30 inchangé, baselines intactes.
+  QA globale/slot ×dark/light ×1920/2560/3840 :12 configurations,
+  géométrie extérieure du header/champ/scroll et rectangles des cartes identiques
+  avant/après. Action32/43/64, glyphes20/27/40 ; états vides et bascule réels,
+  Entrée/Espace vérifiés ;0erreur JS. Aucune refonte de carte.
+  **Search global reste NON COVERED / conformité PARTIAL** : capacité numérique,
+  tooltips Escape/survol et focus DcCompactControl hors mandat restent ouverts.
+  Carte : rendu/structure internes PASS, réserve tooltips participants inchangée ;
+  aucune nouvelle promotion ni retrait du jalon humain du14 septembre.
+  Tauri/Vite5175 ouverts sans console, Search Bouftou, dark, build existant
+  préservé. Ce NEXT historique a reçu un refus humain du bouton DcAction ;
+  son retour transitoire et les validations acquises sont enregistrés ci-dessus.
+  [Preuves et périmètre](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search--easy-wins-locaux-18-septembre-2026).
+  Roadmap byte-identical ; **DOCUMENTATION_DRIFT_PENDING = OUI**.
+  Aucun staging/commit/push ; aucun sous-agent, changements locaux couplés.
+
+## Jalon précédent — Catégories tri-state
+
+- **Search — 27 catégories tri-state, 18 septembre 2026.**
+  **IMPLEMENTED / TECHNICALLY_VALIDATED / HUMAN_VISUALLY_VALIDATED.**
+  Deux Sets partagés globale/slot, `includedItemSearchTypes` et
+  `excludedItemSearchTypes`, initialement vides et disjoints. Inclusion vide =
+  wildcard/all implicite ; exclusion toujours prioritaire. Clic natif :
+  neutre→inclus→exclu→neutre ; dernier vert→rouge réautorise tout sauf les rouges.
+  Ancien état binaire supprimé. Reset central vide les deux Sets, stats et
+  plage, jamais la query. Changement de catégorie = pagination72, autres
+  filtres préservés. Aria catégorie/état et tooltip commun avec aide au clic.
+  Réemploi local explicite des pigments caractéristiques `--success` et
+  `--dc-danger` sur le seul contour ; aucun changement DS/focus/matériau/fond.
+  Statut local NON COVERED, sans promotion des états verts/rouges en fondations.
+  Ciblés30/30, suite391/391, build/typecheck, validate/strict0,
+  boundaries/governance/diff PASS ; legacy671/dynamic30 inchangés.
+  QA isolée16 états globale/slot ×dark/light ×1920/2560/3840 et1920×640 :
+ 0erreur JS/overflow, géométrie identique entre états ;1920 =27×32+26×8=1072.
+  Pagination72→144 puis72, filtre texte et résultats réellement rendus vérifiés.
+  Tauri5175 relancé sans console visible ; témoin Bouftou, Coiffe verte,
+  Cape rouge, autres catégories neutres. Cycle/états et modèle include/exclude
+  désormais validés humainement ; ancien NEXT satisfait, reprise ci-dessus.
+  Carte COMPOSITION COVERED, Search global NON COVERED inchangés.
+  [Contrat et preuves](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search--categories-tri-state-18-septembre-2026).
+  **DOCUMENTATION_DRIFT_PENDING = OUI** ; roadmap utilisateur et UI préservés.
+  Aucun staging/commit/push. Aucun sous-agent : modèle/vue/tests étroitement liés.
+
+## Jalon précédent — Niveau + Reset
+
+- **Search — Niveau + Reset filtres, 18 septembre 2026.**
+  Le bandeau27 catégories et sa géométrie précédente sont validés humainement.
+  **LEVEL_CONTROL = IMPLEMENTED ; RESET_CONTROL = IMPLEMENTED** : une seule
+  coque Niveau MIN–MAX et une action Réinitialiser, chacun sur deux colonnes
+  réelles de la grille gauche. Rangée en bas par flex, scroll gauche conservé
+  en faible hauteur.1920 :136+8+136, hauteur32 ;2560 :181+10+181, hauteur43 ;
+  3840 :272+16+272, hauteur64. Aucun changement des autres géométries.
+  Source haute = `characterLevel` du build hydraté ; filtrage inclusif,
+  clamp à la baisse sans permutation. À la hausse, MAX suit seulement s'il
+  égalait l'ancien niveau du build ; une borne personnalisée inférieure reste
+  inchangée. Ancien niveau fourni par le watcher Vue, sans état dupliqué. Molette = fonction
+  `acceleratedWheelStep` existante, inchangée. Clic Niveau réinitialise la
+  plage seule ; `resetSearchFilters` réinitialise stats/exclusions/types/plage,
+  jamais la query, le build ou le slot. État partagé globale/slot.
+  Géométrie, molette/accélération, deux resets et conservation du texte validés
+  humainement, ainsi que la règle MAX suivant le build.
+  **IMPLEMENTED / TECHNICALLY_VALIDATED / HUMAN_VISUALLY_VALIDATED**.
+  Ciblés27/27, suite386/386, build/typecheck, validate/strict0,
+  boundaries/governance/diff PASS ; legacy671/dynamic30 inchangés.
+  QA16 états globale/slot ×dark/light ×1920/2560/3840 et1920×640 :
+  contrôles entiers,0overflow/erreur JS ; pagination72→144 préservée.
+  Correction MAX :24 essais A–F globale/slot ×dark/light à1920 ; G (query
+  inchangée) dans chaque cas,0erreur JS et géométrie des contrôles inchangée.
+  Tauri5175 relancé via `Start-Process -WindowStyle Hidden` (host console caché),
+  laissé sur Lassay, plage140–194, build194 existant, autres filtres neutres.
+  Build/bibliothèque/localStorage inchangés, fenêtre réelle2560×1392 conservée ;
+  aucun contrôle du bureau ni nouvelle tentative de redimensionnement.
+  NEXT historique satisfait : suivi MAX validé explicitement par l'humain ;
+  reprise actuelle ci-dessus.
+  Search global NON COVERED ; carte COMPOSITION COVERED inchangée.
+  [Contrat et preuves](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search--niveau-et-reset-filtres-18-septembre-2026).
+  **DOCUMENTATION_DRIFT_PENDING = OUI** ; roadmap utilisateur byte-identical,
+  package UI et données persistées préservés. Aucun staging/commit/push.
+
+## Jalon précédent — bandeau validé humainement, retrait temporaire supersédé
+
+- **Search — retrait complet des filtres avancés et nouveau bandeau, 17 septembre 2026.**
+  Les 27 catégories occupent une seule ligne continue dans le header commun
+  globale/slot, dans leur ordre métier conservé. Search prend le reste du
+  corridor, puis un unique gap avant Fermer :760/994/1520px aux1920/2560/3840.
+  Panneau détaillé, déclencheur, deux actions externes, états, min/max avancés,
+  handlers, mesure/observer, CSS et anciennes attentes de tests supprimés.
+  **LEVEL_CONTROL = TEMPORARILY_REMOVED ; RESET_CONTROL = TEMPORARILY_REMOVED**,
+  par décision humaine ; aucune nouvelle présentation ou fallback caché.
+  Les52 stats11/11/15/15, Hunter dernier colonne4, les51 mappings/42PNG,
+  les cartes et aliases restent conservés. Le scroll gauche reste utile aux
+  fenêtres courtes pour les seules stats ; sans overflow, aucun edge-fade.
+  Bas-gauche libre ; panneau central Search géométriquement inchangé.
+  **IMPLEMENTED / TECHNICALLY_VALIDATED / HUMAN_VISUAL_VALIDATION_REQUIRED.**
+  Suite380/380, build/typecheck, validate/strict0, boundaries/governance/diff PASS.
+  Legacy698→671 par retrait du code avancé ; dynamic30 inchangé, sans baseline
+  modifiée. QA globale/slot ×dark/light ×1920/2560/3840 :12 états, géométrie
+  entière du bandeau, aucun overflow ni erreur JS. Search global NON COVERED ;
+  le jalon Search Item Card COMPOSITION COVERED n'est pas rouvert.
+  [Preuves et portée](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search--retrait-des-filtres-avancés-et-bandeau-27-catégories-17-septembre-2026).
+  Ce NEXT historique est satisfait par la validation humaine du18 septembre ;
+  la réintroduction bornée de Niveau/Reset est décrite dans la reprise ci-dessus.
+  **DOCUMENTATION_DRIFT_PENDING = OUI** : roadmap utilisateur hors ownership,
+  préservée byte-identical ; UI et données persistées inchangées.
+  Aucun staging, commit ou push ; aucun sous-agent, ce retrait couplé est
+  intégré et vérifié par le main.
+
+## Jalon précédent — icônes validées, géométrie de filtres supersédée ci-dessus
+
+- **Search filters — validation géométrique acquise, 16 septembre 2026.**
+  L'humain valide 52 filtres, colonnes **11/11/15/15**, Hunter en dernière
+  position, cinq rangées de types et le scroll gauche indépendant/borné.
+  Ce jalon visuel ne certifie pas Search global : il reste **NON COVERED** ;
+  Search Item Card conserve son jalon **COMPOSITION COVERED**, sans certifier
+  automatiquement le nouveau delta ci-dessous.
+  **17 septembre : nouveaux visuels validés humainement, noms historiques rétablis.**
+  Source unique `src/compositions/statIcons.ts` :51 clés →42PNG locaux
+  `public/stat-icons/`,78918octets, bytes du JSON humain conservés exactement.
+  51 mappings historiques retrouvés,9 collisions byte-identical mutualisées ;
+  aucun écrasement divergent. Les noms locaux redeviennent ceux de DofusDB,
+  sans reprendre les anciens pixels du cache partagé ni modifier Hunter/Scale.
+  Manifest SHA-256 de validation ; aucune transformation graphique ni hotlink.
+  Framing spécial précédent supprimé (module/props/SVG/styles/tests), remplacé
+  par les img et tokens inchangés. Aucun fallback ancien pour les51stats.
+  Hunter/Scale inchangés ; autres icônes de combat/caches partagés conservés.
+  Filtres52 en11/11/15/15, cartes, stats/FM/allocation/Conditions/tags et
+  consumers naturels emploient la même famille, sans refonte de géométrie.
+  [Architecture, provenance et preuves](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#icônes-standard--famille-locale-canonique-17-septembre-2026).
+  Ciblés72/72, suite379/379, build/typecheck, validate/strict0,
+  boundaries/governance/diff PASS ; legacy698/dynamic30 inchangés.
+  QA36 états Search avant/après : mêmes rectangles/textes,0overflow/erreur JS,
+  globale/slot ×dark/light ×1920/2560/3840. 51images locales + Hunter chargées.
+  Tauri/WebView2 sur5175 à1920×1032 : Sulik vérifié puis Dagues Lassay ouverte ;
+  filtres20px/cartes18px, aucun changement build/bibliothèque.
+  **IMPLEMENTED / TECHNICALLY_VALIDATED / HUMAN_VISUALLY_VALIDATED.**
+  Validation humaine acquise pour Renvoi/Pièges/Puissance Pièges et la cohérence
+  filtres/cartes. Refactor de naming :36 captures d'icônes et228 lignes de stats
+  avant/après pixel-identiques ; mêmes dimensions aux trois références.
+  **NEXT = décision humaine sur la prochaine étape des filtres Search.**
+  Aucun prochain chantier, promotion Search global ou checkpoint commencé.
+  Focus commun DcCompactControl, Niveau/Reset, PA/Wabbit, ancien panneau,
+  Remplacer/Conflits et tooltips riches restent ouverts et hors cette passe.
+  **DOCUMENTATION_DRIFT_PENDING = OUI**, roadmap utilisateur préservée.
+  Aucun staging, commit ou push autorisé ; aucun chantier suivant commencé.
+
+## Checkpoint catalogue antérieur — NEXT supersédé ci-dessus
 
 - **Clôture technique catalogue / Search / documentation — 16 septembre 2026.**
   **CATALOG_AUDIT_RESOLUTION = 4093 / 4093 ; UNRESOLVED = 0.**
@@ -26,10 +220,15 @@
   explicitement levées ne sont pas validées rétroactivement.
   PA/Wabbit, contraste light, tooltips riches/consumers dérivés et autres
   dettes frontend hors catalogue restent séparés. Aucun nouveau sujet lancé.
-  **DOCUMENTATION_DRIFT_PENDING = OUI** : roadmap utilisateur byte-identical,
-  clôture documentaire totale non revendiquée. Aucun staging/commit/push.
-  **NEXT = décision humaine sur un checkpoint Git borné**, avec autorisation
-  fraîche et ownership explicite des fichiers ; aucun checkpoint commencé.
+  **Checkpoint catalogue poussé : `1296f0773613240bc80b93522d4117fc4ed494fb`.**
+  **Phase 1 frontend toujours active.** Le recalage documentaire post-catalogue
+  conserve les modifications humaines de la roadmap ; son ordre court terme
+  distingue les refontes filtres, Remplacer, Conflits et tooltips riches avant
+  la finition/certification Search, puis Bibliothèque et clôture Phase 1.
+  **DOCUMENTATION_DRIFT_PENDING = OUI** jusqu'au checkpoint de la roadmap locale.
+  **NEXT = brainstorm humain Search / filtres**.
+  Aucune implémentation de la refonte des filtres commencée ; aucune solution UX
+  figée. Cette passe documentaire ne stage, ne commit ni ne push.
 
 ## Passe précédente — exclusion finale7913 (NEXT supersédé ci-dessus)
 
@@ -1026,17 +1225,16 @@ supersédés par la décision de clôture ci-dessus. Search global reste NON COV
 **DOCUMENTATION_DRIFT_PENDING = OUI**
 
 - **Fichier :** [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md).
-- **Information obsolète :** le bloc local « Reprise après clôture provisoire
-  Sync » cite encore Bonus Pano comme prochain chantier ; le NEXT actif est
-  celui de ce fichier.
-- **Blocage :** ce bloc est entièrement non commité. Corriger sa phrase puis
-  la stager seule par rapport à HEAD imposerait d'inclure du travail Sync
-  préexistant, hors mandat. La roadmap est conservée intacte ; la clôture
-  documentaire totale reste en attente.
-- **Propriétaire / prochaine action :** chef de projet pour autoriser le sort
-  documentaire du bloc Sync, puis Codex main pour son intégration ciblée.
-  Remplacer alors la référence volatile par un renvoi à `PROJECT_STATE.md`,
-  sans rouvrir Sync runtime.
+- **État local non checkpointé :** ordre court terme post-catalogue recalé le
+  16 septembre 2026, sans écraser les modifications humaines. Le bloc Sync du
+  30 août reste intégralement conservé et explicitement historique : Bonus
+  Pano n'y est plus à lire comme le NEXT courant, porté par ce fichier.
+- **Attente :** le checkpoint catalogue `1296f077…` n'inclut pas la roadmap
+  locale. Son recalage documentaire ne vaut pas autorisation de staging,
+  commit ou push ; DOCUMENTATION_DRIFT_PENDING reste OUI jusque-là.
+- **Propriétaire / prochaine action :** chef de projet pour valider le diff
+  documentaire local et autoriser un éventuel checkpoint ultérieur ; Codex
+  main pour l'intégration alors autorisée, sans rouvrir Sync runtime.
 
 ## Lire pour ce chantier
 

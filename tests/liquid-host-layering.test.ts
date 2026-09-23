@@ -53,7 +53,7 @@ test('C7 Search spans the workspace with an internal teleported header and inert
   assert.match(rule('.spell-preview-action'), /grid-row:\s*4;/)
   assert.match(rule('.character-stage'), /grid-row:\s*3\s*\/\s*-1;[\s\S]*grid-template-rows:\s*subgrid;/)
   assert.match(rule('.build-panel'), /grid-template-rows:\s*auto minmax\(0, auto\) minmax\(0, 1fr\) auto;/)
-  for (const selector of ['.build-workspace', '.build-panel', '.build-panel.clear-menu-open', '.build-panel.search-filters-open']) {
+  for (const selector of ['.build-workspace', '.build-panel', '.build-panel.clear-menu-open']) {
     assert.doesNotMatch(rule(selector), /(?:z-index|transform|filter|opacity|isolation|contain|will-change|perspective)\s*:/)
   }
   assert.match(rule('.search-choice-workspace'), /z-index:\s*var\(--bp-liquid-base-content\);/)
@@ -163,7 +163,7 @@ test('C7 closes global and slot Search with the existing native icon action with
     assert.ok(node.props.some(p => p.type === NodeTypes.ATTRIBUTE && p.name === 'aria-label' && p.value?.content === 'Fermer la recherche'))
     assert.ok(node.props.some(p => p.type === NodeTypes.DIRECTIVE && p.name === 'on' && p.exp?.type === NodeTypes.SIMPLE_EXPRESSION && p.exp.content === 'closeSearch'))
   }
-  assert.match(app, /function closeSearch\(\): void \{\s*closeSlotPicker\(\)\s*itemSearchFiltersOpen.value = false\s*\}/)
+  assert.match(app, /function closeSearch\(\): void \{\s*closeSlotPicker\(\)\s*\}/)
   assert.doesNotMatch(rule('.search-choice-close'), /(?:width|height|padding|border|outline|background|radius)\s*:/)
   assert.match(app, /function measureSetBonusCards\(\): void \{\s*const layout/)
   assert.doesNotMatch(styles, /\.build-workspace\.search-active[^{}]*\{[^}]*display:\s*none/)

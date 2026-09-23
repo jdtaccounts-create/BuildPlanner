@@ -1,0 +1,311 @@
+{
+  "source": "Human-provided dofusbook-elements.json export; no runtime dependency",
+  "sourceSha256": "18fc74f7a0c217e78d3db3d26963b8bf1b9accf38a422ea04d46608c52450990",
+  "assets": {
+    "pa.png": {
+      "sha256": "97e1b9020efd801934c4e96b3c36948b6a0ed4fed649110e393269752d8004cc",
+      "bytes": 1697,
+      "width": 62,
+      "height": 62
+    },
+    "pm.png": {
+      "sha256": "fd67361c42d4a6c63d12d1000cc6f6ab64fa3eda109d1cff6221288b59957afd",
+      "bytes": 1834,
+      "width": 58,
+      "height": 58
+    },
+    "po.png": {
+      "sha256": "a66dd3965077ffbe253c2b446a822560a74e4206b10fdb1b847fe0cac1a4adc1",
+      "bytes": 2029,
+      "width": 64,
+      "height": 64
+    },
+    "pv.png": {
+      "sha256": "82af58d6aaa20e587eb8d8b2389075f572a350f12cae48ec8f47fe568c29a23f",
+      "bytes": 1765,
+      "width": 64,
+      "height": 64
+    },
+    "air.png": {
+      "sha256": "42744a92c6ba5ea5f83d7127636aa6eb60d4c959152c4892647cd8f64597fc5c",
+      "bytes": 1565,
+      "width": 64,
+      "height": 64
+    },
+    "eau.png": {
+      "sha256": "631f731367a4005485933f3d26d8bd22f9d30b6b0a98790de84dcdb85ee4628c",
+      "bytes": 1728,
+      "width": 64,
+      "height": 64
+    },
+    "terre.png": {
+      "sha256": "4eaa2ab720bf05f7ca4513fdd417465fc2660d076b611a4958d91ceb66a22f25",
+      "bytes": 2289,
+      "width": 64,
+      "height": 64
+    },
+    "feu.png": {
+      "sha256": "33632c55d7a1e6d2e69d9e4ec5b47b9f16011fdc504f9a508ec4500a383c8eb8",
+      "bytes": 2351,
+      "width": 64,
+      "height": 64
+    },
+    "puissance.png": {
+      "sha256": "4e083b298d49ad5ab280dde4ebf6c0267f2f27834dc1a7fc451b24b041951e04",
+      "bytes": 1523,
+      "width": 64,
+      "height": 64
+    },
+    "critique.png": {
+      "sha256": "ef3067bea01f1e570dc778969d178e435c02c5bc95fd3df3a6e76ef6db4b74c8",
+      "bytes": 830,
+      "width": 60,
+      "height": 60
+    },
+    "sagesse.png": {
+      "sha256": "fc1b4a76c986b1010e2b2f1876c315243fe71e607689402cc79e7c2204923d5b",
+      "bytes": 2337,
+      "width": 63,
+      "height": 63
+    },
+    "retraitPA.png": {
+      "sha256": "c9286f3dc4abc368292575948db75c831eee03d585f79d731845b18383dc8b5e",
+      "bytes": 1959,
+      "width": 64,
+      "height": 64
+    },
+    "esquivePA.png": {
+      "sha256": "feb0d2430f5744f1b9b2c167b9761c04eab6910cb279fe83c73dad4062cb6e83",
+      "bytes": 2388,
+      "width": 60,
+      "height": 60
+    },
+    "retraitPM.png": {
+      "sha256": "afbec7e685bd5334118d1c075a1900201b06ef1940791d6c4d8644f47a7ea23d",
+      "bytes": 2137,
+      "width": 62,
+      "height": 62
+    },
+    "esquivePM.png": {
+      "sha256": "380cd5699a3202ff7a6e07391eba0792dd36aeb9e9d856c4150f632f5c470a33",
+      "bytes": 3176,
+      "width": 60,
+      "height": 60
+    },
+    "soin.png": {
+      "sha256": "f775e9b016020b946b28deeee24d1649b5f6f705c748f02c51119cf054e147f8",
+      "bytes": 635,
+      "width": 54,
+      "height": 54
+    },
+    "tacle.png": {
+      "sha256": "9bf612c5532b1b2257f27507f2374d09d4f1c4e340b21f4fa8dd12fd200ae8ce",
+      "bytes": 2115,
+      "width": 62,
+      "height": 62
+    },
+    "fuite.png": {
+      "sha256": "03dc497edcb9082237efcbc634f4fffea336a1d8952a8d1c69ad18c6dc4aeac6",
+      "bytes": 1220,
+      "width": 52,
+      "height": 52
+    },
+    "initiative.png": {
+      "sha256": "3b5365f76ce42230da63b87508c05ea4da2ec870ed885cbe4a2ee08cfe2c45bc",
+      "bytes": 1874,
+      "width": 57,
+      "height": 57
+    },
+    "invocation.png": {
+      "sha256": "358bd8311eeb73235a74b6fbe1d4500aa34f789cab08663c34f97447e5782b3f",
+      "bytes": 2072,
+      "width": 64,
+      "height": 64
+    },
+    "pp.png": {
+      "sha256": "be0a8bef2249423b133a3023bd459ff6bb95c4faa27b80a9899432b0bceddb9c",
+      "bytes": 2067,
+      "width": 61,
+      "height": 61
+    },
+    "pod.png": {
+      "sha256": "cb2afa2669fa73e15a38683367cfc6cc3d36b0786fb596c6412168bf014a3403",
+      "bytes": 1586,
+      "width": 56,
+      "height": 56
+    },
+    "dommages.png": {
+      "sha256": "5ec3d372afc870932ab72bc9dcb37576f8544c79335774e98715d1b3688d86da",
+      "bytes": 1035,
+      "width": 31,
+      "height": 31
+    },
+    "neutre.png": {
+      "sha256": "072d7be2953ad66db748b3ccc7c718181cf0edee3f58cc2edda4d69a308caf50",
+      "bytes": 1729,
+      "width": 64,
+      "height": 64
+    },
+    "tx_trap.png": {
+      "sha256": "6e4d3d61f1f590e1fbd7fa1f82933c7264a09e7fc96a167eee61e0770747ecf1",
+      "bytes": 1061,
+      "width": 64,
+      "height": 64
+    },
+    "tx_trapPercent.png": {
+      "sha256": "634d62dbc4c6b437866aea0a78facb4a1f81c2917d750c3a57ae45b6780378d6",
+      "bytes": 2678,
+      "width": 64,
+      "height": 64
+    },
+    "dmgSort.png": {
+      "sha256": "462bd74db81b098f75e97ab49be65b91adf0244f13a58cc84b4f059a83043a2c",
+      "bytes": 1498,
+      "width": 60,
+      "height": 60
+    },
+    "dmgArme.png": {
+      "sha256": "ee4f00ed9e3752e3b575d02d5b4f13109bb2e2e231cfad18c74e10b4ebd9a7ea",
+      "bytes": 1642,
+      "width": 54,
+      "height": 54
+    },
+    "dmgCritique.png": {
+      "sha256": "fc30bbedbed5b58ceae5fe711566a5da59ad381aeec80f7e7657c0f5e741ac6e",
+      "bytes": 1895,
+      "width": 64,
+      "height": 64
+    },
+    "dmgPoussee.png": {
+      "sha256": "0a58fa6cde0f4b77fb108c9f77cf645347b25c47d0a66d8fb8df98a7500c36d7",
+      "bytes": 870,
+      "width": 54,
+      "height": 54
+    },
+    "dmgDistance.png": {
+      "sha256": "9727fd404ef8cf2bc50e07b6ff64c909e340eb8a9bd8d205e8cdd7236a3cdd16",
+      "bytes": 1549,
+      "width": 60,
+      "height": 60
+    },
+    "dmgMelee.png": {
+      "sha256": "ea970ae8bd4addc878dd7acfe8945429e5b0d4daf6edffd9381f3ca3b5c7d044",
+      "bytes": 2574,
+      "width": 64,
+      "height": 64
+    },
+    "tx_return.png": {
+      "sha256": "4eea8defad77fb8ddaded9a111c97e093a316a9f3d40a004327fd40cec10102b",
+      "bytes": 1099,
+      "width": 54,
+      "height": 54
+    },
+    "resNeutre.png": {
+      "sha256": "bfe99491dd57b5093c28cb3a48f9b4d1506e098a327613160f7d82caa2a4f723",
+      "bytes": 2199,
+      "width": 62,
+      "height": 62
+    },
+    "resTerre.png": {
+      "sha256": "337d62cf70907be002033825e32f2004da17920e7551da60eba56f2ea13e820c",
+      "bytes": 2355,
+      "width": 62,
+      "height": 62
+    },
+    "resFeu.png": {
+      "sha256": "016b9e2c1eeed4a0fd42bfba2aa411cf7b7f7eb119ea38ac61ee9b13d56df96f",
+      "bytes": 2326,
+      "width": 62,
+      "height": 62
+    },
+    "resEau.png": {
+      "sha256": "a0ef1a0c100250076c758c9177a6daadb8abee1b9c7f92d1ea16cd0dafc83297",
+      "bytes": 2240,
+      "width": 62,
+      "height": 62
+    },
+    "resAir.png": {
+      "sha256": "e5c313c36c4738fbbd5ad22cb2483fdbd62edd550e079d1e743582ee1447df7e",
+      "bytes": 2196,
+      "width": 62,
+      "height": 62
+    },
+    "resCrit.png": {
+      "sha256": "6240f231fb4c3d689b05415459e2d0e03fdc8e8803661f54c5ff6f98101e3387",
+      "bytes": 1948,
+      "width": 62,
+      "height": 62
+    },
+    "resPoussee.png": {
+      "sha256": "2f6ccbf1f21cb836695c26dc0e19b2406d9fa29408f7d554725ca3e33f5d65e9",
+      "bytes": 2081,
+      "width": 62,
+      "height": 62
+    },
+    "resDistance.png": {
+      "sha256": "fad714ee1763936b9ada7a3ec242045dd7af8cff239110ada35aad29f62645bf",
+      "bytes": 2285,
+      "width": 62,
+      "height": 62
+    },
+    "resMelee.png": {
+      "sha256": "51417b59f4349c2d984edaed3fb80eb28cce7035b8d9353fc7ab1405fd943568",
+      "bytes": 2481,
+      "width": 62,
+      "height": 62
+    }
+  },
+  "semanticSha256": {
+    "actionPoints": "97e1b9020efd801934c4e96b3c36948b6a0ed4fed649110e393269752d8004cc",
+    "movementPoints": "fd67361c42d4a6c63d12d1000cc6f6ab64fa3eda109d1cff6221288b59957afd",
+    "range": "a66dd3965077ffbe253c2b446a822560a74e4206b10fdb1b847fe0cac1a4adc1",
+    "vitality": "82af58d6aaa20e587eb8d8b2389075f572a350f12cae48ec8f47fe568c29a23f",
+    "agility": "42744a92c6ba5ea5f83d7127636aa6eb60d4c959152c4892647cd8f64597fc5c",
+    "chance": "631f731367a4005485933f3d26d8bd22f9d30b6b0a98790de84dcdb85ee4628c",
+    "strength": "4eaa2ab720bf05f7ca4513fdd417465fc2660d076b611a4958d91ceb66a22f25",
+    "intelligence": "33632c55d7a1e6d2e69d9e4ec5b47b9f16011fdc504f9a508ec4500a383c8eb8",
+    "damagePercent": "4e083b298d49ad5ab280dde4ebf6c0267f2f27834dc1a7fc451b24b041951e04",
+    "criticalHit": "ef3067bea01f1e570dc778969d178e435c02c5bc95fd3df3a6e76ef6db4b74c8",
+    "wisdom": "fc1b4a76c986b1010e2b2f1876c315243fe71e607689402cc79e7c2204923d5b",
+    "apReduction": "c9286f3dc4abc368292575948db75c831eee03d585f79d731845b18383dc8b5e",
+    "DodgeApLostProbability": "feb0d2430f5744f1b9b2c167b9761c04eab6910cb279fe83c73dad4062cb6e83",
+    "mpReduction": "afbec7e685bd5334118d1c075a1900201b06ef1940791d6c4d8644f47a7ea23d",
+    "DodgeMpLostProbability": "380cd5699a3202ff7a6e07391eba0792dd36aeb9e9d856c4150f632f5c470a33",
+    "healBonus": "f775e9b016020b946b28deeee24d1649b5f6f705c748f02c51119cf054e147f8",
+    "tackleBlock": "9bf612c5532b1b2257f27507f2374d09d4f1c4e340b21f4fa8dd12fd200ae8ce",
+    "tackleEvade": "03dc497edcb9082237efcbc634f4fffea336a1d8952a8d1c69ad18c6dc4aeac6",
+    "initiative": "3b5365f76ce42230da63b87508c05ea4da2ec870ed885cbe4a2ee08cfe2c45bc",
+    "maxSummonedCreaturesBoost": "358bd8311eeb73235a74b6fbe1d4500aa34f789cab08663c34f97447e5782b3f",
+    "magicFind": "be0a8bef2249423b133a3023bd459ff6bb95c4faa27b80a9899432b0bceddb9c",
+    "weight": "cb2afa2669fa73e15a38683367cfc6cc3d36b0786fb596c6412168bf014a3403",
+    "allDamageBonus": "5ec3d372afc870932ab72bc9dcb37576f8544c79335774e98715d1b3688d86da",
+    "neutralDamageBonus": "072d7be2953ad66db748b3ccc7c718181cf0edee3f58cc2edda4d69a308caf50",
+    "earthDamageBonus": "4eaa2ab720bf05f7ca4513fdd417465fc2660d076b611a4958d91ceb66a22f25",
+    "fireDamageBonus": "33632c55d7a1e6d2e69d9e4ec5b47b9f16011fdc504f9a508ec4500a383c8eb8",
+    "waterDamageBonus": "631f731367a4005485933f3d26d8bd22f9d30b6b0a98790de84dcdb85ee4628c",
+    "airDamageBonus": "42744a92c6ba5ea5f83d7127636aa6eb60d4c959152c4892647cd8f64597fc5c",
+    "trapDamageBonus": "6e4d3d61f1f590e1fbd7fa1f82933c7264a09e7fc96a167eee61e0770747ecf1",
+    "trapDamageBonusPercent": "634d62dbc4c6b437866aea0a78facb4a1f81c2917d750c3a57ae45b6780378d6",
+    "dealtDamageMultiplierSpells": "462bd74db81b098f75e97ab49be65b91adf0244f13a58cc84b4f059a83043a2c",
+    "dealtDamageMultiplierWeapon": "ee4f00ed9e3752e3b575d02d5b4f13109bb2e2e231cfad18c74e10b4ebd9a7ea",
+    "criticalDamageBonus": "fc30bbedbed5b58ceae5fe711566a5da59ad381aeec80f7e7657c0f5e741ac6e",
+    "pushDamageBonus": "0a58fa6cde0f4b77fb108c9f77cf645347b25c47d0a66d8fb8df98a7500c36d7",
+    "dealtDamageMultiplierDistance": "9727fd404ef8cf2bc50e07b6ff64c909e340eb8a9bd8d205e8cdd7236a3cdd16",
+    "dealtDamageMultiplierMelee": "ea970ae8bd4addc878dd7acfe8945429e5b0d4daf6edffd9381f3ca3b5c7d044",
+    "reflectDamage": "4eea8defad77fb8ddaded9a111c97e093a316a9f3d40a004327fd40cec10102b",
+    "neutralElementReduction": "bfe99491dd57b5093c28cb3a48f9b4d1506e098a327613160f7d82caa2a4f723",
+    "neutralElementResistPercent": "bfe99491dd57b5093c28cb3a48f9b4d1506e098a327613160f7d82caa2a4f723",
+    "earthElementReduction": "337d62cf70907be002033825e32f2004da17920e7551da60eba56f2ea13e820c",
+    "earthElementResistPercent": "337d62cf70907be002033825e32f2004da17920e7551da60eba56f2ea13e820c",
+    "fireElementReduction": "016b9e2c1eeed4a0fd42bfba2aa411cf7b7f7eb119ea38ac61ee9b13d56df96f",
+    "fireElementResistPercent": "016b9e2c1eeed4a0fd42bfba2aa411cf7b7f7eb119ea38ac61ee9b13d56df96f",
+    "waterElementReduction": "a0ef1a0c100250076c758c9177a6daadb8abee1b9c7f92d1ea16cd0dafc83297",
+    "waterElementResistPercent": "a0ef1a0c100250076c758c9177a6daadb8abee1b9c7f92d1ea16cd0dafc83297",
+    "airElementReduction": "e5c313c36c4738fbbd5ad22cb2483fdbd62edd550e079d1e743582ee1447df7e",
+    "airElementResistPercent": "e5c313c36c4738fbbd5ad22cb2483fdbd62edd550e079d1e743582ee1447df7e",
+    "criticalDamageReduction": "6240f231fb4c3d689b05415459e2d0e03fdc8e8803661f54c5ff6f98101e3387",
+    "pushDamageReduction": "2f6ccbf1f21cb836695c26dc0e19b2406d9fa29408f7d554725ca3e33f5d65e9",
+    "receivedDamageMultiplierDistance": "fad714ee1763936b9ada7a3ec242045dd7af8cff239110ada35aad29f62645bf",
+    "receivedDamageMultiplierMelee": "51417b59f4349c2d984edaed3fb80eb28cce7035b8d9353fc7ab1405fd943568"
+  }
+}

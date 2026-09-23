@@ -66,7 +66,7 @@ export function deriveBuildGeometry(viewportWidth: number) {
     'search-module-gap': searchSpaces[4]!,
   })) px(name, value)
   // Quantized visual content metrics; these are not sinks for residual space.
-  for (const base of [1,2,19,21,24,28,30,32,34,48,62,66,74,114,130,200,1022]) px(`s${base}`, q(base))
+  for (const base of [1,2,19,21,24,30,32,34,48,62,66,74,114,130,200]) px(`s${base}`, q(base))
   variables['--bp-geo-center-tracks'] = tracks([bonus, ...Array<number>(6).fill(slot), bonus], centerGaps)
   variables['--bp-geo-slot-tracks'] = tracks(Array<number>(6).fill(slot), centerGaps.slice(1, 6))
   variables['--bp-geo-bonus-tracks'] = tracks(Array<number>(4).fill(mini), bonusSpaces.slice(1, 4))

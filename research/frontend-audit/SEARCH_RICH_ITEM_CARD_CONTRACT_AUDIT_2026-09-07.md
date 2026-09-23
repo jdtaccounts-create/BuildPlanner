@@ -4303,3 +4303,822 @@ par le serveur temporaire. Relance Tauri refusée par l'environnement ; pas de
 contrôle du bureau. **HUMAN_VISUAL_VALIDATION_REQUIRED = OUI**, pour ces deux
 boutons et les résultats disponibles seulement. Aucun autre sujet ouvert.
 Le NEXT courant est dans PROJECT_STATE ; aucun staging/commit/push.
+
+## Search stat icons — cohérence filtres/cartes, 17 septembre 2026
+
+> **État historique supersédé par le remplacement canonique51 ci-dessous.**
+> Le framing et le fallback des51stats ne sont plus actifs. Les preuves
+> antérieures restent datées ; les nouveaux PNG et les trois icônes actuelles
+> sont validés humainement dans le mandat pré-checkpoint du18 septembre.
+
+
+Mandat humain : conserver les trois PNG BuildPlanner et le framing des filtres
+validé ; restaurer Pièges/Puissance Pièges dans les cartes et y cadrer Renvoi.
+Pas d'asset DofusBook, retouche raster, changement Hunter/Scale, Sync/cache/UI.
+HEAD1296f0773613240bc80b93522d4117fc4ed494fb ; UIb297138a073cc1f00c1fdf026fdffdcfc375d1fa.
+Source catalogue61169e5da9825905ab7cd61bfdc631df72d24742856cad334387f9f66acd1f21,
+offre3759. Working tree préexistant10 modified/3 untracked, staging vide.
+
+### Inventaire préalable au resolver
+
+Vrai `createEquipmentSearchIndex`, overrides existants et fonctions App
+`itemVisibleEffects`/`effectIconFile` :23049 lignes visibles,43 filenames non vides.
+Effect MISS/stat HIT = exactement trois, sans autre collision (une caractéristique
+par fichier). Aucun filename demandé absent des deux caches. Scale garde son
+filename vide, donc n'entre pas dans ce dernier compte.
+
+| Fichier | Caractéristique | Lignes | IDs concernés |
+| --- | --- | --- | --- |
+| tx_trap.png | 70 | 8 | 6981,7139,7143,7151,7191,7217,8927,9131 |
+| tx_trapPercent.png | 69 | 13 | 6981,7139,7151,7515,8092,8134,8926,8927,8928,9137,9179,9180,11629 |
+| tx_return.png | 50 | 9 | 6988,18694,18701,18715,27544,30681,30692,32115,33000 |
+
+Union26 équipements,30 lignes :21 bullets Pièges remplacés par leur image ;
+9 Renvoi déjà présents avant, désormais cadrés dans Search. Tous les autres
+filenames demandés restent servis en priorité par le cache effects.
+
+### Architecture et métriques
+
+`effectIconUrl(effect)` délègue au resolver existant `overviewIconUrl` :
+`cachedEffectIconUrls` → `cachedStatIconUrls` → `''`, à filename identique.
+Exception spéciale Renvoi supprimée ; chargement/cache/provenance inchangés.
+
+`searchQuickIconFraming.ts` devient `searchStatIconFraming.ts` : mêmes bounds,
+centrage bbox alpha>0 et scale uniforme,90% de la dimension maximale.
+La projection Search fournit seulement `iconFraming` optionnel à la carte.
+Pas de cache, table dupliquée ou déduction depuis l'URL dans les composants.
+SVG = conteneur de cadrage du PNG original, aucune reconstruction/vectorisation.
+
+| PNG 32×32 | Bbox alpha exclusive | Alpha filtre20px | Alpha carte18px |
+| --- | --- | --- | --- |
+| tx_trap.png | 8/9 →22/23 | 18×18 | 16,2×16,2 |
+| tx_trapPercent.png | 8/6 →24/26 | 14,4×18 | 12,96×16,2 |
+| tx_return.png | 4/7 →25/26 | 18×16,286 | 16,2×14,657 |
+
+Viewports extérieurs depuis les tokens canoniques : filtres20/27/40 et
+cartes18/24/36 à1920/2560/3840. Aucun crop des pixels alpha, déformation ou
+fraction structurelle ajoutée ; fractions de rasterisation internes autorisées.
+Hashes sources conservés : trap7e1f93e2837ddd6b800a20201e85e8122661fbd66e2580108d51e3a319fac343 ;
+trapPercent3770e5135c336af79c3b275698d5f16a6f6becc7430857cd1f77df03e11b2acd ;
+return733b72ed63b89a55c9724b199653ab2d962ef91757b19d7abbc33cb44cf5b03e.
+Réauditer les bounds si les bytes source changent. Pixelisation Trap non corrigée.
+
+### Effets naturels hors Search
+
+Huit sites img partagent le resolver : détail équipé/FM, Bonus Pano gauche/droite,
+survol, détail des paliers de panoplie, comparaison conserver/remplacer et choix
+de slot de remplacement. Aucun de ces sites ne reçoit de framing ou CSS nouveau.
+Les Pièges y retrouvent naturellement leur PNG. Dans le détail équipé et le survol
+de Dagues Lassay à1920, mesure avec/sans le fallback : bullet14×14 → img19×19,
+ligne14 →19px (+5), largeurs respectives420/294 inchangées. Ce delta vient du
+CSS natif déjà présent, pas d'une propagation du viewport Search.
+Les conflits/remplacements partagent les mêmes img/classes, vérifiés en code ;
+pas de recertification optique de ces compositions hors scope.
+Les paliers catalogue de ce triplet ne contiennent que Renvoi : Prespic31
+(paliers1–4), Laikteur147 (1–2), À plumes930 (1), donc URL déjà résolue avant.
+Bibliothèque : aucun appel direct au resolver d'effets, thumbnails inchangés.
+
+### Recertification et limites
+
+Ciblés65/65, suite377/377, build/typecheck, validate/strict0,
+boundaries/governance/diff PASS ; legacy698/dynamic30 inchangés.
+Tests : priorité/fallback réel App, absence exception Renvoi, métadonnées uniques,
+viewport dense, Hunter natif, Scale bullet, clavier Enter, absence décalage de
+layout avec/sans framing et géométrie des filtres/types/scrolls conservée.
+Les tests de cadrage reprennent les tests préexistants sous leur nouveau nom ;
+aucune baseline/fingerprint/allowlist modifiée.
+
+Navigateur Edge isolé :36 rendus avant et36 après (Dagues Lassay6981, Sulik6988,
+Baguette Rikiki15990 ×globale/slot ×dark/light ×1920/2560/3840).
+Rectangles filtres/cartes/sections exactement identiques avant/après,0 overflow,
+0 erreur JS ; captures dark/light inspectées. Les compétences de QA frontend et
+Playwright ont servi à isoler le navigateur, sans piloter le bureau utilisateur.
+Tauri/WebView2 réel à2560×1392 : cartes256px, icônes cartes24px/filtres27px,
+framing présent sur2 lignes Lassay/1 ligne Sulik,0 erreur JS/overflow constaté.
+Build/bibliothèque comparés inchangés. Tauri et Vite5175 laissés ouverts sur
+Dagues Lassay ; Sulik est le second témoin. Hôte de QA temporaire hors repo,
+Sync/update/sauvegarde du brouillon neutralisés uniquement en mémoire.
+
+**État historique supersédé.** Le retour humain était attendu à cette étape ;
+la famille actuelle sans framing et les trois icônes sont depuis validées
+humainement (mandat pré-checkpoint du18 septembre). Search Item Card garde
+son jalon COMPOSITION COVERED antérieur, sans promotion des autres consumers.
+Search global NON COVERED ; cadrage LOCAL JUSTIFIÉ, aucune fondation UI promue.
+Roadmap utilisateur préservée ; DOCUMENTATION_DRIFT_PENDING OUI.
+Pas de sous-agent : chaîne resolver/projection/rendu bornée, pas de branche
+indépendante utile ; main intégrateur. Aucun staging/commit/push.
+**Ancien NEXT satisfait par la validation de la famille actuelle.**
+
+## Icônes standard — famille locale canonique, 17 septembre 2026
+
+**IMPLEMENTED ; TECHNICALLY_VALIDATED ; HUMAN_VISUALLY_VALIDATED.**
+La décision humaine remplace les51 visuels standard, sans reconduire le
+cadrage alpha précédent. Le jalon Search Item Card COMPOSITION COVERED reste
+historique ; ce delta d'images est validé explicitement par le mandat
+pré-checkpoint du18 septembre, y compris Pièges/Puissance Pièges/Renvoi.
+**Search global = NON COVERED.**
+
+- Source canonique unique : `src/compositions/statIcons.ts`,51 clés métier
+  distinctes → `public/stat-icons/*.png`. Chemins locaux namespacés, prioritaires
+  et déterministes ; aucun appel/fallback aux caches pour ces51 stats.
+- Import exact du JSON humain :51PNG,98167octets,42contenus distincts.
+  SHA-256 du JSON :`18fc74f7a0c217e78d3db3d26963b8bf1b9accf38a422ea04d46608c52450990`.
+  Le manifest de test protège chaque hash, taille et dimension native.
+  Aucun pixel modifié, crop/resize/alpha framing/base64 ou hotlink runtime.
+- `searchStatIconFraming.ts`, métadonnées/props/SVG/styles dédiés et tests
+  de cadrage supprimés. Les composants gardent les img et tokens natifs :
+  filtres20/27/40, cartes18/24/36 aux1920/2560/3840.
+- Hunter reste `armeChasse.png`,52e filtre, dernier en colonne4 ; Scale
+  reste non mappé. Aucun sp/ps/chs importé ; aucune sémantique dédupliquée.
+- Propagation naturelle : filtres/cartes, stats/allocation/FM, Conditions,
+  tags, détail/survol/Bonus Pano et autres projections d'effets partagées.
+  Les buffs de caractéristiques et relevés d'invocation utilisent aussi le
+  registre ; résistance fixe/% réutilise le mapping métier déjà existant.
+  Pas de changement CSS de ces surfaces, de calcul métier ou de filtre.
+- Aucun ancien PNG physique supprimé : les42 anciens filenames des51stats
+  sont dans le cache partagé AppData, pas des assets possédés par ce repo.
+  Combat/dégâts élémentaires, déplacements, effets de sorts/modificateurs,
+  pictogrammes composites d'invocation et resArme/resSort hors51 sont préservés.
+  Ces images ne servent plus de secours aux51stats ; cache/Sync inchangés.
+- Validation : ciblés72/72, suite379/379, build/typecheck, validate/strict0,
+  boundaries/governance/diff PASS ; legacy698/dynamic30 inchangés.
+  Aucun baseline/fingerprint/allowlist modifié.
+- QA navigateur isolé :36 états avant/après, globale/slot ×dark/light
+  ×1920/2560/3840, mêmes rectangles/textes,0 overflow/erreur JS.
+  51images locales chargées + Hunter ; Pièges/Renvoi sans bullet ni SVG.
+  Détail/survol Lassay : img19px et lignes inchangés même en vidant l'ancien
+  cache de ces icônes. Les compétences frontend/Playwright ont servi à la
+  comparaison du rendu ; Browser plugin non disponible, Edge isolé utilisé.
+- Tauri/WebView2 réel sur5175 vérifié à1920×1032 : Sulik puis Dagues Lassay,
+  51images locales, filtres20px/cartes18px,0overflow/erreur JS.
+  Build/bibliothèque inchangés ; aucune prise de contrôle du bureau.
+  Après HMR, le diagnostic utilise l'instance Vue montée, pas l'ancienne
+  instance démontée restée dans `app._instance`. Aucun correctif produit
+  nécessaire pour cette particularité de l'outil de diagnostic.
+- **NEXT = validation humaine des nouveaux visuels**, dans les filtres et
+  cartes. Tauri/Vite restent ouverts sur Lassay ; Sulik est le témoin Renvoi.
+  Aucune nouvelle validation humaine, promotion UI ou action Git.
+  Roadmap utilisateur et package UI préservés ; DOCUMENTATION_DRIFT_PENDING OUI.
+
+### Ownership et délégation
+
+Départ15 fichiers modifiés/3 non suivis, staging vide. Main intégrateur ;
+contre-inventaire READ-ONLY Terra/high (consumers/caches/fichiers partagés),
+sans écriture ni décision produit déléguée ; preuves critiques relues par le main.
+Les anciens fichiers physiques ne sont pas des orphelins repo supprimables :
+ils appartiennent au catalogue commun et plusieurs servent encore aux effets
+d'arme, sorts, buffs contextuels et mouvements. Aucun fichier AppData/UI modifié.
+Les dommages élémentaires d'arme et les modificateurs de sorts ne sont pas des
+caractéristiques S1 ; leur vocabulaire/asset métier indépendant reste conservé.
+Les contrôles composites d'invocation (`summon-ui/icon_pv*.png` et ressources)
+restent eux aussi dans leur famille spécifique, sans conversion de sémantique.
+L'import local ne constitue pas une preuve de licence de redistribution ;
+l'absence d'autorisation explicite trouvée lors de l'audit reste documentée.
+Classification de provenance conservée : `ACQUISITION_SOURCE = DofusBook export
+supplied by the human` ; `ARTISTIC_ORIGIN = UNKNOWN` ;
+`EXPLICIT_REUSE_PERMISSION = NOT_FOUND`. Le JSON fourni et son SHA-256, ainsi
+que les hashes physiques du manifest, maintiennent la trace d'acquisition et
+l'intégrité des fichiers. Ces faits n'attribuent pas la création des rasters à
+DofusBook ou Ankama et ne constituent ni conclusion juridique ni affirmation
+de licence.
+Relecture des règles canoniques BuildPlanner (`AGENTS.md`, pré-commit compliance
+gate, `docs/AGENT_OPERATING_MODEL.md`) : aucune règle existante n'exige une
+permission explicite pour chaque asset visuel nouvellement versionné. La
+permission non trouvée demeure une incertitude documentée, mais n'est pas à elle
+seule un bloqueur de politique projet pour le checkpoint ; cela ne vaut ni
+autorisation ni validation juridique.
+Aucune requête DofusBook effectuée par cette passe.
+
+Anciennes références physiques retirées du rôle canonique51 (42 filenames,
+aucun de ces PNG n'était suivi dans BuildPlanner) :
+`pa.png`, `pm.png`, `po.png`, `pv.png`, `air.png`, `eau.png`, `terre.png`,
+`feu.png`, `puissance.png`, `critique.png`, `sagesse.png`, `retraitPA.png`,
+`esquivePA.png`, `retraitPM.png`, `esquivePM.png`, `soin.png`, `tacle.png`,
+`fuite.png`, `initiative.png`, `invocation.png`, `pp.png`, `pod.png`,
+`dommages.png`, `neutre.png`, `tx_trap.png`, `tx_trapPercent.png`, `dmgSort.png`,
+`dmgArme.png`, `dmgCritique.png`, `dmgPoussee.png`, `dmgDistance.png`,
+`dmgMelee.png`, `tx_return.png`, `resNeutre.png`, `resTerre.png`, `resFeu.png`,
+`resEau.png`, `resAir.png`, `resCrit.png`, `resPoussee.png`, `resDistance.png`,
+`resMelee.png`. Les fichiers AppData et les référentiels de Sync qui les
+décrivent restent hors ownership de cette migration de visuels applicatifs.
+Exemples prouvés de partage hors51 : pa/pm pour retraits d'arme ; éléments pour
+leurs dégâts/vols ; dmgPoussee pour Repousse/Avance ; dmgSort pour modificateurs
+de lancement ; soin pour soin sur attaquant. Il ne s'agit pas de fallbacks stat.
+
+Compléments de QA finale : clic Force neutre → exclusion → molette numérique
+→ reset neutre vérifié sur l'application rendue. Smoke du simulateur isolé :
+193/247 entrées de buffs utilisent la famille standard,200 images locales
+montées dans ce témoin ; les autres sont des effets de combat hors51.
+Fuite/Tacle d'invocation résolvent fu/ta. Les cinq couples résistances fixe/%
+sont testés via le helper métier existant, sans les fusionner par leurs bytes.
+Source JSON = public = dist pour51/51PNG. Dix fichiers catalogue/manifestes/
+état partagé vérifiés par hash, inchangés ; UI Git propre au SHA consommé.
+Comparaison SHA-256 des1661 fichiers initiaux : seules12 sources/tests/docs
+du mandat ont changé et les2 fichiers de framing non suivis ont été retirés.
+Les autres fichiers préexistants, dont la roadmap, sont byte-identical.
+État final :15 modified/55 untracked (51PNG + registre + manifest + test
+canonique + test des types préexistant),0 staged ; aucun commit/push.
+
+
+## Icônes standard — noms DofusDB historiques, 17 septembre 2026
+
+**VALIDATION HUMAINE DES VISUELS ACQUISE.** Renvoi/Pièges/Puissance Pièges
+et cohérence filtres/cartes sont validés. Cette décision supplante l'attente
+humaine de la section précédente, sans promotion de Search global.
+
+Refactor de naming uniquement : les51 clés de `statIcons.ts` reprennent
+les filenames du `STAT_ICON_FILES` de `src/App.vue` au HEAD
+`1296f0773613240bc80b93522d4117fc4ed494fb`. L'inventaire préalable a relié
+chaque clé au nom court importé, au nom historique, à son SHA-256 réel et
+aux autres clés visant la même destination. Aucun mapping déduit d'un nom
+approximatif. Toutes les collisions ci-dessous avaient des bytes identiques.
+
+| Destination locale | Sémantiques distinctes conservées | Sources importées identiques |
+|---|---|---|
+| air.png | agility / airDamageBonus | ag.png / daf.png |
+| eau.png | chance / waterDamageBonus | ch.png / def.png |
+| terre.png | strength / earthDamageBonus | fo.png / dtf.png |
+| feu.png | intelligence / fireDamageBonus | in.png / dff.png |
+| resNeutre.png | neutralElementReduction / neutralElementResistPercent | rn.png / rnp.png |
+| resTerre.png | earthElementReduction / earthElementResistPercent | rt.png / rtp.png |
+| resFeu.png | fireElementReduction / fireElementResistPercent | rf.png / rfp.png |
+| resEau.png | waterElementReduction / waterElementResistPercent | re.png / rep.png |
+| resAir.png | airElementReduction / airElementResistPercent | ra.png / rap.png |
+
+Résultat : **51 sémantiques,42PNG physiques,78918octets,9copies mutualisées,
+0collision bloquante**. Quatre noms étaient déjà historiques (pa/pm/po/pp) ;
+38 fichiers renommés,9 copies redondantes retirées après contrôle du hash
+source/destination. Les47 anciens chemins courts non nécessaires n'existent
+plus dans cette famille locale. Aucun PNG AppData/shared supprimé.
+`tests/fixtures/stat-icons-manifest.json` conserve les hashes physiques
+et les51 hashes sémantiques d'avant renommage ; source = public = dist.
+Aucun resize/crop/alpha/framing/conversion/recompression, aucune dépendance
+runtime au JSON fourni ou à DofusBook. Hunter reste `armeChasse.png`,
+Scale non mappé, autres effets et caches inchangés. Les composants n'ont
+pas été modifiés par ce refactor : seul le registre runtime change.
+
+Preuves : ciblés72/72, suite379/379, build/typecheck, validate/strict0,
+boundaries/governance/diff PASS ; legacy698/dynamic30 inchangés.
+La compétence frontend/Playwright a guidé la comparaison en Edge isolé
+(Browser plugin absent), sans contrôle du bureau. Même application5175,
+Dagues Lassay6981/Sulik6988/Baguette Rikiki15990 en globale/slot, deux thèmes,
+1920/2560/3840 :36 états, mêmes rectangles/textes,0overflow/erreur JS.
+**36 captures des6 icônes témoins byte-identical ;228 lignes de stats avec
+0pixel différent.** Sur72 captures totales,12 cartes complètes diffèrent
+uniquement par462 pixels de fond à l'extérieur du coin supérieur droit
+arrondi (rayon inchangé), pas dans les images/contenus ni dans leur géométrie.
+Aucun changement produit ajouté pour stabiliser ce fond animé.
+
+Clic Force neutre → exclusion → molette numérique → reset neutre conservé.
+Tauri/WebView21920×1032 :51 images locales et Hunter chargés, Sulik/Renvoi
+puis Lassay/Pièges ouverts ; build/bibliothèque/thème et offre3759 inchangés.
+Les captures n'inventent pas une nouvelle certification des consumers dérivés.
+Aucun sous-agent : renommage/byte-vérification séquentiel, intégration main.
+Roadmap utilisateur et UI préservés ; DOCUMENTATION_DRIFT_PENDING OUI.
+Aucun staging/commit/push. **NEXT : décision humaine sur la prochaine étape
+des filtres Search**, sans la commencer.
+
+## Search — retrait des filtres avancés et bandeau 27 catégories, 17 septembre 2026
+
+**IMPLEMENTED / TECHNICALLY_VALIDATED / HUMAN_VISUALLY_VALIDATED.**
+Validation humaine enregistrée par le mandat pré-checkpoint du18 septembre.
+Cette décision supersède les anciennes mentions du panneau avancé/détaillé
+comme système actif. Les sections datées restent des preuves historiques.
+Search global reste NON COVERED ; aucun descendant de Search Item Card
+COMPOSITION COVERED n'est modifié par cette recomposition.
+
+### Retrait et comportement conservé
+
+Suppression complète du déclencheur, du panneau détaillé, des deux actions
+externes, états open/close, plages de niveau/min-max avancés, compteurs,
+handlers, refs, watcher/ResizeObserver/mesure et branches CSS dédiées.
+Les constantes de géométrie1022 et28 réservées à cet ancien système sont
+retirées ; aucune branche cachée/fallback conservée. Tests de préservation de
+l'ancien panneau remplacés par assertions d'absence et tests du comportement
+survivant. Les contrôles Reset d'autres domaines (FM/bibliothèque) restent
+hors scope et inchangés.
+
+**LEVEL_CONTROL = TEMPORARILY_REMOVED.**
+**RESET_CONTROL = TEMPORARILY_REMOVED.**
+Retrait produit volontaire, pas un oubli ; aucune nouvelle position, aucun
+placeholder. La limite d'équipement liée au niveau personnage et les autres
+conditions métier ne sont pas supprimées.
+
+Le pipeline rapide conserve ses descripteurs, types OR, recherche/aliases,
+minimum numérique signé, none distinct de0, exclusion de présence, molette
+accélérée/arrêt zéro, reset individuel et pagination. Son état utilise un
+minimum numérique par clé au lieu de conserver les anciennes plages textuelles
+min/max du panneau retiré. Pas de second moteur de filtrage.
+52 stats11/11/15/15 intactes ; Hunter effect:795/armeChasse.png reste dernier
+colonne4 ;51 mappings et42PNG byte-identical ; Scale hors mapping inchangé.
+
+### Composition et mesures
+
+`SearchTypeFilters.vue` reprend les27 DcCompactControl de catégories dans
+leur ordre antérieur7+3+5+6+6, désormais sur une ligne intrinsèque. Les deux
+hosts globale/slot utilisent ce même composant ; SearchQuickFilters ne porte
+plus que les quatre colonnes de stats. Aria-label/pressed, tooltip et bouton
+natif restent identiques ; aucune extension UI ni workaround focus local.
+
+Le header est `max-content minmax(0,1fr) max-content`, séparé par
+`--dc-space-content`. La Search est téléportée dans sa cellule résiduelle,
+puis vient directement Fermer. Largeurs des contrôles/icônes et gaps issus
+des tokens UI projetés ; aucune constante95u/largeur responsive ajoutée.
+
+| Largeur viewport | Bouton | Icône | Gap | Rangée27 | Search menu | Fermer |
+|---|---:|---:|---:|---:|---:|---:|
+|1920|32|20|8|1072|760|32|
+|2560|43|27|11|1447|994|43|
+|3840|64|40|16|2144|1520|64|
+
+À1920 : catégories x20→1092, Search1100→1860, Fermer1868→1900 ; tous
+alignés y20/hauteur32. La Search centrale fermée reste x437/y13/1046×48,
+identique après ouverture/fermeture ; aucun raccourcissement de ce host.
+À2560 la projection des boutons/gaps ne permet pas de forcer95u : le champ
+résiduel994 découle de la vraie somme, sans fraction structurelle du bandeau.
+
+### Scroll et espace libéré
+
+Le scroll gauche est conservé **uniquement parce que les52 stats peuvent
+déborder en faible hauteur**, pas pour compenser le panneau supprimé.
+DcScrollArea edge-fade inchangé : sans overflow, masque absent ; aucun rail
+ni tab stop de viewport. À1920×640 :592px de stats pour560px disponibles,
+scroll indépendant nécessaire ; la dernière stat reste atteignable au clavier.
+À1920×1080 : viewport gauche x20/y60/280×1000, dernières stats ày652 ;
+après un gap, zone continue vide280×400 de y660 à1060. Aucun Niveau/Reset,
+catégorie résiduelle, titre, carte ou placeholder n'y est ajouté.
+
+### Validation et limites
+
+- Ciblés99/99 ; suite380/380 ; build/typecheck PASS (avertissements Vite
+  existants de chunk et imports Tauri conservés, hors sujet).
+  Le contrôle final a révélé une assertion encore liée au gap vertical de
+  l'ancienne grille de catégories. Après retrait de cette métrique inutilisée,
+  ce test vérifie maintenant l'absence de catégories dans le bloc de stats ;
+  les mesures réelles du bandeau/scroll restent exigées. Ce n'était pas un
+  échec GPU ni une raison de conserver une règle CSS morte.
+- ui:validate, ui:validate:strict, ui:boundaries, governance:check,
+  git diff --check PASS. Strict0 ; legacy698→671 par suppression réelle des
+  recettes avancées, dynamic30 inchangé. Aucune baseline/fingerprint/allowlist
+  modifiée. Aucun autre nettoyage opportuniste.
+- Fixture rendue des vrais composants :10 états dark/light dont1920×640,
+  1920×1032,1920×1080,2560×1440,3840×2160.52stats/27types, bordures entières,
+  ordre natif, clic/Entrée/Espace et scrolls indépendants vérifiés.
+- Application réelle via navigateur isolé :12 configurations globale/slot
+  ×dark/light ×1920/2560/3840, aucun overflow/collision du header ni erreur JS.
+ 27 catégories non coupées, tous les rectangles structurels du header entiers.
+  Chaque catégorie activée/désactivée au clavier dans les deux modes ; états
+  exclusion/numérique/neutre,0 actif, Hunter et recherche Lassay vérifiés.
+  Tab reste dans Search ; fermeture rétablit la barre centrale ;72→144
+  résultats par scroll. Offre3759 inchangée.
+- Captures dark/light inspectées hors repo. La compétence frontend/Playwright
+  a guidé les mesures et l'inspection ; Browser plugin absent, Edge isolé
+  existant utilisé. Aucun contrôle de souris/clavier du bureau réel.
+- Tauri/WebView2 sur5175 : Search globale laissée ouverte à1920×1032,
+ 27 images de catégories +52 icônes stats +72 images de cartes chargées,
+  Search760 et Fermer32 aux positions attendues. Build, bibliothèque et thème
+  inchangés. Le chargement asynchrone des images a été attendu avant capture.
+  **La nouvelle géométrie attend toujours la validation visuelle humaine.**
+
+### Ownership et reprise
+
+Fichiers produit concernés : App.vue, SearchQuickFilters, nouveau
+SearchTypeFilters, searchQuickFilters, buildGeometry.ts/css, style.css et
+la liste d'éligibilité du dispatcher simpleTooltipGeometry (ancien trigger
+retiré). Aucun changement aux cartes, aux données, au package UI ou auxPNG.
+Tests adaptés : geometry-quick-filters, search-quick-types,
+characteristic-field-button, hidden-type-offer, action-contract,
+liquid-host-layering, desktop-tauri-window-shell. Les modifications
+préexistantes hors ce périmètre sont préservées.
+
+Sous-agents : aucun ; retrait de code/états/tests étroitement couplé, intégré
+et vérifié par le main. Roadmap utilisateur byte-identical,
+DOCUMENTATION_DRIFT_PENDING OUI ; UI et10 fichiers catalogue/état partagé
+contrôlés par hash inchangés. Staging vide, aucun commit/push.
+**NEXT : retour humain sur les27 catégories, le champ raccourci et la zone
+bas-gauche libérée dans Tauri.** Ne pas commencer Niveau/Reset ou un autre
+chantier avant ce retour.
+
+## Search — Niveau et Reset filtres, 18 septembre 2026
+
+### Décision et périmètre
+
+Le bandeau27 catégories, la Search raccourcie, Fermer et les52 stats du jalon
+précédent sont **validés humainement**. Son NEXT et le retrait TEMPORARILY_REMOVED
+de Niveau/Reset sont supersédés par ce mandat : **LEVEL_CONTROL = IMPLEMENTED ;
+RESET_CONTROL = IMPLEMENTED**. Aucune autre étape de filtres n'est ouverte.
+Search global reste NON COVERED ; carte COMPOSITION COVERED inchangée.
+
+### Architecture et comportement
+
+`SearchLevelRangeControl.vue` compose un seul bouton natif `DcCompactControl` :
+MIN, séparateur `-`, MAX. Une seule coque, aucun état coloré/toggle, aucun nouveau
+token, matériau, rayon ou correctif focus. Les valeurs interactives héritent
+Compact12/500/16 tabulaire. Nom accessible explicite MIN/MAX et instructions ;
+`data-app-tooltip` réutilise le dispatcher et la géométrie publique existants.
+Entrée/Espace activent le même reset natif que le clic.
+
+L'état unique `searchLevelRange` d'App est partagé par globale/slot, comme les
+autres quick filters. La borne haute vient de `characterLevel`, lui-même issu
+de `build.characterLevel`, avec la normalisation canonique1..200 déjà existante.
+L'initialisation après hydratation utilise le vrai build, pas le draft transitoire.
+Filtrage inclusif via `Number(item.level || 0)`, comme la lecture de niveau
+utilisée par les Conditions Search ; aucune nouvelle interprétation du corpus.
+
+Les helpers purs `searchLevelRange.ts` ne possèdent que clamp, step et test
+d'appartenance. **Aucun moteur de molette parallèle.** Le handler appelle
+directement `acceleratedWheelStep(event)` inchangé : même WeakMap par contrôle,
+direction, fenêtre360ms, streak et plafond10. La moitié pointée choisit MIN/MAX.
+Un step vertical consommé prévient le scroll et sa propagation, y compris à
+la borne ; deltaY nul n'est pas consommé. À la baisse, le build borne les deux
+valeurs sans permutation :150–200→build120 donne120–120. La règle initiale sans
+extension à la hausse est supersédée par la correction bornée ci-dessous.
+Un clic redonne1–BUILD_LEVEL.
+
+`resetSearchFilters()` est l'unique point de reset complet : minimums numériques,
+exclusions de présence, catégories/types puis plage niveau. La query, le build,
+le slot, l'item et le contexte hors filtres ne sont pas réinitialisés. Clic sur
+Niveau = plage seule. Tous ces changements ramènent la pagination à72 ; la suite
+du scroll continue72→144. Le libellé historique accessible « Réinitialiser les
+filtres » est conservé ; texte court du bouton « Réinitialiser ».
+
+### Composition et mesures réelles
+
+Dans le scroll gauche existant, le wrapper de contenu devient flex vertical
+(layout uniquement), les stats restent intactes, la rangée secondaire prend
+`margin-top:auto`. Son espacement minimal est `--dc-space-content`. Ses colonnes
+sont **les mêmes `--bp-geo-quick-tracks`**, alternant colonnes/pistes de gap :
+Niveau couvre1/4, Reset5/8. Aucun136px, top absolu ou compensation responsive.
+
+| Viewport | Niveau | Gap central réel | Reset | Largeur gauche | Bas de rangée |
+|---|---:|---:|---:|---:|---:|
+|1920×1080|136×32|8|136×32|280|1060|
+|2560×1440|181×43|10|181×43|372|1413|
+|3840×2160|272×64|16|272×64|560|2120|
+
+À2560, le gap10 n'est pas forcé à11 : c'est la piste centrale de la répartition
+entière canonique existante. Les deux spans comprennent chacun leur gap interne11.
+Typos mesurées12/500/16,16/500/21,24/500/32. À1920×640, contenu632 pour viewport560 :
+72px de scroll natif gauche, boutons atteignables par scroll ou Tab avec reveal.
+Sans overflow, la rangée termine exactement le viewport sans masque edge-fade.
+Pas de rail ni tab-stop de zone ajouté, aucune collision/crop/overflow horizontal.
+
+Le header reste Search760/994/1520,27 catégories, un seul gap avant Fermer.
+Stats11/11/15/15, Hunter final,51 mappings/42PNG, cartes, aliases et autres
+surfaces restent inchangés. Aucun fichier UI, image ou contrat partagé édité.
+
+### Validation
+
+- Ciblés26/26 : helpers de plage, fonctions App réellement exécutées, moteur
+  d'accélération réel sous horloge contrôlée, reset sans mutation de contexte,
+  types/stats/tooltips et grille rendue. Série rapide MIN51,52,53,54,56,58,60,62,65,68 ;
+  pause>360ms retourne au pas1 ; inversion et changement de cible aussi.
+- Suite385/385 ; build/typecheck, validate/strict0, boundaries, governance et
+  diff-check PASS. Avertissements Vite préexistants de chunks/imports seulement.
+  Legacy671/dynamic30 inchangés ; aucun baseline/fingerprint/allowlist modifié.
+- Application réelle isolée Edge :16 états globale/slot ×dark/light ×1920/2560/
+  3840 et1920×640. Deux moitiés à la molette, clic Niveau, reset complet par
+  Entrée, query/slot/build strictement conservés, clamp live, changement de
+  surface, tooltips entières et pagination72→144 vérifiés.0erreur JS/overlay.
+- Captures sombre/clair inspectées ; Browser plugin absent, compétences
+  frontend-testing/Playwright utilisées pour QA isolée, aucun contrôle du bureau.
+  Preuves locales temporaires non requises par les tests ou le produit ;
+  assertions durables dans le repo.
+- Tauri/WebView2 et Vite5175 ouverts : Lassay, plage140–194 (build194 conservé),
+  Vitalité100/Force20, catégorie Dagues ; carte6981 présente, offre3759.
+  Coques181×43, positionsx27/x218,y1322 dans fenêtre2560×1392.
+  **Limite :** la permission Tauri `core:window:allow-unmaximize` est absente ;
+  tentative de dimensionnement1920 refusée, aucun contournement ni changement
+  de permission.1920 a été mesuré dans le navigateur isolé ; le témoin Tauri
+  reste à la taille réellement disponible. Build/bibliothèque/localStorage
+  strictement identiques avant/après la préparation des seuls filtres.
+
+### Statut et reprise
+
+**IMPLEMENTED / TECHNICALLY_VALIDATED / HUMAN_VISUALLY_VALIDATED.**
+Position, proportions, lisibilité, molette et deux resets avec texte conservé
+validés humainement ; ancien NEXT satisfait. Pas de tri-state catégories,
+panoplie, filtre intelligent lancé lors de cette passe. Sous-agents : aucun, état/UI/tests couplés,
+intégrés et vérifiés par le main. Roadmap byte-identical ; DOCUMENTATION_DRIFT_PENDING
+OUI ; UI et catalogue/données partagées préservés. Aucun staging/commit/push.
+
+### Correction bornée — MAX suivant le build, 18 septembre 2026
+
+Validation humaine du jalon précédent acquise : géométrie, molette/accélération,
+clic Niveau, Reset filtres et conservation du texte. La nouvelle décision ne
+modifie que le watcher `characterLevel` dans App : l'ancien niveau est fourni
+par Vue, pas par un deuxième état métier. Si `level > previousLevel` et
+`range.max === previousLevel`, MAX prend le nouveau niveau avant le clamp
+existant. Sinon le clamp reste seul applicable. MIN est préservé tant qu'il
+reste dans les bornes. Aucun CSS, composant, helper de plage, moteur de molette,
+reset, catégorie, statistique, icône ou fondation commune n'est modifié.
+
+|Cas|Build avant → après|Plage avant|Plage après|
+|---|---|---|---|
+|A|194→200|140–194|140–200|
+|B|194→200|140–180|140–180|
+|C|200→120|150–200|120–120|
+|D|100→150|50–100|50–150|
+|E|100→150|50–90|50–90|
+|F|100→150|reset Niveau →1–100|1–150|
+
+G : texte Search strictement inchangé dans chacun des cas, y compris espaces.
+Tests durables : extraction/exécution du vrai callback App pour A–G, contexte
+global/slot, filtres et pagination protégés. Clamp pur toujours sans expansion.
+Ciblés27/27 ; suite386/386 ; build/typecheck, validate/strict0, boundaries,
+governance et diff-check PASS. Legacy671/dynamic30 inchangés, aucune baseline
+modifiée. Vérification frontend isolée :24 essais A–F ×globale/slot ×dark/light
+à1920, reset F par clic natif, changements via le vrai handler du build ;
+rectangles Niveau/Reset identiques, aucun overflow/erreur JS, offre3759.
+Captures sombre/clair inspectées, aucune nouvelle recette visuelle.
+
+Relance explicitement autorisée : seul le processus BuildPlanner existant est
+arrêté puis son exécutable debug relancé via `Start-Process -WindowStyle Hidden`.
+Le serveur Vite5175 existant est conservé. Aucun terminal visible demandé,
+aucun contrôle du bureau, souris/clavier utilisateur ou autre fenêtre.
+Témoin Tauri/WebView2 laissé ouvert : build194 existant, Search Lassay,
+plage140–194, autres filtres neutres. Build/bibliothèque/localStorage comparés
+avant/après relance et préparation, empreinte identique ;0erreur JS observée.
+Fenêtre2560×1392, contrôle181×43 ; aucune API de redimensionnement sollicitée.
+
+**HUMAN_VISUALLY_VALIDATED : suivi MAX.** Décision acquise dans le mandat
+pré-checkpoint du18 septembre ; ancien NEXT satisfait. Aucune autre étape
+lancée lors de cette correction. Aucun sous-agent, staging, commit ou push.
+Roadmap et UI préservés ; DOCUMENTATION_DRIFT_PENDING reste OUI.
+
+## Search — Categories tri-state, 18 septembre 2026
+
+Mandat humain borné aux27 catégories. État précédent binaire supprimé,
+sans compatibilité morte. `App.vue` possède deux Sets réactifs disjoints,
+initialement vides, partagés entre Search globale et Search par slot :
+`includedItemSearchTypes`, `excludedItemSearchTypes`.
+
+```ts
+PASS = !excluded.has(type) && (included.size === 0 || included.has(type))
+```
+
+**Inclusions vides = wildcard/all implicite**, jamais une liste des27.
+Cycle au clic natif, Entrée ou Espace : neutral→included→excluded→neutral.
+Chaque transition efface la clé des deux Sets avant l'ajout éventuel dans un
+seul. Dernier vert→rouge réautorise toutes les autres catégories non exclues,
+par décision explicite. Exclusions toujours prioritaires, même face à un état
+incohérent injecté en test. Helpers typés dans `searchQuickFilters.ts` ; ordre,
+représentants, taxonomie/slots et pipeline de résultats existants conservés.
+Changement de catégorie = pagination72, texte/plage/stats inchangés.
+`resetSearchFilters` existant vide les deux Sets, stats et plage ; query exacte,
+espaces compris, build et slot restent inchangés. Aucun second reset.
+
+### Rendu / accessibilité / limite de conformité
+
+`SearchTypeFilters` reste une rangée de27 `DcCompactControl` natifs, icônes
+décoratives et géométrie existantes. Le bouton décrit son état par
+`Coiffe — neutre/inclus/exclu`, sans se présenter comme toggle binaire.
+`aria-pressed` retiré : son ancien matériau selected aurait changé le fond,
+ce qui ne correspond pas aux contours caractéristiques demandés.
+Tooltip par dispatcher existant : `Coiffe — inclus · Clic : changer d’état`.
+Aucun handler wheel/contextmenu, aucune intervention sur le focus commun.
+
+Réemploi visuel local demandé explicitement : seuls les pigments du contour
+changent, `--success` pour inclusion, `--dc-danger` pour exclusion. Matériau,
+fond, rayon, épaisseur, ombre/états hover-focus restent au contrôle commun.
+Portée : ces27 boutons uniquement ; **LOCAL JUSTIFIÉ / NON COVERED**, pas un
+standard DS. Motif : cohérence avec les états des caractéristiques Search.
+Exception révocable, à retirer lorsqu'un contrat include/exclude commun
+validé existe. Aucun nouveau token, aucune modification DofusCompanionUI.
+
+### Preuves
+
+- Tests durables A–I : wildcard,3 transitions,2 inclusions, exclusions seules,
+  mixte, disjonction, veto, dernier vert. J/K : vrais handlers App extraits,
+  composition plage/stats, query exacte, reset central, source partagée.
+- Tests Outil/Pioche adaptés : inclusion27/31, exclusion4 puis wildcard3728,
+  retour neutre3759 ; exclusions catalogue inchangées.
+- Fixture réelle contrôles/scroll :10 configurations,3 états, Enter/Space,
+  pigment, aria, tooltip, border-box/fond/rayon et scroll gauche indépendant.
+- Ciblés30/30 ; suite391/391 ; build/typecheck, validate/strict0,
+  boundaries/governance/diff PASS. Legacy671/dynamic30 inchangés ; aucune
+  baseline/fingerprint/allowlist modifiée. Warnings Vite chunks/imports existants.
+- App réelle dans Edge headless isolé :16 configurations globale/slot ×2thèmes
+  ×1920/2560/3840 et1920×640. Images chargées, états et résultats DOM vérifiés,
+ 0overflow/erreur JS, icônes centrées. Dimensions identiques entre neutral,
+  included et excluded. Pagination réelle72→144 puis72 ; état conservé au
+  passage global→slot. Fenêtre courte : Reset accessible via scroll gauche.
+
+|Viewport largeur|Bouton|Gap|Rangée27|Search restante|
+|---|---|---|---|---|
+|1920|32|8|1072|760|
+|2560|43|11|1447|994|
+|3840|64|16|2144|1520|
+
+Mesures avant disponibles à1920 et3840 une fois le resize stabilisé ; les
+captures initiales prises avant le RAF de resize ou hydratation image ont été
+écartées de la comparaison. Toutes les dimensions finales sont vérifiées par
+la fixture permanente et entre les3 états, sans modifier le CSS de layout.
+Les probes temporaires ont été corrigées pour attendre hydratation, resize et
+fin des transitions ; aucun contournement produit pour les faire passer.
+Captures dark/light inspectées. Un timeout temporaire de navigation locale
+a nécessité un nouvel essai ; run final complet sans erreur JS.
+
+Preuves temporaires non dépendantes : mesures JSON, captures et probes locales ;
+aucune dépendance produit.
+Tauri/Vite5175 laissés ouverts après relance cachée autorisée : Search Bouftou,
+Coiffe verte, Cape rouge,25 neutres ; aucun contrôle souris/clavier du bureau.
+**HUMAN_VISUALLY_VALIDATED**, cycle/états catégories et modèle include/exclude,
+sur décision explicite du mandat pré-checkpoint du18 septembre.
+Search globale NON COVERED ; carte COMPOSITION COVERED et autres chantiers
+inchangés. Aucun sous-agent : modèle/présentation/tests couplés ; compétence
+frontend-testing-debugging utilisée pour QA isolée, sans installation plugin.
+Roadmap préservée, DOCUMENTATION_DRIFT_PENDING = OUI. Aucun staging/commit/push.
+Ancien NEXT satisfait ; ni filtres panoplie ni autre sujet démarrés dans cette passe.
+
+## Search — easy wins locaux, 18 septembre 2026
+
+**Historique : migration thème DcAction refusée humainement puis annulée dans
+la section suivante.** Les autres easy wins restent actifs. Les résultats
+ci-dessous décrivent cette passe, pas le design final du thème.
+
+Mandat limité à quatre corrections issues de l'audit de conformité courant.
+Baseline : HEAD `1296f0773613240bc80b93522d4117fc4ed494fb`,22 modified et51
+untracked physiques préexistants, staging vide. UI consommée inchangée
+`b297138a073cc1f00c1fdf026fdffdcfc375d1fa`. Aucun travail sur les autres écarts.
+
+### Produit et nettoyage bornés
+
+- État vide global : `!searchResults.length`, à la place du garde `query.trim()`.
+  Message « Aucun équipement trouvé. » et classe existants ; slot inchangé.
+  Query vide/filtres neutres affiche les résultats, query vide/filtres sans
+  résultat affiche le message, query non vide sans résultat également.
+- Bouton thème : `DcAction variant="icon"`, classe sémantique
+  `search-theme-action` sans aucune règle CSS hôte. Même aria-label dynamique,
+  glyphes light_mode/dark_mode, mousedown.prevent/click.stop, `toggleTheme` et
+  clé locale `buildplanner-theme`. Dispatcher tooltip existant non modifié.
+  Ancienne recette30/21/rayon999 supprimée ; action/glyphe32/20 à la référence,
+  puis43/27 et64/40 par projection commune. Aucun contournement d'insertion.
+- Fixture : plus de représentation latérale ni heading h4 artificiel.
+  Identité image→h3→métadonnées inline, alignement centré, gap4, image projetée48 ;
+  vrais styles globaux, scoped SC1/SC2 et contexte Geometry. Typo S1 comparée au
+  relevé canonique avec la seule taille locale12, sans prétendre utiliser Data14.
+  Séparateur1/inset8, stats18/gap4, titre14/900/20 ; assertions métier conservées.
+
+|Groupe mort revérifié|Retrait précis|Consumer actif préservé / preuve|
+|---|---|---|
+|representation|Bloc local et grille projetée|Aucune occurrence dans la carte réelle ; identité SC2 conservée|
+|h4 sections|Règle et deux sélecteurs groupés|Sections actuelles portent aria-label ; p/strong/S1 conservés|
+|Image48 locale|width/height uniquement|object-fit conservé ; buildGeometry projette toujours48/64/96|
+|Ancien header/close slot|span:first-child, slot-picker-close, branches groupées|Seul slot-picker-panel actuel = equipped-slot-details ; header en div ; item-set-dialog-close non supprimé|
+|build-search-field-height|Déclaration sans lecture|DcQuasarFieldAdapter possède la hauteur Search|
+|build-search-inset|Déclaration et trois lectures supplantées|Padding fermé par buildGeometry ; ouvert=0 ; panneau équipé left50%/right:auto|
+|Bouton thème dupliqué|Deux recettes identiques + projection30/21|Remplacées ensemble par DcAction, sans CSS local|
+
+Grille fermée side/centre/side, caches d'images, descendants de carte, autres
+tooltips et surfaces dérivées n'ont pas été modifiés. Aucun test, baseline ou
+fingerprint affaibli pour masquer un consumer encore actif.
+
+### QA et validations
+
+- Ciblés73/73 (`search-rich-choice`, `search-compact-card`, `action-contract`,
+  `geometry-quick-filters`) ; suite394/394 ; `npm run build` incluant vue-tsc PASS.
+- `ui:validate`, `ui:validate:strict`, boundaries, governance et diff-check PASS.
+  Strict0 ; legacy671→669 (deux rayons999 retirés) ; dynamic30 inchangé.
+  Warnings Vite imports/chunks déjà présents, pas de nouvelle erreur de build.
+- App réelle Edge headless isolée :12 configurations globale/slot ×dark/light
+  ×1920/2560/3840. Port5187, catalogue local réel, profil éphémère, sauvegarde/
+  Sync/updater neutralisés uniquement par harness hors repo. Page identifiée,
+  non vide, aucun overlay framework ni erreur JS. Les404 optionnels déjà
+  observés sur tx_weaponRes.png, tx_spellsRes.png et modifiers ne concernent pas
+  les deux changements ; aucune image de carte témoin cassée.
+- Comparaison exacte avant/après des rectangles header, champ,27 catégories,
+  fermeture, viewport et toutes les cartes Bouftou : delta0. Cartes192/256/384 ;
+  Search760×32 /994×43 /1520×64. Seule l'action interne adopte son contrat32/43/64,
+  à la place de30/40/60 : son occupation dans le prepend change normalement.
+- États vides avec/sans query, globale/slot :24 cas PASS après correction ;
+  retour aux filtres neutres montre les résultats sans message. Bascule réelle
+  thème et persistance testées dans chaque configuration ; Entrée/Espace et
+  focus clavier testés séparément. Search fermée : rectangle de rangée stable.
+  Captures sombre/clair et état vide inspectées ;0overflow horizontal du document.
+- Tauri/Vite5175 relancés avec hôtes console cachés, sans souris/clavier/bureau.
+  Garde DEV Sync/updater existant activé au lancement, aucun produit modifié.
+  WebView2 réel2560×1392 laissé sur Bouftou,22 cartes, thème dark, action43×43.
+  Build/bibliothèque/localStorage/thème comparés avant/après préparation :
+  identiques ; catalogue3759, aucun overlay ni erreur JS observée.
+
+La compétence frontend-testing-debugging a imposé la boucle de QA rendue.
+Browser plugin absent : Playwright du repo, sans dépendance installée.
+Preuves locales facultatives (aucune dépendance durable) : mesures et captures
+avant/après.
+
+### Statut et suite
+
+**Retour humain reçu : bouton thème DcAction REFUSÉ.** Le retour historique
+transitoire est décrit ci-dessous et attend sa propre vérification humaine.
+Rendu/structure internes de Search Item Card PASS, aucune refonte ; conformité
+de son arbre utile encore PARTIAL à cause des tooltips participants hors mandat.
+Le jalon humain COMPOSITION COVERED du14 septembre reste historique et n'est
+ni une nouvelle promotion ni une preuve de fermeture des écarts récents.
+Search global reste NON COVERED / PARTIAL. Capacité numérique, tooltips Escape
+et survol, focus-visible DcCompactControl restent explicitement ouverts ;
+Remplacer/Conflits/tooltips riches/Bibliothèque/responsive général non traités.
+NEXT de cette passe satisfait par le refus ; reprise dans la section suivante.
+Roadmap humaine byte-identical, UI/AppData préservés ; DOCUMENTATION_DRIFT_PENDING
+OUI. Aucun sous-agent : corrections locales liées, sans gain indépendant.
+Aucun staging, commit ni push.
+
+## Search — retour thème historique pré-checkpoint, 18 septembre 2026
+
+### Décision humaine et ownership
+
+La migration thème DcAction ci-dessus est explicitement refusée. Autorisation
+bornée de rétablir exactement son état immédiatement antérieur, sans nouvelle
+variante ni conception du chrome. **THEME_BUTTON_CURRENT_STATE =
+HISTORICAL_VERSION_RESTORED_FOR_CHECKPOINT ;
+THEME_BUTTON_HUMAN_VALIDATED_FOR_CHECKPOINT = YES ;
+THEME_BUTTON_FINAL_DESIGN = OPEN.**
+Exception locale transitoire : seul le bouton thème Search et son CSS historique,
+pour ce checkpoint ; retrait lors du futur chrome commun aux apps (thème,
+contrôles fenêtre, drag frameless). Ni fondation ni design final conforme.
+L'humain accepte visuellement cet état restauré pour le checkpoint. Cette
+validation ne prétend pas à une identité pixel-perfect avec l'ancienne version
+et ne clôt pas le design final ; la migration DcAction reste refusée.
+
+Validations humaines acquises dans ce mandat : géométrie Search,27 catégories
+sur une ligne, tri-state/include-exclude, Niveau/Reset, suivi MAX avec
+BUILD_LEVEL, famille d'icônes/noms DofusDB, Pièges/Puissance Pièges/Renvoi et
+deltas visibles concernés de Search Item Card. Ces lots ne sont plus pending.
+La vérification humaine du bouton restauré reste seule attendue pour ce retour.
+
+### Retour exact et conservation des autres easy wins
+
+- `App.vue` : bouton natif `search-icon-button`, `type="button"`, aria-label
+  dynamique, light_mode/dark_mode, mousedown.prevent/click.stop et toggleTheme
+  d'origine. Ni handler ni persistance ni dispatcher tooltip modifiés.
+- `style.css` : deux copies historiques identiques remises à leur emplacement,
+ 30px/inline-grid/padding0/border0/rayon999/fond transparent/muted/cursor pointer ;
+  hover text/button d'origine, aucun focus local nouveau. Leur duplication
+  historique n'est pas nettoyée dans ce retour exact.
+- `buildGeometry.css` : projection historique s30 et glyphe s21 ; tailles
+ 30/40/60, glyphes21/28/42 aux1920/2560/3840. Aucun autre legacy restauré.
+- `search-rich-choice.test.ts` : seules les assertions thème et son groupe de
+  suppression CSS changent. Fixture SC1/SC2, état vide global, géométrie, S1,
+  Weapon Info/Conditions/effets/modificateurs et six nettoyages hors thème conservés.
+- Stat-icons,51 mappings/42 PNG, noms DofusDB, Hunter/Scale inchangés ; aucun
+  framing ni hotlink, aucun changement UI commun ou baseline/fingerprint/allowlist.
+
+### Preuves de rendu et comportement
+
+Compétence frontend-testing-debugging / Playwright : navigateur Edge headless
+isolé sur5187 (Browser plugin absent), aucun contrôle du bureau. Même application
+et catalogue local, sauvegarde/Sync/updater neutralisés dans le harness hors repo.
+Douze états globale/slot ×dark/light ×1920/2560/3840 : rectangles du bouton,
+rayon/glyphe/aria, header/champ/27 catégories/fermeture/viewport et toutes les
+cartes Bouftou exactement identiques à `before.json`, antérieur à DcAction.
+Le centrage historique du bouton40 dans la ligne43 produit encore y28.5 à2560 :
+fraction historique volontairement conservée, pas une nouvelle correction Geometry.
+
+Captures1920 sombre et claire inspectées, **byte-identical** à l'avant DcAction :
+SHA-256 sombre `360d5bffdc3a599d63b537c601bfdd30baee74207222a0b6e6ad4d9defdcb966`,
+clair `d00063d105be4fb49b2b5f14c3d56ea2e9264b2f0d6a7c571657d968f135bc65`.
+Pas de clipping/overflow ou overlay framework nouveau.24 états vides après
+filtrage avec/sans query PASS, message corrigé conservé. Bascule clic/persistance
+testée dans les12 états ; Entrée/Espace et focus-visible natif testés séparément,
+rangée Search fermée stable.0 erreur JS ; mêmes trois404 optionnels préexistants
+(tx_weaponRes, tx_spellsRes, spell-applied-build-modifiers), pas de régression.
+Preuves temporaires facultatives : fichiers `restored*` comparés aux `before*` ;
+aucune dépendance produit/documentaire.
+
+Tauri relancé via son exécutable debug, `Start-Process -WindowStyle Hidden`,
+sans console visible ni souris/clavier utilisateur ; Vite5175 conservé avec le
+garde DEV anti-Sync/updater existant. WebView2 réel2560×1392 : Search Bouftou,
+22 cartes, dark, bouton40×40, offre3759, aucun overlay ni erreur JS observée.
+Build/bibliothèque/localStorage/thème identiques avant/après relance/préparation ;
+142 fichiers catalogue/buildplanner/icônes AppData inchangés avant/après relance.
+App laissée ouverte ; validation humaine reçue ensuite :
+**HUMAN_VISUAL_VALIDATION_REQUIRED = NON** pour l'état transitoire du bouton
+thème uniquement. Aucun design final ni identité pixel-perfect certifiés.
+
+### Validation et statut pré-checkpoint
+
+Ciblés73/73 ; suite finale394/394 ; build/typecheck PASS. Deux échecs intermédiaires
+étaient dus à la cellule documentaire `PARTIAL / NON COVERED` : statut de
+certification rétabli à `NON COVERED`, maturité `PARTIAL` dans la colonne preuve,
+sans modifier/affaiblir les tests de portée. Validate/strict0 et boundaries PASS.
+Governance et diff-check PASS après recalage des documents. Git conserve les
+22 modified/51 untracked physiques préexistants,0 suppression et staging vide ;
+seuls les huit fichiers annoncés de cette passe changent au sein de cet état,
+aucun nouveau chemin. Tous les autres fichiers de la baseline restent identiques.
+Legacy669→671 correspond exactement aux deux rayons historiques restaurés ;
+dynamic30 inchangé. Warnings Vite imports/chunks préexistants seulement.
+
+**SEARCH_GLOBAL_COMPOSITION = PARTIAL ; Search global = NON COVERED.**
+Le jalon Search Item Card et ses B locaux ne sont pas promus en fondations.
+Dettes UI communes **reportées explicitement et non bloquantes pour ce checkpoint** :
+focus-visible DcCompactControl (27 catégories, Niveau, Reset) et contrat
+hover/interactivité DcTooltip ; préexistantes, chantier UI séparé, aucun workaround.
+Capacité numérique des filtres et fermeture tooltip Échap restent ouvertes.
+
+Roadmap mise à jour sur autorisation explicite, uniquement l'état Search et le
+futur chrome ; reste du contenu humain préservé. PROJECT_STATE et status frontend
+recalés ; drift historique du checkpoint documentaire non effectué distingué de
+ce recalage local autorisé. Aucun sous-agent : retour local précisément borné,
+preuves historiques déjà disponibles, pas de gain indépendant. Aucun staging,
+commit ni push. NEXT : vérification humaine du retour thème, puis chrome commun
+sous nouveau mandat, sans commencer ce chantier ni les autres dettes.

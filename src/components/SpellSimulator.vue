@@ -6,6 +6,7 @@ import { buildStats, characterBaseHitPoints, characteristicThresholdBonus, creat
 import type { BuildState, CatalogData, CatalogItem, Characteristic, EffectDefinition, ItemSpecialEffect } from '../domain/types'
 import { projectItemDescription } from '../domain/itemDescription'
 import { characteristicLabel } from '../domain/characteristicLabels'
+import { STAT_ICON_FILES, localStatIconUrl, standardStatIconUrl } from '../compositions/statIcons'
 import { summonCharacteristicRow, summonResource } from '../domain/summonCharacteristicPresentation'
 import type { Spell, SpellBuffDefinition, SpellCatalog, SpellLevel } from '../domain/spells'
 import { loadCatalogData } from '../data/repository'
@@ -293,15 +294,15 @@ const BUFF_ICON_FILES = [
   'retraitPA.png', 'retraitPM.png', 'renvoi.png', 'soin.png', 'soinRecu.png', 'tacle.png', 'terre.png', 'bouclier.png',
 ]
 const BUFF_ICON_BY_LABEL: Record<string, string> = {
-  Agilité: 'air.png', Chance: 'eau.png', Critique: 'critique.png', Dommages: 'dommages.png', 'Dommages finaux': 'dmgEnvoyes.png',
-  'Dommages armes': 'dmgArme.png', 'Dommages Critiques': 'dmgCritique.png', 'Dommages distance': 'dmgDistance.png', 'Dommages mêlée': 'dmgMelee.png', 'Dommages Poussée': 'dmgPoussee.png',
-  'Dommages reçus': 'dmgRecus.png', 'Dommages aux sorts': 'dmgSort.png', Renvoi: 'renvoi.png',
-  Force: 'terre.png', Fuite: 'fuite.png', Intelligence: 'feu.png', Invocation: 'invocation.png', PA: 'pa.png', PM: 'pm.png', PO: 'po.png', Portée: 'po.png',
-  Puissance: 'puissance.png', Tacle: 'tacle.png', Vitalité: 'pv.png', 'Esquive PA': 'esquivePA.png', 'Esquive PM': 'esquivePM.png', 'Retrait PA': 'retraitPA.png', 'Retrait PM': 'retraitPM.png',
-  Soins: 'soin.png', Soin: 'soin.png', 'Soins reçus': 'soinRecu.png', 'Soins finaux': 'soin.png', "Soin sur l'attaquant": 'soin.png', Bouclier: 'bouclier.png', 'PV max': 'pv.png',
-  Résistances: 'resMultiElement.png', 'Résistances Air': 'resAir.png', 'Résistances Critiques': 'resCrit.png', 'Résistances distance': 'resDistance.png',
-  'Résistances Eau': 'resEau.png', 'Résistances Feu': 'resFeu.png', 'Résistances mêlée': 'resMelee.png', 'Résistances Neutre': 'resNeutre.png',
-  'Résistances Poussée': 'resPoussee.png', 'Résistances Terre': 'resTerre.png',
+  Agilité: STAT_ICON_FILES.agility, Chance: STAT_ICON_FILES.chance, Critique: STAT_ICON_FILES.criticalHit, Dommages: STAT_ICON_FILES.allDamageBonus, 'Dommages finaux': 'dmgEnvoyes.png',
+  'Dommages armes': STAT_ICON_FILES.dealtDamageMultiplierWeapon, 'Dommages Critiques': STAT_ICON_FILES.criticalDamageBonus, 'Dommages distance': STAT_ICON_FILES.dealtDamageMultiplierDistance, 'Dommages mêlée': STAT_ICON_FILES.dealtDamageMultiplierMelee, 'Dommages Poussée': STAT_ICON_FILES.pushDamageBonus,
+  'Dommages reçus': 'dmgRecus.png', 'Dommages aux sorts': STAT_ICON_FILES.dealtDamageMultiplierSpells, Renvoi: 'renvoi.png',
+  Force: STAT_ICON_FILES.strength, Fuite: STAT_ICON_FILES.tackleEvade, Intelligence: STAT_ICON_FILES.intelligence, Invocation: STAT_ICON_FILES.maxSummonedCreaturesBoost, PA: STAT_ICON_FILES.actionPoints, PM: STAT_ICON_FILES.movementPoints, PO: STAT_ICON_FILES.range, Portée: STAT_ICON_FILES.range,
+  Puissance: STAT_ICON_FILES.damagePercent, Tacle: STAT_ICON_FILES.tackleBlock, Vitalité: STAT_ICON_FILES.vitality, 'Esquive PA': STAT_ICON_FILES.DodgeApLostProbability, 'Esquive PM': STAT_ICON_FILES.DodgeMpLostProbability, 'Retrait PA': STAT_ICON_FILES.apReduction, 'Retrait PM': STAT_ICON_FILES.mpReduction,
+  Soins: STAT_ICON_FILES.healBonus, Soin: STAT_ICON_FILES.healBonus, 'Soins reçus': 'soinRecu.png', 'Soins finaux': 'soin.png', "Soin sur l'attaquant": 'soin.png', Bouclier: 'bouclier.png', 'PV max': STAT_ICON_FILES.vitality,
+  Résistances: 'resMultiElement.png', 'Résistances Air': STAT_ICON_FILES.airElementResistPercent, 'Résistances Critiques': STAT_ICON_FILES.criticalDamageReduction, 'Résistances distance': STAT_ICON_FILES.receivedDamageMultiplierDistance,
+  'Résistances Eau': STAT_ICON_FILES.waterElementResistPercent, 'Résistances Feu': STAT_ICON_FILES.fireElementResistPercent, 'Résistances mêlée': STAT_ICON_FILES.receivedDamageMultiplierMelee, 'Résistances Neutre': STAT_ICON_FILES.neutralElementResistPercent,
+  'Résistances Poussée': STAT_ICON_FILES.pushDamageReduction, 'Résistances Terre': STAT_ICON_FILES.earthElementResistPercent,
 }
 // Only map modifiers that have a direct counterpart in the build's stat model.
 // Combat-state effects (healing on attacker, shields, reflected damage, received
@@ -784,7 +785,7 @@ function numericBuffValue(entry: BuffLibraryEntry): number | null {
   return (match[1] === '-' ? -1 : 1) * Number(match[2])
 }
 
-function buildStatKeysForBuff(entry: BuffLibraryEntry): string[] {
+function buildStatKeysForBuff(entry: { buff: Pick<BuffLine, 'label'>; value: string }): string[] {
   const label = entry.buff.label
   const isPercent = /%/.test(entry.value)
   const elementalResistanceKeys = isPercent
@@ -807,6 +808,14 @@ function buildStatKeysForBuff(entry: BuffLibraryEntry): string[] {
   return resistanceKeyByLabel[label]
     ? [resistanceKeyByLabel[label]]
     : BUILD_STAT_KEY_BY_BUFF_LABEL[label] ? [BUILD_STAT_KEY_BY_BUFF_LABEL[label]] : []
+}
+
+/** Reuse the existing semantic projection, notably fixed vs percent resistance.
+ * A multi-stat/combat effect keeps its own icon; it is not the first stat. */
+function canonicalBuffIconFile(buff: Pick<BuffLine, 'label'>, value: string): string | undefined {
+  const keys = buildStatKeysForBuff({ buff, value })
+  return keys.length === 1 && standardStatIconUrl(keys[0])
+    ? STAT_ICON_FILES[keys[0]] : BUFF_ICON_BY_LABEL[buff.label]
 }
 
 const appliedBuffStatTotals = computed(() => {
@@ -1587,7 +1596,7 @@ function spellModifierLines(spell: Spell, level: SpellLevel | undefined, accepts
       return variants.map((variant) => ({
         ...buff,
         ...variant,
-        iconFile: BUFF_ICON_BY_LABEL[buff.label],
+        iconFile: canonicalBuffIconFile(buff, buffValue({ ...buff, fallbackIcon: '' }, level)),
         fallbackIcon: buff.category === 'defense' ? 'shield' : buff.category === 'state' ? 'auto_awesome' : 'bolt',
       }))
     })
@@ -1800,7 +1809,7 @@ function automaticModifierLine(spell: Spell, effect: SpellEffect): BuffLine | un
       ? `+${effect.diceNum} à ${effect.diceSide}%`
       : `${negative ? '-' : '+'}${value}${percentage ? '%' : ''}`,
       duration: effectDuration,
-    iconFile: BUFF_ICON_BY_LABEL[label],
+    iconFile: canonicalBuffIconFile({ label }, rawLabel),
     fallbackIcon: negative ? 'remove_circle_outline' : 'bolt',
   }
 }
@@ -1950,11 +1959,11 @@ const chosenSpellCards = computed(() => chosenSpells.value.map((spell) => {
 }))
 
 function buffIconUrl(iconFile: string | undefined): string {
-  return iconFile ? buffIconUrls.value.get(iconFile) || '' : ''
+  return localStatIconUrl(iconFile || '') || (iconFile ? buffIconUrls.value.get(iconFile) || '' : '')
 }
 
-function summonStatIconUrl(iconFile: string | undefined): string {
-  return buffIconUrl(iconFile) || (iconFile ? damageIconUrl(iconFile) : '')
+function summonStatIconUrl(iconFile: string | undefined, keyword = ''): string {
+  return standardStatIconUrl(keyword) || buffIconUrl(iconFile) || (iconFile ? damageIconUrl(iconFile) : '')
 }
 
 function buffValue(buff: BuffLine, level: SpellLevel | undefined): string {
@@ -2639,14 +2648,14 @@ onBeforeUnmount(() => {
             </div>
             <div class="spell-summon-utility-stats">
               <div v-for="stat in displayedSummonStats.utility" :key="stat.key" :aria-label="`${formatValue(stat.value)} ${stat.label}`">
-                <img v-if="summonStatIconUrl(stat.iconFile)" :src="summonStatIconUrl(stat.iconFile)" alt="">
+                <img v-if="summonStatIconUrl(stat.iconFile, stat.key)" :src="summonStatIconUrl(stat.iconFile, stat.key)" alt="">
                 <q-icon v-else name="auto_awesome" />
                 <strong>{{ formatValue(stat.value) }}</strong>
               </div>
             </div>
             <div class="spell-summon-resistance-grid">
               <div v-for="stat in [...displayedSummonStats.flatResistances, ...displayedSummonStats.percentResistances]" :key="stat.key" :aria-label="`${formatValue(stat.value)}${stat.suffix || ''} ${stat.label}`">
-                <img v-if="summonStatIconUrl(stat.iconFile)" :src="summonStatIconUrl(stat.iconFile)" alt="">
+                <img v-if="summonStatIconUrl(stat.iconFile, stat.key)" :src="summonStatIconUrl(stat.iconFile, stat.key)" alt="">
                 <q-icon v-else name="auto_awesome" />
                 <strong>{{ formatValue(stat.value) }}{{ stat.suffix || '' }}</strong>
               </div>

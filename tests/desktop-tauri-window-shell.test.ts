@@ -21,7 +21,6 @@ test('the frameless Tauri shell gives click-outside dismissal priority over oppo
   for (const state of [
     'activeSlotKey.value',
     'searchOpen.value',
-    'itemSearchFiltersOpen.value',
     'clearBuildMenuOpen.value',
     'allocationQuickActionsOpen.value',
     'savedBuildMenuOpen.value',

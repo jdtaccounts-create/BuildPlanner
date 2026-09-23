@@ -89,9 +89,12 @@ désigne la même enveloppe d'ownership, pas un runtime V5 encore actif.
 Witnesses réels : Bonus hauteur 729.5→729 à 2560 ; carte Search 853.5→853.
 Les mini-coques retrouvent des coordonnées entières. Les quatre rôles sont
 testés à 1920/2560/3840 puis retour 1920 avec Roboto effectivement chargé.
-Ne sont pas artificiellement arrondis : centrages internes des images/glyphes
-et ancien panneau détaillé hors ownership. Ces exclusions sont explicites
-dans le relevé ; les coques/cartes/hosts restent dans les assertions.
+Ne sont pas artificiellement arrondis : centrages internes des images/glyphes.
+L'ancien panneau détaillé était hors ownership dans ce relevé historique ;
+il est entièrement supprimé le17 septembre2026, pas conservé en fallback.
+Les coques/cartes/hosts restent dans les assertions. Le nouveau bandeau
+Search27 catégories + champ résiduel + Fermer utilise les contrôles/gaps UI
+projetés : Search760/994/1520 aux1920/2560/3840, sans constante95u.
 
 ## Consumers : migration et recertification locale
 

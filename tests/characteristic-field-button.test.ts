@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import ts from 'typescript'
 import { characteristicFilterAccessibleName, clickCharacteristicFilter, wheelCharacteristicFilter, type CharacteristicFilterState } from '../src/compositions/characteristicFieldButton'
 
 const neutral: CharacteristicFilterState = { kind: 'neutral', value: null }
@@ -53,17 +54,48 @@ test('Search preserves descriptor source, existing acceleration/minimum semantic
   assert.match(app, /geometryQuickFilterColumns\(itemSearchStatFilters.value\)/)
   assert.match(app, /wheelCharacteristicFilter\(characteristicFilterState\(key\), acceleratedWheelStep\(event\)\)/)
   assert.match(app, /itemSearchExcludedStatKeys\.value\.some\(key => itemSearchStatValue\(item, key\) !== null\)/)
-  assert.match(app, /if \(range.min !== null && value < range.min\) return false/)
-  assert.match(app, /itemSearchStatRanges\.value = \{\}\s+itemSearchExcludedStatKeys\.value = \[\]/)
-  assert.match(app, /if \(file === STAT_ICON_FILES.reflectDamage\) return overviewIconUrl\(file\)/)
-  assert.match(app, /class="item-search-stat-columns"/)
+  assert.match(app, /if \(value < range.min\) return false/)
+  assert.match(app, /return overviewIconUrl\(effectIconFile\(effect\)\)/)
   assert.match(app, /icon: overviewIconUrl\(stat.iconFile\)/)
-  const setter = app.slice(app.indexOf('function setItemSearchRangeValue'), app.indexOf('function beginItemSearchRangeEdit'))
+  const setter = app.slice(app.indexOf('function applyCharacteristicFilterState'), app.indexOf('function clickCharacteristicField'))
   assert.match(setter, /itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter/)
 })
 test('obsolete ten-column prototype and field-height overrides are removed', () => {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
   assert.doesNotMatch(css, /\.characteristic-field-(?:grid|column)\s*\{/)
   assert.doesNotMatch(css, /--dc-field-search-height:\s*34px/)
-  assert.match(css, /\.item-search-stat-columns/)
+  assert.doesNotMatch(css, /\.item-search-stat-columns/)
+})
+
+test('the surviving quick-filter pipeline preserves signed minima, zero, exclusion and per-control reset', () => {
+  const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
+  const source = ts.createSourceFile('App.ts', app.slice(app.indexOf('<script setup lang="ts">') + 24, app.indexOf('</script>')), ts.ScriptTarget.Latest, true)
+  const names = ['characteristicFilterState', 'applyCharacteristicFilterState', 'clearItemSearchStatMinimum', 'matchesItemSearchFilters', 'itemSearchActiveStatMinimums']
+  const statements = source.statements.filter(statement => ts.isFunctionDeclaration(statement)
+    ? names.includes(statement.name?.text || '')
+    : ts.isVariableStatement(statement) && statement.declarationList.declarations.some(d => names.includes(d.name.getText(source))))
+  assert.equal(statements.length, names.length)
+  const js = ts.transpileModule(statements.map(s => s.getText(source)).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+  const refs = { itemSearchStatMinimums: { value: {} }, itemSearchExcludedStatKeys: { value: [] }, itemSearchStatFilters: { value: [{ key: 'strength' }, { key: 'effect:795' }] }, searchVisibleLimit: { value: 144 } }
+  const api = new Function('computed', 'matchesItemSearchTypes', 'itemSearchStatValue', 'GLOBAL_SEARCH_BATCH_SIZE', 'matchesSearchLevelRange', 'searchLevelRange', ...Object.keys(refs), js + ';return {characteristicFilterState,applyCharacteristicFilterState,matchesItemSearchFilters};')(
+    (get: () => unknown) => ({ get value() { return get() } }), () => true,
+    (item: Record<string, number>, key: string) => item[key] ?? null, 72, () => true, {value:{min:1,max:200}}, ...Object.values(refs))
+  for (const [key, value] of [['strength', -120], ['strength', 0], ['strength', 300], ['effect:795', 1]] as const) {
+    api.applyCharacteristicFilterState(key, numeric(value))
+    assert.deepEqual(api.characteristicFilterState(key), numeric(value))
+    assert.equal(api.matchesItemSearchFilters({ [key]: value }), true)
+    assert.equal(api.matchesItemSearchFilters({ [key]: value + 1 }), true)
+    assert.equal(api.matchesItemSearchFilters({ [key]: value - 1 }), false)
+    assert.equal(api.matchesItemSearchFilters({}), false)
+    api.applyCharacteristicFilterState(key, neutral)
+    assert.deepEqual(api.characteristicFilterState(key), neutral)
+    assert.equal(api.matchesItemSearchFilters({}), true)
+  }
+  api.applyCharacteristicFilterState('strength', excluded)
+  assert.equal(api.matchesItemSearchFilters({ strength: 0 }), false)
+  assert.equal(api.matchesItemSearchFilters({}), true)
+  api.applyCharacteristicFilterState('strength', numeric(0))
+  assert.deepEqual(refs.itemSearchExcludedStatKeys.value, [])
+  assert.equal(api.matchesItemSearchFilters({ strength: 0 }), true)
+  assert.equal(refs.searchVisibleLimit.value, 72)
 })

@@ -22,8 +22,10 @@ export const SIMPLE_TOOLTIP_GEOMETRY_SOURCES = [
   '.build-library-filters .build-library-filter-reset',
   '.saved-build-actions .saved-build-menu-trigger',
   '.search-choice-workspace .search-choice-close',
-  '.build-search-row .search-filter-button',
   '.search-choice-workspace .characteristic-field-button',
+  '.search-choice-workspace .search-quick-type',
+  '.search-choice-workspace .search-level-range',
+  '.search-choice-workspace .search-reset-filters',
   '.search-rich-card .search-rich-card__information',
   '.search-rich-card .item-spell-modifier__spell-icon',
 ] as const

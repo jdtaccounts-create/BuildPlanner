@@ -95,6 +95,61 @@ const lockSha = lockEntry?.resolved?.match(/#([a-f\d]{40})\b/i)?.[1]?.toLowerCas
 if (!packageSha || !lockSha) fail('UI Git SHA is missing from package.json or package-lock.json')
 else if (packageSha !== lockSha) fail(`UI Git SHA mismatch: package=${packageSha}, lock=${lockSha}`)
 
+// Presence guard only: this does not audit a patch or grant Git authorization.
+const agents = existsSync(resolve(root, 'AGENTS.md')) ? documentText('AGENTS.md') : ''
+const gateSections = agents.split(/^## PRE-COMMIT COMPLIANCE GATE — OBLIGATOIRE\r?$/m)
+const preCommitGate = gateSections.length === 2 ? gateSections[1].split(/\r?\n## /)[0] : ''
+const requiredGateClauses = [
+  '### Périmètre exact',
+  'Comparer à HEAD',
+  'dette historique hors delta',
+  'hors delta bloque uniquement si',
+  '### Conditions de READY',
+  '### Verdict et blocage',
+  '- `PRE_COMMIT_COMPLIANCE = READY`',
+  '- `PRE_COMMIT_COMPLIANCE = BLOCKED`',
+  '- `PRE_COMMIT_COMPLIANCE = READY_WITH_EXCLUSIONS`',
+  'BLOCKED : aucun git add, staging, commit ou push.',
+  'Ne pas corriger silencieusement',
+  "READY_WITH_EXCLUSIONS : identifier les fichiers/hunks à exclure.",
+  '### Autorisation Git fraîche',
+  'aucun staging, commit ou push sans autorisation humaine',
+  'APRÈS le résultat du gate',
+]
+if (!preCommitGate) fail('AGENTS.md must contain exactly one mandatory PRE-COMMIT COMPLIANCE GATE section')
+else for (const clause of requiredGateClauses) {
+  if (!preCommitGate.includes(clause)) fail(`AGENTS.md pre-commit gate is missing an essential clause: ${clause}`)
+}
+
+// Stable policy-presence guard; it does not inspect Codex UI settings or pick a model.
+const modelPolicySections = agents.split(/^## CODEX MODEL \/ QUOTA POLICY\r?$/m)
+const modelPolicy = modelPolicySections.length === 2 ? modelPolicySections[1].split(/\r?\n## /)[0] : ''
+const requiredModelPolicyMarkers = [
+  'MODEL_POLICY_DEFAULT = GPT-6 Luna / Medium',
+  'MODEL_POLICY_LUNA =',
+  'MODEL_POLICY_SOL =',
+  'MODEL_POLICY_ASTRA =',
+  'MODEL_POLICY_GPT56 =',
+  'MODEL_POLICY_FAST =',
+  'MODEL_POLICY_EFFORT =',
+  'MODEL_POLICY_SUBAGENTS =',
+  'MODEL_POLICY_CONTEXT =',
+]
+const requiredModelPolicySemantics = [
+  [/MODEL_POLICY_DEFAULT\s*=\s*GPT-6 Luna\s*\/\s*Medium/i, 'Luna/Medium is the project default'],
+  [/MODEL_POLICY_ASTRA\s*=.*jamais par défaut.*autorisation humaine explicite et fraîche/is, 'Astra is exceptional and requires fresh human authorization'],
+  [/MODEL_POLICY_FAST\s*=.*sauf demande humaine explicite/is, 'Fast requires an explicit human request'],
+  [/MODEL_POLICY_EFFORT\s*=.*Medium par défaut.*High.*xhigh\/max/is, 'effort levels preserve Medium default and restrict higher effort'],
+  [/MODEL_POLICY_SUBAGENTS\s*=.*aucun par défaut.*sous-problème indépendant.*valeur nette/is, 'subagents are not default and require independent net value'],
+]
+if (!modelPolicy) fail('AGENTS.md must contain exactly one CODEX MODEL / QUOTA POLICY section')
+else for (const marker of requiredModelPolicyMarkers) {
+  if (!modelPolicy.includes(marker)) fail(`AGENTS.md model/quota policy is missing an essential marker: ${marker}`)
+}
+if (modelPolicy) for (const [pattern, description] of requiredModelPolicySemantics) {
+  if (!pattern.test(modelPolicy)) fail(`AGENTS.md model/quota policy does not preserve the essential rule: ${description}`)
+}
+
 const roadmap = existsSync(resolve(root, 'BUILDPLANNER_PRODUCT_ROADMAP.md')) ? documentText('BUILDPLANNER_PRODUCT_ROADMAP.md') : ''
 if (!roadmap.includes('FRONTEND_IMPLEMENTATION_STATUS.md')) fail('roadmap does not point to the BuildPlanner frontend status')
 if (/L.avancement détaillé est exclusivement dans\s*\[IMPLEMENTATION_STATUS\.md\]/i.test(roadmap)) fail('roadmap still assigns BuildPlanner frontend progress to the UI package status')
@@ -120,4 +175,4 @@ if (failures.length) {
 } else {
   console.log('PASS: required sources, paths, UI boundary metadata, and ownership references are coherent.')
 }
-console.log('Not evaluated: visual conformity, COVERED semantics, product/DA decisions, and human validation.')
+console.log('Not evaluated: visual conformity, COVERED semantics, product/DA decisions, human validation, and PRE_COMMIT_COMPLIANCE verdict. A passing check does not authorize staging/commit/push.')

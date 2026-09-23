@@ -48,11 +48,14 @@ import SearchRichItemCard from './components/SearchRichItemCard.vue'
 import ItemSpellModifierList from './components/ItemSpellModifierList.vue'
 import { compactItemSpellModifier, ITEM_SPELL_MODIFIER_ICON_FILES } from './compositions/itemSpellModifierPresentation'
 import SearchQuickFilters from './components/SearchQuickFilters.vue'
+import SearchTypeFilters from './components/SearchTypeFilters.vue'
 import { readUiReferencePixels, useBuildGeometry } from './compositions/useBuildGeometry'
-import { geometryQuickFilterColumns } from './compositions/searchQuickFilters'
+import { cycleSearchTypeFilter, geometryQuickFilterColumns, matchesSearchTypeFilter, quickTypeFilters, searchTypeFilterState } from './compositions/searchQuickFilters'
+import { fullSearchLevelRange, clampSearchLevelRange, stepSearchLevelRange, matchesSearchLevelRange, type SearchLevelBound } from './compositions/searchLevelRange'
 import { clickCharacteristicFilter, wheelCharacteristicFilter, type CharacteristicFilterState } from './compositions/characteristicFieldButton'
 import { searchWeaponInformation, searchNeedsConditionExpression, searchStatSemantics, type SearchRichChoice } from './compositions/searchRichChoice'
 import { searchWeaponEffect, searchWeaponIconFile } from './compositions/searchWeaponEffect'
+import { STAT_ICON_FILES, localStatIconUrl, standardStatIconUrl } from './compositions/statIcons'
 import { deriveConditionIssueColumns, deriveConditionIssueGridLayout } from './compositions/conditionIssueGrid'
 import { packMeasuredSetBonusCards } from './compositions/setBonusLayout'
 // Temporary D1 comparison; disabled unless explicitly requested by the DEV process.
@@ -85,6 +88,7 @@ const itemSpellReferences = shallowRef<ItemSpellReferenceIndex | null>(null)
 const itemSpellCatalogFailed = ref(false)
 let itemSpellReferencesLoad: Promise<void> | null = null
 const build = ref<BuildState>(createEmptyBuildState())
+const characterLevel = computed(() => Math.max(1, Math.min(200, Number(build.value.characterLevel || 200))))
 const buildWorkspace = shallowRef<BuildLibraryWorkspace>(createBuildLibraryWorkspace())
 const activeBuildId = ref<string | null>(null)
 const buildLibraryOpen = ref(false)
@@ -107,10 +111,7 @@ const inlineBuildName = ref('')
 const searchField = ref<{ focus?: () => void } | null>(null)
 const searchRow = ref<HTMLElement | null>(null)
 const searchWorkspace = ref<InstanceType<typeof DcWorkspaceOverlay> | null>(null)
-const itemSearchFilterPanel = ref<HTMLElement | null>(null)
-const itemSearchFilterFamilyRow = ref<HTMLElement | null>(null)
-const itemSearchFilterControlSize = ref(26)
-const itemSearchFilterPanelHeight = ref(216)
+
 const unsavedBuildDialogOpen = ref(false)
 const deleteBuildDialogOpen = ref(false)
 const pendingDeleteBuildId = ref<string | null>(null)
@@ -128,12 +129,19 @@ watch(searchHeaderHost, async (host) => {
   // Teleport preserves the input instance; reattach its focus after the DOM move.
   searchField.value?.focus?.()
 })
-const itemSearchFiltersOpen = ref(false)
-const selectedItemSearchTypeKeys = ref<string[]>([])
-const itemSearchLevelRange = ref({ min: '0', max: '200' })
-const itemSearchLevelDraft = ref<{ min: string | null; max: string | null }>({ min: null, max: null })
-const itemSearchStatRanges = ref<Record<string, { min: string; max: string }>>({})
+
+const includedItemSearchTypes = ref(new Set<string>())
+const excludedItemSearchTypes = ref(new Set<string>())
+
+const itemSearchStatMinimums = ref<Record<string, number>>({})
 const itemSearchExcludedStatKeys = ref<string[]>([])
+const searchLevelRange = ref(fullSearchLevelRange(characterLevel.value))
+watch(characterLevel, (level, previousLevel) => {
+  const range = searchLevelRange.value
+  const followsBuild = level > previousLevel && range.max === previousLevel
+  searchLevelRange.value = clampSearchLevelRange(followsBuild ? { ...range, max: level } : range, level)
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+}, { flush: 'sync' })
 const activeSlotKey = ref<string | null>(null)
 const slotHoverPreview = ref<{ slotKey: string | null; item: CatalogItem; top: number; left: number; centered: boolean } | null>(null)
 const activeItemSetId = ref<number | null>(null)
@@ -195,8 +203,7 @@ const exoticCharacteristicPickerOpen = ref(false)
 let saveStateTimer: number | undefined
 let buildWorkspaceHydrated = false
 let panelOverflowFrame: number | undefined
-let itemSearchFilterLayoutFrame: number | undefined
-let itemSearchFilterResizeObserver: ResizeObserver | undefined
+
 let removeTauriWindowShellListeners: Array<() => void> = []
 let tauriAppWindow: TauriWindow | undefined
 let slotHoverPreviewTimer: number | undefined
@@ -229,17 +236,6 @@ interface ItemSearchStatFilter {
   effectId?: number
 }
 
-interface ItemSearchActiveStatRange extends ItemSearchStatFilter {
-  min: number | null
-  max: number | null
-}
-
-interface ItemSearchStatFilterGroup {
-  id: 'effects' | 'damages' | 'resistances'
-  label: string
-  columns: string[][]
-}
-
 interface ParsedItemSearchQuery {
   text: string
   tags: string[]
@@ -261,7 +257,7 @@ const ITEM_SEARCH_TYPE_ORDER: Record<ItemSearchFilterGroupId, string[]> = {
   equipment: ['chapeau', 'cape', 'ceinture', 'bottes', 'amulette', 'anneau', 'bouclier'],
   dofus: ['dofus', 'prysmaradite', 'trophee'],
   companion: ['familier', 'montilier', 'dragodinde', 'muldo', 'volkorne'],
-  weapon: ['arc', 'baguette', 'baton', 'dague', 'epee', 'faux', 'hache', 'lance', 'marteau', 'pelle'],
+  weapon: ['arc', 'baguette', 'baton', 'dague', 'epee', 'faux', 'hache', 'lance', 'marteau', 'pelle', 'pioche', 'outil'],
 }
 
 const ITEM_SEARCH_TYPE_REPRESENTATIVES: Record<string, string> = {
@@ -286,37 +282,6 @@ const HIDDEN_ITEM_EFFECT_IDS = new Set([722, 812])
 
 const ITEM_SEARCH_SPECIAL_STAT_FILTERS: ItemSearchStatFilter[] = [
   { key: 'effect:795', label: 'Arme de chasse', iconFile: 'armeChasse.png', effectId: 795 },
-]
-
-const ITEM_SEARCH_STAT_FILTER_GROUPS: ItemSearchStatFilterGroup[] = [
-  {
-    id: 'effects',
-    label: 'Effets',
-    columns: [
-      ['actionPoints', 'movementPoints', 'range', 'maxSummonedCreaturesBoost', 'damagePercent', 'criticalHit'],
-      ['vitality', 'wisdom', 'strength', 'intelligence', 'chance', 'agility'],
-      ['apReduction', 'DodgeApLostProbability', 'mpReduction', 'DodgeMpLostProbability', 'healBonus'],
-      ['tackleBlock', 'tackleEvade', 'initiative', 'magicFind', 'weight', 'effect:795'],
-    ],
-  },
-  {
-    id: 'damages',
-    label: 'Dommages',
-    columns: [
-      ['neutralDamageBonus', 'earthDamageBonus', 'fireDamageBonus', 'waterDamageBonus', 'airDamageBonus'],
-      ['allDamageBonus', 'trapDamageBonus', 'trapDamageBonusPercent', 'criticalDamageBonus', 'pushDamageBonus'],
-      ['dealtDamageMultiplierSpells', 'dealtDamageMultiplierWeapon', 'dealtDamageMultiplierDistance', 'dealtDamageMultiplierMelee', 'reflectDamage'],
-    ],
-  },
-  {
-    id: 'resistances',
-    label: 'Résistances',
-    columns: [
-      ['neutralElementReduction', 'earthElementReduction', 'fireElementReduction', 'waterElementReduction', 'airElementReduction'],
-      ['neutralElementResistPercent', 'earthElementResistPercent', 'fireElementResistPercent', 'waterElementResistPercent', 'airElementResistPercent'],
-      ['criticalDamageReduction', 'pushDamageReduction', 'receivedDamageMultiplierDistance', 'receivedDamageMultiplierMelee'],
-    ],
-  },
 ]
 
 interface WheelAccelerationState {
@@ -674,17 +639,7 @@ const itemSearchStatFilters = computed<ItemSearchStatFilter[]>(() => {
   ))
   return [...standardFilters, ...specialFilters]
 })
-const itemSearchStatFiltersByGroup = computed(() => {
-  const filtersByKey = new Map(itemSearchStatFilters.value.map((filter) => [filter.key, filter]))
-  return ITEM_SEARCH_STAT_FILTER_GROUPS.map((group) => ({
-    ...group,
-    columns: group.columns
-      .map((column) => column
-        .map((key) => filtersByKey.get(key) || filtersByKey.get(`keyword:${key}`))
-        .filter((filter): filter is ItemSearchStatFilter => Boolean(filter)))
-      .filter((column) => column.length),
-  })).filter((group) => group.columns.length)
-})
+
 const itemSearchQuickFilterColumns = computed(() => {
   if (!data.value) return []
   return geometryQuickFilterColumns(itemSearchStatFilters.value).map(column => column.map(stat => {
@@ -693,24 +648,22 @@ const itemSearchQuickFilterColumns = computed(() => {
       formattedValue: state.value === null ? '' : formatEffectNumber(state.value) }
   }))
 })
-const itemSearchActiveStatRanges = computed<ItemSearchActiveStatRange[]>(() => itemSearchStatFilters.value.flatMap((filter) => {
-  const range = itemSearchStatRanges.value[filter.key]
-  const min = parseItemSearchFilterNumber(range?.min)
-  const max = parseItemSearchFilterNumber(range?.max)
-  return min === null && max === null ? [] : [{ ...filter, min, max }]
+const itemSearchQuickTypes = computed(() => quickTypeFilters(
+  itemSearchTypeFiltersByGroup.value.flatMap(group => group.types),
+).map(type => ({
+  key: type.key,
+  label: type.key === 'equipment:chapeau' ? 'Coiffe' : type.key === 'weapon:dague' ? 'Dagues' : type.label,
+  image: imageUrl(type.representative),
+  icon: type.icon,
+  state: searchTypeFilterState(type.key, includedItemSearchTypes.value, excludedItemSearchTypes.value),
+})))
+const itemSearchActiveStatMinimums = computed(() => itemSearchStatFilters.value.flatMap((filter) => {
+  const min = itemSearchStatMinimums.value[filter.key]
+  return min === undefined ? [] : [{ ...filter, min }]
 }))
-const itemSearchActiveLevelRange = computed(() => ({
-  min: parseItemSearchFilterNumber(itemSearchLevelRange.value.min),
-  max: parseItemSearchFilterNumber(itemSearchLevelRange.value.max),
-}))
+
 const parsedItemSearchQuery = computed(() => parseItemSearchQuery(query.value, itemSearchTagIndex.value))
-const hasItemSearchTypeFilters = computed(() => selectedItemSearchTypeKeys.value.length > 0)
-const hasItemSearchLevelFilter = computed(() => itemSearchActiveLevelRange.value.min !== 0 || itemSearchActiveLevelRange.value.max !== characterLevel.value)
-const hasItemSearchStatFilters = computed(() => itemSearchActiveStatRanges.value.length > 0 || itemSearchExcludedStatKeys.value.length > 0)
-const hasItemSearchFilters = computed(() => hasItemSearchTypeFilters.value || hasItemSearchLevelFilter.value || hasItemSearchStatFilters.value)
-const itemSearchFilterCount = computed(() => selectedItemSearchTypeKeys.value.length
-  + Number(hasItemSearchLevelFilter.value)
-  + itemSearchActiveStatRanges.value.length + itemSearchExcludedStatKeys.value.length)
+
 const indexedSearchResults = computed(() => {
   if (!searchIndex.value) return []
   const parsed = parsedItemSearchQuery.value
@@ -1019,7 +972,6 @@ const stats = computed<BuildStat[]>(() => {
   })
   return rows.sort((left, right) => left.order - right.order || left.name.localeCompare(right.name, 'fr'))
 })
-const characterLevel = computed(() => Math.max(1, Math.min(200, Number(build.value.characterLevel || 200))))
 const characterLevelInputValue = computed(() => characterLevelDraft.value ?? String(characterLevel.value))
 const characteristicById = computed(() => new Map(characteristics.value.map((row) => [row.id, row])))
 const characteristicByKeyword = computed(() => new Map(characteristics.value.map((row) => [row.keyword, row])))
@@ -1655,7 +1607,7 @@ const TAURI_WINDOW_INTERACTIVE_SELECTOR = [
 const hasDismissibleSurfaceOpen = computed(() => Boolean(
   activeSlotKey.value
   || searchOpen.value
-  || itemSearchFiltersOpen.value
+
   || clearBuildMenuOpen.value
   || allocationQuickActionsOpen.value
   || savedBuildMenuOpen.value
@@ -2041,16 +1993,8 @@ function parseItemSearchQuery(value: string, tagIndex: Map<string, Set<number>>)
   return { text: remaining, tags, itemIds }
 }
 
-function matchesSelectedItemSearchTypes(item: CatalogItem): boolean {
-  return !selectedItemSearchTypeKeys.value.length
-    || selectedItemSearchTypeKeys.value.includes(itemSearchTypeKey(item))
-}
-
-function parseItemSearchFilterNumber(value: string | undefined): number | null {
-  const normalized = value?.trim()
-  if (!normalized || normalized === '-') return null
-  const number = Number(normalized.replace(',', '.'))
-  return Number.isFinite(number) ? number : null
+function matchesItemSearchTypes(item: CatalogItem): boolean {
+  return matchesSearchTypeFilter(itemSearchTypeKey(item), includedItemSearchTypes.value, excludedItemSearchTypes.value)
 }
 
 function itemSearchStatValue(item: CatalogItem, filterKey: string): number | null {
@@ -2079,18 +2023,15 @@ function itemSearchStatValue(item: CatalogItem, filterKey: string): number | nul
 }
 
 function matchesItemSearchFilters(item: CatalogItem): boolean {
-  if (!matchesSelectedItemSearchTypes(item)) return false
+  if (!matchesSearchLevelRange(Number(item.level || 0), searchLevelRange.value)) return false
+  if (!matchesItemSearchTypes(item)) return false
   // Reuse the existing displayed-characteristic presence model; zero is present.
   if (itemSearchExcludedStatKeys.value.some(key => itemSearchStatValue(item, key) !== null)) return false
-  const level = Number(item.level) || 0
-  const levelRange = itemSearchActiveLevelRange.value
-  if (levelRange.min !== null && level < levelRange.min) return false
-  if (levelRange.max !== null && level > levelRange.max) return false
-  return itemSearchActiveStatRanges.value.every((range) => {
+
+  return itemSearchActiveStatMinimums.value.every((range) => {
     const value = itemSearchStatValue(item, range.key)
     if (value === null) return false
-    if (range.min !== null && value < range.min) return false
-    if (range.max !== null && value > range.max) return false
+    if (value < range.min) return false
     return true
   })
 }
@@ -2204,63 +2145,6 @@ function aggregateGlobalForgemagieBonuses(entries: GlobalForgemagieBonus[]): Glo
   return [...totals.values()].filter((entry) => entry.amount !== 0)
 }
 
-const STAT_ICON_FILES: Record<string, string> = {
-  actionPoints: 'pa.png',
-  movementPoints: 'pm.png',
-  range: 'po.png',
-  maxSummonedCreaturesBoost: 'invocation.png',
-  vitality: 'pv.png',
-  hitPoints: 'pv.png',
-  wisdom: 'sagesse.png',
-  strength: 'terre.png',
-  intelligence: 'feu.png',
-  chance: 'eau.png',
-  agility: 'air.png',
-  criticalHit: 'critique.png',
-  initiative: 'initiative.png',
-  magicFind: 'pp.png',
-  weight: 'pod.png',
-  damagePercent: 'puissance.png',
-  healBonus: 'soin.png',
-  reflectDamage: 'tx_return.png',
-  tackleBlock: 'tacle.png',
-  tackleEvade: 'fuite.png',
-  apReduction: 'retraitPA.png',
-  mpReduction: 'retraitPM.png',
-  DodgeApLostProbability: 'esquivePA.png',
-  DodgeMpLostProbability: 'esquivePM.png',
-  allDamageBonus: 'dommages.png',
-  trapDamageBonusPercent: 'tx_trapPercent.png',
-  trapDamageBonus: 'tx_trap.png',
-  neutralDamageBonus: 'neutre.png',
-  earthDamageBonus: 'terre.png',
-  fireDamageBonus: 'feu.png',
-  waterDamageBonus: 'eau.png',
-  airDamageBonus: 'air.png',
-  criticalDamageBonus: 'dmgCritique.png',
-  criticalDamageReduction: 'resCrit.png',
-  pushDamageBonus: 'dmgPoussee.png',
-  pushDamageReduction: 'resPoussee.png',
-  neutralElementResistPercent: 'resNeutre.png',
-  earthElementResistPercent: 'resTerre.png',
-  fireElementResistPercent: 'resFeu.png',
-  waterElementResistPercent: 'resEau.png',
-  airElementResistPercent: 'resAir.png',
-  neutralElementReduction: 'resNeutre.png',
-  earthElementReduction: 'resTerre.png',
-  fireElementReduction: 'resFeu.png',
-  waterElementReduction: 'resEau.png',
-  airElementReduction: 'resAir.png',
-  dealtDamageMultiplierMelee: 'dmgMelee.png',
-  receivedDamageMultiplierMelee: 'resMelee.png',
-  dealtDamageMultiplierDistance: 'dmgDistance.png',
-  receivedDamageMultiplierDistance: 'resDistance.png',
-  dealtDamageMultiplierWeapon: 'dmgArme.png',
-  receivedDamageMultiplierWeapon: 'resArme.png',
-  dealtDamageMultiplierSpells: 'dmgSort.png',
-  receivedDamageMultiplierSpells: 'resSort.png',
-}
-
 /** SC2 presentation reuses the existing PA / PO / critical / sword assets. */
 const SEARCH_COMPACT_INFO_ICONS: Record<string, string | undefined> = {
   cost: STAT_ICON_FILES.actionPoints,
@@ -2270,22 +2154,22 @@ const SEARCH_COMPACT_INFO_ICONS: Record<string, string | undefined> = {
 }
 
 const BUILD_TAG_ICON_FILES: Partial<Record<BuildTagId, string>> = {
-  earth: 'terre.png',
-  fire: 'feu.png',
-  water: 'eau.png',
-  air: 'air.png',
+  earth: STAT_ICON_FILES.strength,
+  fire: STAT_ICON_FILES.intelligence,
+  water: STAT_ICON_FILES.chance,
+  air: STAT_ICON_FILES.agility,
   multi: 'multiElement.png',
-  distance: 'dmgDistance.png',
-  melee: 'dmgMelee.png',
-  critical: 'critique.png',
-  'ap-withdrawal': 'retraitPA.png',
-  'mp-withdrawal': 'retraitPM.png',
-  healing: 'soin.png',
-  dodge: 'fuite.png',
-  tackle: 'tacle.png',
-  pushback: 'dmgPoussee.png',
-  initiative: 'initiative.png',
-  pods: 'pod.png',
+  distance: STAT_ICON_FILES.dealtDamageMultiplierDistance,
+  melee: STAT_ICON_FILES.dealtDamageMultiplierMelee,
+  critical: STAT_ICON_FILES.criticalHit,
+  'ap-withdrawal': STAT_ICON_FILES.apReduction,
+  'mp-withdrawal': STAT_ICON_FILES.mpReduction,
+  healing: STAT_ICON_FILES.healBonus,
+  dodge: STAT_ICON_FILES.tackleEvade,
+  tackle: STAT_ICON_FILES.tackleBlock,
+  pushback: STAT_ICON_FILES.pushDamageBonus,
+  initiative: STAT_ICON_FILES.initiative,
+  pods: STAT_ICON_FILES.weight,
 }
 
 const BUILD_TAG_MATERIAL_ICONS: Partial<Record<BuildTagId, string>> = {
@@ -3363,7 +3247,7 @@ function catalogLoadedStatus(): string {
 function visibleImageIds(): number[] {
   return [
     ...visibleSearchItems.value.map((item) => item.id),
-    ...(itemSearchFiltersOpen.value
+    ...(searchOpen.value
       ? itemSearchTypeFiltersByGroup.value.flatMap((group) => group.types.map((type) => type.representative.id))
       : []),
     ...equipped.value.map((item) => item.id),
@@ -3376,12 +3260,9 @@ function visibleImageIds(): number[] {
 
 function visibleIconFiles(): string[] {
   return [...new Set([
-    ...stats.value.map((stat) => stat.iconFile),
-    ...characteristicAllocationRows.value.map((row) => row.iconFile || ''),
-    ...statBoardGroups.value.flatMap((group) => group.columns.flat().map((stat) => stat.iconFile)),
-    'tx_return.png',
-    'tx_trap.png',
-    'tx_trapPercent.png',
+    ...stats.value.filter((stat) => !standardStatIconUrl(stat.keyword)).map((stat) => stat.iconFile),
+    ...characteristicAllocationRows.value.filter((row) => !standardStatIconUrl(row.key)).map((row) => row.iconFile || ''),
+    ...statBoardGroups.value.flatMap((group) => group.columns.flat().filter((stat) => !standardStatIconUrl(stat.keyword)).map((stat) => stat.iconFile)),
   ].filter((file): file is string => Boolean(file)))]
 }
 
@@ -3441,7 +3322,7 @@ async function ensureVisibleStatIconUrls(): Promise<void> {
 }
 
 async function ensureVisibleEffectIconUrls(): Promise<void> {
-  const files = visibleEffectIconFiles().filter((file) => !cachedEffectIconUrls.value.has(file))
+  const files = visibleEffectIconFiles().filter((file) => !localStatIconUrl(file) && !cachedEffectIconUrls.value.has(file))
   if (!files.length) return
   const cached = await loadEffectIcons(files).catch(() => [])
   if (!cached.length) return
@@ -3542,32 +3423,30 @@ function imageUrl(item?: CatalogItem | null): string {
 }
 
 function statIconUrl(stat: BuildStat): string {
-  return stat.iconFile ? cachedStatIconUrls.value.get(stat.iconFile) || '' : ''
+  return standardStatIconUrl(stat.keyword) || (stat.iconFile ? cachedStatIconUrls.value.get(stat.iconFile) || '' : '')
 }
 
 function statBoardIconUrl(stat: BuildStat): string {
-  return cachedEffectIconUrls.value.get(STAT_ICON_FILES[stat.keyword] || '') || statIconUrl(stat)
+  return overviewIconUrl(STAT_ICON_FILES[stat.keyword] || '') || statIconUrl(stat)
 }
 
 function allocationIconUrl(row: { key: AllocatableCharacteristic; iconFile: string | null }): string {
-  return cachedEffectIconUrls.value.get(STAT_ICON_FILES[row.key] || '')
+  return standardStatIconUrl(row.key)
     || (row.iconFile ? cachedStatIconUrls.value.get(row.iconFile) || '' : '')
     || ''
 }
 
 function overviewIconUrl(iconFile: string): string {
-  return iconFile ? cachedEffectIconUrls.value.get(iconFile) || cachedStatIconUrls.value.get(iconFile) || '' : ''
+  return localStatIconUrl(iconFile) || (iconFile ? cachedEffectIconUrls.value.get(iconFile) || cachedStatIconUrls.value.get(iconFile) || '' : '')
 }
 
 function globalForgemagieIconUrl(iconFile: string): string {
-  return iconFile ? cachedEffectIconUrls.value.get(iconFile) || cachedStatIconUrls.value.get(iconFile) || '' : ''
+  return localStatIconUrl(iconFile) || (iconFile ? cachedEffectIconUrls.value.get(iconFile) || cachedStatIconUrls.value.get(iconFile) || '' : '')
 }
 
 function effectIconUrl(effect: ItemEffect): string {
-  const file = effectIconFile(effect)
-  // Renvoi lives in the characteristic cache, as already consumed by filters.
-  if (file === STAT_ICON_FILES.reflectDamage) return overviewIconUrl(file)
-  return file ? cachedEffectIconUrls.value.get(file) || '' : ''
+  // Stats and filters share local semantic assets; non-stat effects keep their own source.
+  return overviewIconUrl(effectIconFile(effect))
 }
 
 function openItemSet(setId: number | string | null | undefined): void {
@@ -4928,7 +4807,6 @@ function closeSlotPicker(): void {
 
 function closeSearch(): void {
   closeSlotPicker()
-  itemSearchFiltersOpen.value = false
 }
 
 function showSlotHoverPreview(slotKey: string, event: MouseEvent): void {
@@ -4989,38 +4867,45 @@ function clearSearchInput(): void {
   focusSearchField()
 }
 
-function toggleItemSearchFilters(): void {
-  itemSearchFiltersOpen.value = !itemSearchFiltersOpen.value
-  searchOpen.value = true
+function cycleItemSearchTypeFilter(typeKey: string): void {
+  cycleSearchTypeFilter(typeKey, includedItemSearchTypes.value, excludedItemSearchTypes.value)
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-}
-
-function toggleItemSearchTypeFilter(typeKey: string): void {
-  selectedItemSearchTypeKeys.value = selectedItemSearchTypeKeys.value.includes(typeKey)
-    ? selectedItemSearchTypeKeys.value.filter((key) => key !== typeKey)
-    : [...selectedItemSearchTypeKeys.value, typeKey]
-  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-}
-
-function itemSearchRangeValue(key: string, bound: 'min' | 'max'): string {
-  if (key === 'level') return itemSearchLevelDraft.value[bound] ?? itemSearchLevelRange.value[bound]
-  return itemSearchStatRanges.value[key]?.[bound] || ''
 }
 
 function characteristicFilterState(key: string): CharacteristicFilterState {
   if (itemSearchExcludedStatKeys.value.includes(key)) return { kind: 'excluded', value: null }
-  const value = parseItemSearchFilterNumber(itemSearchStatRanges.value[key]?.min)
-  return value === null ? { kind: 'neutral', value: null } : { kind: 'numeric', value }
+  const value = itemSearchStatMinimums.value[key]
+  return value === undefined ? { kind: 'neutral', value: null } : { kind: 'numeric', value }
+}
+
+function resetSearchLevelRange(): void {
+  searchLevelRange.value = fullSearchLevelRange(characterLevel.value)
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+}
+
+function wheelSearchLevelRange(bound: SearchLevelBound, event: WheelEvent): void {
+  const step = acceleratedWheelStep(event)
+  if (!step) return
+  event.preventDefault()
+  event.stopPropagation()
+  searchLevelRange.value = stepSearchLevelRange(searchLevelRange.value, bound, step, characterLevel.value)
+  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
+}
+
+function resetSearchFilters(): void {
+  itemSearchStatMinimums.value = {}
+  itemSearchExcludedStatKeys.value = []
+  includedItemSearchTypes.value.clear()
+  excludedItemSearchTypes.value.clear()
+  resetSearchLevelRange()
 }
 
 function applyCharacteristicFilterState(key: string, state: CharacteristicFilterState): void {
   itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter(entry => entry !== key)
   if (state.kind === 'numeric') {
-    // Keep the existing minimum/range semantics, including a preexisting maximum.
-    itemSearchStatRanges.value = { ...itemSearchStatRanges.value,
-      [key]: { min: String(state.value), max: itemSearchStatRanges.value[key]?.max || '' } }
+    itemSearchStatMinimums.value = { ...itemSearchStatMinimums.value, [key]: state.value }
   } else {
-    clearItemSearchStatRange(key)
+    clearItemSearchStatMinimum(key)
     if (state.kind === 'excluded') itemSearchExcludedStatKeys.value.push(key)
   }
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
@@ -5034,108 +4919,10 @@ function wheelCharacteristicField(key: string, event: WheelEvent): void {
   applyCharacteristicFilterState(key, wheelCharacteristicFilter(characteristicFilterState(key), acceleratedWheelStep(event)))
 }
 
-function defaultItemSearchLevelRange(): { min: string; max: string } {
-  return { min: '0', max: String(characterLevel.value) }
-}
-
-function normalizeItemSearchLevelValue(bound: 'min' | 'max', value: string): string {
-  const parsed = parseItemSearchFilterNumber(value)
-  const fallback = bound === 'min' ? 0 : characterLevel.value
-  return String(Math.max(0, Math.min(200, Math.trunc(parsed ?? fallback))))
-}
-
-function normalizeItemSearchStatValue(key: string, value: string): string {
-  if (key !== 'effect:795') return value.replace(',', '.')
-  if (!value.trim()) return ''
-  const numeric = Number(value.replace(',', '.'))
-  if (!Number.isFinite(numeric)) return ''
-  return String(Math.max(0, Math.min(1, Math.trunc(numeric))))
-}
-
-function setItemSearchRangeValue(key: string, bound: 'min' | 'max', value: string): void {
-  const nextValue = key === 'level' ? value.replace(',', '.') : normalizeItemSearchStatValue(key, value)
-  if (key === 'level') {
-    itemSearchLevelRange.value = {
-      ...itemSearchLevelRange.value,
-      [bound]: normalizeItemSearchLevelValue(bound, nextValue),
-    }
-  } else {
-    // Detailed numeric input and quick exclusion are mutually exclusive views
-    // of the same constraint; editing a numeric minimum exits exclusion.
-    itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter(entry => entry !== key)
-    const current = itemSearchStatRanges.value[key] || { min: '', max: '' }
-    const nextRange = { ...current, [bound]: nextValue }
-    if (!nextRange.min && !nextRange.max) {
-      const { [key]: _removed, ...remaining } = itemSearchStatRanges.value
-      itemSearchStatRanges.value = remaining
-    } else {
-      itemSearchStatRanges.value = { ...itemSearchStatRanges.value, [key]: nextRange }
-    }
-  }
-  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-}
-
-function beginItemSearchRangeEdit(key: string, bound: 'min' | 'max'): void {
-  if (key !== 'level') return
-  itemSearchLevelDraft.value = {
-    ...itemSearchLevelDraft.value,
-    [bound]: itemSearchLevelRange.value[bound],
-  }
-}
-
-function handleItemSearchRangeInput(key: string, bound: 'min' | 'max', event: Event): void {
-  const nextValue = (event.target as HTMLInputElement | null)?.value || ''
-  if (key === 'level') {
-    itemSearchLevelDraft.value = {
-      ...itemSearchLevelDraft.value,
-      [bound]: nextValue,
-    }
-    return
-  }
-  setItemSearchRangeValue(key, bound, nextValue)
-}
-
-function commitItemSearchRangeEdit(key: string, bound: 'min' | 'max'): void {
-  if (key !== 'level') return
-  const draftValue = itemSearchLevelDraft.value[bound]
-  itemSearchLevelDraft.value = {
-    ...itemSearchLevelDraft.value,
-    [bound]: null,
-  }
-  setItemSearchRangeValue(key, bound, draftValue ?? itemSearchLevelRange.value[bound])
-}
-
-function adjustItemSearchRangeWithWheel(key: string, bound: 'min' | 'max', event: WheelEvent): void {
-  const step = acceleratedWheelStep(event)
-  if (!step) return
-  if (key === 'level') {
-    itemSearchLevelDraft.value = {
-      ...itemSearchLevelDraft.value,
-      [bound]: null,
-    }
-  }
-  const current = parseItemSearchFilterNumber(itemSearchRangeValue(key, bound))
-  setItemSearchRangeValue(key, bound, String((current ?? 0) + step))
-}
-
-function clearItemSearchStatRange(key: string): void {
+function clearItemSearchStatMinimum(key: string): void {
   itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter(entry => entry !== key)
-  const { [key]: _removed, ...remaining } = itemSearchStatRanges.value
-  itemSearchStatRanges.value = remaining
-  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-}
-
-function clearItemSearchLevelRange(): void {
-  itemSearchLevelRange.value = defaultItemSearchLevelRange()
-  itemSearchLevelDraft.value = { min: null, max: null }
-  searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
-}
-
-function clearItemSearchFilters(): void {
-  selectedItemSearchTypeKeys.value = []
-  clearItemSearchLevelRange()
-  itemSearchStatRanges.value = {}
-  itemSearchExcludedStatKeys.value = []
+  const { [key]: _removed, ...remaining } = itemSearchStatMinimums.value
+  itemSearchStatMinimums.value = remaining
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
 }
 
@@ -5168,7 +4955,7 @@ function loadMoreSearchResults(event: Event): void {
 function handleAppShellClick(): void {
   hideSlotHoverPreview()
   closeSlotPicker()
-  itemSearchFiltersOpen.value = false
+
   clearBuildMenuOpen.value = false
   closeAllocationQuickActions()
   closeSavedBuildMenu()
@@ -5178,58 +4965,6 @@ function handleAppShellClick(): void {
 function openConditionIssues(event: MouseEvent): void {
   event.stopPropagation()
   conditionIssueDialogOpen.value = true
-}
-
-function updateItemSearchFilterLayout(): void {
-  if (!searchOpen.value || !itemSearchFiltersOpen.value) return
-
-  const row = itemSearchFilterFamilyRow.value
-  const panel = itemSearchFilterPanel.value
-  if (!row || !panel) return
-
-  const groups = itemSearchTypeFiltersByGroup.value.filter((group) => group.types.length)
-  const typeCount = groups.reduce((total, group) => total + group.types.length, 0)
-  if (!typeCount) return
-
-  // The controls receive one common square size. The remaining width is then
-  // distributed only between the category groups by the flex layout.
-  const levelLabelWidth = 59
-  const resetGutter = 0
-  const outerGridGaps = 10
-  const groupGaps = Math.max(0, groups.length - 1) * 6
-  const typeGaps = Math.max(0, typeCount - groups.length)
-  const availableForControls = row.clientWidth - levelLabelWidth - resetGutter - outerGridGaps - groupGaps - typeGaps
-  const nextControlSize = Math.max(22, Math.min(30, Math.floor(availableForControls / (typeCount + 3))))
-
-  if (itemSearchFilterControlSize.value !== nextControlSize) {
-    itemSearchFilterControlSize.value = nextControlSize
-  }
-
-  void nextTick(() => {
-    // The panel is intentionally auto-sized. Measuring its rendered border box
-    // avoids deriving a height from a scroll container that may already be
-    // clipped by a previous layout pass.
-    const nextPanelHeight = panel.offsetHeight
-    if (itemSearchFilterPanelHeight.value !== nextPanelHeight) {
-      itemSearchFilterPanelHeight.value = nextPanelHeight
-    }
-  })
-}
-
-function observeItemSearchFilterLayout(): void {
-  itemSearchFilterResizeObserver?.disconnect()
-  if (searchRow.value) itemSearchFilterResizeObserver?.observe(searchRow.value)
-  if (itemSearchFilterPanel.value) itemSearchFilterResizeObserver?.observe(itemSearchFilterPanel.value)
-}
-
-function scheduleItemSearchFilterLayout(): void {
-  if (itemSearchFilterLayoutFrame) window.cancelAnimationFrame(itemSearchFilterLayoutFrame)
-  void nextTick(() => {
-    itemSearchFilterLayoutFrame = window.requestAnimationFrame(() => {
-      itemSearchFilterLayoutFrame = undefined
-      updateItemSearchFilterLayout()
-    })
-  })
 }
 
 function updateScrollablePanelOverflow(): void {
@@ -5286,13 +5021,6 @@ watch(availableItemExoticCharacteristics, (available) => {
   resetItemExoticDraft()
 })
 
-watch(characterLevel, (nextLevel, previousLevel) => {
-  const range = itemSearchLevelRange.value
-  if (range.min === '0' && range.max === String(previousLevel)) {
-    itemSearchLevelRange.value = { min: '0', max: String(nextLevel) }
-  }
-})
-
 watch(
   () => visibleImageIds().join(','),
   () => { void ensureVisibleCachedImageUrls() },
@@ -5312,15 +5040,6 @@ watch(
 )
 
 watch(
-  () => `${searchOpen.value}:${itemSearchFiltersOpen.value}:${itemSearchTypeFiltersByGroup.value.map((group) => group.types.length).join(',')}`,
-  () => {
-    observeItemSearchFilterLayout()
-    scheduleItemSearchFilterLayout()
-  },
-  { flush: 'post' },
-)
-
-watch(
   useExperimentalCharacterRenderer,
   async () => {
     await nextTick()
@@ -5334,7 +5053,7 @@ function handleCharacterRendererResize(): void {
   conditionIssueViewportWidth.value = window.innerWidth
   void renderExperimentalCharacter()
   scheduleScrollablePanelOverflowUpdate()
-  scheduleItemSearchFilterLayout()
+
   if (allocationQuickActionsOpen.value) positionAllocationQuickActions()
   if (clearBuildMenuOpen.value) positionClearBuildMenu()
   if (savedBuildMenuOpen.value) positionSavedBuildMenu()
@@ -5477,8 +5196,7 @@ onMounted(async () => {
   document.addEventListener('focusout', hideAppTooltip, true)
   document.addEventListener('keydown', closeContextualMenuOnEscape)
   void document.fonts?.ready.then(() => { conditionIssueMeasurementRevision.value += 1 })
-  itemSearchFilterResizeObserver = new ResizeObserver(scheduleItemSearchFilterLayout)
-  observeItemSearchFilterLayout()
+
   theme.value = localStorage.getItem('buildplanner-theme') === 'light' ? 'light' : 'dark'
   document.documentElement.dataset.theme = theme.value
 
@@ -5497,6 +5215,8 @@ onMounted(async () => {
       build.value = legacyDraft
     }
     buildWorkspaceHydrated = true
+    // Initial range follows the hydrated build, not the temporary empty draft.
+    resetSearchLevelRange()
     window.addEventListener('beforeunload', persistBuildState)
   } catch (error) {
     status.value = `Bibliothèque locale illisible : ${String(error)}`
@@ -5549,9 +5269,9 @@ onBeforeUnmount(() => {
   if (saveStateTimer) window.clearTimeout(saveStateTimer)
   if (syncHideTimer) window.clearTimeout(syncHideTimer)
   if (panelOverflowFrame) window.cancelAnimationFrame(panelOverflowFrame)
-  if (itemSearchFilterLayoutFrame) window.cancelAnimationFrame(itemSearchFilterLayoutFrame)
+
   if (slotHoverPreviewTimer) window.clearTimeout(slotHoverPreviewTimer)
-  itemSearchFilterResizeObserver?.disconnect()
+
 })
 </script>
 
@@ -5716,23 +5436,13 @@ onBeforeUnmount(() => {
         </div>
       </aside>
 
-      <section class="build-panel glass-surface" data-liquid-panel :inert="searchOpen" :class="{ 'clear-menu-open': clearBuildMenuOpen, 'search-filters-open': searchOpen && itemSearchFiltersOpen }" :style="{ '--item-search-filter-height': `${itemSearchFilterPanelHeight}px` }">
+      <section class="build-panel glass-surface" data-liquid-panel :inert="searchOpen" :class="{ 'clear-menu-open': clearBuildMenuOpen }">
         <Teleport :to="searchHeaderHost || 'body'" :disabled="!searchOpen || !searchHeaderHost">
         <section
           ref="searchRow"
           class="build-search-row dc-geometry-context" :style="uiGeometryStyle"
           @click.stop
         >
-          <Teleport v-if="searchOpen && itemSearchFiltersOpen && searchHeaderHost" :to="searchHeaderHost">
-            <div class="characteristic-field-header-actions">
-              <DcAction :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
-                <span class="material-icons" aria-hidden="true">{{ theme === 'dark' ? 'light_mode' : 'dark_mode' }}</span>
-              </DcAction>
-              <DcAction aria-label="Fermer les filtres" @mousedown.prevent @click.stop="toggleItemSearchFilters">
-                <span class="material-icons" aria-hidden="true">filter_alt</span>
-              </DcAction>
-            </div>
-          </Teleport>
           <DcQuasarFieldAdapter
             ref="searchField"
             v-model="query"
@@ -5747,90 +5457,13 @@ onBeforeUnmount(() => {
             @update:model-value="handleSearchInput"
           >
             <template #prepend>
-                <button v-if="!itemSearchFiltersOpen" class="search-icon-button" type="button" :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
+              <button class="search-icon-button" type="button" :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
                 <q-icon :name="theme === 'dark' ? 'light_mode' : 'dark_mode'" />
               </button>
               <q-icon name="search" />
             </template>
-            <template #append>
-              <button
-                v-if="!itemSearchFiltersOpen"
-                class="search-filter-button"
-                :class="{ active: itemSearchFiltersOpen || hasItemSearchTypeFilters }"
-                type="button"
-                aria-label="Filtrer les équipements"
-                title="Filtrer les équipements"
-                @mousedown.prevent
-                @click.stop="toggleItemSearchFilters"
-              >
-                <q-icon name="filter_alt" />
-                <small v-if="itemSearchFilterCount">{{ itemSearchFilterCount }}</small>
-              </button>
-            </template>
           </DcQuasarFieldAdapter>
-          <section ref="itemSearchFilterPanel" v-if="searchOpen && itemSearchFiltersOpen" class="item-search-filter-panel frost-subpanel" @click.stop>
-            <div class="item-search-filter-scroll">
-              <section class="item-search-filter-section" aria-label="Familles d'équipements">
-                <div ref="itemSearchFilterFamilyRow" class="item-search-filter-family-row" :style="{ '--item-search-filter-control-size': `${itemSearchFilterControlSize}px` }">
-                  <article class="item-search-range-row item-search-level-range">
-                    <button class="item-search-range-label item-search-level-reset" type="button" title="Réinitialiser le niveau" aria-label="Réinitialiser le niveau" @click.stop="clearItemSearchLevelRange">Niveau</button>
-                    <input aria-label="Niveau minimum" :value="itemSearchRangeValue('level', 'min')" inputmode="numeric" min="0" max="200" @focus="beginItemSearchRangeEdit('level', 'min')" @input="handleItemSearchRangeInput('level', 'min', $event)" @blur="commitItemSearchRangeEdit('level', 'min')" @keydown.enter.prevent="commitItemSearchRangeEdit('level', 'min')" @wheel.prevent.stop="adjustItemSearchRangeWithWheel('level', 'min', $event)" @click.stop>
-                    <span class="item-search-range-separator" aria-hidden="true">-</span>
-                    <input aria-label="Niveau maximum" :value="itemSearchRangeValue('level', 'max')" inputmode="numeric" min="0" max="200" @focus="beginItemSearchRangeEdit('level', 'max')" @input="handleItemSearchRangeInput('level', 'max', $event)" @blur="commitItemSearchRangeEdit('level', 'max')" @keydown.enter.prevent="commitItemSearchRangeEdit('level', 'max')" @wheel.prevent.stop="adjustItemSearchRangeWithWheel('level', 'max', $event)" @click.stop>
-                  </article>
-                  <div class="item-search-filter-groups">
-                    <section v-for="group in itemSearchTypeFiltersByGroup" :key="group.id" class="item-search-filter-group" :aria-label="group.label">
-                      <div class="item-search-filter-types">
-                        <button
-                          v-for="type in group.types"
-                          :key="type.key"
-                          class="item-search-filter-type"
-                          :class="{ active: selectedItemSearchTypeKeys.includes(type.key) }"
-                          type="button"
-                          :aria-pressed="selectedItemSearchTypeKeys.includes(type.key)"
-                          :aria-label="type.label"
-                          :title="type.label"
-                          @click="toggleItemSearchTypeFilter(type.key)"
-                        >
-                          <img v-if="imageUrl(type.representative)" class="item-search-filter-type-image" :src="imageUrl(type.representative)" alt="">
-                          <q-icon v-else :name="type.icon" />
-                        </button>
-                      </div>
-                    </section>
-                  </div>
-                  <div class="item-search-filter-reset-column">
-                    <button
-                      class="item-search-filter-reset-button"
-                      :disabled="!hasItemSearchFilters"
-                      type="button"
-                      aria-label="Réinitialiser les filtres"
-                      title="Réinitialiser les filtres"
-                      @click.stop="clearItemSearchFilters"
-                    >
-                      <q-icon name="restart_alt" />
-                    </button>
-                  </div>
-                </div>
-              </section>
-              <section class="item-search-filter-section item-search-filter-stat-section" aria-label="Seuils de statistiques">
-                <section v-for="group in itemSearchStatFiltersByGroup" :key="group.id" class="item-search-stat-group" :aria-label="group.label">
-                  <span class="item-search-stat-group-title">{{ group.label }}</span>
-                  <div class="item-search-stat-columns" :style="{ '--item-search-stat-column-count': group.columns.length }">
-                    <div v-for="(column, columnIndex) in group.columns" :key="`${group.id}-${columnIndex}`" class="item-search-stat-column">
-                      <article v-for="stat in column" :key="stat.key" class="item-search-range-row item-search-stat-range" :title="stat.label">
-                        <button class="item-search-range-label item-search-stat-reset" type="button" :aria-label="`Réinitialiser ${stat.label}`" :title="`Réinitialiser ${stat.label}`" @click.stop="clearItemSearchStatRange(stat.key)">
-                          <img v-if="stat.iconFile && overviewIconUrl(stat.iconFile)" :src="overviewIconUrl(stat.iconFile)" alt="">
-                          <span v-else class="stat-dot"></span>
-                          <q-icon name="restart_alt" />
-                        </button>
-                        <input :aria-label="`Minimum ${stat.label}`" :value="itemSearchRangeValue(stat.key, 'min')" :inputmode="stat.key === 'effect:795' ? 'numeric' : 'decimal'" :min="stat.key === 'effect:795' ? 0 : undefined" :max="stat.key === 'effect:795' ? 1 : undefined" placeholder="—" @input="handleItemSearchRangeInput(stat.key, 'min', $event)" @wheel.prevent.stop="adjustItemSearchRangeWithWheel(stat.key, 'min', $event)" @click.stop>
-                      </article>
-                    </div>
-                  </div>
-                </section>
-              </section>
-            </div>
-          </section>
+
           <div
             v-if="showEquippedSlotDetails && activeSlotItem"
             class="slot-picker-panel equipped-slot-details frost-subpanel"
@@ -6400,14 +6033,16 @@ onBeforeUnmount(() => {
           </DcScrollArea>
         </DcFrostPanel>
       </aside>
-        <DcWorkspaceOverlay v-if="showSlotPicker" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }" aria-label="Recherche d’équipement" @click.stop>
-          <div ref="searchHeaderHost" class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
+        <DcWorkspaceOverlay v-if="showSlotPicker" ref="searchWorkspace" class="search-choice-workspace" aria-label="Recherche d’équipement" @click.stop>
+          <div class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
+            <SearchTypeFilters :types="itemSearchQuickTypes" @cycle-type="cycleItemSearchTypeFilter" />
+            <div ref="searchHeaderHost" class="search-choice-input-host"></div>
             <DcAction class="search-choice-close" variant="icon" aria-label="Fermer la recherche" data-app-tooltip="Fermer" @click="closeSearch">
               <span class="material-icons" aria-hidden="true">close</span>
             </DcAction>
           </div>
           <div class="search-choice-workspace__inset">
-            <SearchQuickFilters class="dc-geometry-context" :style="uiGeometryStyle" :columns="itemSearchQuickFilterColumns" @click="clickCharacteristicField" @wheel="wheelCharacteristicField" />
+            <SearchQuickFilters class="dc-geometry-context" :style="uiGeometryStyle" :columns="itemSearchQuickFilterColumns" :level-range="searchLevelRange" @click="clickCharacteristicField" @wheel="wheelCharacteristicField" @level-wheel="wheelSearchLevelRange" @reset-level="resetSearchLevelRange" @reset-filters="resetSearchFilters" />
             <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche compatibles" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
               <div class="search-choice-grid">
                 <SearchRichItemCard class="dc-geometry-context" :style="uiGeometryStyle" v-for="item in visibleSlotPickerResults" :key="item.id"
@@ -6417,19 +6052,21 @@ onBeforeUnmount(() => {
             </DcScrollArea>
           </div>
         </DcWorkspaceOverlay>
-        <DcWorkspaceOverlay v-else-if="showGlobalSearchResults" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'has-item-search-filters': itemSearchFiltersOpen }" aria-label="Recherche d’équipement" @click.stop>
-          <div ref="searchHeaderHost" class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
+        <DcWorkspaceOverlay v-else-if="showGlobalSearchResults" ref="searchWorkspace" class="search-choice-workspace" aria-label="Recherche d’équipement" @click.stop>
+          <div class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
+            <SearchTypeFilters :types="itemSearchQuickTypes" @cycle-type="cycleItemSearchTypeFilter" />
+            <div ref="searchHeaderHost" class="search-choice-input-host"></div>
             <DcAction class="search-choice-close" variant="icon" aria-label="Fermer la recherche" data-app-tooltip="Fermer" @click="closeSearch">
               <span class="material-icons" aria-hidden="true">close</span>
             </DcAction>
           </div>
           <div class="search-choice-workspace__inset">
-            <SearchQuickFilters class="dc-geometry-context" :style="uiGeometryStyle" :columns="itemSearchQuickFilterColumns" @click="clickCharacteristicField" @wheel="wheelCharacteristicField" />
+            <SearchQuickFilters class="dc-geometry-context" :style="uiGeometryStyle" :columns="itemSearchQuickFilterColumns" :level-range="searchLevelRange" @click="clickCharacteristicField" @wheel="wheelCharacteristicField" @level-wheel="wheelSearchLevelRange" @reset-level="resetSearchLevelRange" @reset-filters="resetSearchFilters" />
             <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche globale" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
               <div class="search-choice-grid">
                 <SearchRichItemCard class="dc-geometry-context" :style="uiGeometryStyle" v-for="item in visibleGlobalSearchResults" :key="item.id"
                   :choice="searchRichChoice(item)" @equip="equipItem(item)" @open-set="openItemSet" />
-                <p v-if="query.trim() && !searchResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
+                <p v-if="!searchResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
               </div>
             </DcScrollArea>
           </div>

@@ -7,19 +7,103 @@ import { UI_FOUNDATION_BY_ID, UI_CATALOG_BY_ID } from '@dofus-companion/ui/catal
 import { searchWeaponInformation, searchNeedsConditionExpression, searchStatSemantics } from '../src/compositions/searchRichChoice'
 import { characteristicLabel } from '../src/domain/characteristicLabels'
 import { characteristicLabelWithUnit, denseCharacteristicUsesPercent } from '../src/domain/characteristicUnits'
+import ts from 'typescript'
+import { STANDARD_STAT_ICON_FILES, localStatIconUrl } from '../src/compositions/statIcons'
+import { compile } from '@vue/compiler-dom'
+import * as Vue from 'vue'
+import { renderToString } from 'vue/server-renderer'
 
 const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
 const card = readFileSync(new URL('../src/components/SearchRichItemCard.vue', import.meta.url), 'utf8')
 const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
 
-test('Renvoi item stats reuse the filter asset and its characteristic cache without changing other icon paths', () => {
-  assert.match(app, /reflectDamage: 'tx_return\.png'/)
+test('both actual Search empty-state templates depend on final results, never on query text', async () => {
+  const templates = [...app.matchAll(/<p v-if="([^"]+)" class="search-choice-empty">[^<]+<\/p>/g)]
+  assert.deepEqual(templates.map(m => m[1]), ['!slotPickerResults.length', '!searchResults.length'])
+  for (const [template] of templates) {
+    const render = new Function('Vue', compile(template, { mode: 'function', prefixIdentifiers: true }).code)(Vue)
+    for (const query of ['', 'no matching item']) for (const results of [[], [{ id: 1 }]]) {
+      const html = await renderToString(Vue.createSSRApp({
+        setup: () => ({ query, searchResults: results, slotPickerResults: results }), render,
+      }))
+      assert.equal(html.includes('Aucun équipement trouvé.'), results.length === 0)
+      assert.equal(html.includes('class="search-choice-empty"'), results.length === 0)
+    }
+  }
+})
+
+test('Search theme temporarily restores the historical native button, geometry and existing toggle after human rejection', () => {
+  const action = app.match(/<button class="search-icon-button"[\s\S]*?<\/button>/)?.[0]
+  assert.ok(action)
+  assert.match(action, /type="button"/)
+  assert.doesNotMatch(app, /search-theme-action/)
+  assert.match(action, /:aria-label="theme === 'dark' \? 'Passer en mode clair' : 'Passer en mode sombre'"/)
+  assert.match(action, /@mousedown.prevent @click.stop="toggleTheme"/)
+  assert.match(action, /<q-icon :name="theme === 'dark' \? 'light_mode' : 'dark_mode'"/)
+  const geometry = readFileSync(new URL('../src/compositions/buildGeometry.css', import.meta.url), 'utf8')
+  // Transitional, explicitly approved historical rendering, not a final DS contract.
+  const historical = [...css.matchAll(/\.search-icon-button\s*\{([^}]+)\}/g)]
+  assert.equal(historical.length, 2)
+  for (const [, rule] of historical) {
+    for (const declaration of ['appearance: none', 'width: 30px', 'height: 30px', 'min-width: 30px', 'min-height: 30px', 'padding: 0', 'display: inline-grid', 'place-items: center', 'border: 0', 'border-radius: 999px', 'background: transparent', 'color: var(--muted)', 'cursor: pointer']) assert.ok(rule!.includes(declaration), declaration)
+  }
+  assert.equal((css.match(/\.search-icon-button:hover\s*\{\s*color: var\(--text\);\s*background: var\(--button\);\s*\}/g) || []).length, 2)
+  assert.match(geometry, /\.app-shell \.build-search-row \.search-icon-button\s*\{\s*width: var\(--bp-geo-s30\); min-width: var\(--bp-geo-s30\);\s*height: var\(--bp-geo-s30\); min-height: var\(--bp-geo-s30\);/)
+  assert.match(geometry, /\.app-shell \.search-icon-button \.q-icon \{ font-size: var\(--bp-geo-s21\); \}/)
+  const body = app.match(/function toggleTheme\(\): void \{([\s\S]*?)\n\}/)![1]!
+  const theme = { value: 'dark' }, dataset = { theme: 'dark' }, writes: string[][] = []
+  const toggle = new Function('theme', 'document', 'localStorage', body)
+  for (const expected of ['light', 'dark']) {
+    toggle(theme, { documentElement: { dataset } }, { setItem: (...args: string[]) => writes.push(args) })
+    assert.equal(theme.value, expected)
+    assert.equal(dataset.theme, expected)
+    assert.deepEqual(writes.at(-1), ['buildplanner-theme', expected])
+  }
+})
+
+test('the six non-theme dead Search CSS groups stay removed; active consumers remain', () => {
+  const geometry = readFileSync(new URL('../src/compositions/buildGeometry.css', import.meta.url), 'utf8')
+  for (const stale of ['search-rich-card__representation', 'slot-picker-close', '--build-search-field-height', '--build-search-inset']) {
+    assert.ok(!(app + card + css + geometry).includes(stale), stale)
+  }
+  assert.doesNotMatch(card, /<h4\b/)
+  assert.doesNotMatch(css, /\.search-rich-card__\S+[^{}]*\bh4\b|\.slot-picker-panel > \.slot-picker-head > span:first-child/)
+  const imageRule = css.match(/\.search-rich-card__image,\s*\.search-rich-card__initial\s*\{([^}]+)\}/)![1]!
+  assert.match(imageRule, /object-fit: contain/)
+  assert.doesNotMatch(imageRule, /width:|height:/)
+  assert.match(geometry, /:is\(\.search-rich-card__image, \.search-rich-card__initial\).*width: var\(--bp-geo-s48\); height: var\(--bp-geo-s48\)/)
+  assert.match(app, /class="slot-picker-panel equipped-slot-details frost-subpanel"/)
+  assert.match(css, /\.equipped-slot-details\s*\{[^}]*left: 50%;[^}]*right: auto;/)
+  assert.match(css, /\.slot-picker-head\s*\{/)
+  assert.match(css, /\.q-btn.q-btn--round.item-set-dialog-close\s*\{/)
+  assert.match(geometry, /\.build-panel > \.build-search-row\s*\{\s*padding: var\(--dc-space-panel\) var\(--dc-space-panel\)/)
+  assert.match(css, /\.search-choice-input-host > \.build-search-row\s*\{[^}]*padding: 0;/)
+  assert.match(geometry, /grid-template-columns: var\(--bp-geo-side\) var\(--bp-geo-center\) var\(--bp-geo-side\)/)
+})
+
+test('item stats and filters share canonical local files, without a legacy fallback for the 51 stats', () => {
   const resolver = app.slice(app.indexOf('function effectIconUrl('), app.indexOf('function openItemSet('))
-  assert.match(resolver, /const file = effectIconFile\(effect\)/)
-  assert.match(resolver, /if \(file === STAT_ICON_FILES\.reflectDamage\) return overviewIconUrl\(file\)/)
-  assert.match(resolver, /return file \? cachedEffectIconUrls\.value\.get\(file\) \|\| '' : ''/)
+  assert.match(resolver, /return overviewIconUrl\(effectIconFile\(effect\)\)/)
+  assert.doesNotMatch(resolver, /reflectDamage|tx_return/)
   const filterResolver = app.slice(app.indexOf('function overviewIconUrl('), app.indexOf('function globalForgemagieIconUrl('))
   assert.match(filterResolver, /cachedEffectIconUrls\.value\.get\(iconFile\) \|\| cachedStatIconUrls\.value\.get\(iconFile\)/)
+  // Execute both real App functions; caches stay outside the card component.
+  const source = ts.transpileModule(filterResolver + resolver, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
+  const effects = new Map<string, string>(), stats = new Map<string, string>()
+  const resolve = new Function('localStatIconUrl', 'cachedEffectIconUrls', 'cachedStatIconUrls', 'effectIconFile', source + ';return effectIconUrl;')(
+    localStatIconUrl, { value: effects }, { value: stats }, (effect: { file: string }) => effect.file,
+  )
+  for (const file of Object.values(STANDARD_STAT_ICON_FILES)) {
+    effects.set(file, 'blob:legacy-effect'); stats.set(file, 'blob:legacy-stat')
+    assert.equal(resolve({ file }), '/' + file, 'local stat wins without consulting caches')
+  }
+  for (const file of ['armeChasse.png', 'teleporter.png']) {
+    assert.equal(resolve({ file }), '')
+    stats.set(file, 'blob:stat'); assert.equal(resolve({ file }), 'blob:stat')
+    effects.set(file, 'blob:effect'); assert.equal(resolve({ file }), 'blob:effect')
+    effects.set(file, ''); assert.equal(resolve({ file }), 'blob:stat')
+  }
+  assert.equal(resolve({ file: '' }), '', 'Scale keeps its unmapped fallback')
 })
 
 test('Search C1/C2 uses the published dense rhythm and Heading role', () => {
@@ -149,6 +233,7 @@ test('S1 reuses the actual covered FM vocabulary, never a parallel Search alias 
   const statTemplate = card.slice(card.indexOf('v-for="effect in choice.effects"'), card.indexOf('compactSpecialEffects.length'))
   assert.ok(statTemplate.indexOf('<img') < statTemplate.indexOf('<strong'))
   assert.ok(statTemplate.indexOf('<strong') < statTemplate.indexOf('class="search-rich-card__stat-label"'))
+  assert.doesNotMatch(statTemplate, /<svg|viewBox/)
   assert.match(statTemplate, /<img v-if="effect.icon" :src="effect.icon" alt=""/)
   assert.match(statTemplate, /v-else class="search-rich-card__bullet" aria-hidden="true"/)
   assert.match(statTemplate, /'dc-dense-data-value': effect.kind === 'S1'/)
@@ -192,23 +277,25 @@ test('other S2 units/ranges, unknown stats and D descriptions remain unchanged',
   assert.match(app, /specialEffects: itemSpecialEffects\(item\)/)
 })
 
-test('Search CSS renders S1 semantic roles, normal heading tracking and container-owned empty spacing', async () => {
+test('current compact card fixture renders SC1 data, centered identity and container-owned empty spacing', async () => {
   const commonCss = readFileSync(fileURLToPath(import.meta.resolve('@dofus-companion/ui/styles.css')), 'utf8')
   const localCss = css.slice(css.indexOf('/* Search rich-choice:'), css.indexOf('.search-results-scroll-viewport {'))
+  const scopedCss = card.split('<style scoped>')[1]!.split('</style>')[0]!
+  const { geometryFixtureStyles, geometryFixtureCss } = await import('./helpers/buildGeometryFixture')
   const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true })
   try {
     const page = await browser.newPage({ deviceScaleFactor: 1 })
     // Match main.ts: Quasar defaults, application CSS, then public UI CSS.
-    await page.setContent(`<style>h4 { letter-spacing:.00735em } p {margin:0 0 16px} ${localCss} ${commonCss}</style>
-      <article class="search-rich-card"><section class="search-rich-card__section search-rich-card__stats">
-      <h4>Effets</h4>
+    await page.setContent(`<style>p {margin:0 0 16px} ${localCss} ${commonCss} ${scopedCss} ${geometryFixtureCss(1920)}</style>
+      <main class="app-shell dc-geometry-context"><article class="search-rich-card"><div class="search-rich-card__content">
+      <header class="search-rich-card__identity"><span class="search-rich-card__initial" aria-hidden="true">N</span><h3 id="search-choice-name-fixture">Nom</h3><div id="search-choice-meta-fixture" class="search-rich-card__meta"><span>Niveau 200</span> · <span>Anneau</span></div></header>
+      <section class="search-rich-card__section search-rich-card__stats" aria-label="Effets">
       <div class="search-rich-card__section-content search-rich-card__stat-rows">
       ${['normal','negative'].map(state=>`<div class="search-rich-card__effect search-rich-card__stat" data-stat-kind="S1"><span class="search-rich-card__bullet" aria-hidden="true">•</span><strong class="search-rich-card__stat-value dc-dense-data-value ${state==='negative'?'search-rich-card__negative':''}">${state==='negative'?'-10':'15'}</strong><span class="search-rich-card__stat-label dc-dense-data-label">Renvoi</span></div>`).join('')}
       </div>
-      </section></article><div class="search-choice-grid"><p class="search-choice-empty">Aucun équipement trouvé</p></div>
-      <header class="search-rich-card__identity"><div class="search-rich-card__representation"><span class="search-rich-card__initial">N</span><div class="search-rich-card__meta"><span>Niveau 200</span><span>Anneau</span></div></div><h3>Nom</h3></header>
-      <header class="search-rich-card__identity"><h3>Nom<br>multiligne</h3></header>
-      <div id="covered-reference" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5"><span class="dc-dense-stat-line__icon"></span><strong class="dc-dense-data-value dc-dense-stat-line__value">300</strong><span class="dc-dense-data-label dc-dense-stat-line__label">Vitalité</span></div>`)
+      </section></div></article><div class="search-choice-grid"><p class="search-choice-empty">Aucun équipement trouvé</p></div>
+      <article class="search-rich-card"><header class="search-rich-card__identity"><h3>Nom<br>multiligne</h3></header></article>
+      <div id="covered-reference" class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-5"><span class="dc-dense-stat-line__icon"></span><strong class="dc-dense-data-value dc-dense-stat-line__value">300</strong><span class="dc-dense-data-label dc-dense-stat-line__label">Vitalité</span></div></main>`)
     for (const theme of ['dark','light']) {
       const result = await page.evaluate(theme => {
         document.documentElement.dataset.theme = theme
@@ -217,7 +304,7 @@ test('Search CSS renders S1 semantic roles, normal heading tracking and containe
           label:getComputedStyle(row.querySelector('.search-rich-card__stat-label')!).color,
           tabular:getComputedStyle(row.querySelector('strong')!).fontVariantNumeric,
           align:getComputedStyle(row.querySelector('strong')!).textAlign,
-        })), heading:getComputedStyle(document.querySelector('h4')!).letterSpacing, margin:getComputedStyle(document.querySelector('p')!).margin }
+        })), margin:getComputedStyle(document.querySelector('p')!).margin }
       }, theme)
       assert.equal(result.rows[0]!.value, theme==='dark'?'rgb(245, 245, 245)':'rgb(5, 5, 5)')
       assert.equal(result.rows[1]!.value, 'oklch(0.7 0.17 25)')
@@ -226,24 +313,26 @@ test('Search CSS renders S1 semantic roles, normal heading tracking and containe
         assert.equal(row.tabular,'tabular-nums')
         assert.equal(row.align,'right')
       }
-      assert.equal(result.heading,'normal')
       assert.equal(result.margin,'0px')
     }
     const metrics = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('.search-rich-card__stat')]
-      const heading = document.querySelector('h4')!.getBoundingClientRect()
       const titles = [...document.querySelectorAll('h3')]
       const meta = document.querySelector('.search-rich-card__meta')!
       const ref = document.querySelector('#covered-reference')!
       return {
         titles: titles.map(el => ({ height: el.getBoundingClientRect().height, size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight })),
-        identityGap: titles[0]!.getBoundingClientRect().top - document.querySelector('.search-rich-card__representation')!.getBoundingClientRect().bottom,
-        metaGap: meta.children[1]!.getBoundingClientRect().top - meta.children[0]!.getBoundingClientRect().bottom,
+        identityGap: titles[0]!.getBoundingClientRect().top - document.querySelector('.search-rich-card__initial')!.getBoundingClientRect().bottom,
+        metaGap: meta.getBoundingClientRect().top - titles[0]!.getBoundingClientRect().bottom,
+        metaInline: meta.children[0]!.getBoundingClientRect().top === meta.children[1]!.getBoundingClientRect().top,
+        centered: getComputedStyle(titles[0]!.parentElement!).textAlign,
+        imageSize: document.querySelector('.search-rich-card__initial')!.getBoundingClientRect().width,
         typography: [ref.querySelector('strong')!, ref.querySelector('.dc-dense-stat-line__label')!, rows[0]!.querySelector('strong')!, rows[0]!.querySelector('.search-rich-card__stat-label')!].map(el => {
           const s = getComputedStyle(el)
           return [s.fontFamily, s.fontSize, s.fontWeight, s.lineHeight, s.color, s.fontVariantNumeric]
         }),
-        headingGap: rows[0]!.getBoundingClientRect().top - heading.bottom,
+        sectionPadding: getComputedStyle(document.querySelector('.search-rich-card__stats')!).paddingTop,
+        separator: getComputedStyle(document.querySelector('.search-rich-card__stats')!).borderTopWidth,
         rowGap: rows[1]!.getBoundingClientRect().top - rows[0]!.getBoundingClientRect().bottom,
         rows: rows.map(row => ({
           align: getComputedStyle(row).alignItems,
@@ -256,20 +345,27 @@ test('Search CSS renders S1 semantic roles, normal heading tracking and containe
         })),
       }
     })
-    assert.equal(metrics.headingGap, 8)
+    assert.equal(metrics.sectionPadding, '8px')
+    assert.equal(metrics.separator, '1px')
     assert.equal(metrics.rowGap, 4)
     assert.equal(metrics.identityGap, 4)
     assert.equal(metrics.metaGap, 4)
+    assert.equal(metrics.metaInline, true)
+    assert.equal(metrics.centered, 'center')
+    assert.equal(metrics.imageSize, 48)
     assert.deepEqual(metrics.titles, [{ height: 20, size: '14px', weight: '900' }, { height: 40, size: '14px', weight: '900' }])
-    assert.deepEqual(metrics.typography[2], metrics.typography[0])
-    assert.deepEqual(metrics.typography[3], metrics.typography[1])
+    // SC1 deliberately projects Data onto the compact 12px size, not B5 Data14.
+    for (const [actual, reference] of [[2, 0], [3, 1]]) {
+      const expected = [...metrics.typography[reference]!]
+      expected[1] = '12px'
+      assert.deepEqual(metrics.typography[actual], expected)
+    }
     for (const row of metrics.rows) {
       assert.equal(row.align, 'center')
       assert.equal(row.gap, '4px')
       assert.equal(row.height, 18)
-      for (const part of row.parts) assert.deepEqual(part, ['14px', '700', '18px'])
+      for (const part of row.parts) assert.deepEqual(part, ['12px', '700', '18px'])
     }
-    const { geometryFixtureStyles, geometryFixtureCss } = await import('./helpers/buildGeometryFixture')
     for (const width of [1920,2560,3840]) {
       const { geometry: g } = geometryFixtureStyles(width)
       await page.setContent(`<style>body {margin:0} ${localCss} ${commonCss} ${geometryFixtureCss(width)}</style><main class="app-shell" style="padding:0"><div class="search-choice-grid" style="width:${g.cardModule}px">${'<article class="search-rich-card">Stat</article>'.repeat(8)}</div></main>`)

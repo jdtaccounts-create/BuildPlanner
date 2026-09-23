@@ -20,29 +20,41 @@ ne déduit jamais ces faits d'un ancien handoff collé.
 | Codex main | Audit factuel, intégration, modifications, validations, statut canonique et opérations Git finales. |
 | Sous-agent | Inventaire ou analyse isolable, par défaut en lecture seule. Son rapport est une preuve auxiliaire, jamais une autorité finale. |
 
-## Politique durable V2 — décision humaine du 6 septembre 2026
+## Politique durable V3 — décision humaine du 23 septembre 2026
 
 La politique optimise qualité, quota, vitesse utile, traçabilité et simplicité.
 Elle recommande des choix sans modifier les réglages Codex de l'utilisateur.
 
 ### Modèle du main et liberté utilisateur
 
-- **Gros chantier substantiel ou complexe : GPT-6 Astra
-  (`gpt-6-astra`), effort xhigh / très élevé, recommandé, jamais imposé.**
-  Exemples : architecture, chantier transverse, migration complexe, audit
-  ambigu, gros refactor avec vue globale ou intégration de résultats indépendants.
-- **Travail ordinaire : GPT-5.6 Terra (`gpt-5.6-terra`), effort high.**
-  Approprié pour l'implémentation classique, le refactor local et un correctif
-  exigeant mais borné qui ne nécessite pas Astra.
-- L'utilisateur reste libre de choisir Astra, Terra, Luna ou un autre modèle
-  disponible, avec tout effort exposé et approprié. Un changement de modèle ou
-  d'effort n'est ni une violation, ni un warning, ni un réglage à corriger
-  automatiquement. Il ne change ni la gouvernance, ni les sources de vérité,
-  ni la politique des sous-agents.
-- **Fast : toujours interdit.** Ne jamais le sélectionner, le demander,
-  l'utiliser comme fallback ou déléguer via Fast pour gagner du temps. Cette
-  interdiction porte sur les choix contrôlables par le projet ou l'agent ; elle
-  ne prétend pas contrôler une couche serveur non exposée.
+- **Défaut du projet : GPT-6 Luna (`gpt-6-luna`), effort Medium.** Utiliser Luna
+  pour le travail ordinaire, borné, lecture seule, documentaire, les tests et
+  les petits correctifs.
+- **Escalade justifiée : GPT-6 Sol (`gpt-6-sol`)** pour un raisonnement, une
+  architecture, un refactor, un diagnostic ou une certification réellement
+  complexes. Medium reste le défaut ; High seulement si la difficulté le
+  justifie.
+- **GPT-6 Astra (`gpt-6-astra`) : exceptionnel, jamais par défaut.** Son usage
+  exige une autorisation humaine explicite et fraîche avant sélection, et un
+  bénéfice attendu face à Sol qui justifie matériellement le coût/quota.
+  L'importance, la taille du prompt ou le mot « audit/certification » ne sont
+  pas des motifs suffisants.
+- GPT-5.6 n'est qu'un fallback lorsqu'une raison concrète montre qu'un modèle
+  précis de cette famille est plus adapté ou plus économique. Ne pas inventer
+  de modèle GPT-6 Terra.
+- Effort : Low pour une tâche mécanique simple ; Medium par défaut ; High pour
+  une complexité réelle ; xhigh/max uniquement avec forte justification et
+  autorisation humaine préalable lorsque l'usage est coûteux ou soumis à
+  approbation. Ne jamais augmenter l'effort du seul fait que la demande est
+  longue ou intitulée audit/certification.
+- Le modèle actif est choisi par l'humain dans l'interface Codex. L'agent ne
+  peut ni le changer ni prétendre l'avoir fait ; startup et governance ne
+  cherchent pas à inspecter un réglage UI inaccessible. Si une escalade
+  coûteuse est envisagée, rapporter d'abord le modèle/effort actuel si connu,
+  la recommandation et son motif, puis attendre l'autorisation requise.
+- **Fast : interdit sauf demande humaine explicite.** Cette règle concerne les
+  choix contrôlables par le projet ou l'agent et ne prétend pas contrôler une
+  couche serveur non exposée.
 
 ### Diagnostic de délégation
 
@@ -63,9 +75,14 @@ du main coûteux par simple commodité ; ne pas escalader automatiquement.
 
 | Sous-problème indépendant | Modèle recommandé | Effort recommandé |
 | --- | --- | --- |
-| Lecture massive, recherche de références, inventaire filesystem/documentaire, extraction de faits, cartographie, historique simple, classification mécanique, comparaison volumineuse peu ambiguë | `gpt-5.6-luna` | medium ou high selon volume/complexité ; pas xhigh par défaut |
-| Analyse intermédiaire, compréhension de code non triviale, comparaison architecturale bornée, diagnostic de tests ou hypothèse technique à raisonner | `gpt-5.6-terra` | high |
-| Problème réellement indépendant et difficile dont le gain justifie le coût Astra | `gpt-6-astra`, exceptionnellement | Choix explicite et justifié selon la difficulté ; aucun héritage automatique |
+| Lecture massive, recherche de références, inventaire filesystem/documentaire, extraction de faits, cartographie, historique simple, classification mécanique, comparaison volumineuse peu ambiguë | `gpt-6-luna` | medium par défaut ; high seulement si le volume/raisonnement le justifie |
+| Analyse intermédiaire, compréhension de code non triviale, comparaison architecturale bornée, diagnostic de tests ou hypothèse technique à raisonner | `gpt-6-sol` | medium par défaut ; high si la difficulté le justifie |
+| Problème réellement indépendant et exceptionnellement difficile dont le gain justifie le coût Astra | `gpt-6-astra`, uniquement après autorisation humaine explicite et fraîche | effort justifié par la tâche ; aucun héritage automatique |
+
+Aucun sous-agent n'est le choix par défaut. Déléguer seulement lorsqu'un
+sous-problème indépendant apporte un gain net ; ne pas multiplier les enfants
+pour contre-audits redondants ou pour remplir un quota. Un sous-agent Astra
+nécessite lui aussi une autorisation humaine explicite et fraîche.
 
 Un main Astra ne justifie jamais, à lui seul, un enfant Astra. Les recommandations
 restent subordonnées aux modèles, efforts et outils réellement disponibles.
@@ -130,9 +147,9 @@ Tout rapport final d'une tâche substantielle contient une courte section
 **Sous-agents**, y compris sans délégation. Pour chaque enfant utilisé, indiquer
 uniquement modèle, effort, scope, motif et utilité effective. Exemples :
 
-- Luna/high — inventaire de 74 fichiers ; motif : lecture indépendante ;
+- GPT-6 Luna/Medium — inventaire de 74 fichiers ; motif : lecture indépendante ;
   utile : références mortes identifiées.
-- Terra/high — audit indépendant du parseur ; motif : diagnostic non trivial ;
+- GPT-6 Sol/High — audit indépendant du parseur ; motif : diagnostic non trivial ;
   utile : hypothèse confirmée.
 - Aucun — tâche séquentielle/localisée ; aucun gain de parallélisation attendu.
 

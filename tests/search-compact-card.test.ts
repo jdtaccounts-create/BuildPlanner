@@ -484,7 +484,7 @@ test('SC2.5 projection uses candidate context and complete evaluator; compact ne
   assert.doesNotMatch(compact, /searchNeedsConditionExpression|condition\.satisfied|matchAll/)
   assert.match(card, /gap: var\(--dc-dense-inline-gap\)/)
   assert.match(card, /\.search-rich-card__special-name \{[\s\S]*?grid-template-columns: var\(--dc-data-icon-track-size-dense\) minmax\(0, 1fr\)/)
-  assert.match(app, /dealtDamageMultiplierSpells: 'dmgSort\.png'/)
+  assert.match(readFileSync(new URL('../src/compositions/statIcons.ts', import.meta.url), 'utf8'), /dealtDamageMultiplierSpells: 'stat-icons\/dmgSort\.png'/)
 })
 
 test('PG class and PS sex use the passed build state and stay distinct from lowercase Ps', () => {

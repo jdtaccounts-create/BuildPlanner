@@ -1,24 +1,56 @@
 # BuildPlanner — Product Roadmap
 
-> **Statut :** roadmap produit maîtresse. Dernière mise à jour : **20 août 2026**.
+> **Statut :** roadmap produit maîtresse. Dernière mise à jour : **18 septembre 2026**.
 >
 > Elle synthétise l’ordre produit et renvoie vers les sources spécialisées. Elle ne crée ni statut ni engagement absent de ces sources.
 
 ## 1. Rôle du document
 
-Cette roadmap est le point de reprise produit maître. Les détails fonctionnels, techniques et visuels restent dans leurs sources spécialisées. Elle ne remplace pas le design system, le frontend playbook, IMPLEMENTATION_STATUS.md, les rulebooks/checklists ou les briefings détaillés.
+Cette roadmap porte l'ordre produit global, les phases et les priorités. Le point de reprise et le **NEXT actif** appartiennent à [PROJECT_STATE.md](PROJECT_STATE.md). Les détails fonctionnels, techniques et visuels restent dans leurs sources spécialisées. Elle ne remplace pas le design system, le frontend playbook, IMPLEMENTATION_STATUS.md, les rulebooks/checklists ou les briefings détaillés.
 
 ## 2. Priorité globale
 
-1. **Phase 1 — frontend :** terminer la conformité frontend de BuildPlanner selon le [frontend playbook](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md), le design system et son registre communs, puis son statut d'occurrences [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md). Le [status UI](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md) décrit uniquement le package commun.
+1. **Phase 1 — frontend, active :** mener les refontes UX/produit bornées ci-dessous, puis terminer la conformité frontend de BuildPlanner selon le [frontend playbook](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md), le design system et son registre communs, puis son statut d'occurrences [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md). Le [status UI](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md) décrit uniquement le package commun.
 2. **Phase 2 — finition fonctionnelle :** une fois le frontend déclaré conforme selon sa définition de DONE, terminer les travaux combat, sorts, dégâts et zones encore ouverts.
 3. **Phase 3 — renderer personnage :** reprendre ensuite le renderer 3D animé des personnages.
 
 Le renderer personnage n’est pas concurrent de la conformité frontend ni de la finition fonctionnelle.
 
+**Lecture historique du bloc Sync ci-dessous :** le « prochain chantier Bonus
+Pano » décrit la reprise décidée le 30 août, pas le NEXT actuel. Ce bloc humain
+est conservé intégralement ; le report de Sync et l'ordre écosystème restent
+acquis. La reprise courante est dans [PROJECT_STATE.md](PROJECT_STATE.md) et
+l'ordre court terme post-catalogue figure en section 5.
+
+### Reprise après clôture provisoire Sync — décision humaine du 30 août 2026
+
+Le prochain chantier BuildPlanner est **Bonus Pano**. **La validation complète
+de Sync n'est plus un prérequis à ce chantier ni à la poursuite de BuildPlanner.**
+
+DofusCompanionSync v0.2.0 a réussi sa première migration réelle via
+CraftPlanner : moteur `0.1.0` → `0.2.0`, catalogue schéma `0` → `2`, sans perte
+d'ID ni mutation hors ownership Sync observée. La validation multi-app reste
+**NON acquise et volontairement différée**. Un défaut connu de conservation de
+`catalog/failed-images.json` maintient `needsSync:true` pour un 404 déjà absent
+(Égide de Sagesse, ID 34559) ; il ne correspond pas à une suppression d'image
+ni à une corruption du catalogue. Les preuves et la dette sont consignées dans
+le [README de DofusCompanionSync](https://github.com/jdtaccounts-create/DofusCompanionSync/blob/main/README.md#statut-de-validation-et-dette-connue--30-août-2026).
+
+Le moteur embarqué par application est une **INFRASTRUCTURE TRANSITOIRE**.
+L'ordre écosystème décidé est : finaliser BuildPlanner selon les phases
+ci-dessus, refondre ensuite les autres apps à partir de sa
+fondation/architecture éprouvée, puis construire le Launcher et revoir alors
+l'orchestration Sync/base commune. Ce report ne vaut ni validation technique
+supplémentaire ni autorisation de relancer CraftPlanner, une deuxième app ou
+QuestPlanner, de corriger Sync ou de restaurer le catalogue. La reprise de ce
+chantier nécessitera une décision distincte ; elle ne doit pas rebloquer Bonus
+Pano.
+
 ## 3. État fonctionnel confirmé
 
-- **Construction de build :** équipement par slots, jets maximums, forgemagie, over/exo, conditions, bonus de panoplie, bibliothèque locale, sauvegarde/duplication, tags, import/export, recherche et filtres avancés. Voir [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md).
+- **Catalogue — clôturé au checkpoint poussé `1296f0773613240bc80b93522d4117fc4ed494fb` :** 4093/4093 équipements audités résolus, 3759 proposés, 334 exclus de l'offre mais conservés dans la source, 0 unresolved. Ce bilan ne certifie pas leur obtenabilité live. Voir [l'audit catalogue](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#catalog_technical_closure_2026_09_16).
+- **Search Item Card = COMPOSITION COVERED ; Search global = NON COVERED.** Les B restent LOCAL JUSTIFIÉ, sans promotion en fondations communes. Périmètres et preuves dans [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
+- **Construction de build :** équipement par slots, jets maximums, forgemagie, over/exo, conditions, bonus de panoplie, bibliothèque locale, sauvegarde/duplication, tags, import/export, recherche et filtres Search refondus (ancien panneau avancé supprimé). Voir [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md) pour les autres capacités et le statut frontend pour la refonte Search actuelle.
 - **Données locales :** synchronisation commune, assets locaux et effets spéciaux Dofus/Prysmaradites/légendaires sont documentés dans le handoff.
 - **Sorts :** catalogue de sorts, buffs appliqués, sources de statistiques au survol et sources Dofus/Prysmaradites/légendaires sont indiqués comme en place. Le contrat détaillé reste [SPELL_RULEBOOK.md](SPELL_RULEBOOK.md).
 - **Audit de données :** l’audit couvre les 19 classes et les effets principaux connus ; ses limites assumées sont archivées dans [SPELL_AUDIT_REPORT.md](SPELL_AUDIT_REPORT.md).
@@ -27,33 +59,110 @@ Cette synthèse reprend uniquement des réalisations explicitement affirmées pa
 
 ## 4. Fonctionnalités actives à terminer en Phase 2
 
-### Combat / dégâts
+**Après clôture humaine de la Phase 1 seulement**, conserver cet ordre :
 
-- Finaliser la formule de dégâts sur mannequin.
-- Connecter la bascule **Base / Calculés** à ce calcul.
-- Finaliser les derniers contrôles de buffs : exclusions liées au lanceur et validation des buffs conditionnels d’équipements.
-- Stabiliser ensuite les contrôles temporaires de la page Sorts.
+1. Formule de dégâts sur mannequin.
+2. Bascule **Base / Calculés**.
+3. Zones / preview.
+4. Données de combat restantes.
+5. Buffs et buffs conditionnels.
 
-Source : [ROADMAP.md](ROADMAP.md).
-
-### Zones
-
-- Fiabiliser puis intégrer le laboratoire de zone à la prévisualisation.
-- Ajouter la mini-prévisualisation lanceur / portée / zone dans l’en-tête des cartes de sorts, si cette priorité est toujours retenue au moment de la Phase 2.
-
-Source : [ROADMAP.md](ROADMAP.md). Le laboratoire reste expérimental dans le [handoff](DEVELOPMENT_HANDOFF.md).
-
-### Données de sorts / combat
-
-- Vérifier en jeu les durées et effets internes restant dans [SPELL_IN_GAME_CHECKLIST.md](SPELL_IN_GAME_CHECKLIST.md).
-- Résoudre les cas ciblés de [SPELL_FOLLOWUP_ISSUES.md](SPELL_FOLLOWUP_ISSUES.md).
-- Finir l’audit des invocations, notamment les PV/grades Osamodas, et les effets internes Huppermage/Forgelance.
+[ROADMAP.md](ROADMAP.md) conserve le détail fonctionnel existant, y compris
+les contrôles temporaires de la page Sorts. Les validations en jeu et cas de
+données restent dans [SPELL_IN_GAME_CHECKLIST.md](SPELL_IN_GAME_CHECKLIST.md)
+et [SPELL_FOLLOWUP_ISSUES.md](SPELL_FOLLOWUP_ISSUES.md). Aucun de ces chantiers
+n'est ouvert par le présent recalage frontend.
 
 Le [SPELL_RULEBOOK.md](SPELL_RULEBOOK.md) reste le contrat fonctionnel ; il ne transforme pas ces incertitudes en règles inventées.
 
 ## 5. Frontend / design system — Phase 1 active
 
 L’avancement détaillé des occurrences et compositions BuildPlanner est exclusivement dans [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md). Le [status UI](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md) décrit l'état du package commun, sans occurrence ni dette applicative. La méthode, la validation humaine et le DONE frontend sont dans le [frontend playbook](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md). Cette roadmap ne les recopie pas.
+
+### Principe des refontes UX/produit
+
+Filtres Search, flow Remplacer, gestion des Conflits et tooltips riches /
+détails dérivés sont **quatre refontes produit distinctes**, pas de simples
+passes de conformité. Chacune suit cet ordre :
+
+1. Brainstorm humain.
+2. Décision fonctionnelle et visuelle.
+3. Spécification bornée.
+4. Implémentation.
+5. Validation humaine.
+6. Audit / certification éventuelle sur preuves.
+
+Aucune solution UX, aucun composant ni design n'est prédéfini ici. Le
+brainstorm précède obligatoirement le code ; la certification ne remplace pas
+la décision produit. Le point de reprise concret reste dans PROJECT_STATE.
+
+### 1. Search — refonte des filtres
+
+**Refonte engagée : premiers lots implémentés et validés humainement.**
+
+Géométrie Search,27 catégories sur une ligne, tri-state/include-exclude,
+Niveau/Reset et suivi dynamique MAX, nouvelle famille d'icônes et noms DofusDB
+sont acquis. L'ancien système avancé est supprimé. Les deltas visibles concernés
+de Search Item Card sont validés ; cela ne certifie pas tout Search.
+
+**SEARCH_GLOBAL_COMPOSITION = PARTIAL ; Search global = NON COVERED.**
+Capacité numérique, tooltip Échap et articulation filtres ↔ parser (dont
+`PA / Panoplie du Blanc Pa Wabbit`) restent ouverts. Focus-visible de
+DcCompactControl et hover/interactivité de DcTooltip : dettes UI communes
+reportées explicitement, non bloquantes pour ce checkpoint, sans workaround
+local. Le responsive <1920 exige toujours une ouverture explicite.
+
+La migration du thème vers DcAction est refusée. Le bouton historique est
+rétabli transitoirement pour le checkpoint, sans devenir un design final.
+Le prochain chantier distinct est le **chrome applicatif commun aux apps** :
+thème, contrôles fenêtre, drag frameless ; aucune solution ni implémentation
+commencée. Le NEXT immédiat et sa vérification humaine sont dans PROJECT_STATE.
+
+### 2. Search — refonte du flow Remplacer
+
+Chantier séparé après les filtres : repenser le parcours de remplacement d'un
+équipement déjà porté. Le brainstorm doit couvrir le déclenchement, la
+compréhension de ce qui sera remplacé, la sélection, la confirmation /
+annulation si nécessaire et le feedback après action. Aucune solution UI
+prédéfinie.
+
+### 3. Search — refonte de la gestion des Conflits
+
+Chantier distinct après Remplacer : rendre les incompatibilités compréhensibles
+et actionnables. Brainstorm obligatoire avant code, sans présumer du futur
+composant ou menu.
+
+### 4. Search — tooltips riches et surfaces dérivées
+
+Réévaluer les branches riches legacy : contenu utile, hiérarchie,
+interactions et éventuelles redondances avec les cartes complètes. Traiter
+comme une refonte avant migration. Les tooltips simples déjà conformisés
+ne sont pas concernés.
+
+### 5. Search global — finition et certification
+
+Après les quatre refontes : vérifier le focus / keyboard restant, le contraste
+light des icônes encore problématiques, la cohérence Search globale / slot et
+les menus / actions dérivés restants, puis réaliser l'audit complet.
+
+Seulement après preuves, décision humaine sur une éventuelle promotion de
+**Search global en COVERED**. La Search Item Card déjà COMPOSITION COVERED ne
+certifie pas l'ensemble Search par analogie ; ses B restent locaux justifiés.
+
+### 6. Bibliothèque / dettes frontend résiduelles
+
+Après Search, **réauditer avant toute correction** la date Library historiquement
+legacy/non conforme, la hauteur / le rythme du rack Bibliothèque et les autres
+dettes encore réellement présentes. Les constats historiques servent de pistes
+à vérifier, pas de preuve que chaque défaut existe encore ; ne pas réactiver
+une dette disparue.
+
+### 7. Clôture Phase 1 frontend
+
+Audit transversal final : compositions COVERED, B / locaux justifiés,
+exceptions acceptées, dettes volontairement différées et validation humaine
+finale. Décider explicitement alors si la Phase 1 peut être déclarée terminée,
+avant toute ouverture de la Phase 2.
 
 ## 6. Renderer personnage — Phase 3 / Deferred
 
@@ -65,6 +174,9 @@ Le chantier est **DEFERRED** uniquement par ordre produit volontaire : frontend 
 
 ## 7. Recherche et travaux différés
 
+- **Responsive global / minima de fenêtre : DEFERRED**, sauf ouverture explicite ; ils ne découlent pas automatiquement du chantier filtres ou de la certification Search.
+- **Consumers dérivés hors des périmètres refondus : DEFERRED.** Leur proximité avec une carte certifiée ne leur donne aucune couverture implicite.
+- **DOCUMENTATION_DRIFT_PENDING = OUI** tant que la roadmap locale, incluant les modifications humaines conservées et ce recalage, n'est pas checkpointée sous autorisation humaine fraîche. L'ancien NEXT Bonus Pano du bloc Sync est explicitement historique, pas une priorité courante.
 - **Liquid Glass avancé : RECHERCHE / DEFERRED.** SDF, raffinements optiques, blur multipass, Fresnel, morphing et WebGPU du [briefing Liquid Glass](research/liquid-glass/lab/docs/briefing-liquid-glass.md) ne sont pas un prérequis pour terminer BuildPlanner. Les contrats canoniques actuels restent la référence jusqu’à l’ouverture explicite d’un chantier technique dédié.
 - **Skin Studio : intention / idéation.** Les données de corps, visages et palettes sont préparées, mais aucun périmètre produit n’est validé.
 - Les portails Eliotrope, réseaux de bombes Roublard, logiques Écaflip très contextuelles et l’API Barbofus restent volontairement différés selon [ROADMAP.md](ROADMAP.md).
