@@ -1,9 +1,50 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 18 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 24 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Hiérarchie des rayons 18/10 — état intégré accepté visuellement dans Tauri,
+  24 septembre 2026.** La régression temporaire de bordure/halo Liquid sur les
+  trois grands panneaux venait de la spécificité d'un sélecteur local
+  BuildPlanner, pas du repin DofusCompanionUI. La cascade de matière est
+  restaurée et l'opt-in 18 px isolé ; bordure/ombre Liquid neutralisées et
+  hiérarchie 18/10 préservée. L'état intégré actuel est accepté, sans prétendre
+  à une identité pixel-perfect historique. Contrat consommé depuis
+  DofusCompanionUI `956068304c311321617bb3b6c4d0dc65f6ab3ef6` ; **le matériau
+  ne détermine pas le rayon**. Voir le [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
+
+### NEXT — ordre acté
+
+1. **Terminer et checkpoint le travail courant d'intégration des rayons
+   BuildPlanner 18/10.** Le rendu est accepté humainement ; le checkpoint Git
+   reste à faire.
+2. **Après ce checkpoint**, retirer les recettes historiques dormantes de
+   bordure/ombre/matériau uniquement dans les zones BuildPlanner déjà
+   conformisées où elles sont prouvées obsolètes. Ne pas auditer ni migrer le
+   legacy non conformisé.
+3. **Reprendre ensuite le design du chrome applicatif frameless partagé.**
+   Direction : thème très à gauche ; minimiser/maximiser/fermer très à droite ;
+   barre ultra-minimale, visuellement fine, largeur visible approximative 3u,
+   épaisseur optique 2 px et gaps canoniques 1u. Inspiration Apple limitée aux
+   couleurs, sans reprendre les formes ; hover/glow marqué sur toute la région
+   cliquable. La hitbox verticale reste dans la bande du contour/padding haut
+   pour ne pas intercepter les clics du contenu. Le placement doit suivre le
+   coin/la tangente réelle du panneau latéral, jamais le rayon de la coque
+   externe : auditer cette géométrie avant l'implémentation.
+4. **Puis fermer les dettes de conformité Search restantes**, dans cet ordre de
+   travail : décision produit/capacité numérique ; fermeture Escape des
+   tooltips ; focus-visible partagé de `DcCompactControl` ; contrat partagé de
+   survol/interactivité de `DcTooltip`.
+5. **Puis reprendre la roadmap produit**, dans l'ordre : Replace → Conflicts →
+   tooltips riches → finalisation/certification Search → Library.
+
+**Direction d'architecture et artistique :** BuildPlanner est l'application
+pilote/référence du nouveau langage visuel pendant cette refonte. Ses contrats
+validés sont progressivement extraits dans DofusCompanionUI pour réutilisation
+par les autres apps. Les défauts historiques par défaut de DofusCompanionUI ne
+prévalent pas sur une composition BuildPlanner déjà validée humainement.
 
 - **Search — nettoyage pré-checkpoint, 18 septembre 2026.**
   Validations humaines acquises : nouvelle géométrie,27 catégories sur une ligne,
@@ -36,8 +77,8 @@
   dynamic30 inchangé.12 géométries identiques à l'avant DcAction, captures1920
   sombre/clair byte-identical ; clic/clavier/persistance vérifiés. Tauri5175
   relancé sans console, laissé sur Bouftou, build/bibliothèque préservés.
-  **NEXT immédiat : futur chrome applicatif commun** (thème, contrôles fenêtre,
-  drag frameless), sous mandat distinct ; ni chrome ni autres dettes commencés.
+  Son ancien NEXT chrome est remplacé par l'ordre explicite ci-dessus ; aucun
+  travail futur n'est déclaré terminé ou commencé par cette mise à jour.
   Roadmap actualisée sur autorisation humaine explicite, reste du contenu
   humain préservé. **DOCUMENTATION_DRIFT_PENDING = OUI** jusqu'au checkpoint
   documentaire autorisé, non effectué ici. Aucun staging/commit/push.

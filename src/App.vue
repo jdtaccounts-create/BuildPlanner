@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
-import { startSimpleTooltipGeometry, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
+import { startSimpleTooltipGeometry, usesEnvelopeRadiusTooltip, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
@@ -6824,7 +6824,9 @@ onBeforeUnmount(() => {
     class="app-global-tooltip"
     :class="{ 'frost-tooltip': appTooltip.text.includes('\n'), 'is-rich': appTooltip.text.includes('\n') }"
     role="tooltip"
-    :style="appTooltip.canonical ? undefined : { left: `${appTooltip.x}px`, top: `${appTooltip.y}px` }"
+    :style="appTooltip.canonical
+      ? (appTooltipTarget && usesEnvelopeRadiusTooltip(appTooltipTarget) ? { '--dc-surface-radius': 'var(--dc-radius-envelope)' } : undefined)
+      : { left: `${appTooltip.x}px`, top: `${appTooltip.y}px` }"
   >
     <img v-if="appTooltip.iconUrl" class="app-global-tooltip-icon" :src="appTooltip.iconUrl" alt="">
     <span

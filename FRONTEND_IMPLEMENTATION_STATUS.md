@@ -4,6 +4,39 @@
 > statut du package commun `STABLE` reste exclusivement dans DofusCompanionUI ;
 > son `IMPLEMENTATION_STATUS.md` ne contient ni notre roadmap ni nos COVERED.
 
+### Hiérarchie des rayons — intégration du contrat commun, 24 septembre 2026
+
+BuildPlanner consomme le contrat publié par DofusCompanionUI
+`956068304c311321617bb3b6c4d0dc65f6ab3ef6` :
+`--dc-radius-envelope` = 18 px pour les enveloppes indépendantes de niveau 1 ;
+`--dc-radius-internal` = 10 px pour les surfaces secondaires internes et les
+contrôles compacts. Le matériau ne détermine pas le rôle. Les coques locales
+conformisées optent explicitement pour `--dc-surface-radius` sur la surface
+cible ; les tooltips simples couvertes optent pour le rayon d'enveloppe dans
+leur périmètre d'ancrages borné. Le cadre personnage est Liquid mais interne
+(10 px), et son décor intérieur à 9 px reste une dérivation géométrique de
+10 px moins la réserve d'arête de 1 px.
+
+Périmètre intégré : enveloppes Build et Search (18 px), tooltips simples
+couverts (18 px), cartes Search, cadre personnage, cartes Bonus Pano, slots,
+stats internes, Allocation, Tags actifs, FM globale, rack de filtres de
+bibliothèque, rack de classes, actions de menus et champ de recherche de
+bibliothèque (10 px). Les consommateurs hors de ce périmètre gardent leurs
+fallbacks historiques ; `--dc-radius-action` 14 px reste une compatibilité
+legacy et n'est pas utilisé comme rôle par ce périmètre. Cette intégration ne
+promeut pas Search global au statut COVERED.
+
+**État intégré validé visuellement par l'humain dans Tauri — 24 septembre 2026.**
+La régression temporaire de matière sur les trois grands panneaux Liquid est
+résolue. Sa cause était la spécificité accrue d'un sélecteur local BuildPlanner,
+qui faisait gagner les anciennes déclarations locales de bordure et d'ombre à
+la neutralisation Liquid ; ce n'était pas une régression de matériau ou de
+défaut dans le repin DofusCompanionUI. Les règles de style ont retrouvé leur
+cascade compatible, tandis que l'opt-in du rôle d'enveloppe 18 px est isolé.
+Les panneaux retrouvent leur bordure et leur ombre neutralisées ; la hiérarchie
+18/10 reste active. L'humain accepte l'état intégré actuel, sans prétention
+d'identité pixel-perfect avec des captures historiques.
+
 ## Preuves communes à toute occurrence déclarée
 
 ### Search — retour thème historique pré-checkpoint, 18 septembre 2026

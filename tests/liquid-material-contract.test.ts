@@ -15,5 +15,5 @@ test('Structural and Overlay consume the one Liquid material with composition-on
   assert.match(adapter, /LIQUID_MATERIAL\.radius/)
   assert.match(adapter, /LIQUID_MATERIAL\.emitter\.diffuseRadius/)
   assert.match(styles, /\[data-liquid-panel\]\.glass-surface\s*\{\s*border-width: var\(--dc-liquid-edge-reserve\);/)
-  assert.match(styles, /\.portrait-game-backdrop\s*\{\s*inset: var\(--dc-liquid-edge-reserve\);[\s\S]*?calc\(var\(--dc-radius-liquid\) - var\(--dc-liquid-edge-reserve\)\)/)
+  assert.match(styles, /\.portrait-game-backdrop\s*\{\s*inset: var\(--dc-liquid-edge-reserve\);[\s\S]*?calc\(var\(--dc-radius-internal\) - var\(--dc-liquid-edge-reserve\)\)/)
 })

@@ -444,7 +444,8 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
         await settle()
         const disabled = [readStyle('action-disabled'), readStyle('compact-disabled'), readStyle('menu-action-disabled')]
         root.style.setProperty('--dc-radius-action', '17px')
-        root.style.setProperty('--dc-radius-compact', '9px')
+        root.style.setProperty('--dc-radius-envelope', '17px')
+        root.style.setProperty('--dc-radius-internal', '9px')
         await settle()
         const radii = [readStyle('panel'), readStyle('action'), readStyle('search'), readStyle('rack'), readStyle('tooltip'), readStyle('number'), readStyle('text'), readStyle('segmented'), readStyle('labelled-number'), readStyle('compact')]
         root.style.setProperty('--dc-control-compact-height', '31px')

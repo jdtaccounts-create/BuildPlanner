@@ -269,7 +269,7 @@ button {
 
 [data-liquid-panel].glass-surface {
   border-width: var(--dc-liquid-edge-reserve);
-  border-radius: var(--dc-radius-liquid);
+  border-radius: var(--dc-surface-radius, var(--dc-radius-liquid));
   border-color: transparent;
   background: transparent;
   backdrop-filter: none;
@@ -2427,10 +2427,14 @@ input[type='number']::-webkit-outer-spin-button {
 .build-panel,
 .stats-panel {
   min-height: 0;
-  border-radius: var(--dc-radius-liquid);
   overflow: hidden;
   border-color: var(--large-surface-border);
   box-shadow: var(--inner), var(--chromatic-frame), var(--large-surface-rim), var(--large-surface-halo);
+}
+
+.app-shell .build-panel,
+.app-shell .stats-panel {
+  --dc-surface-radius: var(--dc-radius-envelope);
 }
 
 /* C7: one workspace row; the overlay spans all three existing columns.
@@ -2470,6 +2474,34 @@ input[type='number']::-webkit-outer-spin-button {
 
 .build-right-panel {
   grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* Local hierarchy-role opt-ins for the conformized BuildPlanner surfaces. */
+.app-shell .build-left-panel > .characteristic-panel-content > :is(
+  .overview-stats-card,
+  .characteristic-allocation,
+  .active-build-tags-panel
+),
+.app-shell .build-right-panel > :is(.global-forgemagie-panel) {
+  --dc-surface-radius: var(--dc-radius-internal);
+}
+
+.app-shell .search-rich-card > button.search-rich-card__equip.dc-frost-panel {
+  --dc-surface-radius: var(--dc-radius-internal);
+}
+
+.app-shell .set-bonus-card.dc-frost-colored--radius-action {
+  --dc-surface-radius: var(--dc-radius-internal);
+}
+
+.app-shell .build-library-filter-panel.build-library-filter-controls.dc-frost-compact-rack,
+.app-shell .class-picker.dc-frost-compact-rack,
+.dc-context-menu .dc-menu-action {
+  --dc-surface-radius: var(--dc-radius-internal);
+}
+
+.app-shell .build-library-filters .build-library-filter-search.dc-frost-field--search {
+  --dc-surface-radius: var(--dc-radius-internal);
 }
 
 .build-main-heading {
@@ -2757,6 +2789,10 @@ input[type='number']::-webkit-outer-spin-button {
   display: grid;
   min-width: 0;
   min-height: 0;
+}
+
+.app-shell .search-choice-workspace {
+  --dc-surface-radius: var(--dc-radius-envelope);
 }
 
 .search-choice-header {
@@ -6323,13 +6359,13 @@ input[type='number']::-webkit-outer-spin-button {
   max-width: none;
   height: 100%;
   align-self: start;
-  border-radius: var(--radius-lg);
 }
 
 /* Le portrait est une vraie surface Liquid Glass, au même titre que les trois
    grands panneaux. Son unique liseré vient donc du canvas partagé. Le décor
    interne est reculé d'un pixel : il ne recouvre jamais ce liseré. */
-.character-portrait[data-liquid-panel] {
+.app-shell .character-portrait[data-liquid-panel] {
+  --dc-surface-radius: var(--dc-radius-internal);
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -6337,7 +6373,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .character-portrait[data-liquid-panel] .portrait-game-backdrop {
   inset: var(--dc-liquid-edge-reserve);
-  border-radius: calc(var(--dc-radius-liquid) - var(--dc-liquid-edge-reserve));
+  border-radius: calc(var(--dc-radius-internal) - var(--dc-liquid-edge-reserve));
 }
 
 [data-liquid-panel].q-field .q-field__control {

@@ -17,7 +17,7 @@ test('simple tooltip migration consumes the installed public API and preserves t
   const lock = JSON.parse(read('package-lock.json'))
   const installed = JSON.parse(read('node_modules/.package-lock.json'))
   const resolved = lock.packages['node_modules/@dofus-companion/ui'].resolved
-  assert.match(resolved, /b297138a073cc1f00c1fdf026fdffdcfc375d1fa$/)
+  assert.match(resolved, /956068304c311321617bb3b6c4d0dc65f6ab3ef6$/)
   assert.equal(installed.packages['node_modules/@dofus-companion/ui'].resolved, resolved)
   assert.match(hostSource, /import \{ createDcTooltipGeometry \} from '@dofus-companion\/ui'/)
   assert.doesNotMatch(hostSource, /Math\.(?:round|ceil|floor)|@dofus-companion\/ui\/src/)
@@ -26,7 +26,7 @@ test('simple tooltip migration consumes the installed public API and preserves t
   const app = read('src/App.vue')
   assert.match(app, /onBeforeUnmount\(\(\) => \{\s+hideAppTooltip\(\)/)
   assert.match(app, /:is="appTooltip\.text\.includes\('\\n'\) \? 'div' : DcTooltip"/)
-  assert.match(app, /:style="appTooltip\.canonical \? undefined :/)
+  assert.match(app, /appTooltip\.canonical[\s\S]*?usesEnvelopeRadiusTooltip\(appTooltipTarget\)/)
   assert.match(app, /isEligible && nativeTitle !== null \? nativeTitle : legacyText/, 'an explicitly empty Vue title cannot reuse stale cached text')
 })
 
@@ -42,10 +42,22 @@ test('bounded simple tooltip host: integer boxes, lifecycle, no rich or deferred
       const api = (window as any).TooltipHost
       const eligible = document.querySelector<HTMLElement>('#anchor')!
       const plain = document.createElement('button')
+      const workspace = document.createElement('button')
+      workspace.className = 'search-quick-type'
+      workspace.id = 'workspace-tooltip'
+      const workspaceRoot = document.createElement('div'); workspaceRoot.className = 'search-choice-workspace'; workspaceRoot.append(workspace); document.body.append(workspaceRoot)
       const nested = document.createElement('span'); eligible.append(nested)
-      return { simple: api.usesSimpleTooltipGeometry(eligible, 'Flèche'), rich: api.usesSimpleTooltipGeometry(eligible, 'Flèche\nDescription'), deferred: api.usesSimpleTooltipGeometry(plain, 'Ancien détail'), inherited: api.usesSimpleTooltipGeometry(nested, 'Enfant non déclaré') }
+      return {
+        simple: api.usesSimpleTooltipGeometry(eligible, 'Flèche'),
+        rich: api.usesSimpleTooltipGeometry(eligible, 'Flèche\nDescription'),
+        deferred: api.usesSimpleTooltipGeometry(plain, 'Ancien détail'),
+        inherited: api.usesSimpleTooltipGeometry(nested, 'Enfant non déclaré'),
+        envelopeRole: api.usesEnvelopeRadiusTooltip(eligible),
+        plainRadius: api.usesEnvelopeRadiusTooltip(plain),
+        workspaceRadius: api.usesEnvelopeRadiusTooltip(document.querySelector<HTMLElement>('#workspace-tooltip')!),
+      }
     })
-    assert.deepEqual(scope, { simple: true, rich: false, deferred: false, inherited: false })
+    assert.deepEqual(scope, { simple: true, rich: false, deferred: false, inherited: false, envelopeRole: true, plainRadius: false, workspaceRadius: false })
     await page.evaluate(() => {
       const w = window as any
       w.closedCount = 0; w.changed = 0

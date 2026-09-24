@@ -30,6 +30,32 @@ export const SIMPLE_TOOLTIP_GEOMETRY_SOURCES = [
   '.search-rich-card .item-spell-modifier__spell-icon',
 ] as const
 
+/** Bounded anchors whose covered simple tooltip is an independent surface.
+ * Keep this narrower than the geometry allowlist: Search workspace, dialogs,
+ * conditions alerts, and other deferred surfaces retain their current radius.
+ */
+export const ENVELOPE_RADIUS_TOOLTIP_SOURCES = [
+  '.overview-stats-card .overview-stat-row',
+  '.stat-board-group .stat-board-row',
+  '.characteristic-allocation .allocation-row',
+  '.characteristic-allocation .allocation-input',
+  '.characteristic-allocation .allocation-quick-actions-trigger',
+  '.active-build-tags-panel .dc-active-build-tag-control',
+  '.class-picker .class-choice',
+  '.build-header-actions .dc-quasar-action-adapter',
+  '.build-library-head-actions .dc-quasar-action-adapter',
+  '.build-library-filters .dc-library-tag-control',
+  '.build-library-filters .dc-library-budget-control',
+  '.build-library-filters .build-library-filter-reset',
+  '.saved-build-actions .saved-build-menu-trigger',
+  '.search-rich-card .search-rich-card__information',
+  '.search-rich-card .item-spell-modifier__spell-icon',
+] as const
+
+export function usesEnvelopeRadiusTooltip(target: HTMLElement): boolean {
+  return ENVELOPE_RADIUS_TOOLTIP_SOURCES.some(selector => target.matches(selector))
+}
+
 export function usesSimpleTooltipGeometry(target: HTMLElement, text: string): boolean {
   // Keep the historical structured branch even inside an eligible stat panel.
   return !text.includes('\n') && SIMPLE_TOOLTIP_GEOMETRY_SOURCES.some(selector => target.matches(selector))
