@@ -252,6 +252,142 @@ button {
   background: transparent;
 }
 
+/* Local visual trial: frameless mini-chrome follows the lateral-panel top
+   tangents. Its full-width positioning layer never intercepts pointer events. */
+.frameless-mini-chrome {
+  --bp-chrome-minimize: rgb(214 177 88);
+  --bp-chrome-maximize: rgb(104 190 133);
+  --bp-chrome-close: rgb(220 112 112);
+  --bp-chrome-theme-start: rgb(125 105 205);
+  --bp-chrome-theme-end: rgb(231 166 79);
+  position: fixed;
+  z-index: calc(var(--bp-liquid-contextual-content) + 1);
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: var(--bp-geo-margin);
+  pointer-events: none;
+}
+
+.frameless-mini-chrome__button {
+  --bp-chrome-color: var(--bp-chrome-theme-start);
+  --bp-chrome-glow: color-mix(in srgb, var(--bp-chrome-color) 54%, transparent);
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--dc-space-panel) * 3);
+  height: var(--bp-geo-margin);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.frameless-mini-chrome__button--theme {
+  inset-inline-start: calc(var(--bp-geo-margin) + var(--dc-radius-envelope));
+  --bp-chrome-glow: color-mix(in srgb, var(--bp-chrome-theme-end) 52%, transparent);
+}
+
+.frameless-mini-chrome__window-controls {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--bp-geo-margin) + var(--dc-radius-envelope));
+  display: flex;
+  gap: var(--dc-space-panel);
+  height: var(--bp-geo-margin);
+  pointer-events: none;
+}
+
+.frameless-mini-chrome__window-controls .frameless-mini-chrome__button {
+  position: relative;
+  flex: 0 0 calc(var(--dc-space-panel) * 3);
+}
+
+.frameless-mini-chrome__button--minimize {
+  --bp-chrome-color: var(--bp-chrome-minimize);
+}
+
+.frameless-mini-chrome__button--maximize {
+  --bp-chrome-color: var(--bp-chrome-maximize);
+}
+
+.frameless-mini-chrome__button--close {
+  --bp-chrome-color: var(--bp-chrome-close);
+}
+
+.frameless-mini-chrome__button::before {
+  position: absolute;
+  inset: 1px -1px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, var(--bp-chrome-glow), transparent 72%);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.frameless-mini-chrome__button:hover::before,
+.frameless-mini-chrome__button:focus-visible::before {
+  opacity: .96;
+}
+
+.frameless-mini-chrome__bar {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--bp-chrome-color);
+  box-shadow: 0 0 4px var(--bp-chrome-glow);
+  transition: opacity 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.frameless-mini-chrome__button--theme .frameless-mini-chrome__bar {
+  background: linear-gradient(90deg, var(--bp-chrome-theme-start), var(--bp-chrome-theme-end));
+  box-shadow: 0 0 5px color-mix(in srgb, var(--bp-chrome-theme-end) 56%, transparent);
+}
+
+.frameless-mini-chrome__button:hover .frameless-mini-chrome__bar {
+  opacity: 1;
+  filter: brightness(1.6);
+  box-shadow:
+    0 0 3px color-mix(in srgb, var(--bp-chrome-glow) 100%, transparent),
+    0 0 9px color-mix(in srgb, var(--bp-chrome-glow) 78%, transparent),
+    0 0 20px color-mix(in srgb, var(--bp-chrome-glow) 46%, transparent),
+    0 0 36px color-mix(in srgb, var(--bp-chrome-glow) 26%, transparent);
+}
+
+.frameless-mini-chrome__button:focus-visible {
+  outline: 1px solid var(--dc-focus);
+  outline-offset: -1px;
+}
+
+.frameless-mini-chrome__button:focus-visible .frameless-mini-chrome__bar {
+  opacity: 1;
+  filter: brightness(1.6);
+  box-shadow:
+    0 0 3px color-mix(in srgb, var(--bp-chrome-glow) 100%, transparent),
+    0 0 9px color-mix(in srgb, var(--bp-chrome-glow) 78%, transparent),
+    0 0 20px color-mix(in srgb, var(--bp-chrome-glow) 46%, transparent),
+    0 0 36px color-mix(in srgb, var(--bp-chrome-glow) 26%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frameless-mini-chrome__button::before,
+  .frameless-mini-chrome__bar {
+    transition: none;
+  }
+}
+
 .glass-surface {
   border: 1px solid var(--stroke);
   background: var(--panel);

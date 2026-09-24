@@ -14,30 +14,24 @@
   à une identité pixel-perfect historique. Contrat consommé depuis
   DofusCompanionUI `956068304c311321617bb3b6c4d0dc65f6ab3ef6` ; **le matériau
   ne détermine pas le rayon**. Voir le [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
+- **Mini-chrome frameless — pilote local BuildPlanner accepté visuellement le
+  24 septembre 2026 comme assez abouti pour être conservé au checkpoint.** Thème
+  à gauche, commandes fenêtre à droite, dans la bande supérieure extérieure
+  ancrée aux tangentes des panneaux latéraux. C'est une implémentation pilote
+  locale, pas un contrat partagé ni une clôture du design final. Voir le
+  [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
 
 ### NEXT — ordre acté
 
-1. **Terminer et checkpoint le travail courant d'intégration des rayons
-   BuildPlanner 18/10.** Le rendu est accepté humainement ; le checkpoint Git
-   reste à faire.
-2. **Après ce checkpoint**, retirer les recettes historiques dormantes de
-   bordure/ombre/matériau uniquement dans les zones BuildPlanner déjà
-   conformisées où elles sont prouvées obsolètes. Ne pas auditer ni migrer le
-   legacy non conformisé.
-3. **Reprendre ensuite le design du chrome applicatif frameless partagé.**
-   Direction : thème très à gauche ; minimiser/maximiser/fermer très à droite ;
-   barre ultra-minimale, visuellement fine, largeur visible approximative 3u,
-   épaisseur optique 2 px et gaps canoniques 1u. Inspiration Apple limitée aux
-   couleurs, sans reprendre les formes ; hover/glow marqué sur toute la région
-   cliquable. La hitbox verticale reste dans la bande du contour/padding haut
-   pour ne pas intercepter les clics du contenu. Le placement doit suivre le
-   coin/la tangente réelle du panneau latéral, jamais le rayon de la coque
-   externe : auditer cette géométrie avant l'implémentation.
-4. **Puis fermer les dettes de conformité Search restantes**, dans cet ordre de
+1. **Terminer et checkpoint le mini-chrome frameless pilote local BuildPlanner.**
+   L'état courant est visuellement accepté pour ce checkpoint ; validation
+   technique/gate et autorisation Git restent distincts. L'extraction éventuelle
+   dans DofusCompanionUI est différée à un mandat séparé.
+2. **Puis fermer les dettes de conformité Search restantes**, dans cet ordre de
    travail : décision produit/capacité numérique ; fermeture Escape des
    tooltips ; focus-visible partagé de `DcCompactControl` ; contrat partagé de
    survol/interactivité de `DcTooltip`.
-5. **Puis reprendre la roadmap produit**, dans l'ordre : Replace → Conflicts →
+3. **Puis reprendre la roadmap produit**, dans l'ordre : Replace → Conflicts →
    tooltips riches → finalisation/certification Search → Library.
 
 **Direction d'architecture et artistique :** BuildPlanner est l'application

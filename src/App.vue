@@ -173,6 +173,8 @@ const clearBuildMenuElement = ref<ContextMenuElementRef>(null)
 const allocationQuickActionsMenuElement = ref<ContextMenuElementRef>(null)
 const savedBuildMenuElement = ref<ContextMenuElementRef>(null)
 const theme = ref<'dark' | 'light'>('dark')
+const tauriWindowMaximized = ref(false)
+const tauriWindowShellReady = ref(false)
 const loading = ref(true)
 const status = ref('Chargement des données locales...')
 const cachedImageUrls = ref<Map<number, string>>(new Map())
@@ -1649,10 +1651,12 @@ function handleTauriWindowPointerDown(event: MouseEvent): void {
 async function enableTauriWindowShell(): Promise<void> {
   if (!isTauriRuntime()) return
 
+  tauriWindowShellReady.value = true
   document.documentElement.dataset.tauriWindowShell = 'true'
   tauriAppWindow = getCurrentWindow()
   const syncMaximizedState = async () => {
-    document.documentElement.dataset.tauriWindowMaximized = (await tauriAppWindow!.isMaximized()) ? 'true' : 'false'
+    tauriWindowMaximized.value = await tauriAppWindow!.isMaximized()
+    document.documentElement.dataset.tauriWindowMaximized = tauriWindowMaximized.value ? 'true' : 'false'
   }
 
   await syncMaximizedState()
@@ -5003,6 +5007,21 @@ function toggleTheme(): void {
   localStorage.setItem('buildplanner-theme', theme.value)
 }
 
+async function minimizeTauriWindow(): Promise<void> {
+  if (tauriAppWindow) await tauriAppWindow.minimize()
+}
+
+async function toggleTauriWindowMaximize(): Promise<void> {
+  if (!tauriAppWindow) return
+  await tauriAppWindow.toggleMaximize()
+  tauriWindowMaximized.value = await tauriAppWindow.isMaximized()
+  document.documentElement.dataset.tauriWindowMaximized = tauriWindowMaximized.value ? 'true' : 'false'
+}
+
+async function closeTauriWindow(): Promise<void> {
+  if (tauriAppWindow) await tauriAppWindow.close()
+}
+
 function persistBuildState(): void {
   saveWorkspace()
 }
@@ -5278,6 +5297,42 @@ onBeforeUnmount(() => {
 <template>
   <div class="app-shell" @mousedown="handleTauriWindowPointerDown" :style="buildGeometryStyle" @click="handleAppShellClick">
     <LiquidGlassLayer />
+    <div class="frameless-mini-chrome dc-geometry-context" :style="uiGeometryStyle" role="group" aria-label="Barre des commandes d’application">
+      <button
+        class="frameless-mini-chrome__button frameless-mini-chrome__button--theme"
+        type="button"
+        data-frameless-chrome-control="theme"
+        :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'"
+        @mousedown.prevent
+        @click.stop="toggleTheme"
+      ><span class="frameless-mini-chrome__bar" aria-hidden="true"></span></button>
+      <div v-if="tauriWindowShellReady" class="frameless-mini-chrome__window-controls" role="group" aria-label="Commandes de fenêtre">
+        <button
+          class="frameless-mini-chrome__button frameless-mini-chrome__button--minimize"
+          type="button"
+          data-frameless-chrome-control="minimize"
+          aria-label="Réduire la fenêtre"
+          @mousedown.prevent
+          @click.stop="minimizeTauriWindow"
+        ><span class="frameless-mini-chrome__bar" aria-hidden="true"></span></button>
+        <button
+          class="frameless-mini-chrome__button frameless-mini-chrome__button--maximize"
+          type="button"
+          data-frameless-chrome-control="maximize"
+          :aria-label="tauriWindowMaximized ? 'Restaurer la fenêtre' : 'Agrandir la fenêtre'"
+          @mousedown.prevent
+          @click.stop="toggleTauriWindowMaximize"
+        ><span class="frameless-mini-chrome__bar" aria-hidden="true"></span></button>
+        <button
+          class="frameless-mini-chrome__button frameless-mini-chrome__button--close"
+          type="button"
+          data-frameless-chrome-control="close"
+          aria-label="Fermer la fenêtre"
+          @mousedown.prevent
+          @click.stop="closeTauriWindow"
+        ><span class="frameless-mini-chrome__bar" aria-hidden="true"></span></button>
+      </div>
+    </div>
     <div v-if="loading" class="app-loading-overlay" role="status" aria-live="polite">
       <div class="app-loading-card glass-surface">
         <q-icon class="app-loading-spinner" name="progress_activity" />
@@ -5457,9 +5512,6 @@ onBeforeUnmount(() => {
             @update:model-value="handleSearchInput"
           >
             <template #prepend>
-              <button class="search-icon-button" type="button" :aria-label="theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'" @mousedown.prevent @click.stop="toggleTheme">
-                <q-icon :name="theme === 'dark' ? 'light_mode' : 'dark_mode'" />
-              </button>
               <q-icon name="search" />
             </template>
           </DcQuasarFieldAdapter>

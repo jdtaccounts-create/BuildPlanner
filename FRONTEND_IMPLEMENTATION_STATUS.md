@@ -4,6 +4,27 @@
 > statut du package commun `STABLE` reste exclusivement dans DofusCompanionUI ;
 > son `IMPLEMENTATION_STATUS.md` ne contient ni notre roadmap ni nos COVERED.
 
+### Mini-chrome frameless — pilote local BuildPlanner, 24 septembre 2026
+
+**LOCAL PILOT / HUMAN VISUALLY ACCEPTED = YES** pour l'état courant, jugé assez
+abouti pour être conservé au checkpoint ; cette acceptation ne prétend pas à un
+design final ni à une identité pixel-perfect. Thème à gauche, minimiser/
+maximiser/fermer à droite, ancrage horizontal aux tangentes des panneaux
+latéraux et placement vertical dans leur bande extérieure vide. Largeur 3u,
+gaps 1u, barre fixe 2 px, sans mouvement au survol/focus ; le halo utilise les
+couleurs propres aux contrôles et la hiérarchie locale 3/9/20/36 px. Boutons
+sémantiques, toggle/persistance du thème existants, actions Tauri existantes,
+hitboxes limitées et wrapper non-interceptant ; aucun doublon du contrôle thème.
+
+Cette composition reste locale au pilote BuildPlanner : **pas de promotion
+COVERED/STABLE et pas d'extraction DofusCompanionUI dans ce mandat**. Elle fournit
+une base suffisamment explicite pour étudier ultérieurement une extraction
+partagée ; celle-ci devra définir séparément son API réutilisable et n'est pas
+présumée validée par l'acceptation visuelle locale. Le binding `uiGeometryStyle`
+sur le wrapper fournit les métriques géométriques UI projetées consommées par
+les pistes/gaps et ancrages ; le validateur les classe report-only comme un
+31e style dynamique non résolu, pas comme une recette matérielle locale.
+
 ### Hiérarchie des rayons — intégration du contrat commun, 24 septembre 2026
 
 BuildPlanner consomme le contrat publié par DofusCompanionUI
@@ -39,7 +60,7 @@ d'identité pixel-perfect avec des captures historiques.
 
 ## Preuves communes à toute occurrence déclarée
 
-### Search — retour thème historique pré-checkpoint, 18 septembre 2026
+### Search — retour thème historique précédant le mini-chrome, 18 septembre 2026
 
 **IMPLEMENTED ; HUMAN_VISUALLY_VALIDATED_FOR_CHECKPOINT = YES.**
 **THEME_BUTTON_CURRENT_STATE = HISTORICAL_VERSION_RESTORED_FOR_CHECKPOINT**.
@@ -51,7 +72,10 @@ DcAction a été refusé visuellement :
 retour exact au bouton natif/recettes historiques,30/40/60 et glyphe21/28/42,
 rayon999, même comportement. Exception locale transitoire autorisée pour ce
 checkpoint uniquement ; retrait lors du futur chrome commun (thème, contrôles
-fenêtre, drag frameless). Aucun contrat DS créé ni corrigé localement.
+fenêtre, drag frameless). Aucun contrat DS créé ni corrigé localement. Cet état
+historique a été supersédé le 24 septembre par le pilote mini-chrome décrit
+ci-dessus ; ses détails sont historiques et ne décrivent plus le placement
+actuel du contrôle thème.
 
 Validation humaine acquise : géométrie Search,27 catégories, tri-state et
 include/exclude, Niveau/Reset, suivi MAX, nouvelle famille d'icônes/noms DofusDB,

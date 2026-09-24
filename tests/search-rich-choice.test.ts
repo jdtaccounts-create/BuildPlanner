@@ -32,24 +32,15 @@ test('both actual Search empty-state templates depend on final results, never on
   }
 })
 
-test('Search theme temporarily restores the historical native button, geometry and existing toggle after human rejection', () => {
-  const action = app.match(/<button class="search-icon-button"[\s\S]*?<\/button>/)?.[0]
-  assert.ok(action)
-  assert.match(action, /type="button"/)
+test('the accepted frameless theme control reuses the existing toggle and is absent from Search', () => {
+  const themeControl = app.match(/<button[\s\S]*?data-frameless-chrome-control="theme"[\s\S]*?<\/button>/)?.[0]
+  assert.ok(themeControl)
+  assert.match(themeControl, /type="button"/)
+  assert.match(themeControl, /:aria-label="theme === 'dark' \? 'Passer en mode clair' : 'Passer en mode sombre'"/)
+  assert.match(themeControl, /@mousedown.prevent[\s\S]*?@click.stop="toggleTheme"/)
   assert.doesNotMatch(app, /search-theme-action/)
-  assert.match(action, /:aria-label="theme === 'dark' \? 'Passer en mode clair' : 'Passer en mode sombre'"/)
-  assert.match(action, /@mousedown.prevent @click.stop="toggleTheme"/)
-  assert.match(action, /<q-icon :name="theme === 'dark' \? 'light_mode' : 'dark_mode'"/)
-  const geometry = readFileSync(new URL('../src/compositions/buildGeometry.css', import.meta.url), 'utf8')
-  // Transitional, explicitly approved historical rendering, not a final DS contract.
-  const historical = [...css.matchAll(/\.search-icon-button\s*\{([^}]+)\}/g)]
-  assert.equal(historical.length, 2)
-  for (const [, rule] of historical) {
-    for (const declaration of ['appearance: none', 'width: 30px', 'height: 30px', 'min-width: 30px', 'min-height: 30px', 'padding: 0', 'display: inline-grid', 'place-items: center', 'border: 0', 'border-radius: 999px', 'background: transparent', 'color: var(--muted)', 'cursor: pointer']) assert.ok(rule!.includes(declaration), declaration)
-  }
-  assert.equal((css.match(/\.search-icon-button:hover\s*\{\s*color: var\(--text\);\s*background: var\(--button\);\s*\}/g) || []).length, 2)
-  assert.match(geometry, /\.app-shell \.build-search-row \.search-icon-button\s*\{\s*width: var\(--bp-geo-s30\); min-width: var\(--bp-geo-s30\);\s*height: var\(--bp-geo-s30\); min-height: var\(--bp-geo-s30\);/)
-  assert.match(geometry, /\.app-shell \.search-icon-button \.q-icon \{ font-size: var\(--bp-geo-s21\); \}/)
+  assert.doesNotMatch(app, /class="search-icon-button"[^>]*toggleTheme/)
+  assert.doesNotMatch(app, /<button[^>]*search-icon-button[^>]*Passer en mode/)
   const body = app.match(/function toggleTheme\(\): void \{([\s\S]*?)\n\}/)![1]!
   const theme = { value: 'dark' }, dataset = { theme: 'dark' }, writes: string[][] = []
   const toggle = new Function('theme', 'document', 'localStorage', body)
