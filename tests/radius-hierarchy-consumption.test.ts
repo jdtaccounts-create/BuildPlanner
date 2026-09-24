@@ -15,6 +15,17 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
   const app = read('src/App.vue')
   const helpers = read('src/adapters/ui/simpleTooltipGeometry.ts')
 
+  assert.doesNotMatch(appCss, /--(?:large-surface-border|large-surface-rim|large-surface-halo|chromatic-frame)\s*:/)
+  const buildPanelBase = appCss.match(/\.build-panel,\s*\.stats-panel\s*\{([^}]*)\}/)?.[1]
+  assert.ok(buildPanelBase)
+  assert.doesNotMatch(buildPanelBase, /\b(?:border|outline|box-shadow|background)(?:-[\w-]+)?\s*:/)
+  const portraitBase = appCss.match(/\.character-portrait\s*\{([^}]*)\}/)?.[1]
+  assert.ok(portraitBase)
+  assert.doesNotMatch(portraitBase, /\b(?:border|border-radius|outline|box-shadow|background)(?:-[\w-]+)?\s*:/)
+  const portraitRole = appCss.match(/\.app-shell \.character-portrait\[data-liquid-panel\]\s*\{([^}]*)\}/)?.[1]
+  assert.ok(portraitRole)
+  assert.doesNotMatch(portraitRole, /\b(?:border|outline|box-shadow|background)(?:-[\w-]+)?\s*:/)
+
   assert.match(appCss, /--dc-surface-radius:\s*var\(--dc-radius-envelope\)/)
   assert.match(appCss, /--dc-surface-radius:\s*var\(--dc-radius-internal\)/)
   assert.match(appCss, /\.app-shell \.character-portrait\[data-liquid-panel\]\s*\{\s*--dc-surface-radius:\s*var\(--dc-radius-internal\)/)
@@ -75,7 +86,7 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
     })
 
     const liquidPanelMaterial = await page.evaluate(() => {
-      const ids = ['stats', 'build', 'right-stats']
+      const ids = ['stats', 'build', 'right-stats', 'portrait']
       return Object.fromEntries(ids.map(id => {
         const style = getComputedStyle(document.getElementById(id)!)
         return [id, {
@@ -91,6 +102,7 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
       stats: { radius: '18px', borderColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none', background: 'rgba(0, 0, 0, 0)', backdropFilter: 'none' },
       build: { radius: '18px', borderColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none', background: 'rgba(0, 0, 0, 0)', backdropFilter: 'none' },
       'right-stats': { radius: '18px', borderColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none', background: 'rgba(0, 0, 0, 0)', backdropFilter: 'none' },
+      portrait: { radius: '10px', borderColor: 'rgba(0, 0, 0, 0)', boxShadow: 'none', background: 'rgba(0, 0, 0, 0)', backdropFilter: 'none' },
     })
 
     const tooltipRadius = await page.evaluate(() => {

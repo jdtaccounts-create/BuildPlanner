@@ -56,10 +56,6 @@
      pixel se lisait comme une seconde bordure, surtout sur l'arête haute. */
   --inner: 0 0 0 transparent;
   --focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
-  --chromatic-frame: -1px -1px 0 rgba(70, 170, 255, .42), 1px -1px 0 rgba(154, 86, 255, .32), 0 1px 0 rgba(255, 72, 96, .30);
-  --large-surface-border: rgba(255, 255, 255, .17);
-  --large-surface-rim: 0 0 0 transparent;
-  --large-surface-halo: -12px -10px 34px rgba(70, 170, 255, .34), 12px -10px 42px rgba(154, 86, 255, .24), 0 18px 60px rgba(255, 72, 96, .25), 0 18px 44px rgba(0, 0, 0, .34);
   --scroll-edge: 14px;
   --scrollbar-size: 14px;
   --scrollbar-thumb-inset: 4px;
@@ -116,10 +112,6 @@
   --inner: 0 0 0 transparent;
   --focus-ring: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
   --glass: blur(24px) saturate(1.12);
-  --chromatic-frame: -1px -1px 0 rgba(0, 122, 255, .50), 1px -1px 0 rgba(255, 86, 176, .38), 0 1px 0 rgba(255, 199, 64, .46);
-  --large-surface-border: rgba(17, 24, 39, .18);
-  --large-surface-rim: 0 0 0 transparent;
-  --large-surface-halo: -12px -10px 34px rgba(0, 122, 255, .28), 12px -10px 44px rgba(255, 86, 176, .22), 0 18px 62px rgba(255, 199, 64, .24), 0 18px 44px rgba(32, 42, 54, .17);
   color: var(--text);
   background: var(--window);
 }
@@ -2428,8 +2420,6 @@ input[type='number']::-webkit-outer-spin-button {
 .stats-panel {
   min-height: 0;
   overflow: hidden;
-  border-color: var(--large-surface-border);
-  box-shadow: var(--inner), var(--chromatic-frame), var(--large-surface-rim), var(--large-surface-halo);
 }
 
 .app-shell .build-panel,
@@ -5156,14 +5146,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   height: 100%;
   display: block;
-  border: 1px solid var(--stroke);
-  border-radius: 30px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 36%),
-    radial-gradient(circle at 50% 58%, rgba(255, 255, 255, .07), transparent 44%),
-    linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02));
-  box-shadow: var(--inner);
 }
 
 .portrait-game-backdrop {
@@ -6361,14 +6344,11 @@ input[type='number']::-webkit-outer-spin-button {
   align-self: start;
 }
 
-/* Le portrait est une vraie surface Liquid Glass, au même titre que les trois
-   grands panneaux. Son unique liseré vient donc du canvas partagé. Le décor
-   interne est reculé d'un pixel : il ne recouvre jamais ce liseré. */
+/* Le portrait reste une surface interne (10px) malgré son matériau Liquid.
+   Le contrat partagé fournit seul le rendu matériau ; le décor interne est
+   reculé d'un pixel pour ne jamais recouvrir le liseré du canvas partagé. */
 .app-shell .character-portrait[data-liquid-panel] {
   --dc-surface-radius: var(--dc-radius-internal);
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
 }
 
 .character-portrait[data-liquid-panel] .portrait-game-backdrop {
