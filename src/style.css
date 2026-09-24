@@ -2608,6 +2608,7 @@ input[type='number']::-webkit-outer-spin-button {
   .characteristic-allocation,
   .active-build-tags-panel
 ),
+.app-shell .build-right-panel .stat-board-group,
 .app-shell .build-right-panel > :is(.global-forgemagie-panel) {
   --dc-surface-radius: var(--dc-radius-internal);
 }
@@ -2627,6 +2628,10 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .app-shell .build-library-filters .build-library-filter-search.dc-frost-field--search {
+  --dc-surface-radius: var(--dc-radius-internal);
+}
+
+.app-shell .build-panel > .build-search-row .dc-frost-field--search {
   --dc-surface-radius: var(--dc-radius-internal);
 }
 
@@ -2938,6 +2943,11 @@ input[type='number']::-webkit-outer-spin-button {
   grid-row: 1;
   padding: 0;
   min-width: 0;
+}
+
+.app-shell .search-choice-workspace .search-choice-input-host .build-search-row .dc-frost-field--search,
+.app-shell .search-choice-workspace .search-choice-close {
+  --dc-surface-radius: var(--dc-radius-internal);
 }
 
 .search-choice-close {
@@ -6430,7 +6440,7 @@ input[type='number']::-webkit-outer-spin-button {
   /* Comme les grands panneaux, le bouton ne garde aucune couche CSS : son
      contour et sa matière viennent uniquement de la lentille WebGL. */
   border-color: transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--dc-radius-internal);
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;

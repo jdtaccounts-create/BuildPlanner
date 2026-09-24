@@ -17,7 +17,7 @@ test('simple tooltip migration consumes the installed public API and preserves t
   const lock = JSON.parse(read('package-lock.json'))
   const installed = JSON.parse(read('node_modules/.package-lock.json'))
   const resolved = lock.packages['node_modules/@dofus-companion/ui'].resolved
-  assert.match(resolved, /956068304c311321617bb3b6c4d0dc65f6ab3ef6$/)
+  assert.match(resolved, /eb33debc607a2907758468e81766e985cb5ecc0f$/)
   assert.equal(installed.packages['node_modules/@dofus-companion/ui'].resolved, resolved)
   assert.match(hostSource, /import \{ createDcTooltipGeometry \} from '@dofus-companion\/ui'/)
   assert.doesNotMatch(hostSource, /Math\.(?:round|ceil|floor)|@dofus-companion\/ui\/src/)

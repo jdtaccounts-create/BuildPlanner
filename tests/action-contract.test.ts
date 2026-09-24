@@ -115,7 +115,7 @@ test('the global destructive trigger uses the shared action semantic without cha
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
-  assert.match(app, /<DcQuasarActionAdapter destructive dense flat icon="delete_sweep" aria-label="Supprimer le build" tooltip="Supprimer le build" @click\.stop="toggleClearBuildMenu"/)
+  assert.match(app, /<DcQuasarActionAdapter destructive density="dense" flat icon="delete_sweep" aria-label="Supprimer le build" tooltip="Supprimer le build" @click\.stop="toggleClearBuildMenu"/)
   assert.doesNotMatch(app, /<q-btn class="clear-build-action frost-subpanel frost-action"[^>]+delete_sweep/)
   assert.doesNotMatch(legacyStyles, /\.clear-build-action/)
 })
@@ -152,7 +152,7 @@ test('Save keeps its BuildPlanner disabled condition and tooltip workflow', () =
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
 
   assert.match(app, /const saveActionDisabled = computed\(\(\) => Boolean\(activeSavedBuild\.value && !currentBuildIsDirty\.value\)\)/)
-  assert.match(app, /<DcQuasarActionAdapter dense flat icon="save" aria-label="Sauvegarder" :tooltip="saveActionDisabled \? 'Aucune modification à sauvegarder' : 'Sauvegarder'" :disable="saveActionDisabled"/)
+  assert.match(app, /<DcQuasarActionAdapter density="dense" flat icon="save" aria-label="Sauvegarder" :tooltip="saveActionDisabled \? 'Aucune modification à sauvegarder' : 'Sauvegarder'" :disable="saveActionDisabled"/)
   assert.match(app, /document\.addEventListener\('pointerdown', hideAppTooltip, true\)/)
   assert.match(app, /document\.addEventListener\('pointermove', showAppTooltip, true\)/)
   assert.doesNotMatch(app, /<DcQuasarActionAdapter[^>]+\btitle=/)

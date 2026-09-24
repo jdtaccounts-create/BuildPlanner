@@ -5,15 +5,24 @@
 
 ## Reprise immédiate
 
-- **Hiérarchie des rayons 18/10 — état intégré accepté visuellement dans Tauri,
+- **Hiérarchie des rayons 18/10 — corrections mécaniques et repin UI effectués,
   24 septembre 2026.** La régression temporaire de bordure/halo Liquid sur les
   trois grands panneaux venait de la spécificité d'un sélecteur local
   BuildPlanner, pas du repin DofusCompanionUI. La cascade de matière est
   restaurée et l'opt-in 18 px isolé ; bordure/ombre Liquid neutralisées et
-  hiérarchie 18/10 préservée. L'état intégré actuel est accepté, sans prétendre
-  à une identité pixel-perfect historique. Contrat consommé depuis
-  DofusCompanionUI `956068304c311321617bb3b6c4d0dc65f6ab3ef6` ; **le matériau
-  ne détermine pas le rayon**. Voir le [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
+  hiérarchie 18/10 préservée dans l'état de base accepté, sans prétendre à une
+  identité pixel-perfect historique. Contrat consommé depuis
+  DofusCompanionUI `eb33debc607a2907758468e81766e985cb5ecc0f` ; **le matériau
+  ne détermine pas le rayon**. Les six familles initialement signalées à 14 px
+  sont corrigées ; la recherche d'équipement au repos a également reçu le rôle
+  interne, comme son état overlay et la recherche Bibliothèque. Ces champs et
+  les autres surfaces corrigées calculent 10 px en sombre et clair ; Search
+  global reste NON COVERED. Le 24 septembre, l'humain a inspecté l'état Tauri
+  après la remédiation complète et accepte le rendu courant, bien que le nouveau
+  langage de rayons lui paraisse encore inhabituel ; aucun défaut visuel
+  nécessitant une correction n'a été relevé. Cette acceptation ne prétend pas à
+  la perfection esthétique.
+  Voir le [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
 - **Mini-chrome frameless — pilote local BuildPlanner accepté visuellement le
   24 septembre 2026 comme assez abouti pour être conservé au checkpoint.** Thème
   à gauche, commandes fenêtre à droite, dans la bande supérieure extérieure
@@ -23,10 +32,9 @@
 
 ### NEXT — ordre acté
 
-1. **Terminer et checkpoint le mini-chrome frameless pilote local BuildPlanner.**
-   L'état courant est visuellement accepté pour ce checkpoint ; validation
-   technique/gate et autorisation Git restent distincts. L'extraction éventuelle
-   dans DofusCompanionUI est différée à un mandat séparé.
+1. **Décider du checkpoint Git du repin et de la recertification des rayons
+   18/10 après le gate final.** Cette passe n'autorise aucun staging, commit ou
+   push.
 2. **Puis fermer les dettes de conformité Search restantes**, dans cet ordre de
    travail : décision produit/capacité numérique ; fermeture Escape des
    tooltips ; focus-visible partagé de `DcCompactControl` ; contrat partagé de

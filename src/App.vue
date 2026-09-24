@@ -5735,10 +5735,10 @@ onBeforeUnmount(() => {
               </DcCompactControl>
             </DcCompactRack>
             <div class="build-header-actions dc-geometry-context" :style="uiGeometryStyle">
-              <DcQuasarActionAdapter dense flat icon="folder_open" aria-label="Bibliothèque" tooltip="Bibliothèque" @click.stop="buildLibraryOpen = true" />
-              <DcQuasarActionAdapter dense flat icon="ios_share" aria-label="Exporter le build" tooltip="Exporter" @click.stop="copyCurrentBuildShare" />
-              <DcQuasarActionAdapter dense flat icon="save" aria-label="Sauvegarder" :tooltip="saveActionDisabled ? 'Aucune modification à sauvegarder' : 'Sauvegarder'" :disable="saveActionDisabled" @click.stop="requestSaveCurrentBuild" />
-              <DcQuasarActionAdapter destructive dense flat icon="delete_sweep" aria-label="Supprimer le build" tooltip="Supprimer le build" @click.stop="toggleClearBuildMenu" />
+              <DcQuasarActionAdapter density="dense" flat icon="folder_open" aria-label="Bibliothèque" tooltip="Bibliothèque" @click.stop="buildLibraryOpen = true" />
+              <DcQuasarActionAdapter density="dense" flat icon="ios_share" aria-label="Exporter le build" tooltip="Exporter" @click.stop="copyCurrentBuildShare" />
+              <DcQuasarActionAdapter density="dense" flat icon="save" aria-label="Sauvegarder" :tooltip="saveActionDisabled ? 'Aucune modification à sauvegarder' : 'Sauvegarder'" :disable="saveActionDisabled" @click.stop="requestSaveCurrentBuild" />
+              <DcQuasarActionAdapter destructive density="dense" flat icon="delete_sweep" aria-label="Supprimer le build" tooltip="Supprimer le build" @click.stop="toggleClearBuildMenu" />
             </div>
           </div>
           <div ref="buildGeometryHeader" class="character-header" aria-label="Informations du personnage">

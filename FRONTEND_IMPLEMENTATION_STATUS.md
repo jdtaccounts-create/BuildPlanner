@@ -28,7 +28,7 @@ les pistes/gaps et ancrages ; le validateur les classe report-only comme un
 ### Hiérarchie des rayons — intégration du contrat commun, 24 septembre 2026
 
 BuildPlanner consomme le contrat publié par DofusCompanionUI
-`956068304c311321617bb3b6c4d0dc65f6ab3ef6` :
+`eb33debc607a2907758468e81766e985cb5ecc0f` :
 `--dc-radius-envelope` = 18 px pour les enveloppes indépendantes de niveau 1 ;
 `--dc-radius-internal` = 10 px pour les surfaces secondaires internes et les
 contrôles compacts. Le matériau ne détermine pas le rôle. Les coques locales
@@ -45,9 +45,17 @@ bibliothèque, rack de classes, actions de menus et champ de recherche de
 bibliothèque (10 px). Les consommateurs hors de ce périmètre gardent leurs
 fallbacks historiques ; `--dc-radius-action` 14 px reste une compatibilité
 legacy et n'est pas utilisé comme rôle par ce périmètre. Cette intégration ne
-promeut pas Search global au statut COVERED.
+promeut pas Search global au statut COVERED. La recertification complète a
+révélé six familles de consommateurs conformisés restées à 14 px ; elles sont
+maintenant corrigées vers le rôle interne : groupes Dommages/Résistances, quatre actions
+d'en-tête Build, champ Search, fermeture Search et action d'aperçu des dégâts.
+La vérification de leurs styles calculés couvre sombre et clair ; Search global
+reste NON COVERED. Le champ d'équipement au repos, découvert ensuite à 14 px,
+reçoit aussi l'opt-in interne ; la recherche Bibliothèque conserve son opt-in.
+Ces champs résolvent à 10 px dans les deux thèmes.
 
-**État intégré validé visuellement par l'humain dans Tauri — 24 septembre 2026.**
+**État intégré après recertification — validé visuellement par l'humain dans
+Tauri le 24 septembre 2026.**
 La régression temporaire de matière sur les trois grands panneaux Liquid est
 résolue. Sa cause était la spécificité accrue d'un sélecteur local BuildPlanner,
 qui faisait gagner les anciennes déclarations locales de bordure et d'ombre à
@@ -55,8 +63,10 @@ la neutralisation Liquid ; ce n'était pas une régression de matériau ou de
 défaut dans le repin DofusCompanionUI. Les règles de style ont retrouvé leur
 cascade compatible, tandis que l'opt-in du rôle d'enveloppe 18 px est isolé.
 Les panneaux retrouvent leur bordure et leur ombre neutralisées ; la hiérarchie
-18/10 reste active. L'humain accepte l'état intégré actuel, sans prétention
-d'identité pixel-perfect avec des captures historiques.
+18/10 reste active. L'humain accepte le rendu courant comme pouvant être
+conservé ; le nouveau langage de rayons lui paraît encore inhabituel, sans
+défaut nécessitant une correction et sans prétention de perfection esthétique
+ni d'identité pixel-perfect avec des captures historiques.
 
 ## Preuves communes à toute occurrence déclarée
 
