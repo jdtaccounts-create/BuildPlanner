@@ -28,7 +28,7 @@ les pistes/gaps et ancrages ; le validateur les classe report-only comme un
 ### Hiérarchie des rayons — intégration du contrat commun, 24 septembre 2026
 
 BuildPlanner consomme le contrat publié par DofusCompanionUI
-`eb33debc607a2907758468e81766e985cb5ecc0f` :
+`70cb73a9442bc89ba3d41a712e0cc0e2dc04c5cd` :
 `--dc-radius-envelope` = 18 px pour les enveloppes indépendantes de niveau 1 ;
 `--dc-radius-internal` = 10 px pour les surfaces secondaires internes et les
 contrôles compacts. Le matériau ne détermine pas le rôle. Les coques locales
@@ -94,11 +94,18 @@ L'état vide corrigé, la fixture SC1/SC2 et le nettoyage hors thème sont conse
 Seules les assertions de migration thème refusée et de suppression de son CSS
 sont remplacées ; les autres tests/contrats restent actifs.
 
-**Dettes communes reportées explicitement, non bloquantes pour ce checkpoint :**
-focus-visible insuffisant de DcCompactControl (27 catégories, Niveau, Reset),
-hover/interactivité de DcTooltip. Elles préexistent dans UI et seront traitées
-dans un chantier UI distinct ; aucun workaround Search. Capacité numérique et
-tooltip Échap restent ouverts. **SEARCH_GLOBAL_COMPOSITION = PARTIAL ;
+**État des corrections mécaniques Search au 25 septembre 2026 :** minima de
+caractéristiques bornés en entiers à ±4 000 (Hunter et Niveau inchangés),
+survol/persistance de tooltip passive et fermeture Échap avec suppression de
+réouverture jusqu'à sortie/rentrée, et focus-visible partagé de DcCompactControl
+résolus techniquement. Le focus partagé a été vérifié sur les consumers BuildPlanner
+réels (catégorie, Niveau, Reset), en thèmes sombre/clair et états neutre/sélectionné ;
+outline Focus externe 1 px + offset 1 px, sans déplacement, aucun workaround local.
+Le 25 septembre 2026, l’humain a inspecté dans Tauri Level et « Réinitialiser »
+après la correction du clipping de l’outline externe : celui-ci est entièrement
+visible et le rendu est accepté pour cette correction limitée, sans certification
+visuelle globale de Search.
+**SEARCH_GLOBAL_COMPOSITION = PARTIAL ;
 Search global = NON COVERED** ; pas de nouvelle promotion par cette validation.
 [Preuves et résultats de la passe](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search--retour-thème-historique-pré-checkpoint-18-septembre-2026).
 
@@ -821,7 +828,7 @@ chantier global labels et dix rôles indéterminés toujours ouverts.
 
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
-| Search global / choix / filtres, hors Search Item Card certifiée | NON COVERED | SEARCH_GLOBAL_COMPOSITION = PARTIAL. Géométrie,27 catégories tri-state, Niveau/Reset/suivi MAX et icônes implémentés et validés humainement ; ancien panneau avancé supprimé. Capacité numérique, Échap et parser/PA-Wabbit ouverts ; focus DcCompactControl et hover DcTooltip reportés explicitement sans bloquer ce checkpoint. Thème historique transitoire, futur chrome commun distinct ; NEXT dans PROJECT_STATE. |
+| Search global / choix / filtres, hors Search Item Card certifiée | NON COVERED | SEARCH_GLOBAL_COMPOSITION = PARTIAL. Géométrie, 27 catégories tri-state, Niveau/Reset/suivi MAX et icônes restent implémentés/validés humainement ; ancien panneau avancé supprimé. Au 25 septembre 2026, minima de caractéristiques bornés en entiers à ±4 000 sur toutes les mutations prises en charge ; le contrôle est un bouton sans saisie texte/paste. Hunter `effect:795` et Niveau restent distincts. `−4 000` tient dans la piste Compact actuelle sans élargissement. L'hôte de tooltips passives conserve le survol/focus du déclencheur et le survol de surface ; Échap ferme et supprime la réouverture jusqu'à sortie/rentrée. Focus partagé DcCompactControl vérifié techniquement dans les consumers réels (catégorie, Niveau, Reset), sombre/clair × neutre/sélectionné, sans workaround local. Validation humaine Tauri le 25 septembre limitée à Level/Réinitialiser après correction du clipping de leur outline externe ; visibilité complète et rendu accepté, sans certification visuelle globale ni promotion Search. PA/Wabbit et certification finale restent ouverts ; voir le NEXT dans PROJECT_STATE. Thème historique transitoire, futur chrome commun distinct. |
 | Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après les filtres, sans solution UI prédéfinie. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |
 

@@ -52,7 +52,8 @@ import SearchTypeFilters from './components/SearchTypeFilters.vue'
 import { readUiReferencePixels, useBuildGeometry } from './compositions/useBuildGeometry'
 import { cycleSearchTypeFilter, geometryQuickFilterColumns, matchesSearchTypeFilter, quickTypeFilters, searchTypeFilterState } from './compositions/searchQuickFilters'
 import { fullSearchLevelRange, clampSearchLevelRange, stepSearchLevelRange, matchesSearchLevelRange, type SearchLevelBound } from './compositions/searchLevelRange'
-import { clickCharacteristicFilter, wheelCharacteristicFilter, type CharacteristicFilterState } from './compositions/characteristicFieldButton'
+import { clickCharacteristicFilter, normalizeCharacteristicFilterState, wheelCharacteristicFilter, type CharacteristicFilterState } from './compositions/characteristicFieldButton'
+import { AppTooltipInteraction } from './compositions/appTooltipInteraction'
 import { searchWeaponInformation, searchNeedsConditionExpression, searchStatSemantics, type SearchRichChoice } from './compositions/searchRichChoice'
 import { searchWeaponEffect, searchWeaponIconFile } from './compositions/searchWeaponEffect'
 import { STAT_ICON_FILES, localStatIconUrl, standardStatIconUrl } from './compositions/statIcons'
@@ -187,6 +188,9 @@ const installingAppUpdate = ref(false)
 const appUpdateProgress = ref('')
 const appTooltip = ref<{ text: string; iconUrl: string; x: number; y: number; canonical?: boolean } | null>(null)
 const appTooltipTarget = ref<HTMLElement | null>(null)
+const appTooltipInteraction = new AppTooltipInteraction((target) => {
+  if (appTooltipTarget.value === target) hideAppTooltip()
+})
 let simpleTooltipGeometry: ReturnType<typeof startSimpleTooltipGeometry> | undefined
 const characterCanvas = ref<HTMLCanvasElement | null>(null)
 const characterLayout = ref<HTMLElement | null>(null)
@@ -4572,6 +4576,10 @@ function toggleSavedBuildMenu(entry: SavedBuild, event: Event): void {
 
 function closeContextualMenuOnEscape(event: KeyboardEvent): void {
   if (event.key !== 'Escape') return
+  if (appTooltipTarget.value) {
+    appTooltipInteraction.dismissWithEscape(appTooltipTarget.value)
+    hideAppTooltip(undefined, true)
+  }
   if (allocationQuickActionsOpen.value) {
     closeAllocationQuickActions()
     return
@@ -4879,7 +4887,9 @@ function cycleItemSearchTypeFilter(typeKey: string): void {
 function characteristicFilterState(key: string): CharacteristicFilterState {
   if (itemSearchExcludedStatKeys.value.includes(key)) return { kind: 'excluded', value: null }
   const value = itemSearchStatMinimums.value[key]
-  return value === undefined ? { kind: 'neutral', value: null } : { kind: 'numeric', value }
+  if (value === undefined) return { kind: 'neutral', value: null }
+  const state: CharacteristicFilterState = { kind: 'numeric', value }
+  return key === 'effect:795' ? state : normalizeCharacteristicFilterState(state)
 }
 
 function resetSearchLevelRange(): void {
@@ -4905,6 +4915,7 @@ function resetSearchFilters(): void {
 }
 
 function applyCharacteristicFilterState(key: string, state: CharacteristicFilterState): void {
+  if (key !== 'effect:795') state = normalizeCharacteristicFilterState(state)
   itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter(entry => entry !== key)
   if (state.kind === 'numeric') {
     itemSearchStatMinimums.value = { ...itemSearchStatMinimums.value, [key]: state.value }
@@ -4920,7 +4931,7 @@ function clickCharacteristicField(key: string): void {
 }
 
 function wheelCharacteristicField(key: string, event: WheelEvent): void {
-  applyCharacteristicFilterState(key, wheelCharacteristicFilter(characteristicFilterState(key), acceleratedWheelStep(event)))
+  applyCharacteristicFilterState(key, wheelCharacteristicFilter(characteristicFilterState(key), acceleratedWheelStep(event), key !== 'effect:795'))
 }
 
 function clearItemSearchStatMinimum(key: string): void {
@@ -5127,7 +5138,31 @@ function tooltipTarget(target: EventTarget | null): HTMLElement | null {
 function showAppTooltip(event: MouseEvent | FocusEvent): void {
   const target = tooltipTarget(event.target)
   if (!target) return
+  const modality = event.type === 'focusin' ? 'focus' : 'pointer'
+  if (!appTooltipInteraction.enterAnchor(target, modality)) return
   showTooltipForTarget(target)
+}
+
+function handleAppTooltipPointerOut(event: PointerEvent): void {
+  const target = tooltipTarget(event.target)
+  if (!target || target !== appTooltipTarget.value) return
+  const related = event.relatedTarget
+  appTooltipInteraction.leaveAnchor(target, 'pointer', related instanceof Node && target.contains(related))
+}
+
+function handleAppTooltipFocusOut(event: FocusEvent): void {
+  const target = tooltipTarget(event.target)
+  if (!target || target !== appTooltipTarget.value) return
+  const related = event.relatedTarget
+  appTooltipInteraction.leaveAnchor(target, 'focus', related instanceof Node && target.contains(related))
+}
+
+function handleAppTooltipPointerEnter(): void {
+  appTooltipInteraction.enterSurface(appTooltipTarget.value)
+}
+
+function handleAppTooltipPointerLeave(): void {
+  appTooltipInteraction.leaveSurface(appTooltipTarget.value)
 }
 
 function showTooltipForTarget(target: HTMLElement): void {
@@ -5191,10 +5226,11 @@ function showTooltipForTarget(target: HTMLElement): void {
   })
 }
 
-function hideAppTooltip(event?: MouseEvent | FocusEvent): void {
+function hideAppTooltip(event?: MouseEvent | FocusEvent, preserveEscapeSuppression = false): void {
   const target = tooltipTarget(event?.target || null)
   const related = event?.relatedTarget
   if (target && related instanceof Node && target.contains(related)) return
+  if (!preserveEscapeSuppression) appTooltipInteraction.reset()
   simpleTooltipGeometry?.destroy()
   simpleTooltipGeometry = undefined
   appTooltipTarget.value = null
@@ -5210,9 +5246,9 @@ onMounted(async () => {
   document.addEventListener('pointerover', showAppTooltip, true)
   document.addEventListener('pointermove', showAppTooltip, true)
   document.addEventListener('pointerdown', hideAppTooltip, true)
-  document.addEventListener('pointerout', hideAppTooltip, true)
+  document.addEventListener('pointerout', handleAppTooltipPointerOut, true)
   document.addEventListener('focusin', showAppTooltip, true)
-  document.addEventListener('focusout', hideAppTooltip, true)
+  document.addEventListener('focusout', handleAppTooltipFocusOut, true)
   document.addEventListener('keydown', closeContextualMenuOnEscape)
   void document.fonts?.ready.then(() => { conditionIssueMeasurementRevision.value += 1 })
 
@@ -5278,9 +5314,9 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerover', showAppTooltip, true)
   document.removeEventListener('pointermove', showAppTooltip, true)
   document.removeEventListener('pointerdown', hideAppTooltip, true)
-  document.removeEventListener('pointerout', hideAppTooltip, true)
+  document.removeEventListener('pointerout', handleAppTooltipPointerOut, true)
   document.removeEventListener('focusin', showAppTooltip, true)
-  document.removeEventListener('focusout', hideAppTooltip, true)
+  document.removeEventListener('focusout', handleAppTooltipFocusOut, true)
   document.removeEventListener('keydown', closeContextualMenuOnEscape)
   cachedImageUrls.value.forEach((url) => URL.revokeObjectURL(url))
   cachedStatIconUrls.value.forEach((url) => URL.revokeObjectURL(url))
@@ -6876,6 +6912,8 @@ onBeforeUnmount(() => {
     class="app-global-tooltip"
     :class="{ 'frost-tooltip': appTooltip.text.includes('\n'), 'is-rich': appTooltip.text.includes('\n') }"
     role="tooltip"
+    @pointerenter="handleAppTooltipPointerEnter"
+    @pointerleave="handleAppTooltipPointerLeave"
     :style="appTooltip.canonical
       ? (appTooltipTarget && usesEnvelopeRadiusTooltip(appTooltipTarget) ? { '--dc-surface-radius': 'var(--dc-radius-envelope)' } : undefined)
       : { left: `${appTooltip.x}px`, top: `${appTooltip.y}px` }"

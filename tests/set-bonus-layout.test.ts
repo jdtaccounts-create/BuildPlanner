@@ -223,8 +223,8 @@ test('Bonus hosts reserve the canonical panel inset outside the scroll while the
   const stageMarkup = sourceRegion(app, '<div class="character-stage">', '      </section>\n\n      <aside class="stats-panel')
   const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
 
-  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#eb33debc607a2907758468e81766e985cb5ecc0f"/)
-  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#eb33debc607a2907758468e81766e985cb5ecc0f"/)
+  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#70cb73a9442bc89ba3d41a712e0cc0e2dc04c5cd"/)
+  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#70cb73a9442bc89ba3d41a712e0cc0e2dc04c5cd"/)
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|:edge-depth|:max-blur|:edge-fade-depth/)
   assert.match(app, /<div class="set-bonus-host left dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
   assert.match(app, /<div class="set-bonus-host right dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)

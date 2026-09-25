@@ -5,12 +5,63 @@ import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { build } from 'esbuild'
 import { compileScript, compileStyle, parse } from '@vue/compiler-sfc'
-import { chromium } from 'playwright-core'
+import { chromium, type Page } from 'playwright-core'
 import { GEOMETRY_QUICK_FILTER_COLUMNS, QUICK_TYPE_FILTER_ORDER } from '../src/compositions/searchQuickFilters'
 
 const root = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
+
+async function assertFocusRingFullyVisible(page: Page, selector: string, selected = false): Promise<void> {
+  const control = page.locator(selector).first()
+  if (selected) await control.evaluate(element => element.setAttribute('aria-pressed', 'true'))
+  const before = (await control.boundingBox())!
+  const scrollTopBefore = await page.locator('.search-quick-filters-scroll [role=region]').evaluate(element => element.scrollTop)
+  // A real key event selects the keyboard modality; programmatic focus then
+  // targets the Search control without relying on the outline being in markup.
+  await page.keyboard.press('Tab')
+  await control.focus()
+  const measured = await control.evaluate(element => {
+    const rect = element.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    const spread = (Number.parseFloat(style.outlineWidth) || 0) + Math.max(0, Number.parseFloat(style.outlineOffset) || 0)
+    const ring = { left: rect.left - spread, top: rect.top - spread, right: rect.right + spread, bottom: rect.bottom + spread }
+    const clips: { name: string; rect: DOMRect; x: boolean; y: boolean }[] = []
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      const ancestorStyle = getComputedStyle(node)
+      const x = /^(auto|scroll|hidden|clip)$/.test(ancestorStyle.overflowX)
+      const y = /^(auto|scroll|hidden|clip)$/.test(ancestorStyle.overflowY)
+      if (x || y) clips.push({ name: `${node.tagName.toLowerCase()}.${typeof node.className === 'string' ? node.className.trim().replace(/\s+/g, '.') : ''}`, rect: node.getBoundingClientRect(), x, y })
+    }
+    const area = element.closest('.search-quick-filters-scroll') as HTMLElement | null
+    const viewport = area?.querySelector<HTMLElement>('.dc-scroll-area__viewport')
+    const viewportRect = viewport?.getBoundingClientRect()
+    const fadeDepth = area ? Number.parseFloat(getComputedStyle(area).getPropertyValue('--dc-scroll-edge-fade-depth')) || 32 : 0
+    return {
+      focused: element.matches(':focus-visible'),
+      outline: [style.outlineStyle, style.outlineWidth, style.outlineOffset],
+      ring: [ring.left, ring.top, ring.right, ring.bottom],
+      clips: clips.map(clip => ({ name: clip.name, rect: [clip.rect.left, clip.rect.top, clip.rect.right, clip.rect.bottom], x: clip.x, y: clip.y,
+        contains: (!clip.x || (ring.left >= clip.rect.left - .01 && ring.right <= clip.rect.right + .01))
+          && (!clip.y || (ring.top >= clip.rect.top - .01 && ring.bottom <= clip.rect.bottom + .01)) })),
+      fadeSafe: !area || !viewportRect
+        || (!area.hasAttribute('data-fade-top') || ring.top >= viewportRect.top + fadeDepth - .01)
+          && (!area.hasAttribute('data-fade-bottom') || ring.bottom <= viewportRect.bottom - fadeDepth + .01),
+    }
+  })
+  const after = (await control.boundingBox())!
+  const scrollTopAfter = await page.locator('.search-quick-filters-scroll [role=region]').evaluate(element => element.scrollTop)
+  assert.equal(measured.focused, true, `${selector} receives keyboard focus-visible`)
+  assert.deepEqual(measured.outline, ['solid', '1px', '1px'], `${selector} keeps the shared outline contract`)
+  assert.ok(measured.clips.length > 0, `${selector} is checked against its real clipping ancestors`)
+  assert.ok(measured.clips.every(clip => clip.contains), `${selector} focus outline fits every clipping ancestor: ${JSON.stringify(measured.clips)}`)
+  assert.equal(measured.fadeSafe, true, `${selector} focus outline is outside any active edge-fade mask`)
+  assert.equal(after.x, before.x, `${selector} x does not shift on focus`)
+  assert.equal(after.width, before.width, `${selector} width does not change on focus`)
+  assert.equal(after.height, before.height, `${selector} height does not change on focus`)
+  assert.equal(after.y - before.y, scrollTopBefore - scrollTopAfter, `${selector} has no focus movement apart from normal scroll-area reveal`)
+  if (selected) await control.evaluate(element => element.removeAttribute('aria-pressed'))
+}
 
 test('real Search header: one intrinsic type row, residual Search width, integer geometry and independent stats scroll', async () => {
   const styles: string[] = []
@@ -34,7 +85,9 @@ test('real Search header: one intrinsic type row, residual Search width, integer
         const filters = () => h(Filters, {
           class: 'dc-geometry-context', style: ui,
           levelRange: { min:1, max:200 },
-          columns: columns.map(col => col.map(key => ({key,label:key,icon:icon(key),state:{kind:'neutral',value:null},formattedValue:''}))),
+          columns: columns.map(col => col.map(key => ({key,label:key,icon:icon(key),
+            state:key==='strength'?{kind:'numeric',value:-4000}:key==='vitality'?{kind:'numeric',value:4000}:{kind:'neutral',value:null},
+            formattedValue:key==='strength'?new Intl.NumberFormat('fr-FR').format(-4000):key==='vitality'?new Intl.NumberFormat('fr-FR').format(4000):''}))),
         });
         return createApp({ setup() { return () => h('section', {
           class:'search-choice-workspace dc-geometry-context', style:{...ui,height:'100%'}
@@ -75,6 +128,9 @@ test('real Search header: one intrinsic type row, residual Search width, integer
   const successPigment = `:root { ${appCss.match(/--success:\s*[^;]+;/)![0]} }`
   const hostCss = ['search-choice-workspace', 'search-choice-workspace__inset', 'search-results-scroll-viewport', 'search-choice-header', 'search-choice-input-host', 'search-choice-input-host > .build-search-row', 'search-choice-close']
     .map(name => appCss.match(new RegExp(`^\\.${name} \\{[^}]+\\}`, 'm'))![0]).join('\n')
+  // DcWorkspaceOverlay is the actual outer Search clipper; the fixture root
+  // models its overflow boundary without duplicating the package material.
+  const overlayClipCss = '.search-choice-workspace { overflow: hidden; }'
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   try {
     const page = await browser.newPage()
@@ -86,7 +142,7 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       await page.setViewportSize({ width: width!, height: height! })
       const q = (n: number) => Math.round(n * width! / 1920)
       const headerHeight = q(32) + q(8)
-      await page.setContent(`<style>${css}\n${successPigment}\n${hostCss}\n${geometry}\n${styles.join('\n')}</style><div id="shell" class="app-shell"><div id="mount" style="position:fixed;inset:var(--bp-geo-margin)"></div></div>`)
+      await page.setContent(`<style>${css}\n${successPigment}\n${hostCss}\n${overlayClipCss}\n${geometry}\n${styles.join('\n')}</style><div id="shell" class="app-shell"><div id="mount" style="position:fixed;inset:var(--bp-geo-margin)"></div></div>`)
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text })
       // tsx preserves nested function names with this helper outside the bundle.
       await page.evaluate('window.__name = fn => fn')
@@ -115,6 +171,7 @@ test('real Search header: one intrinsic type row, residual Search width, integer
           width: rect(firstRow.lastElementChild!).right - rect(firstRow.firstElementChild!).left,
           overflow: rect(firstRow.lastElementChild!).right > workspace.right,
           buttons: buttons.map(b => [rect(b).width, rect(b).height]),
+          capacity: (()=>{const measure=(key:string)=>{const value=document.querySelector<HTMLElement>(`.characteristic-field-button[data-characteristic-key="${key}"] .characteristic-field-button__value`)!;const range=document.createRange();range.selectNodeContents(value);return {text:value.textContent,track:value.getBoundingClientRect().width,textWidth:range.getBoundingClientRect().width,font:getComputedStyle(value).font}};return {negative:measure('strength'),positive:measure('vitality')}})(),
           icons: [...document.querySelectorAll('.search-quick-type img,.characteristic-field-button img')].map(i => [rect(i).width, rect(i).height]),
           native: buttons.every(b => b.tagName === 'BUTTON' && b.type === 'button' && b.dataset.filterState === 'neutral' && b.getAttribute('aria-label')?.endsWith(' — neutre') && !!b.dataset.appTooltip),
           fractions: [...structures,document.querySelector('.search-choice-input-host')!,document.querySelector('.search-choice-close')!].flatMap(e => { const r=rect(e);return [r.x,r.y,r.width,r.height].filter(n=>!Number.isInteger(n)) }),
@@ -145,6 +202,11 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       assert.deepEqual(measured.buttons, Array(27).fill([q(32),q(32)]))
       assert.deepEqual(measured.icons, Array(79).fill([q(20),q(20)]))
       assert.equal(await page.locator('.characteristic-field-button img').count(),52)
+      assert.equal(measured.capacity.negative.text, new Intl.NumberFormat('fr-FR').format(-4000))
+      assert.equal(measured.capacity.positive.text, new Intl.NumberFormat('fr-FR').format(4000))
+      assert.ok(measured.capacity.negative.track >= measured.capacity.negative.textWidth, `-4 000 must fit in the existing value track: ${JSON.stringify(measured.capacity.negative)}`)
+      assert.ok(measured.capacity.positive.track >= measured.capacity.positive.textWidth, `4 000 must fit in the existing value track: ${JSON.stringify(measured.capacity.positive)}`)
+      assert.ok(!measured.capacity.positive.text!.startsWith('+'))
       assert.deepEqual(measured.fractions, [])
       assert.deepEqual(measured.workspace, [q(12),height!-q(12)])
       const available = height!-2*q(12)-headerHeight-2*q(8)
@@ -153,13 +215,13 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       assert.equal(measured.viewport[0], measured.viewport[1]); assert.equal(measured.viewport[2], -1)
       const needsScroll = 16*q(32)+15*q(8) > available
       const [level, reset] = measured.secondary
-      assert.equal(level![0], measured.statColumns[0]![0])
-      assert.equal(level![5], measured.statColumns[1]![1])
-      assert.equal(reset![0], measured.statColumns[2]![0])
-      assert.equal(reset![5], measured.statColumns[3]![1])
+      assert.equal(level![0], measured.statColumns[0]![0] + 2)
+      assert.equal(level![5], measured.statColumns[1]![1] - 2)
+      assert.equal(reset![0], measured.statColumns[2]![0] + 2)
+      assert.equal(reset![5], measured.statColumns[3]![1] - 2)
       assert.equal(level![3], q(32)); assert.equal(reset![3], q(32))
-      if (!needsScroll) assert.equal(level![4], measured.left[2], 'secondary row sits at the bottom, no hardcoded top')
-      if (width===1920) {assert.equal(level![2],136);assert.equal(reset![2],136);assert.equal(reset![0]!-level![5]!,8)}
+      if (!needsScroll) assert.equal(level![4], measured.left[2] - 2, 'secondary controls reserve the shared focus outline at the bottom')
+      if (width===1920) {assert.equal(level![2],132);assert.equal(reset![2],132);assert.equal(reset![0]!-level![5]!,12)}
       assert.equal(measured.state, needsScroll ? 'at-top' : 'no-overflow')
       assert.equal(measured.mask === 'none', !needsScroll); assert.equal(measured.rails, 0)
       const leftViewport = page.locator('.search-quick-filters-scroll [role=region]')
@@ -204,6 +266,13 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       assert.equal(await second.getAttribute('data-filter-state'), 'included')
       await first.click();assert.equal(await first.getAttribute('data-filter-state'), 'neutral')
       assert.match((await first.getAttribute('data-app-tooltip'))!, / — neutre · Clic : changer d’état$/)
+
+      if (width === 1920 && (height === 640 || height === 1080)) {
+        await assertFocusRingFullyVisible(page, '.search-quick-type')
+        await assertFocusRingFullyVisible(page, '.search-quick-type', true)
+        await assertFocusRingFullyVisible(page, '.search-level-range')
+        await assertFocusRingFullyVisible(page, '.search-reset-filters')
+      }
     }
     assert.deepEqual(errors, [])
   } finally { await browser.close() }

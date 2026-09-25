@@ -55,6 +55,11 @@ defineEmits<{
 /* Canonical tracks alternate actual columns and remainder-aware gap tracks. */
 .search-secondary-filters > :first-child { grid-column: 1 / 4; }
 .search-secondary-filters > :last-child { grid-column: 5 / 8; }
+.search-secondary-filters > :is(.search-level-range, .search-reset-filters) {
+  /* Keep the shared 1px outline + 1px offset inside the clipping scrollport. */
+  width: auto;
+  margin: 0 2px 2px;
+}
 .search-reset-filters {
   min-width: 0;
   width: 100%;

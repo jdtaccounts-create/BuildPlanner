@@ -1,6 +1,6 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 24 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 25 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
@@ -29,18 +29,35 @@
   ancrée aux tangentes des panneaux latéraux. C'est une implémentation pilote
   locale, pas un contrat partagé ni une clôture du design final. Voir le
   [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
+- **Search — corrections mécaniques restantes, 25 septembre 2026.** Les minima
+  des caractéristiques sont entiers et bornés à ±4 000 ; toutes les mutations
+  actuellement prises en charge passent par cette normalisation. Le contrôle
+  est un bouton, sans édition clavier/paste ; Hunter `effect:795` et Niveau
+  conservent leur comportement distinct. Le rendu fr-FR `−4 000`
+  tient dans la piste compacte actuelle sans changement de largeur. L'hôte
+  d'infobulle passive conserve l'ouverture pendant le survol/focus du déclencheur
+  ou le survol de la surface, et Échap ferme sans réouverture avant une vraie
+  sortie puis rentrée. Interactions et capacité ciblées passent en Playwright
+  isolé. Le focus-visible partagé est corrigé dans DofusCompanionUI
+  `70cb73a9442bc89ba3d41a712e0cc0e2dc04c5cd` et vérifié sur les consumers
+  Search réels (catégorie, Niveau, Reset), en sombre/clair et neutre/sélectionné,
+  sans workaround local ni déplacement géométrique. Sur cette base, la capacité
+  numérique, les tooltips passives/Échap et le focus partagé sont résolus
+  techniquement. Le 25 septembre 2026, l’humain a inspecté dans Tauri Level et
+  « Réinitialiser » après la correction du clipping de l’outline externe ; il est
+  désormais entièrement visible et le rendu est accepté pour cette correction
+  limitée. Ce n’est pas une certification visuelle globale. Search global reste
+  NON COVERED ; PA/Wabbit et certification finale demeurent ouverts. Voir le
+  [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
 
 ### NEXT — ordre acté
 
-1. **Décider du checkpoint Git du repin et de la recertification des rayons
-   18/10 après le gate final.** Cette passe n'autorise aucun staging, commit ou
-   push.
-2. **Puis fermer les dettes de conformité Search restantes**, dans cet ordre de
-   travail : décision produit/capacité numérique ; fermeture Escape des
-   tooltips ; focus-visible partagé de `DcCompactControl` ; contrat partagé de
-   survol/interactivité de `DcTooltip`.
+1. **Traiter PA/Wabbit** selon le mandat dédié, sans ouvrir d'autre
+   chantier de conditions.
+2. **Finaliser/certifier Search** après ce point ;
+   Search reste NON COVERED jusque-là.
 3. **Puis reprendre la roadmap produit**, dans l'ordre : Replace → Conflicts →
-   tooltips riches → finalisation/certification Search → Library.
+   tooltips riches → Library.
 
 **Direction d'architecture et artistique :** BuildPlanner est l'application
 pilote/référence du nouveau langage visuel pendant cette refonte. Ses contrats

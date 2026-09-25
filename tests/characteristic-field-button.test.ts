@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { characteristicFilterAccessibleName, clickCharacteristicFilter, wheelCharacteristicFilter, type CharacteristicFilterState } from '../src/compositions/characteristicFieldButton'
+import { characteristicFilterAccessibleName, clickCharacteristicFilter, normalizeCharacteristicFilterState, SEARCH_CHARACTERISTIC_FILTER_MAX, SEARCH_CHARACTERISTIC_FILTER_MIN, wheelCharacteristicFilter, type CharacteristicFilterState } from '../src/compositions/characteristicFieldButton'
 
 const neutral: CharacteristicFilterState = { kind: 'neutral', value: null }
 const excluded: CharacteristicFilterState = { kind: 'excluded', value: null }
@@ -30,6 +30,20 @@ test('zero is active; accelerated crossings detent at zero and next event crosse
   assert.deepEqual(wheelCharacteristicFilter(neutral, 0), neutral)
   assert.deepEqual(wheelCharacteristicFilter(excluded, Number.NaN), excluded)
 })
+test('characteristic-only numeric minima normalize to integers and clamp symmetrically at ±4,000', () => {
+  assert.equal(SEARCH_CHARACTERISTIC_FILTER_MIN, -4000)
+  assert.equal(SEARCH_CHARACTERISTIC_FILTER_MAX, 4000)
+  assert.deepEqual(normalizeCharacteristicFilterState(numeric(4000)), numeric(4000))
+  assert.deepEqual(normalizeCharacteristicFilterState(numeric(-4000)), numeric(-4000))
+  assert.deepEqual(normalizeCharacteristicFilterState(numeric(4000.4)), numeric(4000))
+  assert.deepEqual(normalizeCharacteristicFilterState(numeric(-4000.4)), numeric(-4000))
+  assert.deepEqual(normalizeCharacteristicFilterState(numeric(Number.NaN)), numeric(0))
+  assert.deepEqual(wheelCharacteristicFilter(numeric(3999), 2), numeric(4000))
+  assert.deepEqual(wheelCharacteristicFilter(numeric(-3999), -2), numeric(-4000))
+  assert.deepEqual(wheelCharacteristicFilter(numeric(12), 0.4), numeric(12))
+  assert.deepEqual(normalizeCharacteristicFilterState(neutral), neutral)
+  assert.deepEqual(normalizeCharacteristicFilterState(excluded), excluded)
+})
 test('accessible name distinguishes minimum zero, signed values, exclusion and inactive state', () => {
   assert.match(characteristicFilterAccessibleName('Vitalité', neutral), /filtre désactivé/)
   assert.match(characteristicFilterAccessibleName('Vitalité', excluded), /exclusion, caractéristique absente/)
@@ -52,13 +66,18 @@ test('local composition retains common action and value foundations, no backgrou
 test('Search preserves descriptor source, existing acceleration/minimum semantics, resets and icon provenance', () => {
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
   assert.match(app, /geometryQuickFilterColumns\(itemSearchStatFilters.value\)/)
-  assert.match(app, /wheelCharacteristicFilter\(characteristicFilterState\(key\), acceleratedWheelStep\(event\)\)/)
+  assert.match(app, /formattedValue: state\.value === null \? '' : formatEffectNumber\(state\.value\)/)
+  assert.match(app, /const quantityFormatter = new Intl\.NumberFormat\('fr-FR'\)/)
+  assert.match(app, /function formatEffectNumber\(value: number\): string \{\s+return quantityFormatter\.format\(Math\.round\(Number\(value\) \|\| 0\)\)/)
+  assert.match(app, /wheelCharacteristicFilter\(characteristicFilterState\(key\), acceleratedWheelStep\(event\), key !== 'effect:795'\)/)
+  assert.match(app, /key === 'effect:795' \? state : normalizeCharacteristicFilterState\(state\)/)
   assert.match(app, /itemSearchExcludedStatKeys\.value\.some\(key => itemSearchStatValue\(item, key\) !== null\)/)
   assert.match(app, /if \(value < range.min\) return false/)
   assert.match(app, /return overviewIconUrl\(effectIconFile\(effect\)\)/)
   assert.match(app, /icon: overviewIconUrl\(stat.iconFile\)/)
   const setter = app.slice(app.indexOf('function applyCharacteristicFilterState'), app.indexOf('function clickCharacteristicField'))
   assert.match(setter, /itemSearchExcludedStatKeys.value = itemSearchExcludedStatKeys.value.filter/)
+  assert.match(setter, /normalizeCharacteristicFilterState\(state\)/, 'the app-level state ingress enforces the product bound')
 })
 test('obsolete ten-column prototype and field-height overrides are removed', () => {
   const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
@@ -77,9 +96,9 @@ test('the surviving quick-filter pipeline preserves signed minima, zero, exclusi
   assert.equal(statements.length, names.length)
   const js = ts.transpileModule(statements.map(s => s.getText(source)).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const refs = { itemSearchStatMinimums: { value: {} }, itemSearchExcludedStatKeys: { value: [] }, itemSearchStatFilters: { value: [{ key: 'strength' }, { key: 'effect:795' }] }, searchVisibleLimit: { value: 144 } }
-  const api = new Function('computed', 'matchesItemSearchTypes', 'itemSearchStatValue', 'GLOBAL_SEARCH_BATCH_SIZE', 'matchesSearchLevelRange', 'searchLevelRange', ...Object.keys(refs), js + ';return {characteristicFilterState,applyCharacteristicFilterState,matchesItemSearchFilters};')(
+  const api = new Function('computed', 'matchesItemSearchTypes', 'itemSearchStatValue', 'GLOBAL_SEARCH_BATCH_SIZE', 'matchesSearchLevelRange', 'searchLevelRange', 'normalizeCharacteristicFilterState', ...Object.keys(refs), js + ';return {characteristicFilterState,applyCharacteristicFilterState,matchesItemSearchFilters};')(
     (get: () => unknown) => ({ get value() { return get() } }), () => true,
-    (item: Record<string, number>, key: string) => item[key] ?? null, 72, () => true, {value:{min:1,max:200}}, ...Object.values(refs))
+    (item: Record<string, number>, key: string) => item[key] ?? null, 72, () => true, {value:{min:1,max:200}}, normalizeCharacteristicFilterState, ...Object.values(refs))
   for (const [key, value] of [['strength', -120], ['strength', 0], ['strength', 300], ['effect:795', 1]] as const) {
     api.applyCharacteristicFilterState(key, numeric(value))
     assert.deepEqual(api.characteristicFilterState(key), numeric(value))
@@ -97,5 +116,9 @@ test('the surviving quick-filter pipeline preserves signed minima, zero, exclusi
   api.applyCharacteristicFilterState('strength', numeric(0))
   assert.deepEqual(refs.itemSearchExcludedStatKeys.value, [])
   assert.equal(api.matchesItemSearchFilters({ strength: 0 }), true)
+  api.applyCharacteristicFilterState('strength', numeric(99999))
+  assert.deepEqual(api.characteristicFilterState('strength'), numeric(4000))
+  api.applyCharacteristicFilterState('strength', numeric(-99999.8))
+  assert.deepEqual(api.characteristicFilterState('strength'), numeric(-4000))
   assert.equal(refs.searchVisibleLimit.value, 72)
 })
