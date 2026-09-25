@@ -32,6 +32,7 @@ import {
 } from './domain/build'
 import { BUILD_TAG_GROUPS, buildDisplayTags, cloneBuildState, createBuildLibraryWorkspace, createSavedBuild, normalizeBuildLibraryWorkspace, renameSavedBuild, sameBuildState, updateSavedBuild, updateSavedBuildTags } from './domain/library'
 import { normalizeText } from './domain/catalog'
+import { parseItemSearchQuery } from './domain/itemSearchQuery'
 import { projectItemDescription } from './domain/itemDescription'
 import { createItemSpellReferenceIndex, hasItemSpellModifiers, projectItemSpellModifiers, type ItemSpellReferenceIndex } from './domain/itemSpellModifiers'
 import { characteristicLabel } from './domain/characteristicLabels'
@@ -240,12 +241,6 @@ interface ItemSearchStatFilter {
   label: string
   iconFile: string
   effectId?: number
-}
-
-interface ParsedItemSearchQuery {
-  text: string
-  tags: string[]
-  itemIds: Set<number> | null
 }
 
 const ITEM_SEARCH_FILTER_GROUPS: ItemSearchFilterGroup[] = [
@@ -668,7 +663,7 @@ const itemSearchActiveStatMinimums = computed(() => itemSearchStatFilters.value.
   return min === undefined ? [] : [{ ...filter, min }]
 }))
 
-const parsedItemSearchQuery = computed(() => parseItemSearchQuery(query.value, itemSearchTagIndex.value))
+const parsedItemSearchQuery = computed(() => parseItemSearchQuery(query.value, itemSearchTagIndex.value, searchIndex.value))
 
 const indexedSearchResults = computed(() => {
   if (!searchIndex.value) return []
@@ -1971,34 +1966,6 @@ function addItemSearchTag(index: Map<string, Set<number>>, label: string, itemId
     if (existing) existing.add(itemId)
     else index.set(term, new Set([itemId]))
   })
-}
-
-function escapeSearchTerm(term: string): string {
-  return [...term]
-    .map((character) => '\\.^$|?*+()[]{}'.includes(character) ? `\\${character}` : character)
-    .join('')
-}
-
-function parseItemSearchQuery(value: string, tagIndex: Map<string, Set<number>>): ParsedItemSearchQuery {
-  let remaining = normalizeText(value)
-  const tags: string[] = []
-  const matchedSets: Set<number>[] = []
-
-  ;[...tagIndex.keys()]
-    .sort((left, right) => right.length - left.length || left.localeCompare(right, 'fr'))
-    .forEach((term) => {
-      const expression = new RegExp(`(^| )${escapeSearchTerm(term)}(?= |$)`)
-      if (!expression.test(remaining)) return
-      remaining = remaining.replace(expression, ' ').replace(/\s+/g, ' ').trim()
-      tags.push(term)
-      const ids = tagIndex.get(term)
-      if (ids) matchedSets.push(ids)
-    })
-
-  if (!matchedSets.length) return { text: remaining, tags, itemIds: null }
-  const smallest = [...matchedSets].sort((left, right) => left.size - right.size)[0]
-  const itemIds = new Set([...smallest].filter((id) => matchedSets.every((ids) => ids.has(id))))
-  return { text: remaining, tags, itemIds }
 }
 
 function matchesItemSearchTypes(item: CatalogItem): boolean {

@@ -54,7 +54,7 @@ export interface BuildConstraint {
 interface EquipmentSearchTerm { normalized: string; compact: string }
 
 export interface EquipmentSearchIndex {
-  rows: Array<EquipmentSearchTerm & { item: CatalogItem; setAlias?: EquipmentSearchTerm; classAlias?: EquipmentSearchTerm }>
+  rows: Array<EquipmentSearchTerm & { item: CatalogItem; exactNormalized: string; setAlias?: EquipmentSearchTerm; classAlias?: EquipmentSearchTerm }>
 }
 
 export interface EquipmentSlotResolution {
@@ -309,6 +309,7 @@ export function createEquipmentSearchIndex(
         const alias = item.item_set_id ? aliases.get(item.item_set_id) : undefined
         return {
           item, normalized: item.name_norm || normalizeText(item.name), compact: item.compact || compactText(item.name),
+          exactNormalized: normalizeText(item.name),
           setAlias: alias?.setAlias,
           classAlias: alias?.classMembers?.has(item.id) ? alias.classAlias : undefined,
         }

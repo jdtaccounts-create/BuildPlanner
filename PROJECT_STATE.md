@@ -47,16 +47,16 @@
   « Réinitialiser » après la correction du clipping de l’outline externe ; il est
   désormais entièrement visible et le rendu est accepté pour cette correction
   limitée. Ce n’est pas une certification visuelle globale. Search global reste
-  NON COVERED ; PA/Wabbit et certification finale demeurent ouverts. Voir le
+  NON COVERED. PA/Wabbit est résolu techniquement : les noms/alias complets
+  exacts ont priorité sur l’extraction des tags implicites, sans changer leur
+  parsing partiel ; la certification finale Search reste ouverte. Voir le
   [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
 
 ### NEXT — ordre acté
 
-1. **Traiter PA/Wabbit** selon le mandat dédié, sans ouvrir d'autre
-   chantier de conditions.
-2. **Finaliser/certifier Search** après ce point ;
+1. **Finaliser/certifier Search** après la correction mécanique PA/Wabbit ;
    Search reste NON COVERED jusque-là.
-3. **Puis reprendre la roadmap produit**, dans l'ordre : Replace → Conflicts →
+2. **Puis reprendre la roadmap produit**, dans l'ordre : Replace → Conflicts →
    tooltips riches → Library.
 
 **Direction d'architecture et artistique :** BuildPlanner est l'application
