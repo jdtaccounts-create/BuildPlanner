@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { GEOMETRY_QUICK_FILTER_COLUMNS, geometryQuickFilterColumns, QUICK_TYPE_FILTER_ORDER, quickTypeFilters } from '../src/compositions/searchQuickFilters'
+import { GEOMETRY_QUICK_FILTER_COLUMNS, geometryQuickFilterColumns, hasCompleteQuickFilterInventory, QUICK_TYPE_FILTER_ORDER, quickTypeFilters } from '../src/compositions/searchQuickFilters'
 
 test('Search preserves the exact human four-column order, with Hunter last and 52 unique keys', () => {
   const expected = [
@@ -22,7 +22,21 @@ test('Search preserves the exact human four-column order, with Hunter last and 5
   assert.ok(actual.flat().every(filter => descriptors.includes(filter)))
   assert.equal(actual.flat().filter(filter => filter.key === 'effect:795').length, 1)
   assert.equal(actual[3]!.at(-1)!.iconFile, 'armeChasse.png')
+  assert.equal(hasCompleteQuickFilterInventory(descriptors), true)
+  assert.equal(hasCompleteQuickFilterInventory(descriptors.slice(1)), false)
   assert.throws(() => geometryQuickFilterColumns(descriptors.slice(1)), /missing quick filter actionPoints/)
+})
+
+test('Search delays fixed filter geometry until its existing inventory is complete', () => {
+  const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+  const app = read('src/App.vue')
+  const inventory = app.slice(app.indexOf('const itemSearchQuickFilterColumns ='), app.indexOf('const itemSearchQuickTypes ='))
+  const loader = app.slice(app.indexOf('async function reloadLocalData()'), app.indexOf('async function synchronizeCatalogIfNeeded()'))
+  assert.match(inventory, /if \(!data\.value \|\| !hasCompleteQuickFilterInventory\(filters\)\) return \[\]/)
+  assert.match(inventory, /geometryQuickFilterColumns\(filters\)/)
+  assert.doesNotMatch(inventory, /actionPoints/)
+  assert.match(loader, /Promise\.all\(\[[\s\S]*loadCatalogData\(\)[\s\S]*loadSharedJson<Characteristic\[]>\('characteristics'\)[\s\S]*loadSharedJson<EffectDefinition\[]>\('effects'\)[\s\S]*\]\)/)
+  assert.ok(loader.indexOf('data.value = loadedCatalog') > loader.indexOf('effectDefinitions.value = loadedEffects'))
 })
 
 test('one type row preserves semantic order, source keys and representatives, with Pioche before Outil', () => {

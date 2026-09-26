@@ -13,12 +13,12 @@ const commonCss = readFileSync(fileURLToPath(import.meta.resolve('@dofus-compani
 
 const searchCoverageRows = [
   ['Search Item Card — Search globale et par slot', 'COMPOSITION COVERED'],
-  ['Search global / choix / filtres, hors Search Item Card certifiée', 'NON COVERED'],
+  ['Search global / choix / filtres, hors Search Item Card certifiée', 'COMPOSITION COVERED'],
 ] as const
 
 function assertSearchCoverageScope(document: string) {
-  // Check the status cells, not a historical sentence or a mention in the proof
-  // column: the human-certified card must not implicitly certify all of Search.
+  // Check current status cells, not historical sentences. Card and bounded
+  // Search composition keep separate ownership; neither certifies future scopes.
   const rows = document.split('\n').filter(line => line.startsWith('|')).map(line => line.split('|').map(cell => cell.trim()))
   for (const [scope, expected] of searchCoverageRows) {
     const matches = rows.filter(cells => cells[1] === scope)
@@ -67,10 +67,9 @@ test('Conditions keeps its existing COVERED identities after stable edge-fade re
   assert.ok(status.includes('EDGE_FADE_CONSUMERS_CERTIFICATION_2026-09-05.md'))
 })
 
-test('Bonus Pano complete A/B audit is COVERED after generic selector ownership correction, without promoting Search globally', () => {
-  const markers = BUILDPLANNER_COVERED_CONTRACTS.map(({ consumerId, marker }) => `${consumerId} ${marker}`).join('\n')
-  assert.doesNotMatch(markers, /search-results-scroll-viewport|equipment-choice-card/)
+test('Bonus Pano complete A/B audit keeps its own COVERED ownership after Search promotion', () => {
   const bonus = BUILDPLANNER_COVERED_CONTRACTS.filter(({ consumerId }) => consumerId.startsWith('bonus-pano-'))
+  assert.doesNotMatch(bonus.map(({ marker }) => marker).join('\n'), /search-results-scroll-viewport|equipment-choice-card/)
   assert.deepEqual(bonus.map(({ consumerId, contractId }) => [consumerId, contractId]), [
     ['bonus-pano-cards', 'frost-colored'],
     ['bonus-pano-item-shells', 'frost-colored'],
@@ -100,7 +99,7 @@ test('Bonus Pano complete A/B audit is COVERED after generic selector ownership 
   assert.match(audit, /D : aucun élément restant/)
 })
 
-test('Search status guard rejects global promotion, card demotion and missing or conflicting scope rows', () => {
+test('Search status guard protects bounded promotion, card coverage and unambiguous scope rows', () => {
   const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
   assert.doesNotThrow(() => assertSearchCoverageScope(status))
   for (const [scope, expected] of searchCoverageRows) {
@@ -110,6 +109,33 @@ test('Search status guard rejects global promotion, card demotion and missing or
     assert.throws(() => assertSearchCoverageScope(status.split('\n').filter(line => !line.startsWith(row)).join('\n')), assert.AssertionError)
     assert.throws(() => assertSearchCoverageScope(`${status}\n| ${scope} | ${wrong} | conflicting declaration |`), assert.AssertionError)
   }
+})
+
+test('bounded Search owns both workspaces and scrolls without duplicating cards or future scopes', () => {
+  const search = BUILDPLANNER_COVERED_CONTRACTS.filter(({ consumerId }) => consumerId.startsWith('search-'))
+  assert.deepEqual(search.map(({ consumerId, contractId }) => [consumerId, contractId]), [
+    ['search-slot-workspace', 'workspace-overlay'],
+    ['search-global-workspace', 'workspace-overlay'],
+    ['search-slot-results-scroll', 'scroll-area'],
+    ['search-global-results-scroll', 'scroll-area'],
+  ])
+  const app = read('src/App.vue')
+  for (const occurrence of search) assert.equal(app.split(occurrence.marker).length - 1, 1, occurrence.consumerId)
+  const workspaces = app.match(/<DcWorkspaceOverlay[^>]*class="search-choice-workspace"[\s\S]*?<\/DcWorkspaceOverlay>/g) ?? []
+  assert.equal(workspaces.length, 2)
+  for (const workspace of workspaces) {
+    for (const participant of ['<SearchTypeFilters ', 'class="search-choice-input-host"', 'class="search-choice-close"', '<SearchQuickFilters ', '<SearchRichItemCard ', 'class="search-choice-empty"']) {
+      assert.equal(workspace.split(participant).length - 1, 1, participant)
+    }
+  }
+  assert.doesNotMatch(search.map(({ marker }) => marker).join('\n'), /equipment-choice-card|SearchRichItemCard|replace|conflict|is-rich|library/i)
+  assert.equal(BUILDPLANNER_COVERED_CONTRACTS.filter(({ consumerId }) => consumerId === 'global-simple-tooltip-portal').length, 1)
+  const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
+  assertSearchCoverageScope(status)
+  assert.match(status, /SEARCH_CERTIFICATION_EXCLUSIONS = Replace ; Conflicts ; rich\/complementary surfaces ; Library ; responsive outside 1920\/2560\/3840 ; unrelated consumers/)
+  assert.match(status, /\| Fiches\/cartes dérivées, menus, conflits\/remplacements et tooltips riches \| EXPERIMENTAL \/ DEFERRED \|/)
+  assert.match(status, /\| Library — composition produit \| NON COVERED \|/)
+  assert.equal(status.split('\n').filter((line) => line.startsWith('| Search Item Card — Search globale et par slot |')).length, 1)
 })
 
 test('Bonus Pano item initial uses canonical text in both themes with structural centering and unchanged padding', async () => {

@@ -82,6 +82,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
           <div v-for="info in compactInformation" :key="info.id" class="search-rich-card__information"
             :data-info-id="info.id" :data-info-column="info.column"
             :title="info.accessibleText" :aria-label="info.accessibleText" role="group"
+            @click.stop="emit('equip')"
           >
             <img v-if="info.icon" :src="info.icon" alt="">
             <strong aria-hidden="true">{{ info.value }}</strong>
@@ -192,6 +193,10 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
   display: grid;
   grid-template-rows: subgrid;
   grid-row: 1 / span 2;
+  /* Opt in only these existing tooltip targets. The card's primary equip
+     action remains beneath the content layer and is forwarded on click. */
+  pointer-events: auto;
+  cursor: pointer;
 }
 .search-rich-card__information > img {
   grid-row: 1;

@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { QBadge, QBtn, QCheckbox, QIcon, QInput, Quasar, Notify } from 'quasar'
+import fr from 'quasar/lang/fr'
 import 'quasar/dist/quasar.css'
 import '@quasar/extras/roboto-font/roboto-font.css'
 import '@quasar/extras/material-icons/material-icons.css'
@@ -18,6 +19,7 @@ const rootComponent = new URLSearchParams(window.location.search).has('ui-catalo
 
 createApp(rootComponent)
   .use(Quasar, {
+    lang: fr,
     components: {
       QBadge,
       QBtn,

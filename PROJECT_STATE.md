@@ -1,9 +1,29 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 25 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 26 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Search — COMPOSITION COVERED, promotion formelle du 26 septembre 2026.**
+  Audit final CERTIFIABLE sur Search globale/par slot actuelle à 1920/2560/3840,
+  sombre/clair : 12/12 configurations rendues, 48 vérifications de focus,
+  aucun défaut connu dans cette frontière, preuves humaines représentatives
+  complètes. UI `57e789b3bb1479bd9c8f355ca346b65aa7434f5f`.
+  Ownership des deux workspaces et deux scrolls enregistré sans duplication
+  de Search Item Card ni du portal simple. Grammaire comma-segment et priorité
+  exacte, 23/23 tooltips simples à 10 px, Info Arme accessible au vrai pointeur,
+  focus/Échap/chargement/contexte et seuils entiers ±4 000 certifiés inchangés.
+  Les B restent locaux justifiés. Aucun changement production/visuel/fonctionnel
+  dans cette promotion. Replace, Conflicts, surfaces riches, Library, responsive
+  hors références et consumers non liés restent exclus. Voir le statut frontend.
+  Les gardes ciblées passent 76/76 ; la nouvelle garde de périmètre ajoute
+  un test (410→411), sans perte/exclusion. Deux suites canoniques consécutives
+  et les validations build/strict/boundaries/governance sont requises à la clôture.
+
+**Lecture des jalons précédents ci-dessous :** leurs mentions Search NON COVERED
+et attentes de certification sont historiques ; la promotion ci-dessus les
+supersède uniquement pour la frontière Search actuelle, sans effacer les preuves.
 
 - **Hiérarchie des rayons 18/10 — corrections mécaniques et repin UI effectués,
   24 septembre 2026.** La régression temporaire de bordure/halo Liquid sur les
@@ -12,7 +32,7 @@
   restaurée et l'opt-in 18 px isolé ; bordure/ombre Liquid neutralisées et
   hiérarchie 18/10 préservée dans l'état de base accepté, sans prétendre à une
   identité pixel-perfect historique. Contrat consommé depuis
-  DofusCompanionUI `eb33debc607a2907758468e81766e985cb5ecc0f` ; **le matériau
+  DofusCompanionUI `70cb73a9442bc89ba3d41a712e0cc0e2dc04c5cd` ; **le matériau
   ne détermine pas le rayon**. Les six familles initialement signalées à 14 px
   sont corrigées ; la recherche d'équipement au repos a également reçu le rôle
   interne, comme son état overlay et la recherche Bibliothèque. Ces champs et
@@ -29,7 +49,13 @@
   ancrée aux tangentes des panneaux latéraux. C'est une implémentation pilote
   locale, pas un contrat partagé ni une clôture du design final. Voir le
   [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
-- **Search — corrections mécaniques restantes, 25 septembre 2026.** Les minima
+- **Search — clôture des défauts mécaniques identifiés, 26 septembre 2026.**
+  Les quatre défauts finaux de la passe sont corrigés et couverts par DOM/navigateur :
+  Échap libère la suppression à la vraie sortie/rentrée du déclencheur ; l'ouverture
+  de Search pendant le chargement attend l'inventaire complet sans perdre la requête ;
+  fermer Search rend le focus au champ global ou au slot qui l'a ouvert ; le bouton
+  clear de Quasar porte le nom français canonique « Effacer » via le pack `fr`.
+  Les minima
   des caractéristiques sont entiers et bornés à ±4 000 ; toutes les mutations
   actuellement prises en charge passent par cette normalisation. Le contrôle
   est un bouton, sans édition clavier/paste ; Hunter `effect:795` et Niveau
@@ -37,8 +63,45 @@
   tient dans la piste compacte actuelle sans changement de largeur. L'hôte
   d'infobulle passive conserve l'ouverture pendant le survol/focus du déclencheur
   ou le survol de la surface, et Échap ferme sans réouverture avant une vraie
-  sortie puis rentrée. Interactions et capacité ciblées passent en Playwright
-  isolé. Le focus-visible partagé est corrigé dans DofusCompanionUI
+  sortie puis rentrée. Le contrat contextuel désormais consommé depuis
+  DofusCompanionUI `57e789b3bb1479bd9c8f355ca346b65aa7434f5f` établit que les
+  23 familles actuelles de tooltips simples auditées prolongent leur déclencheur
+  interne : elles optent donc explicitement pour 10 px. L'ancienne interprétation
+  Search à 18 px est supersédée ; les surfaces autonomes restent distinctes.
+  Les actions compactes de l'en-tête Bibliothèque, le menu d'un build enregistré
+  et la fermeture du dialogue Conditions sont également migrés de 14 à 10 px,
+  sans changement de taille ni de comportement. Les surfaces hors liste gardent
+  leurs fallbacks. Le sweep navigateur isolé vérifie les 23/23 rayons à 10 px
+  en sombre et clair ; les tooltips s'ouvrent, restent dans le viewport et ne
+  changent pas de taille. Search global/slot est aussi vérifié à 1920/2560/3840.
+  Les cinq actions compactes migrées gardent les mêmes dimensions. Le 26 septembre
+  2026, l'humain a accepté visuellement le rayon contextuel de 10 px sur des
+  occurrences représentatives Search (infobulles de catégorie et de
+  caractéristique), une infobulle de stat principale, Bibliothèque (action
+  d'en-tête et relation déclencheur/infobulle) et une infobulle simple d'icône
+  de sort modificateur dans une carte d'objet de classe. L'infobulle simple
+  d'Info Arme dans une carte Search n'a pas été rencontrée pendant cette revue
+  représentative. Après la correction d'accès pointeur, l'humain a confirmé
+  l'avoir vue : cela établit uniquement sa visibilité. Un test navigateur
+  prouve désormais en sombre/clair le hit-testing réel de la cellule, son tooltip
+  passif à 10 px, le clic transmis à l'équipement et l'absence de nouveau tab
+  stop.
+  Search ne possède actuellement aucune tooltip riche/au niveau de la carte ;
+  les futures surfaces d'informations complémentaires restent du travail produit futur.
+  Les tests d'interaction hover/Échap restent verts. Le jalon précédent était
+  à 408/408 ; la grammaire ajoute deux tests (+1 domaine, +1 navigateur Search
+  avec corpus courant), portant le total à 410. Cette exécution canonique a
+  initialement donné 409/410 sur la couleur d'inclusion. Ce flake Search est
+  désormais démontré comme TEST_SYNCHRONIZATION_FLAKE et stabilisé dans le test :
+  état sémantique → résolution de style → transition terminée → frame → RGB
+  exact inchangé. Aucun changement production ni test perdu/exclu. L'audit
+  final a ensuite terminé par deux suites consécutives 410/410, ciblés 135/135.
+  Un échec antérieur indépendant dans le test DcAction inchangé à attente fixe
+  a été investigué comme désynchronisation de transition, sans défaut Search. Build/typecheck, validate,
+  strict, boundaries, governance et diff-check PASS. Cette validation humaine
+  représentative est acquise sans inspection manuelle de chacune des 23 familles.
+  Le focus-visible partagé est
+  corrigé dans DofusCompanionUI
   `70cb73a9442bc89ba3d41a712e0cc0e2dc04c5cd` et vérifié sur les consumers
   Search réels (catégorie, Niveau, Reset), en sombre/clair et neutre/sélectionné,
   sans workaround local ni déplacement géométrique. Sur cette base, la capacité
@@ -47,17 +110,37 @@
   « Réinitialiser » après la correction du clipping de l’outline externe ; il est
   désormais entièrement visible et le rendu est accepté pour cette correction
   limitée. Ce n’est pas une certification visuelle globale. Search global reste
-  NON COVERED. PA/Wabbit est résolu techniquement : les noms/alias complets
-  exacts ont priorité sur l’extraction des tags implicites, sans changer leur
-  parsing partiel ; la certification finale Search reste ouverte. Voir le
+  NON COVERED. La grammaire Search approuvée sépare les segments par virgule :
+  un tag implicite n'est reconnu que si le segment normalisé entier correspond
+  à un tag. Le texte libre sans virgule, par exemple « coiffe pa », conserve
+  ses mots littéralement ; « coiffe, pa » exprime le filtre mixte. Les tags
+  isolés restent des filtres. La priorité des noms/alias complets exacts précède
+  cette segmentation et reste inchangée. L'audit clair du 26 septembre a mesuré 27/42 PNG statiques
+  de filtres sous le repère descriptif 3:1 sur le fond Search `#f3f3f3` aux trois
+  résolutions ; l'image de `effect:795` est un blob distinct. Lors d'une revue
+  humaine ciblée le même jour, les icônes de filtre/catégorie Search en thème clair
+  effectivement examinées ont été jugées acceptables pour l'instant dans cette
+  frontière. La réserve historique d'arbitrage est close pour la certification
+  Search actuelle ; aucune icône n'est modifiée et aucun seuil numérique/WCAG de
+  contraste non textuel n'est adopté. Cette acceptation ne certifie ni une
+  perfection optique ni les réutilisations ailleurs, et n'interdit pas une
+  finition visuelle future. Les aperçus des types sont des images d'objets en
+  cache, sans nom de fichier stable ; leur signal mesuré
+  varie avec la taille affichée. Cause observée : pixels des rasters sur support
+  clair, sans opacité ni filtre CSS. Aucune apparence modifiée. Search global
+  reste NON COVERED. Aucun blocage mécanique identifié ne reste ouvert dans
+  cette frontière ; seule la certification finale de Search reste à effectuer.
+  Voir le
   [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
 
 ### NEXT — ordre acté
 
-1. **Finaliser/certifier Search** après la correction mécanique PA/Wabbit ;
-   Search reste NON COVERED jusque-là.
-2. **Puis reprendre la roadmap produit**, dans l'ordre : Replace → Conflicts →
-   tooltips riches → Library.
+1. **PRE_COMMIT_COMPLIANCE gate sur le delta courant complet**, après la
+   promotion formelle Search COMPOSITION COVERED et ses validations. Aucun
+   staging/commit/push sans gate et autorisation humaine fraîche.
+2. **Après clôture de ce checkpoint**, reprendre l'ordre produit inchangé :
+   Replace → Conflicts → tooltips riches / surfaces complémentaires → Library.
+   Ces refontes restent futures et hors de la certification Search acquise.
 
 **Direction d'architecture et artistique :** BuildPlanner est l'application
 pilote/référence du nouveau langage visuel pendant cette refonte. Ses contrats

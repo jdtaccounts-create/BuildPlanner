@@ -65,7 +65,9 @@ test('local composition retains common action and value foundations, no backgrou
 })
 test('Search preserves descriptor source, existing acceleration/minimum semantics, resets and icon provenance', () => {
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
-  assert.match(app, /geometryQuickFilterColumns\(itemSearchStatFilters.value\)/)
+  assert.match(app, /const filters = itemSearchStatFilters\.value/)
+  assert.match(app, /if \(!data\.value \|\| !hasCompleteQuickFilterInventory\(filters\)\) return \[\]/)
+  assert.match(app, /geometryQuickFilterColumns\(filters\)/)
   assert.match(app, /formattedValue: state\.value === null \? '' : formatEffectNumber\(state\.value\)/)
   assert.match(app, /const quantityFormatter = new Intl\.NumberFormat\('fr-FR'\)/)
   assert.match(app, /function formatEffectNumber\(value: number\): string \{\s+return quantityFormatter\.format\(Math\.round\(Number\(value\) \|\| 0\)\)/)

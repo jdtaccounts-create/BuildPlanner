@@ -124,7 +124,7 @@ test('the saved-build ellipsis trigger uses DcAction without changing its contex
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
-  assert.match(app, /<DcQuasarActionAdapter class="saved-build-menu-trigger" dense flat icon="more_horiz" :aria-label="`Options pour \$\{entry\.name\}`" tooltip="Options" @click\.stop="toggleSavedBuildMenu\(entry, \$event\)"/)
+  assert.match(app, /<DcQuasarActionAdapter class="saved-build-menu-trigger" density="dense" dense flat icon="more_horiz" :aria-label="`Options pour \$\{entry\.name\}`" tooltip="Options" @click\.stop="toggleSavedBuildMenu\(entry, \$event\)"/)
   assert.doesNotMatch(app, /<q-btn class="saved-build-menu-trigger frost-subpanel frost-action"/)
   assert.doesNotMatch(app, /saved-build-menu-trigger[^>]+\btitle=/)
   assert.doesNotMatch(legacyStyles, /\.saved-build-menu-trigger\.frost-action\.frost-subpanel/)
@@ -138,7 +138,7 @@ test('the condition-issues close action uses DcAction in the canonical Overlay h
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const legacyStyles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
 
-  assert.match(app, /<DcQuasarActionAdapter class="condition-issues-dialog-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false"/)
+  assert.match(app, /<DcQuasarActionAdapter class="condition-issues-dialog-close" density="dense" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false"/)
   assert.doesNotMatch(app, /<q-btn class="condition-issues-dialog-close frost-subpanel frost-action"[^>]+Fermer les problèmes de conditions/)
   assert.doesNotMatch(app, /Fermer les problèmes de conditions" title=/)
   assert.doesNotMatch(app, /Fermer les problèmes de conditions"[^>]+\bround\b/)

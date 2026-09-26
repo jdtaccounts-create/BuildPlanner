@@ -14,12 +14,6 @@ function hasExactIndexedNameOrAlias(index: EquipmentSearchIndex | null, normaliz
     || row.classAlias?.normalized === normalizedQuery)
 }
 
-function escapeSearchTerm(term: string): string {
-  return [...term]
-    .map((character) => '\\.^$|?*+()[]{}'.includes(character) ? `\\${character}` : character)
-    .join('')
-}
-
 export function parseItemSearchQuery(
   value: string,
   tagIndex: Map<string, Set<number>>,
@@ -30,23 +24,32 @@ export function parseItemSearchQuery(
     return { text: normalizedQuery, tags: [], itemIds: null }
   }
 
-  let remaining = normalizedQuery
   const tags: string[] = []
   const matchedSets: Set<number>[] = []
+  const freeTextSegments: string[] = []
+  const seenTags = new Set<string>()
 
-  ;[...tagIndex.keys()]
-    .sort((left, right) => right.length - left.length || left.localeCompare(right, 'fr'))
-    .forEach((term) => {
-      const expression = new RegExp(`(^| )${escapeSearchTerm(term)}(?= |$)`)
-      if (!expression.test(remaining)) return
-      remaining = remaining.replace(expression, ' ').replace(/\s+/g, ' ').trim()
-      tags.push(term)
-      const ids = tagIndex.get(term)
-      if (ids) matchedSets.push(ids)
-    })
+  // Commas are semantic boundaries, so split before normalizeText turns them
+  // into ordinary spaces. A filter is recognized only for a whole segment.
+  for (const rawSegment of value.split(',')) {
+    const segment = normalizeText(rawSegment)
+    if (!segment) continue
 
-  if (!matchedSets.length) return { text: remaining, tags, itemIds: null }
+    const ids = tagIndex.get(segment)
+    if (!ids) {
+      freeTextSegments.push(segment)
+      continue
+    }
+    if (seenTags.has(segment)) continue
+
+    seenTags.add(segment)
+    tags.push(segment)
+    matchedSets.push(ids)
+  }
+
+  const text = normalizeText(freeTextSegments.join(' '))
+  if (!matchedSets.length) return { text, tags, itemIds: null }
   const smallest = [...matchedSets].sort((left, right) => left.size - right.size)[0]
   const itemIds = new Set([...smallest].filter((id) => matchedSets.every((ids) => ids.has(id))))
-  return { text: remaining, tags, itemIds }
+  return { text, tags, itemIds }
 }

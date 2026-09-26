@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
-import { startSimpleTooltipGeometry, usesEnvelopeRadiusTooltip, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
+import { startSimpleTooltipGeometry, usesInternalRadiusContextualTooltip, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
 import { getCurrentWindow, type Window as TauriWindow } from '@tauri-apps/api/window'
@@ -51,7 +51,7 @@ import { compactItemSpellModifier, ITEM_SPELL_MODIFIER_ICON_FILES } from './comp
 import SearchQuickFilters from './components/SearchQuickFilters.vue'
 import SearchTypeFilters from './components/SearchTypeFilters.vue'
 import { readUiReferencePixels, useBuildGeometry } from './compositions/useBuildGeometry'
-import { cycleSearchTypeFilter, geometryQuickFilterColumns, matchesSearchTypeFilter, quickTypeFilters, searchTypeFilterState } from './compositions/searchQuickFilters'
+import { cycleSearchTypeFilter, geometryQuickFilterColumns, hasCompleteQuickFilterInventory, matchesSearchTypeFilter, quickTypeFilters, searchTypeFilterState } from './compositions/searchQuickFilters'
 import { fullSearchLevelRange, clampSearchLevelRange, stepSearchLevelRange, matchesSearchLevelRange, type SearchLevelBound } from './compositions/searchLevelRange'
 import { clickCharacteristicFilter, normalizeCharacteristicFilterState, wheelCharacteristicFilter, type CharacteristicFilterState } from './compositions/characteristicFieldButton'
 import { AppTooltipInteraction } from './compositions/appTooltipInteraction'
@@ -113,6 +113,10 @@ const inlineBuildName = ref('')
 const searchField = ref<{ focus?: () => void } | null>(null)
 const searchRow = ref<HTMLElement | null>(null)
 const searchWorkspace = ref<InstanceType<typeof DcWorkspaceOverlay> | null>(null)
+const searchFocusReturnTarget = shallowRef<HTMLElement | null>(null)
+const searchFocusReturnSlotKey = ref<string | null>(null)
+const searchFocusReturnMode = ref<'field' | 'slot'>('field')
+let suppressSearchOpenOnFocus = false
 
 const unsavedBuildDialogOpen = ref(false)
 const deleteBuildDialogOpen = ref(false)
@@ -642,8 +646,9 @@ const itemSearchStatFilters = computed<ItemSearchStatFilter[]>(() => {
 })
 
 const itemSearchQuickFilterColumns = computed(() => {
-  if (!data.value) return []
-  return geometryQuickFilterColumns(itemSearchStatFilters.value).map(column => column.map(stat => {
+  const filters = itemSearchStatFilters.value
+  if (!data.value || !hasCompleteQuickFilterInventory(filters)) return []
+  return geometryQuickFilterColumns(filters).map(column => column.map(stat => {
     const state = characteristicFilterState(stat.key)
     return { key: stat.key, label: stat.label, icon: overviewIconUrl(stat.iconFile), state,
       formattedValue: state.value === null ? '' : formatEffectNumber(state.value) }
@@ -3351,9 +3356,16 @@ async function waitForStartupSharedSync(): Promise<boolean> {
 }
 
 async function reloadLocalData(): Promise<void> {
-  data.value = await loadCatalogData()
-  characteristics.value = await loadSharedJson<Characteristic[]>('characteristics').catch(() => []) || []
-  effectDefinitions.value = await loadSharedJson<EffectDefinition[]>('effects').catch(() => []) || []
+  const [loadedCatalog, loadedCharacteristics, loadedEffects] = await Promise.all([
+    loadCatalogData(),
+    loadSharedJson<Characteristic[]>('characteristics').catch(() => []),
+    loadSharedJson<EffectDefinition[]>('effects').catch(() => []),
+  ])
+  characteristics.value = loadedCharacteristics || []
+  effectDefinitions.value = loadedEffects || []
+  // Publish the catalog only after its Search dependencies are ready. Search
+  // can still open and retain a query while these reads are pending.
+  data.value = loadedCatalog
   await Promise.all([
     ensureVisibleCachedImageUrls(),
     ensureVisibleStatIconUrls(),
@@ -3848,8 +3860,11 @@ function clearSlot(slotKey: string): void {
   forgemagieMode.value = false
 }
 
-function replaceActiveSlotItem(): void {
+function replaceActiveSlotItem(event?: Event): void {
   if (!activeSlot.value) return
+  searchFocusReturnMode.value = 'slot'
+  searchFocusReturnSlotKey.value = activeSlot.value.key
+  searchFocusReturnTarget.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
   forgemagieMode.value = false
   query.value = ''
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
@@ -4763,8 +4778,11 @@ function openDofusDb(itemId: number): void {
   window.open(`https://dofusdb.fr/fr/database/object/${itemId}`, '_blank', 'noopener,noreferrer')
 }
 
-function openSlotPicker(slotKey: string): void {
+function openSlotPicker(slotKey: string, event?: MouseEvent): void {
   hideSlotHoverPreview()
+  searchFocusReturnMode.value = 'slot'
+  searchFocusReturnSlotKey.value = slotKey
+  searchFocusReturnTarget.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
   activeSlotKey.value = slotKey
   resetItemExoticDraft()
   forgemagieMode.value = false
@@ -4784,8 +4802,40 @@ function closeSlotPicker(): void {
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
 }
 
+function focusSearchReturnTarget(): void {
+  if (searchFocusReturnMode.value === 'slot') {
+    const storedTarget = searchFocusReturnTarget.value
+    const target = storedTarget?.isConnected && !storedTarget.matches(':disabled')
+      ? storedTarget
+      : searchFocusReturnSlotKey.value
+        ? document.querySelector<HTMLElement>(`[data-search-slot-key="${CSS.escape(searchFocusReturnSlotKey.value)}"]`)
+        : null
+    if (target?.isConnected && !target.matches(':disabled')) {
+      target.focus()
+      return
+    }
+  }
+
+  // The query field also opens Search on focus. Suppress only the focus event
+  // caused by returning focus after an explicit close.
+  suppressSearchOpenOnFocus = true
+  searchField.value?.focus?.()
+  void nextTick(() => { suppressSearchOpenOnFocus = false })
+}
+
 function closeSearch(): void {
   closeSlotPicker()
+  void nextTick(focusSearchReturnTarget)
+}
+
+function handleSearchFieldFocus(event: FocusEvent): void {
+  if (suppressSearchOpenOnFocus) return
+  if (!searchOpen.value) {
+    searchFocusReturnMode.value = 'field'
+    searchFocusReturnTarget.value = event.target instanceof HTMLElement ? event.target : null
+    searchFocusReturnSlotKey.value = null
+  }
+  searchOpen.value = true
 }
 
 function showSlotHoverPreview(slotKey: string, event: MouseEvent): void {
@@ -5112,14 +5162,14 @@ function showAppTooltip(event: MouseEvent | FocusEvent): void {
 
 function handleAppTooltipPointerOut(event: PointerEvent): void {
   const target = tooltipTarget(event.target)
-  if (!target || target !== appTooltipTarget.value) return
+  if (!target) return
   const related = event.relatedTarget
   appTooltipInteraction.leaveAnchor(target, 'pointer', related instanceof Node && target.contains(related))
 }
 
 function handleAppTooltipFocusOut(event: FocusEvent): void {
   const target = tooltipTarget(event.target)
-  if (!target || target !== appTooltipTarget.value) return
+  if (!target) return
   const related = event.relatedTarget
   appTooltipInteraction.leaveAnchor(target, 'focus', related instanceof Node && target.contains(related))
 }
@@ -5509,7 +5559,7 @@ onBeforeUnmount(() => {
             standout
             clearable
             :placeholder="activeSlot ? `Chercher pour ${slotSearchLabel(activeSlot)}...` : 'Rechercher un équipement...'"
-            @focus="searchOpen = true"
+            @focus="handleSearchFieldFocus"
             @blur="handleSearchBlur"
             @clear="clearSearchInput"
             @update:model-value="handleSearchInput"
@@ -5530,7 +5580,7 @@ onBeforeUnmount(() => {
                 <q-btn dense flat icon="check" label="Terminer" @click="toggleForgemagie" />
               </div>
               <div v-else>
-                <q-btn dense flat icon="swap_horiz" label="Remplacer" @click="replaceActiveSlotItem" />
+                <q-btn dense flat icon="swap_horiz" label="Remplacer" @click="replaceActiveSlotItem($event)" />
                 <q-btn dense flat icon="auto_fix_high" label="Forgemager" @click="toggleForgemagie" />
                 <q-btn dense flat color="negative" icon="delete" label="Supprimer" @click="removeActiveSlotItem" />
               </div>
@@ -5867,7 +5917,8 @@ onBeforeUnmount(() => {
                   :aria-label="slotItems[slot.key] ? `${slot.label} : ${slotItems[slot.key]!.name}` : slotDisplayLabel(slot.key)"
                   @mouseenter="showSlotHoverPreview(slot.key, $event)"
                   @mouseleave="hideSlotHoverPreview"
-                  @click.stop="openSlotPicker(slot.key)"
+                  :data-search-slot-key="slot.key"
+                  @click.stop="openSlotPicker(slot.key, $event)"
                 >
                   <span
                     v-if="slotItems[slot.key]"
@@ -5947,7 +5998,8 @@ onBeforeUnmount(() => {
                   :aria-label="slotItems[slot.key] ? `${slot.label} : ${slotItems[slot.key]!.name}` : slotDisplayLabel(slot.key)"
                   @mouseenter="showSlotHoverPreview(slot.key, $event)"
                   @mouseleave="hideSlotHoverPreview"
-                  @click.stop="openSlotPicker(slot.key)"
+                  :data-search-slot-key="slot.key"
+                  @click.stop="openSlotPicker(slot.key, $event)"
                 >
                   <span
                     v-if="slotItems[slot.key]"
@@ -6024,7 +6076,8 @@ onBeforeUnmount(() => {
                 :aria-label="slotItems[slot.key] ? `${slot.label} : ${slotItems[slot.key]!.name}` : slotDisplayLabel(slot.key)"
                 @mouseenter="showSlotHoverPreview(slot.key, $event)"
                 @mouseleave="hideSlotHoverPreview"
-                @click.stop="openSlotPicker(slot.key)"
+                :data-search-slot-key="slot.key"
+                @click.stop="openSlotPicker(slot.key, $event)"
               >
                 <span
                   v-if="slotItems[slot.key]"
@@ -6245,7 +6298,7 @@ onBeforeUnmount(() => {
           <div class="build-library-head-actions">
             <DcQuasarActionAdapter variant="text" dense flat icon="content_paste" label="Importer" aria-label="Importer" tooltip="Importe un build depuis un code valide présent dans le presse-papiers." @click="pasteBuildShareCode" />
             <DcQuasarActionAdapter variant="text" dense flat icon="add" label="Nouveau brouillon" tooltip="Crée un build vide. Une confirmation est demandée si le build actuel contient des modifications non sauvegardées." @click="requestBuildAction({ kind: 'new' })" />
-            <DcQuasarActionAdapter class="build-library-close" dense flat icon="close" aria-label="Fermer la bibliothèque" tooltip="Fermer" @click="buildLibraryOpen = false" />
+            <DcQuasarActionAdapter class="build-library-close" density="dense" dense flat icon="close" aria-label="Fermer la bibliothèque" tooltip="Fermer" @click="buildLibraryOpen = false" />
           </div>
         </header>
         <section class="build-library-filters" aria-label="Filtres de bibliothèque">
@@ -6378,7 +6431,7 @@ onBeforeUnmount(() => {
               </div>
             </button>
             <div class="saved-build-actions">
-              <DcQuasarActionAdapter class="saved-build-menu-trigger" dense flat icon="more_horiz" :aria-label="`Options pour ${entry.name}`" tooltip="Options" @click.stop="toggleSavedBuildMenu(entry, $event)" />
+              <DcQuasarActionAdapter class="saved-build-menu-trigger" density="dense" dense flat icon="more_horiz" :aria-label="`Options pour ${entry.name}`" tooltip="Options" @click.stop="toggleSavedBuildMenu(entry, $event)" />
             </div>
           </article>
           <p v-if="!sortedSavedBuilds.length" class="build-library-empty">Aucun build enregistré. Sauvegarde ton brouillon pour le retrouver ici.</p>
@@ -6397,7 +6450,7 @@ onBeforeUnmount(() => {
           <DcFrostPanel as="div" :surface="false" class="condition-issues-dialog-title">
             <h2>Problèmes de conditions</h2>
           </DcFrostPanel>
-          <DcQuasarActionAdapter class="condition-issues-dialog-close" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false" />
+          <DcQuasarActionAdapter class="condition-issues-dialog-close" density="dense" dense flat icon="close" aria-label="Fermer les problèmes de conditions" tooltip="Fermer" @click="conditionIssueDialogOpen = false" />
         </header>
         <DcScrollArea class="condition-issues-list" visual-cue="edge-fade" label="Liste des problèmes de conditions">
           <div class="condition-issues-list__content">
@@ -6882,7 +6935,7 @@ onBeforeUnmount(() => {
     @pointerenter="handleAppTooltipPointerEnter"
     @pointerleave="handleAppTooltipPointerLeave"
     :style="appTooltip.canonical
-      ? (appTooltipTarget && usesEnvelopeRadiusTooltip(appTooltipTarget) ? { '--dc-surface-radius': 'var(--dc-radius-envelope)' } : undefined)
+      ? (appTooltipTarget && usesInternalRadiusContextualTooltip(appTooltipTarget) ? { '--dc-surface-radius': 'var(--dc-radius-internal)' } : undefined)
       : { left: `${appTooltip.x}px`, top: `${appTooltip.y}px` }"
   >
     <img v-if="appTooltip.iconUrl" class="app-global-tooltip-icon" :src="appTooltip.iconUrl" alt="">

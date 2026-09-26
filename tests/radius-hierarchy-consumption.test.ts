@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import test from 'node:test'
+import { buildSync } from 'esbuild'
 import { chromium } from 'playwright-core'
+import { CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES, SIMPLE_TOOLTIP_GEOMETRY_SOURCES } from '../src/adapters/ui/simpleTooltipGeometry'
 
 const root = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
@@ -44,15 +46,27 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
   assert.match(appCss, /border-radius:\s*calc\(var\(--dc-radius-internal\) - var\(--dc-liquid-edge-reserve\)\)/)
   assert.doesNotMatch(appCss, /radius-trial-18|Temporary human visual trial|Temporary 18\/10 radius trial/)
   assert.doesNotMatch(appCss, /\.app-global-tooltip[^}]*border-radius:/)
-  assert.match(app, /usesEnvelopeRadiusTooltip\(appTooltipTarget\) \? \{ '--dc-surface-radius': 'var\(--dc-radius-envelope\)' \}/)
+  assert.match(app, /usesInternalRadiusContextualTooltip\(appTooltipTarget\) \? \{ '--dc-surface-radius': 'var\(--dc-radius-internal\)' \}/)
   const equipmentSearch = app.match(/<section\s+ref="searchRow"[\s\S]*?<\/DcQuasarFieldAdapter>/)?.[0]
   assert.ok(equipmentSearch)
   assert.match(equipmentSearch, /class="build-search-row[^"]*"/)
   assert.match(equipmentSearch, /variant="search"/)
-  assert.match(helpers, /export const ENVELOPE_RADIUS_TOOLTIP_SOURCES = \[/)
-  const radiusSources = helpers.match(/ENVELOPE_RADIUS_TOOLTIP_SOURCES = \[([\s\S]*?)\] as const/)?.[1]
-  assert.ok(radiusSources)
-  assert.doesNotMatch(radiusSources, /search-choice-workspace|condition-issues-dialog|quick-exotic-panel/)
+  assert.match(helpers, /CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES = SIMPLE_TOOLTIP_GEOMETRY_SOURCES/)
+  assert.equal(SIMPLE_TOOLTIP_GEOMETRY_SOURCES.length, 23)
+  assert.deepEqual(CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES, SIMPLE_TOOLTIP_GEOMETRY_SOURCES)
+  assert.match(app, /class="build-library-close" density="dense" dense/)
+  assert.match(app, /class="saved-build-menu-trigger" density="dense" dense/)
+  assert.match(app, /class="condition-issues-dialog-close" density="dense" dense/)
+  assert.match(appCss, /\.app-shell \.build-library-head-actions > \.dc-quasar-action-adapter\s*\{\s*--dc-surface-radius:\s*var\(--dc-radius-internal\)/)
+
+  const geometryBundle = buildSync({
+    entryPoints: [resolve(root, 'src/adapters/ui/simpleTooltipGeometry.ts')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'SimpleTooltipGeometry',
+    platform: 'browser',
+  }).outputFiles[0].text
 
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   try {
@@ -101,19 +115,35 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
               </div>
             </div>
             <button id="search-close" class="search-choice-close dc-frost-action dc-frost-action--icon"></button>
+            <button id="search-category" class="search-quick-type"></button>
+            <button id="search-characteristic" class="characteristic-field-button"></button>
+            <button id="search-level" class="search-level-range"></button>
+            <button id="search-reset" class="search-reset-filters"></button>
+            <button id="search-unrelated" class="legacy-search-child"></button>
           </div>
         </section>
+        <div class="condition-issues-dialog"><button id="condition-close" class="dc-quasar-action-adapter dc-frost-action dc-frost-action--icon dc-frost-action--dense condition-issues-dialog-close"></button></div>
+        <div class="quick-exotic-panel"><button id="deferred-exotic-trigger" class="quick-exotic-toggle"></button></div>
         <button id="damage-preview" class="spell-preview-action"></button>
         <article id="bonus" class="set-bonus-card dc-frost-colored dc-frost-colored--radius-action"></article>
         <section id="filter-rack" class="build-library-filter-panel build-library-filter-controls dc-frost-compact-rack"></section>
         <section id="class-rack" class="class-picker dc-frost-compact-rack"></section>
         <section class="dc-context-menu"><button id="menu" class="dc-menu-action"></button></section>
         <div class="build-library-filters"><div id="library-search" class="dc-quasar-field-adapter build-library-filter-search dc-frost-field--search"><div id="library-search-control" class="q-field__control"></div></div></div>
+        <div class="app-shell">
+          <div class="build-library-head-actions">
+            <button id="library-import" class="q-btn dc-quasar-action-adapter dc-frost-action dc-frost-action--text"></button>
+            <button id="library-new" class="q-btn dc-quasar-action-adapter dc-frost-action dc-frost-action--text"></button>
+            <button id="library-close" class="q-btn dc-quasar-action-adapter dc-frost-action dc-frost-action--icon dc-frost-action--dense"></button>
+          </div>
+        </div>
+        <div class="saved-build-actions"><button id="saved-build-menu" class="dc-quasar-action-adapter dc-frost-action dc-frost-action--icon dc-frost-action--dense"></button></div>
         <div class="search-rich-card"><button id="spell" class="item-spell-modifier__spell-icon"></button></div>
       </div>
       <div id="tooltip" class="app-global-tooltip dc-frost-tooltip dc-frost-panel"></div>
       <div id="unrelated-tooltip" class="app-global-tooltip dc-frost-tooltip dc-frost-panel"></div>
     `)
+    await page.addScriptTag({ content: geometryBundle })
     const radii = await page.evaluate(() => {
       const ids = ['build', 'stats', 'workspace', 'search-card', 'portrait', 'portrait-decoration', 'bonus', 'overview', 'allocation', 'tags', 'fm', 'filter-rack', 'class-rack', 'menu', 'library-search-control', 'legacy-child', 'damage-group', 'resistance-group', 'header-library', 'header-export', 'header-save', 'header-delete', 'main-search-control', 'search-field-control', 'search-close', 'damage-preview']
       const values = Object.fromEntries(ids.map(id => [id, getComputedStyle(document.getElementById(id)!).borderTopLeftRadius]))
@@ -161,13 +191,90 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
     const tooltipRadius = await page.evaluate(() => {
       const tooltip = document.querySelector<HTMLElement>('#tooltip')!
       tooltip.style.setProperty('--dc-surface-radius', 'var(--dc-radius-envelope)')
+      const contextual = document.createElement('div')
+      contextual.id = 'contextual-tooltip'
+      contextual.className = 'app-global-tooltip dc-frost-tooltip dc-frost-panel'
+      contextual.textContent = 'Aide contextuelle'
+      document.body.append(contextual)
       return {
         covered: getComputedStyle(tooltip).borderTopLeftRadius,
         unrelated: getComputedStyle(document.querySelector<HTMLElement>('#unrelated-tooltip')!).borderTopLeftRadius,
         override: getComputedStyle(tooltip).getPropertyValue('--dc-surface-radius').trim(),
+        contextualDefault: getComputedStyle(contextual).borderTopLeftRadius,
       }
     })
-    assert.deepEqual(tooltipRadius, { covered: '18px', unrelated: '14px', override: '18px' })
+    assert.deepEqual(tooltipRadius, { covered: '18px', unrelated: '14px', override: '18px', contextualDefault: '14px' })
+
+    const contextualTooltipRadii = await page.evaluate(() => {
+      const api = (window as any).SimpleTooltipGeometry
+      const tooltip = document.querySelector<HTMLElement>('#tooltip')!
+      const results: Record<string, Record<string, string>> = {}
+      for (const theme of ['dark', 'light']) {
+        document.documentElement.setAttribute('data-theme', theme)
+        results[theme] = {}
+        for (const [index, selector] of api.CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES.entries()) {
+          let parent: HTMLElement | undefined
+          let target: HTMLElement | undefined
+          for (const part of selector.split(/\s+/)) {
+            const node = document.createElement('div')
+            node.className = part.slice(1)
+            if (parent) parent.append(node)
+            else document.body.append(node)
+            parent = node
+            target = node
+          }
+          const matches = target && api.usesInternalRadiusContextualTooltip(target)
+          if (matches) tooltip.style.setProperty('--dc-surface-radius', 'var(--dc-radius-internal)')
+          else tooltip.style.removeProperty('--dc-surface-radius')
+          results[theme][`${index}:${selector}`] = `${matches}:${getComputedStyle(tooltip).borderTopLeftRadius}`
+        }
+      }
+      const triggerIds = ['library-import', 'library-new', 'library-close', 'saved-build-menu', 'condition-close']
+      const after: Record<string, { radius: string; width: string; height: string }> = {}
+      for (const id of triggerIds) {
+        const node = document.getElementById(id)!, style = getComputedStyle(node)
+        after[id] = { radius: style.borderTopLeftRadius, width: style.width, height: style.height }
+      }
+      for (const id of triggerIds) {
+        const node = document.getElementById(id)!
+        if (id === 'library-import' || id === 'library-new' || id === 'library-close') {
+          node.style.setProperty('--dc-surface-radius', 'initial')
+        }
+        if (id === 'library-close' || id === 'saved-build-menu' || id === 'condition-close') {
+          node.classList.remove('dc-frost-action--dense')
+        }
+      }
+      const before: Record<string, { radius: string; width: string; height: string }> = {}
+      for (const id of triggerIds) {
+        const node = document.getElementById(id)!, style = getComputedStyle(node)
+        before[id] = { radius: style.borderTopLeftRadius, width: style.width, height: style.height }
+      }
+      const unrelated = document.createElement('button')
+      unrelated.className = 'future-autonomous-tooltip-trigger'
+      for (const id of triggerIds) {
+        const node = document.getElementById(id)!
+        node.style.removeProperty('--dc-surface-radius')
+        if (id === 'library-close' || id === 'saved-build-menu' || id === 'condition-close') node.classList.add('dc-frost-action--dense')
+      }
+      return {
+        total: api.CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES.length,
+        results,
+        unrelatedSelected: api.usesInternalRadiusContextualTooltip(unrelated),
+        triggerRadii: { before, after },
+      }
+    })
+    assert.equal(contextualTooltipRadii.total, 23)
+    for (const theme of ['dark', 'light']) {
+      assert.equal(Object.keys(contextualTooltipRadii.results[theme]!).length, 23)
+      assert.ok(Object.entries(contextualTooltipRadii.results[theme]!).every(([, value]) => value === 'true:10px'), `${theme} contextual tooltip radii`)
+    }
+    assert.equal(contextualTooltipRadii.unrelatedSelected, false)
+    for (const [id, before] of Object.entries(contextualTooltipRadii.triggerRadii.before)) {
+      const after = contextualTooltipRadii.triggerRadii.after[id]!
+      assert.equal(before.radius, '14px', `${id} old compact trigger fallback`)
+      assert.equal(after.radius, '10px', `${id} migrated compact trigger role`)
+      assert.deepEqual({ width: after.width, height: after.height }, { width: before.width, height: before.height }, `${id} geometry unchanged`)
+    }
   } finally {
     await browser.close()
   }

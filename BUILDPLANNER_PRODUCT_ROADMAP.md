@@ -1,6 +1,6 @@
 # BuildPlanner — Product Roadmap
 
-> **Statut :** roadmap produit maîtresse. Dernière mise à jour : **18 septembre 2026**.
+> **Statut :** roadmap produit maîtresse. Dernière mise à jour : **26 septembre 2026**.
 >
 > Elle synthétise l’ordre produit et renvoie vers les sources spécialisées. Elle ne crée ni statut ni engagement absent de ces sources.
 
@@ -49,7 +49,7 @@ Pano.
 ## 3. État fonctionnel confirmé
 
 - **Catalogue — clôturé au checkpoint poussé `1296f0773613240bc80b93522d4117fc4ed494fb` :** 4093/4093 équipements audités résolus, 3759 proposés, 334 exclus de l'offre mais conservés dans la source, 0 unresolved. Ce bilan ne certifie pas leur obtenabilité live. Voir [l'audit catalogue](research/frontend-audit/ITEM_CATALOG_EXCLUSION_AUDIT_2026-09-13.md#catalog_technical_closure_2026_09_16).
-- **Search Item Card = COMPOSITION COVERED ; Search global = NON COVERED.** Les B restent LOCAL JUSTIFIÉ, sans promotion en fondations communes. Périmètres et preuves dans [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
+- **Search Item Card et composition Search globale/par slot actuelle = COMPOSITION COVERED.** Les B restent LOCAL JUSTIFIÉ, sans promotion en fondations communes. Périmètres et preuves dans [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md).
 - **Construction de build :** équipement par slots, jets maximums, forgemagie, over/exo, conditions, bonus de panoplie, bibliothèque locale, sauvegarde/duplication, tags, import/export, recherche et filtres Search refondus (ancien panneau avancé supprimé). Voir [DEVELOPMENT_HANDOFF.md](DEVELOPMENT_HANDOFF.md) pour les autres capacités et le statut frontend pour la refonte Search actuelle.
 - **Données locales :** synchronisation commune, assets locaux et effets spéciaux Dofus/Prysmaradites/légendaires sont documentés dans le handoff.
 - **Sorts :** catalogue de sorts, buffs appliqués, sources de statistiques au survol et sources Dofus/Prysmaradites/légendaires sont indiqués comme en place. Le contrat détaillé reste [SPELL_RULEBOOK.md](SPELL_RULEBOOK.md).
@@ -105,49 +105,60 @@ Niveau/Reset et suivi dynamique MAX, nouvelle famille d'icônes et noms DofusDB
 sont acquis. L'ancien système avancé est supprimé. Les deltas visibles concernés
 de Search Item Card sont validés ; cela ne certifie pas tout Search.
 
-**SEARCH_GLOBAL_COMPOSITION = PARTIAL ; Search global = NON COVERED.**
-Capacité numérique, tooltip Échap et articulation filtres ↔ parser (dont
-`PA / Panoplie du Blanc Pa Wabbit`) restent ouverts. Focus-visible de
-DcCompactControl et hover/interactivité de DcTooltip : dettes UI communes
-reportées explicitement, non bloquantes pour ce checkpoint, sans workaround
-local. Le responsive <1920 exige toujours une ouverture explicite.
+**SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED**, promotion bornée du 26 septembre 2026.
+La capacité numérique, Échap, le hover passif de DcTooltip, le focus partagé
+DcCompactControl, le clipping Level/Reset, le chargement initial et la priorité
+des noms/alias complets sont résolus techniquement dans le périmètre actuel ;
+les comportements concernés ont une couverture automatisée. Le responsive
+<1920 exige toujours une ouverture explicite. Le 26 septembre, une revue humaine
+ciblée a accepté pour l'instant les icônes de filtre/catégorie Search en thème clair
+examinées : cela clôt leur réserve d'arbitrage pour cette frontière seulement,
+sans retouche, seuil de contraste ni certification WCAG/non-textuelle ; cette
+acceptation n'interdit pas une finition visuelle ultérieure.
+La certification de cette composition Search bornée est acquise aux références
+1920/2560/3840. Replace, Conflicts et les tooltips riches restent des refontes
+futures séparées, hors de cette frontière. Le NEXT actif est dans PROJECT_STATE.
 
-La migration du thème vers DcAction est refusée. Le bouton historique est
-rétabli transitoirement pour le checkpoint, sans devenir un design final.
-Le prochain chantier distinct est le **chrome applicatif commun aux apps** :
-thème, contrôles fenêtre, drag frameless ; aucune solution ni implémentation
-commencée. Le NEXT immédiat et sa vérification humaine sont dans PROJECT_STATE.
+La migration du thème vers DcAction est refusée. Le bouton historique a été
+rétabli transitoirement pour le checkpoint, sans devenir un design final. Le
+mini-chrome frameless BuildPlanner a depuis été implémenté localement et accepté
+comme pilote pour checkpoint ; le design final et son éventuelle extraction
+commune restent ouverts. Ce n'est plus le NEXT actif : consulter PROJECT_STATE.
 
-### 2. Search — refonte du flow Remplacer
+### 2. Search global — certification de la composition actuelle
 
-Chantier séparé après les filtres : repenser le parcours de remplacement d'un
-équipement déjà porté. Le brainstorm doit couvrir le déclenchement, la
+**Jalon acquis — COMPOSITION COVERED, 26 septembre 2026.** Le périmètre Search
+actuel globale/par slot est certifié, sans attendre les refontes distinctes
+ci-dessous. Cette clôture ne couvre ni Remplacer, ni Conflicts, ni les tooltips
+riches, ni Library, ni le responsive hors 1920/2560/3840 et ne les promeut pas
+par analogie. Les preuves de cohérence globale/par slot et des interactions/
+accessibilités sont acquises ; la revue humaine ciblée des icônes claires reste
+une acceptation bornée, pas une mesure normative. La Search Item Card déjà COMPOSITION COVERED ne certifie pas
+Search global par analogie ; ses B restent locaux justifiés. Les décisions et
+preuves détaillées restent dans
+[PROJECT_STATE.md](PROJECT_STATE.md) et le [statut frontend](FRONTEND_IMPLEMENTATION_STATUS.md).
+
+### 3. Search — refonte du flow Remplacer
+
+Chantier futur après la certification de la composition Search actuelle :
+repenser le parcours de remplacement d'un équipement déjà porté. Le brainstorm
+doit couvrir le déclenchement, la
 compréhension de ce qui sera remplacé, la sélection, la confirmation /
 annulation si nécessaire et le feedback après action. Aucune solution UI
 prédéfinie.
 
-### 3. Search — refonte de la gestion des Conflits
+### 4. Search — refonte de la gestion des Conflits
 
 Chantier distinct après Remplacer : rendre les incompatibilités compréhensibles
 et actionnables. Brainstorm obligatoire avant code, sans présumer du futur
 composant ou menu.
 
-### 4. Search — tooltips riches et surfaces dérivées
+### 5. Search — tooltips riches et surfaces dérivées
 
 Réévaluer les branches riches legacy : contenu utile, hiérarchie,
 interactions et éventuelles redondances avec les cartes complètes. Traiter
 comme une refonte avant migration. Les tooltips simples déjà conformisés
 ne sont pas concernés.
-
-### 5. Search global — finition et certification
-
-Après les quatre refontes : vérifier le focus / keyboard restant, le contraste
-light des icônes encore problématiques, la cohérence Search globale / slot et
-les menus / actions dérivés restants, puis réaliser l'audit complet.
-
-Seulement après preuves, décision humaine sur une éventuelle promotion de
-**Search global en COVERED**. La Search Item Card déjà COMPOSITION COVERED ne
-certifie pas l'ensemble Search par analogie ; ses B restent locaux justifiés.
 
 ### 6. Bibliothèque / dettes frontend résiduelles
 

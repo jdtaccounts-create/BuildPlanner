@@ -6,6 +6,34 @@
  * consomment. Le package commun ne l'importe jamais.
  */
 export const BUILDPLANNER_COVERED_CONTRACTS = [
+  // Search globale / par slot : COMPOSITION COVERED sur l'arbre actuel audité.
+  // Ownership par composition, sans réenregistrer les descendants Item Card
+  // ni le portal de tooltips simples déjà certifiés. Les B métier restent
+  // locaux justifiés ; Replace, Conflicts, surfaces riches et Library exclus.
+  {
+    consumerId: 'search-slot-workspace',
+    contractId: 'workspace-overlay',
+    sourceFile: 'src/App.vue',
+    marker: '<DcWorkspaceOverlay v-if="showSlotPicker" ref="searchWorkspace" class="search-choice-workspace"',
+  },
+  {
+    consumerId: 'search-global-workspace',
+    contractId: 'workspace-overlay',
+    sourceFile: 'src/App.vue',
+    marker: '<DcWorkspaceOverlay v-else-if="showGlobalSearchResults" ref="searchWorkspace" class="search-choice-workspace"',
+  },
+  {
+    consumerId: 'search-slot-results-scroll',
+    contractId: 'scroll-area',
+    sourceFile: 'src/App.vue',
+    marker: '<DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche compatibles" visual-cue="edge-fade"',
+  },
+  {
+    consumerId: 'search-global-results-scroll',
+    contractId: 'scroll-area',
+    sourceFile: 'src/App.vue',
+    marker: '<DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche globale" visual-cue="edge-fade"',
+  },
   {
     consumerId: 'overview-frost-panels',
     contractId: 'frost-panel',

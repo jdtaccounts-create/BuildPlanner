@@ -163,7 +163,7 @@ test('C7 closes global and slot Search with the existing native icon action with
     assert.ok(node.props.some(p => p.type === NodeTypes.ATTRIBUTE && p.name === 'aria-label' && p.value?.content === 'Fermer la recherche'))
     assert.ok(node.props.some(p => p.type === NodeTypes.DIRECTIVE && p.name === 'on' && p.exp?.type === NodeTypes.SIMPLE_EXPRESSION && p.exp.content === 'closeSearch'))
   }
-  assert.match(app, /function closeSearch\(\): void \{\s*closeSlotPicker\(\)\s*\}/)
+  assert.match(app, /function closeSearch\(\): void \{\s*closeSlotPicker\(\)\s*void nextTick\(focusSearchReturnTarget\)\s*\}/)
   assert.doesNotMatch(rule('.search-choice-close'), /(?:width|height|padding|border|outline|background|radius)\s*:/)
   assert.match(app, /function measureSetBonusCards\(\): void \{\s*const layout/)
   assert.doesNotMatch(styles, /\.build-workspace\.search-active[^{}]*\{[^}]*display:\s*none/)

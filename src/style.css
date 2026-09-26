@@ -4362,6 +4362,12 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 34px;
 }
 
+/* These Library actions are compact controls; opt into the shared internal
+   radius without changing their existing size, material, or interaction. */
+.app-shell .build-library-head-actions > .dc-quasar-action-adapter {
+  --dc-surface-radius: var(--dc-radius-internal);
+}
+
 .build-library-close {
   width: 34px;
   min-width: 34px;

@@ -30,30 +30,15 @@ export const SIMPLE_TOOLTIP_GEOMETRY_SOURCES = [
   '.search-rich-card .item-spell-modifier__spell-icon',
 ] as const
 
-/** Bounded anchors whose covered simple tooltip is an independent surface.
- * Keep this narrower than the geometry allowlist: Search workspace, dialogs,
- * conditions alerts, and other deferred surfaces retain their current radius.
+/** Closed audit inventory of contextual simple tooltips whose invoking object
+ * belongs to the internal/compact geometric family. Keep this bounded to the
+ * current audited simple-tooltip sources; never infer eligibility from a panel
+ * or capture future autonomous/rich surfaces by a broad selector.
  */
-export const ENVELOPE_RADIUS_TOOLTIP_SOURCES = [
-  '.overview-stats-card .overview-stat-row',
-  '.stat-board-group .stat-board-row',
-  '.characteristic-allocation .allocation-row',
-  '.characteristic-allocation .allocation-input',
-  '.characteristic-allocation .allocation-quick-actions-trigger',
-  '.active-build-tags-panel .dc-active-build-tag-control',
-  '.class-picker .class-choice',
-  '.build-header-actions .dc-quasar-action-adapter',
-  '.build-library-head-actions .dc-quasar-action-adapter',
-  '.build-library-filters .dc-library-tag-control',
-  '.build-library-filters .dc-library-budget-control',
-  '.build-library-filters .build-library-filter-reset',
-  '.saved-build-actions .saved-build-menu-trigger',
-  '.search-rich-card .search-rich-card__information',
-  '.search-rich-card .item-spell-modifier__spell-icon',
-] as const
+export const CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES = SIMPLE_TOOLTIP_GEOMETRY_SOURCES
 
-export function usesEnvelopeRadiusTooltip(target: HTMLElement): boolean {
-  return ENVELOPE_RADIUS_TOOLTIP_SOURCES.some(selector => target.matches(selector))
+export function usesInternalRadiusContextualTooltip(target: HTMLElement): boolean {
+  return CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES.some(selector => target.matches(selector))
 }
 
 export function usesSimpleTooltipGeometry(target: HTMLElement, text: string): boolean {

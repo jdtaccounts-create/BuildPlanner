@@ -12,6 +12,22 @@ const root = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 
+async function waitForFirstTypeBorderTransition(page: Page, state: 'included' | 'excluded'): Promise<void> {
+  await page.waitForFunction(expected =>
+    document.querySelector('.search-quick-type')?.getAttribute('data-filter-state') === expected, state)
+  await page.locator('.search-quick-type').first().evaluate(async (element, expected) => {
+    if (element.getAttribute('data-filter-state') !== expected) throw new Error('Type state changed before style resolution')
+    // The semantic DOM update can precede the style update that starts the
+    // transition. Resolve that style before observing its actual lifecycle.
+    void getComputedStyle(element).borderColor
+    const transitions = element.getAnimations().filter((animation): animation is CSSTransition =>
+      animation instanceof CSSTransition && /^border(?:-(?:top|right|bottom|left))?-color$/.test(animation.transitionProperty))
+    await Promise.all(transitions.map(transition => transition.finished))
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    if (element.getAttribute('data-filter-state') !== expected) throw new Error('Type state changed during its border transition')
+  }, state)
+}
+
 async function assertFocusRingFullyVisible(page: Page, selector: string, selected = false): Promise<void> {
   const control = page.locator(selector).first()
   if (selected) await control.evaluate(element => element.setAttribute('aria-pressed', 'true'))
@@ -251,12 +267,12 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       await page.keyboard.press('Tab'); await page.keyboard.press('Space')
       assert.equal(await second.evaluate(e => e === document.activeElement && e.matches(':focus-visible')), true)
       assert.equal(await second.getAttribute('data-filter-state'), 'included')
-      await page.waitForTimeout(250)
+      await waitForFirstTypeBorderTransition(page, 'included')
       const included = await visual()
       assert.equal(included.border, 'rgb(52, 199, 89)')
       await first.click(); assert.equal(await first.getAttribute('data-filter-state'), 'excluded')
       assert.match((await first.getAttribute('aria-label'))!, / — exclu$/)
-      await page.waitForTimeout(250)
+      await waitForFirstTypeBorderTransition(page, 'excluded')
       const excluded = await visual()
       assert.equal(excluded.border, 'rgb(200, 0, 0)')
       for(const state of [included,excluded]) {

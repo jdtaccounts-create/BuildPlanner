@@ -7,6 +7,13 @@ export const GEOMETRY_QUICK_FILTER_COLUMNS = [
   ['neutralElementReduction', 'neutralElementResistPercent', 'earthElementReduction', 'earthElementResistPercent', 'fireElementReduction', 'fireElementResistPercent', 'waterElementReduction', 'waterElementResistPercent', 'airElementReduction', 'airElementResistPercent', 'criticalDamageReduction', 'pushDamageReduction', 'receivedDamageMultiplierDistance', 'receivedDamageMultiplierMelee', 'effect:795'],
 ] as const
 
+export function hasCompleteQuickFilterInventory<T extends { key: string }>(filters: readonly T[]): boolean {
+  const availableKeys = new Set(filters.map(filter => filter.key))
+  return GEOMETRY_QUICK_FILTER_COLUMNS.every(column => column.every(key =>
+    availableKeys.has(key) || availableKeys.has(`keyword:${key}`),
+  ))
+}
+
 export function geometryQuickFilterColumns<T extends { key: string }>(filters: readonly T[]): T[][] {
   const byKey = new Map(filters.map(filter => [filter.key, filter]))
   return GEOMETRY_QUICK_FILTER_COLUMNS.map(column => column.map(keyword => {

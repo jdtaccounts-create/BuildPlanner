@@ -4,6 +4,56 @@
 > statut du package commun `STABLE` reste exclusivement dans DofusCompanionUI ;
 > son `IMPLEMENTATION_STATUS.md` ne contient ni notre roadmap ni nos COVERED.
 
+## Search — promotion formelle de la composition bornée, 26 septembre 2026
+
+**SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED.**
+Search globale et par slot sont certifiées à 1920/2560/3840, en sombre et clair :
+champ/requête et fermeture, 27 catégories tri-state, 51 caractéristiques + Hunter,
+Niveau/Reset/suivi MAX, grille/chargement progressif 72→144/états vides,
+cartes déjà certifiées, tooltips simples, clavier/focus et contexte build/slot.
+L'audit final courant conclut CERTIFIABLE : 12/12 configurations rendues,
+48 contrôles de focus sans clipping, aucun défaut fonctionnel/visuel/accessibilité
+connu dans cette frontière. Les preuves humaines représentatives sont complètes ;
+aucune nouvelle QA n'est requise par cette promotion sans changement de rendu.
+
+Registre : `search-slot-workspace`, `search-global-workspace`,
+`search-slot-results-scroll`, `search-global-results-scroll`. L'ownership
+reste celui de la composition ; Search Item Card garde son jalon indépendant,
+sans duplication de descendants ni du portal de tooltips simples. Les B métier
+et contours include/exclude acceptés restent LOCAL JUSTIFIÉ, pas des fondations
+communes ni de nouvelles permissions matérielles.
+
+UI verrouillée : `57e789b3bb1479bd9c8f355ca346b65aa7434f5f`.
+Priorité des noms/alias complets exacts, puis segmentation de la requête brute
+sur virgules et normalisation indépendante : seul un segment entier égal à un
+tag devient filtre. « pa » filtre ; « coiffe pa » et « grand pa wabbit » restent
+littéraux ; « coiffe, pa » est mixte. Corpus courant : 4 288 chaînes /
+4 287 formes normalisées, zéro divergence. Les deux noms contenant des virgules
+sont protégés par la priorité exacte, sans bypass offre/filtres/ranking.
+
+Les 23/23 familles simples contextuelles restent à 10 px ; les enveloppes
+autonomes restent à 18 px, indépendamment du matériau. Info Arme a un vrai
+hit-test pointeur, ouvre l'aide passive et équipe au clic sans nouveau Tab stop.
+L'observation humaine d'Info Arme établit sa visibilité uniquement ; le reste
+est prouvé automatiquement. Aucune tooltip riche/au niveau de la carte n'existe.
+L'acceptation humaine bornée des icônes claires n'est pas une certification WCAG.
+
+Le flake de couleur Search est démontré comme TEST_SYNCHRONIZATION_FLAKE :
+état sémantique → résolution de style → transition pertinente terminée → frame
+→ RGB exact inchangé. Aucun correctif production ni affaiblissement du test.
+L'audit final a terminé par deux suites consécutives 410/410 et ciblés 135/135.
+Un échec antérieur indépendant DcAction, dans un test inchangé à attente fixe,
+a été investigué comme désynchronisation de transition ; aucun défaut Search
+n'en est déduit. Promotion : 76/76 contrôles ciblés ; la nouvelle garde
+d'ownership porte la suite de 410 à 411 tests sans supprimer ni exclure de test.
+Deux exécutions canoniques consécutives sont exigées pour clôturer cette passe.
+
+**SEARCH_CERTIFICATION_EXCLUSIONS = Replace ; Conflicts ; rich/complementary surfaces ; Library ; responsive outside 1920/2560/3840 ; unrelated consumers.**
+Ces travaux futurs ne sont ni enregistrés ni couverts par analogie.
+Les mentions NON COVERED / PARTIAL et anciens NEXT des jalons datés ci-dessous
+décrivent leur état historique, supersédé pour Search par cette promotion ;
+les tableaux de statut actuel portent la frontière certifiée.
+
 ### Mini-chrome frameless — pilote local BuildPlanner, 24 septembre 2026
 
 **LOCAL PILOT / HUMAN VISUALLY ACCEPTED = YES** pour l'état courant, jugé assez
@@ -28,18 +78,20 @@ les pistes/gaps et ancrages ; le validateur les classe report-only comme un
 ### Hiérarchie des rayons — intégration du contrat commun, 24 septembre 2026
 
 BuildPlanner consomme le contrat publié par DofusCompanionUI
-`70cb73a9442bc89ba3d41a712e0cc0e2dc04c5cd` :
+`57e789b3bb1479bd9c8f355ca346b65aa7434f5f` :
 `--dc-radius-envelope` = 18 px pour les enveloppes indépendantes de niveau 1 ;
 `--dc-radius-internal` = 10 px pour les surfaces secondaires internes et les
 contrôles compacts. Le matériau ne détermine pas le rôle. Les coques locales
 conformisées optent explicitement pour `--dc-surface-radius` sur la surface
-cible ; les tooltips simples couvertes optent pour le rayon d'enveloppe dans
-leur périmètre d'ancrages borné. Le cadre personnage est Liquid mais interne
+cible ; les 23 familles actuelles de tooltips simples auditées comme extensions
+contextuelles optent pour le rôle interne de 10 px, dans leur périmètre
+d'ancrages fermé. Une surface réellement autonome garde le rôle d'enveloppe.
+Le cadre personnage est Liquid mais interne
 (10 px), et son décor intérieur à 9 px reste une dérivation géométrique de
 10 px moins la réserve d'arête de 1 px.
 
 Périmètre intégré : enveloppes Build et Search (18 px), tooltips simples
-couverts (18 px), cartes Search, cadre personnage, cartes Bonus Pano, slots,
+contextuelles auditées (10 px), cartes Search, cadre personnage, cartes Bonus Pano, slots,
 stats internes, Allocation, Tags actifs, FM globale, rack de filtres de
 bibliothèque, rack de classes, actions de menus et champ de recherche de
 bibliothèque (10 px). Les consommateurs hors de ce périmètre gardent leurs
@@ -172,11 +224,20 @@ Aucun nouveau wrap/crop/overflow, aucune régression des descendants ; ciblés
 diff PASS. Legacy698/dynamic30 inchangés. Preuves et limites dans
 [l'audit final](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search-item-card--composition-covered-14-septembre-2026).
 
-**Search global = NON COVERED.** Les autres sous-zones/filtres et les consumers
-dérivés, menus, conflits/remplacements, tooltips riches restent hors promotion.
-Collision `PA / Panoplie du Blanc Pa Wabbit` et contraste de certaines icônes en
-clair restent différés, sans correction ni validation implicite.
-Le déclenchement d'une action de carte ne certifie pas le menu qu'elle ouvre.
+**À la clôture de la carte le 14 septembre : Search global = NON COVERED.**
+La promotion distincte du 26 septembre couvre les sous-zones Search actuelles ;
+consumers dérivés, menus, conflits/remplacements et tooltips riches restent exclus.
+PA/Wabbit est résolu techniquement par la priorité des noms/alias complets
+exacts, sans modifier le parsing partiel. Le 26 septembre 2026, une revue
+humaine ciblée a jugé acceptables pour l'instant les icônes de filtre/catégorie
+Search en thème clair effectivement examinées ; leur réserve d'arbitrage est
+close pour cette frontière de certification seulement. Aucune retouche, aucun
+seuil produit de contraste ni aucune certification WCAG/non-textuelle n'en
+découle. Cette acceptation ne certifie pas les autres réutilisations et
+n'interdit pas une finition visuelle ultérieure. La certification Search
+bornée est désormais acquise séparément au 26 septembre 2026 ; les refontes
+futures Replace, Conflicts et tooltips riches restent exclues. Le déclenchement d'une action de carte ne
+certifie pas le menu qu'elle ouvre.
 
 ### Actualisation catalogue — clôture technique du16 septembre2026
 
@@ -440,7 +501,8 @@ local ; raster Trap et intégration DofusBook hors scope. Voir
 
 Les mentions NON COVERED de la carte et les attentes humaines ci-dessous
 restent des faits de leur passe datée ; elles ne remplacent pas le statut
-actuel ci-dessus. La non-couverture de Search global demeure en vigueur.
+actuel ci-dessus. La non-couverture de Search global décrite dans cet historique est supersédée
+par la promotion bornée du 26 septembre 2026.
 
 **13 septembre — checkpoint B5 / Liquid / Search compact SC2.5, Search NON COVERED.**
 
@@ -752,6 +814,12 @@ du [rapport Bonus](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md).
 
 ### Reprise post-catalogue — 16 septembre 2026
 
+**Instantané historique — ordre supersédé le 26 septembre 2026.** La décision
+alors enregistrée de certifier Search après les refontes Replace, Conflicts et
+tooltips riches ne décrit plus le séquencement actif. La composition Search
+actuelle et bornée doit être certifiée avant ces chantiers futurs ; voir le
+[NEXT actif](PROJECT_STATE.md#reprise-immédiate) et la [roadmap](BUILDPLANNER_PRODUCT_ROADMAP.md).
+
 **Search Item Card = COMPOSITION COVERED ; Search global = NON COVERED.**
 Les B de la carte restent LOCAL JUSTIFIÉ ; aucun statut n'est promu ici.
 Filtres Search, flow Remplacer, gestion des Conflits et tooltips riches /
@@ -824,12 +892,43 @@ Les preuves historiques ci-dessus restent historiques ; aucune nouvelle capture
 WebView2 n'est revendiquée. Search C1/C2/C8 inchangés, Search NON COVERED,
 chantier global labels et dix rôles indéterminés toujours ouverts.
 
-### Périmètres restant ouverts actuellement
+### État courant et périmètres restant ouverts
+
+**26 septembre 2026 — rayons contextuels des tooltips simples :** les 23 familles
+auditées suivent désormais explicitement le rôle interne 10 px de l'objet
+qu'elles prolongent ; l'interprétation Search précédente à 18 px est
+supersédée. Les actions compactes de l'en-tête Bibliothèque, le menu d'un build
+enregistré et la fermeture du dialogue Conditions optent également pour 10 px
+sans changement de géométrie. Le fallback historique 14 px reste disponible
+pour les occurrences hors de cette liste. Validation technique : 23/23 familles
+en sombre/clair ; tooltips visibles, dans le viewport et de taille inchangée ;
+Search global/slot vérifié aux références 1920/2560/3840 ; géométrie des cinq
+actions migrées inchangée. Tests ciblés 67/67, suite canonique précédente 408/408
+(avant la grammaire comma-segment), build/typecheck, validate, strict, boundaries,
+governance et diff-check PASS. Le 26 septembre 2026, l'humain a accepté
+visuellement le rayon contextuel de 10 px sur des occurrences représentatives
+Search (infobulles de catégorie et de caractéristique), une infobulle de stat
+principale et Bibliothèque (action d'en-tête et relation déclencheur/infobulle).
+L'humain a aussi rencontré et accepté une infobulle simple d'icône de sort
+modificateur dans une carte d'objet de classe. L'infobulle simple d'Info Arme
+dans une carte Search n'a pas été rencontrée pendant cette revue représentative
+du rayon. Après le correctif d'accès pointeur, l'humain a confirmé l'avoir vue ;
+cette observation établit sa visibilité uniquement, sans validation visuelle
+plus large de cette occurrence. Un test navigateur dédié prouve
+désormais en sombre/clair le hit-testing réel de la cellule, son tooltip passif
+à 10 px et la transmission du clic vers l'action d'équipement existante, sans
+nouveau tab stop. Search ne possède actuellement aucune tooltip riche/au niveau
+de la carte ; les futures surfaces d'informations complémentaires restent du
+travail produit futur. Cette validation représentative ne constitue pas une
+inspection manuelle des 23 familles. Ces preuves participent à la certification
+bornée acquise le 26 septembre, sans promouvoir les futures surfaces riches.
+**Search global/par slot actuel = COMPOSITION COVERED.**
 
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
-| Search global / choix / filtres, hors Search Item Card certifiée | NON COVERED | SEARCH_GLOBAL_COMPOSITION = PARTIAL. Géométrie, 27 catégories tri-state, Niveau/Reset/suivi MAX et icônes restent implémentés/validés humainement ; ancien panneau avancé supprimé. Au 25 septembre 2026, minima de caractéristiques bornés en entiers à ±4 000 sur toutes les mutations prises en charge ; le contrôle est un bouton sans saisie texte/paste. Hunter `effect:795` et Niveau restent distincts. `−4 000` tient dans la piste Compact actuelle sans élargissement. L'hôte de tooltips passives conserve le survol/focus du déclencheur et le survol de surface ; Échap ferme et supprime la réouverture jusqu'à sortie/rentrée. Focus partagé DcCompactControl vérifié techniquement dans les consumers réels (catégorie, Niveau, Reset), sombre/clair × neutre/sélectionné, sans workaround local. Validation humaine Tauri le 25 septembre limitée à Level/Réinitialiser après correction du clipping de leur outline externe ; visibilité complète et rendu accepté, sans certification visuelle globale ni promotion Search. Au 25 septembre, PA/Wabbit est résolu techniquement : les noms/alias complets exacts ont priorité sur les tags implicites et les requêtes partielles mixtes conservent leur parsing. Search reste NON COVERED en attente de certification finale ; voir le NEXT dans PROJECT_STATE. Thème historique transitoire, futur chrome commun distinct. |
-| Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après les filtres, sans solution UI prédéfinie. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
+| Search global / choix / filtres, hors Search Item Card certifiée | COMPOSITION COVERED | SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED. Frontière globale/par slot actuelle aux références 1920/2560/3840 ; registre de composition et scrolls, descendants Item Card non dupliqués. Géométrie, 27 catégories tri-state, Niveau/Reset/suivi MAX et icônes restent implémentés/validés humainement ; ancien panneau avancé supprimé. Au 25 septembre 2026, minima de caractéristiques bornés en entiers à ±4 000 sur toutes les mutations prises en charge ; le contrôle est un bouton sans saisie texte/paste. Hunter `effect:795` et Niveau restent distincts. `−4 000` tient dans la piste Compact actuelle sans élargissement. L'hôte de tooltip passive garde l'ouverture pendant le survol/focus du déclencheur ou le survol de surface ; Échap ferme et supprime la réouverture jusqu'à sortie réelle puis rentrée. Le focus partagé DcCompactControl est vérifié dans les consumers réels (catégorie, Niveau, Reset), sombre/clair × neutre/sélectionné, sans workaround local. La réserve statique locale de 2 px autour de Niveau/Reset évite le clipping du focus ; l'humain a accepté visuellement ces deux contrôles dans Tauri le 25 septembre, uniquement pour cette correction. La fermeture clavier rend le focus à l'origine réelle (champ global / contrôle de slot). Le bouton clear porte le nom français Quasar canonique « Effacer » via le pack `fr`, sans patch DOM. Le chargement initial attend l'inventaire complet ; une requête Search précoce est conservée sans calcul avec des filtres incomplets. La grammaire Search approuvée sépare les segments par virgule : un tag implicite n'est reconnu que si le segment normalisé entier correspond à un tag. Le texte libre sans virgule, comme « coiffe pa », reste intact ; le filtre mixte s'écrit « coiffe, pa ». Les tags isolés restent des filtres et les noms/alias complets exacts gardent priorité avant segmentation. Après le correctif pointeur d'Info Arme, l'humain a confirmé que l'infobulle simple dans une carte Search est visible ; aucun jugement visuel plus large n'est revendiqué pour cette occurrence. Revue humaine ciblée du 26 septembre : les icônes de filtre Search en thème clair examinées sont acceptables pour l'instant dans cette frontière ; aucune retouche ni nouveau seuil produit n'est décidé et aucune certification WCAG/non-textuelle n'est revendiquée. Les mesures read-only du même jour restent des observations, pas un critère de conformité. Certification bornée acquise le 26 septembre 2026 ; les refontes Replace, Conflicts et tooltips riches sont hors périmètre et ne sont pas des prérequis. Thème historique transitoire, futur chrome commun distinct. |
+| Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après la certification du périmètre Search actuel, sans solution UI prédéfinie. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
+| Library — composition produit | NON COVERED | Futur chantier produit ; ses primitives/occurrences certifiées ne couvrent pas la composition par analogie. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |
 
 L'ancien `DcExperimentalEdgeBlurScrollArea` demeure EXPERIMENTAL / DEPRECATION
