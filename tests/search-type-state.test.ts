@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
-import { cycleSearchTypeFilter, matchesSearchTypeFilter, QUICK_TYPE_FILTER_ORDER, searchTypeFilterAccessibleName, searchTypeFilterState } from '../src/compositions/searchQuickFilters'
+import { cycleSearchTypeFilter, matchesSearchTypeFilter, QUICK_TYPE_FILTER_ORDER, searchTypeFilterAccessibleName, searchTypeFilterState, unavailableSearchTypeFilterAccessibleName } from '../src/compositions/searchQuickFilters'
 import { fullSearchLevelRange, matchesSearchLevelRange } from '../src/compositions/searchLevelRange'
 
 const coiffe='equipment:chapeau', cape='equipment:cape', shield='equipment:bouclier'
@@ -51,6 +51,10 @@ test('accessible current states use category names and do not conflate neutral w
   assert.equal(searchTypeFilterAccessibleName('Coiffe','excluded'),'Coiffe — exclu')
 })
 
+test('unavailable category name exposes the fixed destination without describing a user filter state',()=>{
+  assert.equal(unavailableSearchTypeFilterAccessibleName('Prysmaradite','Dofus 2'),'Prysmaradite — indisponible pour Dofus 2')
+})
+
 test('J/K: actual App handlers share sets, compose with level/stats and preserve query/slot during cycle/reset',()=>{
   const app=readFileSync(new URL('../src/App.vue',import.meta.url),'utf8')
   const source=app.slice(app.indexOf('<script setup lang="ts">')+24,app.indexOf('</script>'))
@@ -59,10 +63,14 @@ test('J/K: actual App handlers share sets, compose with level/stats and preserve
   const nodes=ast.statements.filter(n=>ts.isFunctionDeclaration(n)&&names.includes(n.name?.text||''))
   assert.equal(nodes.length,names.length)
   const js=ts.transpileModule(nodes.map(n=>n.getText(ast)).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText
+  const activeSlotKeyRef={value:null as string|null}
   const refs={includedItemSearchTypes:{value:new Set<string>()},excludedItemSearchTypes:{value:new Set<string>()},
     itemSearchStatMinimums:{value:{} as Record<string,number>},itemSearchExcludedStatKeys:{value:[] as string[]},
     searchLevelRange:{value:{min:1,max:200}},characterLevel:{value:200},searchVisibleLimit:{value:144},
-    query:{value:'  pano Bouftou  '},activeSlotKey:{value:null as string|null}}
+    query:{value:'  pano Bouftou  '},activeSlotKey:activeSlotKeyRef,
+    activeSlot:{get value(){return activeSlotKeyRef.value ? {} : null}},
+    activeSlotCompatibleTypeKeys:{value:new Set([coiffe,cape,shield])},
+    activeSlotTypeFilterState:{value:null}}
   const args={...refs,cycleSearchTypeFilter,matchesSearchTypeFilter,matchesSearchLevelRange,fullSearchLevelRange,GLOBAL_SEARCH_BATCH_SIZE:72,
     itemSearchTypeKey:(item:{type:string})=>item.type,itemSearchStatValue:(item:{stats:Record<string,number>},key:string)=>item.stats[key]??null,
     itemSearchActiveStatMinimums:{get value(){return Object.entries(refs.itemSearchStatMinimums.value).map(([key,min])=>({key,min}))}}}

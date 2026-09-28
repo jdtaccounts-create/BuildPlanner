@@ -281,6 +281,29 @@ export function resolveEquipmentSlot(item: CatalogItem, slots: BuildState['slots
   return { compatibleSlots, slotKey: null, requiresReplacementChoice: compatibleSlots.length > 1 }
 }
 
+/**
+ * Applies the existing immediate equip/replace semantics to one destination.
+ * Re-selecting the item already in that destination is a true no-op so its
+ * slot-owned forgemagie and the rest of the build cannot be damaged.
+ */
+export function replaceBuildItemInSlot(state: BuildState, slotKey: string, itemId: number): BuildState {
+  if (state.slots[slotKey] === itemId) return state
+
+  const slots = { ...state.slots }
+  Object.entries(slots).forEach(([key, equippedId]) => {
+    if (equippedId === itemId) slots[key] = null
+  })
+  slots[slotKey] = itemId
+
+  const itemForgemagie = { ...state.itemForgemagie }
+  Object.keys(itemForgemagie).forEach((key) => {
+    if (key === slotKey || state.slots[key] === itemId) itemForgemagie[key] = {}
+  })
+  itemForgemagie[slotKey] = {}
+
+  return { ...state, slots, itemForgemagie }
+}
+
 export function isBuildEquipment(item: CatalogItem): boolean {
   return itemCompatibleSlots(item).length > 0
 }

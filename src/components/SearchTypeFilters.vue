@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { DcCompactControl } from '@dofus-companion/ui'
-import { searchTypeFilterAccessibleName, type SearchTypeFilterState } from '../compositions/searchQuickFilters'
+import { searchTypeFilterAccessibleName, unavailableSearchTypeFilterAccessibleName, type SearchTypeFilterState } from '../compositions/searchQuickFilters'
 
 defineProps<{
-  types: { key: string; label: string; image: string; icon: string; state: SearchTypeFilterState }[]
+  types: { key: string; label: string; image: string; icon: string; state: SearchTypeFilterState; unavailableFor?: string }[]
 }>()
 defineEmits<{ cycleType: [key: string] }>()
 </script>
@@ -12,9 +12,15 @@ defineEmits<{ cycleType: [key: string] }>()
   <div class="search-quick-types" role="group" aria-label="Types d’équipements">
     <DcCompactControl v-for="type in types" :key="type.key" class="search-quick-type"
       :data-type-key="type.key" :data-filter-state="type.state"
-      :aria-label="searchTypeFilterAccessibleName(type.label, type.state)"
-      :data-app-tooltip="`${searchTypeFilterAccessibleName(type.label, type.state)} · Clic : changer d’état`"
-      @click="$emit('cycleType', type.key)">
+      :data-availability="type.unavailableFor ? 'unavailable' : 'available'"
+      :aria-disabled="type.unavailableFor ? 'true' : undefined"
+      :aria-label="type.unavailableFor
+        ? unavailableSearchTypeFilterAccessibleName(type.label, type.unavailableFor)
+        : searchTypeFilterAccessibleName(type.label, type.state)"
+      :data-app-tooltip="type.unavailableFor
+        ? unavailableSearchTypeFilterAccessibleName(type.label, type.unavailableFor)
+        : `${searchTypeFilterAccessibleName(type.label, type.state)} · Clic : changer d’état`"
+      @click="!type.unavailableFor && $emit('cycleType', type.key)">
       <img v-if="type.image" :src="type.image" alt="">
       <span v-else class="material-icons" aria-hidden="true">{{ type.icon }}</span>
     </DcCompactControl>
@@ -46,6 +52,13 @@ defineEmits<{ cycleType: [key: string] }>()
 }
 .search-quick-type[data-filter-state='excluded'] {
   border-color: var(--dc-danger);
+}
+.search-quick-type[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+.search-quick-type[aria-disabled='true'] img,
+.search-quick-type[aria-disabled='true'] .material-icons {
+  opacity: var(--dc-deemphasized-opacity);
 }
 .search-quick-type img,
 .search-quick-type .material-icons {

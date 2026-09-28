@@ -20,7 +20,7 @@
     "governance:check": "node scripts/validate-project-governance.mjs"
   },
   "dependencies": {
-    "@dofus-companion/ui": "github:jdtaccounts-create/DofusCompanionUI#57e789b3bb1479bd9c8f355ca346b65aa7434f5f",
+    "@dofus-companion/ui": "github:jdtaccounts-create/DofusCompanionUI#97d6cde2cf6e8b76476b3b3325d11e337cdf7edd",
     "@quasar/extras": "^1.18.0",
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-process": "^2.3.1",

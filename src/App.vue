@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile } from '@dofus-companion/ui'
+import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, createDcActiveSurfaceStack, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile, type DcActiveSurfaceOptions, type DcActiveSurfaceRegistration } from '@dofus-companion/ui'
 import { startSimpleTooltipGeometry, usesInternalRadiusContextualTooltip, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
@@ -23,6 +23,7 @@ import {
   itemForgemagieExoticKey,
   itemCompatibleSlots,
   normalizeBuildState,
+  replaceBuildItemInSlot,
   resolveEquipmentSlot,
   searchEquipment,
   selectedSetBonuses,
@@ -133,7 +134,7 @@ watch(searchHeaderHost, async (host) => {
   if (!host) return
   await nextTick()
   // Teleport preserves the input instance; reattach its focus after the DOM move.
-  searchField.value?.focus?.()
+  if (activeSurfaceStack.ownsInteraction('search')) searchField.value?.focus?.()
 })
 
 const includedItemSearchTypes = ref(new Set<string>())
@@ -149,6 +150,7 @@ watch(characterLevel, (level, previousLevel) => {
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
 }, { flush: 'sync' })
 const activeSlotKey = ref<string | null>(null)
+const replaceDestinationSlotKey = ref<string | null>(null)
 const slotHoverPreview = ref<{ slotKey: string | null; item: CatalogItem; top: number; left: number; centered: boolean } | null>(null)
 const activeItemSetId = ref<number | null>(null)
 const activeItemSetSelection = ref<number[]>([])
@@ -161,6 +163,14 @@ const itemSetConflictDialogHeight = ref<number | null>(null)
 const pendingEquipmentReplacement = ref<PendingEquipmentReplacement | null>(null)
 const equipmentReplacementDialogCard = ref<HTMLElement | null>(null)
 const equipmentReplacementDialogHeight = ref<number | null>(null)
+const equipmentReplacementDialogOpener = shallowRef<HTMLElement | null>(null)
+const itemSetFlowOpener = shallowRef<HTMLElement | null>(null)
+// One interaction authority for the app. These handles only bind Vue roots to
+// its public lifecycle; modal order/focus/gesture routing live in the shared UI.
+const activeSurfaceStack = createDcActiveSurfaceStack(document)
+type MigratedSurfaceId = 'search' | 'panoplie' | 'replace' | 'conflicts'
+const activeSurfaceRegistrations: Partial<Record<MigratedSurfaceId, DcActiveSurfaceRegistration>> = {}
+let passiveTooltipEscapeHeld = false
 let itemSetResolutionLock = false
 const forgemagieMode = ref(false)
 const clearBuildMenuOpen = ref(false)
@@ -605,6 +615,23 @@ const itemSearchTypeFiltersByGroup = computed(() => {
     types: Array.from(groups.get(group.id)?.values() || []).sort((left, right) => compareItemSearchTypeFilters(group.id, left, right)),
   }))
 })
+// Availability comes from the current offer and the destination's canonical
+// accepts predicate; no Search category/slot matrix is maintained here.
+const activeSlotCompatibleTypeKeys = computed<ReadonlySet<string>>(() => {
+  const slot = activeSlot.value
+  if (!slot) return new Set()
+  return new Set(allEquipmentSearchResults.value
+    .filter(item => slot.accepts(item))
+    .map(itemSearchTypeKey))
+})
+const activeSlotTypeFilterState = computed(() => {
+  if (!activeSlot.value) return null
+  const compatible = activeSlotCompatibleTypeKeys.value
+  return {
+    included: new Set([...includedItemSearchTypes.value].filter(key => compatible.has(key))),
+    excluded: new Set([...excludedItemSearchTypes.value].filter(key => compatible.has(key))),
+  }
+})
 const itemSearchTagIndex = computed(() => {
   const index = new Map<string, Set<number>>()
   allEquipmentSearchResults.value.forEach((item) => {
@@ -661,7 +688,12 @@ const itemSearchQuickTypes = computed(() => quickTypeFilters(
   label: type.key === 'equipment:chapeau' ? 'Coiffe' : type.key === 'weapon:dague' ? 'Dagues' : type.label,
   image: imageUrl(type.representative),
   icon: type.icon,
-  state: searchTypeFilterState(type.key, includedItemSearchTypes.value, excludedItemSearchTypes.value),
+  state: activeSlot.value && !activeSlotCompatibleTypeKeys.value.has(type.key)
+    ? 'neutral' as const
+    : searchTypeFilterState(type.key, includedItemSearchTypes.value, excludedItemSearchTypes.value),
+  unavailableFor: activeSlot.value && !activeSlotCompatibleTypeKeys.value.has(type.key)
+    ? activeSlot.value.label
+    : undefined,
 })))
 const itemSearchActiveStatMinimums = computed(() => itemSearchStatFilters.value.flatMap((filter) => {
   const min = itemSearchStatMinimums.value[filter.key]
@@ -696,11 +728,18 @@ const searchResults = computed(() => {
 const visibleGlobalSearchResults = computed(() => searchResults.value.slice(0, searchVisibleLimit.value))
 const slotPickerResults = computed(() => {
   if (!data.value || !activeSlot.value) return []
-  if (query.value.trim() || parsedItemSearchQuery.value.tags.length) return searchResults.value
-  return allEquipmentSearchResults.value
-    .filter(matchesItemSearchFilters)
-    .filter((item) => activeSlot.value!.accepts(item))
-    .sort((a, b) => Number(isTooHighLevel(a)) - Number(isTooHighLevel(b)) || (b.level || 0) - (a.level || 0) || a.name.localeCompare(b.name, 'fr'))
+  const rows = query.value.trim() || parsedItemSearchQuery.value.tags.length
+    ? searchResults.value
+    : allEquipmentSearchResults.value
+      .filter(matchesItemSearchFilters)
+      .filter((item) => activeSlot.value!.accepts(item))
+      .sort((a, b) => Number(isTooHighLevel(a)) - Number(isTooHighLevel(b)) || (b.level || 0) - (a.level || 0) || a.name.localeCompare(b.name, 'fr'))
+  const replacingSlot = replaceDestinationSlotKey.value
+  if (replacingSlot !== activeSlot.value.key) return rows
+  const currentItemId = build.value.slots[replacingSlot]
+  return currentItemId === null || currentItemId === undefined
+    ? rows
+    : rows.filter((item) => item.id !== currentItemId)
 })
 const visibleSlotPickerResults = computed(() => slotPickerResults.value.slice(0, searchVisibleLimit.value))
 const visibleSearchItems = computed(() => {
@@ -1514,7 +1553,7 @@ function slotDisplayLabel(slotKey: string): string {
 }
 
 function slotSearchLabel(slot: BuildSlot): string {
-  return slot.key.startsWith('dofus') ? 'Dofus' : slot.label
+  return slot.label
 }
 
 function slotConflictLabel(slot: BuildSlot | string): string {
@@ -1639,6 +1678,7 @@ function isTauriStructuralShellDragTarget(target: Element, shell: EventTarget | 
 }
 
 function handleTauriWindowPointerDown(event: MouseEvent): void {
+  if (!activeSurfaceStack.ownsInteraction()) return
   if (event.button !== 0 || !tauriAppWindow || !(event.target instanceof Element)) return
   if (event.target.closest(TAURI_WINDOW_INTERACTIVE_SELECTOR)) return
 
@@ -1974,7 +2014,10 @@ function addItemSearchTag(index: Map<string, Set<number>>, label: string, itemId
 }
 
 function matchesItemSearchTypes(item: CatalogItem): boolean {
-  return matchesSearchTypeFilter(itemSearchTypeKey(item), includedItemSearchTypes.value, excludedItemSearchTypes.value)
+  const filters = activeSlotTypeFilterState.value
+  return matchesSearchTypeFilter(itemSearchTypeKey(item),
+    filters?.included || includedItemSearchTypes.value,
+    filters?.excluded || excludedItemSearchTypes.value)
 }
 
 function itemSearchStatValue(item: CatalogItem, filterKey: string): number | null {
@@ -3436,13 +3479,23 @@ function effectIconUrl(effect: ItemEffect): string {
   return overviewIconUrl(effectIconFile(effect))
 }
 
-function openItemSet(setId: number | string | null | undefined): void {
+function openItemSet(setId: number | string | null | undefined, event?: Event): void {
   // Un clic ayant validé une comparaison peut arriver sur la Panoplie qui
   // disparaît dans ce même cycle. Il ne doit jamais la rouvrir par rebond.
   if (itemSetResolutionLock) return
   const numericSetId = Number(setId)
   const itemSet = data.value?.itemSets[String(numericSetId)]
   if (!itemSet) return
+
+  // Search transfers to Panoplie and its card disappears. Keep the real
+  // underlying Search opener, not a detached card or BODY, for this flow.
+  itemSetFlowOpener.value = searchOpen.value
+    ? searchReturnElement()
+    : event?.currentTarget instanceof HTMLElement
+      ? event.currentTarget
+      : document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : searchReturnElement()
 
   const equippedIds = new Set(equipped.value.map((item) => item.id))
   const alreadyEquipped = itemSet.item_ids.filter((itemId) => equippedIds.has(itemId))
@@ -3523,9 +3576,12 @@ async function snapItemSetConflictDialogToPixels(): Promise<void> {
   if (Math.abs(measuredHeight - snappedHeight) > .01) itemSetConflictDialogHeight.value = snappedHeight
 }
 
-watch(pendingEquipmentReplacement, (pending) => {
+watch(pendingEquipmentReplacement, async (pending) => {
   equipmentReplacementDialogHeight.value = null
-  if (pending) void snapEquipmentReplacementDialogToPixels()
+  if (!pending) return
+  await nextTick()
+  if (pendingEquipmentReplacement.value !== pending) return
+  void snapEquipmentReplacementDialogToPixels()
 })
 
 watch(pendingItemSetAddition, (pending) => {
@@ -3570,7 +3626,7 @@ function addSelectedItemSetItems(): void {
       return existing ? [{ slot, existing }] : []
     })
     if (candidates.length > 1) {
-      pendingEquipmentReplacement.value = { item: multiSlotConflict.item, candidates, resumeItemSetAddition: true }
+      openEquipmentReplacementDialog({ item: multiSlotConflict.item, candidates, resumeItemSetAddition: true })
       return
     }
   }
@@ -3637,6 +3693,7 @@ function handleItemSetConflictPointerDown(event: PointerEvent): void {
   const slotKey = choiceCard.dataset.itemSetConflictSlotKey
   const choice = choiceCard.dataset.itemSetConflictChoice
   if (!slotKey || (choice !== 'keep' && choice !== 'replace')) return
+  if (!activeSurfaceStack.guardPointer('conflicts', event)) return
 
   // La boîte de comparaison disparaît à la validation. Traiter l'appui à sa
   // source évite que le clic final soit interprété par le backdrop ou par la
@@ -3683,26 +3740,47 @@ function applyItemSetAddition(plan: PendingItemSetAddition, choices: Record<stri
   status.value = `${added} item${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''}${replacementLabel}${retainedLabel}${skippedLabel}`
 }
 
+function captureEquipmentReplacementOpener(event?: Event): HTMLElement | null {
+  const eventTargets = [event?.target, event?.currentTarget]
+    .filter((target): target is Element => target instanceof Element)
+  for (const target of eventTargets) {
+    const directAction = target.closest<HTMLElement>('button.search-rich-card__equip')
+    if (directAction?.isConnected) return directAction
+    const searchCardAction = target.closest<HTMLElement>('.search-rich-card')
+      ?.querySelector<HTMLElement>('button.search-rich-card__equip')
+    if (searchCardAction?.isConnected) return searchCardAction
+  }
+
+  const active = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+    ? document.activeElement
+    : null
+  if (active) return active
+
+  const slotKey = searchFocusReturnSlotKey.value
+  if (slotKey) {
+    const slot = document.querySelector<HTMLElement>(`[data-search-slot-key="${CSS.escape(slotKey)}"]`)
+    if (slot) return slot
+  }
+  return searchRow.value?.querySelector<HTMLElement>('input') || null
+}
+
+function openEquipmentReplacementDialog(pending: PendingEquipmentReplacement, event?: Event): void {
+  equipmentReplacementDialogOpener.value = captureEquipmentReplacementOpener(event)
+  pendingEquipmentReplacement.value = pending
+}
+
 function cancelEquipmentReplacement(): void {
   pendingEquipmentReplacement.value = null
+  equipmentReplacementDialogOpener.value = null
 }
 
 function equipItemInSlot(item: CatalogItem, slotKey: string): void {
   // Replacing a hovered slot must also dismiss the native title tooltip
   // associated with the former item.
   hideSlotHoverPreview()
-  const next = { ...build.value.slots }
-  Object.entries(next).forEach(([key, itemId]) => {
-    if (itemId === item.id) next[key] = null
-  })
-  next[slotKey] = item.id
-  const itemForgemagie = { ...build.value.itemForgemagie }
-  Object.keys(itemForgemagie).forEach((key) => {
-    if (key === slotKey || build.value.slots[key] === item.id) itemForgemagie[key] = {}
-  })
-  itemForgemagie[slotKey] = {}
-  build.value = { ...build.value, slots: next, itemForgemagie }
+  build.value = replaceBuildItemInSlot(build.value, slotKey, item.id)
   activeSlotKey.value = null
+  replaceDestinationSlotKey.value = null
   forgemagieMode.value = false
   query.value = ''
   searchOpen.value = false
@@ -3718,7 +3796,7 @@ function chooseEquipmentReplacement(slotKey: string): void {
   if (resumeItemSetAddition) void nextTick(() => addSelectedItemSetItems())
 }
 
-function equipItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value): void {
+function equipItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value, initiatingEvent?: Event): void {
   const resolution = resolveEquipmentSlot(item, build.value.slots, preferredSlotKey)
   const slotKey = resolution.slotKey
   if (!slotKey) {
@@ -3728,7 +3806,7 @@ function equipItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value): v
         return existing ? [{ slot, existing }] : []
       })
       if (candidates.length) {
-        pendingEquipmentReplacement.value = { item, candidates, resumeItemSetAddition: false }
+        openEquipmentReplacementDialog({ item, candidates, resumeItemSetAddition: false }, initiatingEvent)
         return
       }
     }
@@ -3862,6 +3940,7 @@ function clearSlot(slotKey: string): void {
 
 function replaceActiveSlotItem(event?: Event): void {
   if (!activeSlot.value) return
+  replaceDestinationSlotKey.value = activeSlot.value.key
   searchFocusReturnMode.value = 'slot'
   searchFocusReturnSlotKey.value = activeSlot.value.key
   searchFocusReturnTarget.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
@@ -4557,6 +4636,7 @@ function toggleSavedBuildMenu(entry: SavedBuild, event: Event): void {
 }
 
 function closeContextualMenuOnEscape(event: KeyboardEvent): void {
+  if (!activeSurfaceStack.ownsInteraction()) return
   if (event.key !== 'Escape') return
   if (appTooltipTarget.value) {
     appTooltipInteraction.dismissWithEscape(appTooltipTarget.value)
@@ -4780,6 +4860,7 @@ function openDofusDb(itemId: number): void {
 
 function openSlotPicker(slotKey: string, event?: MouseEvent): void {
   hideSlotHoverPreview()
+  replaceDestinationSlotKey.value = null
   searchFocusReturnMode.value = 'slot'
   searchFocusReturnSlotKey.value = slotKey
   searchFocusReturnTarget.value = event?.currentTarget instanceof HTMLElement ? event.currentTarget : null
@@ -4796,6 +4877,7 @@ function openSlotPicker(slotKey: string, event?: MouseEvent): void {
 
 function closeSlotPicker(): void {
   hideSlotHoverPreview()
+  replaceDestinationSlotKey.value = null
   searchOpen.value = false
   activeSlotKey.value = null
   query.value = ''
@@ -4803,6 +4885,7 @@ function closeSlotPicker(): void {
 }
 
 function focusSearchReturnTarget(): void {
+  if (activeSurfaceStack.hasBlockingSurface) return
   if (searchFocusReturnMode.value === 'slot') {
     const storedTarget = searchFocusReturnTarget.value
     const target = storedTarget?.isConnected && !storedTarget.matches(':disabled')
@@ -4897,6 +4980,7 @@ function clearSearchInput(): void {
 }
 
 function cycleItemSearchTypeFilter(typeKey: string): void {
+  if (activeSlot.value && !activeSlotCompatibleTypeKeys.value.has(typeKey)) return
   cycleSearchTypeFilter(typeKey, includedItemSearchTypes.value, excludedItemSearchTypes.value)
   searchVisibleLimit.value = GLOBAL_SEARCH_BATCH_SIZE
 }
@@ -4960,6 +5044,7 @@ function clearItemSearchStatMinimum(key: string): void {
 
 function handleSearchBlur(): void {
   window.setTimeout(() => {
+    if (activeSurfaceStack.hasBlockingSurface) return
     if (searchRow.value?.contains(document.activeElement)
       || searchWorkspace.value?.$el?.contains(document.activeElement)) return
     if (!searchOpen.value) query.value = ''
@@ -4985,6 +5070,7 @@ function loadMoreSearchResults(event: Event): void {
 }
 
 function handleAppShellClick(): void {
+  if (!activeSurfaceStack.ownsInteraction()) return
   hideSlotHoverPreview()
   closeSlotPicker()
 
@@ -5155,6 +5241,8 @@ function tooltipTarget(target: EventTarget | null): HTMLElement | null {
 function showAppTooltip(event: MouseEvent | FocusEvent): void {
   const target = tooltipTarget(event.target)
   if (!target) return
+  const owner = activeSurfaceStack.topBlocking
+  if (owner && !activeSurfaceStack.ownsTarget(owner.id, target)) return
   const modality = event.type === 'focusin' ? 'focus' : 'pointer'
   if (!appTooltipInteraction.enterAnchor(target, modality)) return
   showTooltipForTarget(target)
@@ -5254,7 +5342,108 @@ function hideAppTooltip(event?: MouseEvent | FocusEvent, preserveEscapeSuppressi
   appTooltip.value = null
 }
 
+// This capture listener precedes the lazy shared stack listeners. A passive
+// tooltip consumes its own Escape without becoming an active/modal surface.
+function dismissPassiveTooltipOnEscape(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') return
+  // Search's passive help has its existing Escape priority. Other migrated
+  // dialogs keep Escape equivalent to their semantic close/cancel action.
+  if (!passiveTooltipEscapeHeld && activeSurfaceStack.topBlocking?.id !== 'search') return
+  if (!passiveTooltipEscapeHeld && (!appTooltipTarget.value
+    || (activeSurfaceStack.topBlocking && !activeSurfaceStack.ownsTarget(activeSurfaceStack.topBlocking.id, appTooltipTarget.value)))) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  if (passiveTooltipEscapeHeld) return
+  passiveTooltipEscapeHeld = true
+  if (appTooltipTarget.value) appTooltipInteraction.dismissWithEscape(appTooltipTarget.value)
+  hideAppTooltip(undefined, true)
+}
+
+function releasePassiveTooltipEscape(event: KeyboardEvent): void {
+  if (event.key !== 'Escape' || !passiveTooltipEscapeHeld) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+  passiveTooltipEscapeHeld = false
+}
+
+function searchReturnElement(): HTMLElement | null {
+  if (searchFocusReturnMode.value === 'slot') {
+    // A slot's temporary details action may disappear when Search opens.
+    const slotKey = searchFocusReturnSlotKey.value
+    const slot = slotKey ? document.querySelector<HTMLElement>(`[data-search-slot-key="${CSS.escape(slotKey)}"]`) : null
+    return searchFocusReturnTarget.value?.isConnected ? searchFocusReturnTarget.value : slot
+  }
+  return searchRow.value?.querySelector<HTMLElement>('input') || null
+}
+
+function guardSurfaceBackdrop(id: MigratedSurfaceId, event: MouseEvent, close: () => void): void {
+  if (activeSurfaceStack.guardPointer(id, event)) close()
+}
+
+watch([
+  () => searchOpen.value ? searchWorkspace.value?.$el as HTMLElement | undefined : null,
+  () => activeItemSetId.value ? activeItemSetDialogCard.value : null,
+  () => pendingEquipmentReplacement.value ? equipmentReplacementDialogCard.value : null,
+  () => pendingItemSetAddition.value ? itemSetConflictDialogCard.value : null,
+], ([searchRoot, setRoot, replaceRoot, conflictsRoot]) => {
+  const bindings: Array<{ id: MigratedSurfaceId; root: HTMLElement | null | undefined; options: Omit<DcActiveSurfaceOptions, 'id' | 'mode' | 'root'> }> = [
+    { id: 'search', root: searchRoot, options: {
+      opener: searchReturnElement(), initialFocus: () => {
+        const input = searchRow.value?.querySelector<HTMLElement>('input') || null
+        // The child header teleports the query after this root mounts. Hold
+        // focus on the root, not an unrelated type, until its canonical focus.
+        return input && searchRoot?.contains(input) ? input : searchRoot || null
+      },
+      fallbackFocus: () => searchRow.value?.querySelector<HTMLElement>('input') || null,
+      closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: closeSearch,
+    } },
+    { id: 'panoplie', root: setRoot, options: {
+      opener: itemSetFlowOpener.value,
+      ownedRoots: [() => activeItemSetDialogCard.value?.closest<HTMLElement>('.item-set-dialog') || null],
+      initialFocus: () => activeItemSetDialogCard.value?.querySelector<HTMLElement>('[aria-label="Fermer la panoplie"]') || null,
+      closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: closeItemSet,
+    } },
+    { id: 'replace', root: replaceRoot, options: {
+      opener: equipmentReplacementDialogOpener.value,
+      ownedRoots: [() => equipmentReplacementDialogCard.value?.closest<HTMLElement>('.equipment-replacement-dialog') || null],
+      initialFocus: () => equipmentReplacementDialogCard.value?.querySelector<HTMLElement>('.equipment-replacement-choice:not(:disabled)') || null,
+      closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: cancelEquipmentReplacement,
+    } },
+    { id: 'conflicts', root: conflictsRoot, options: {
+      opener: activeItemSetDialogCard.value?.querySelector<HTMLElement>('[aria-label="Fermer la panoplie"]') || itemSetFlowOpener.value,
+      ownedRoots: [() => itemSetConflictDialogCard.value?.closest<HTMLElement>('.item-set-conflict-dialog') || null],
+      closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: cancelItemSetConflictResolution,
+    } },
+  ]
+  const wasBlocking = activeSurfaceStack.hasBlockingSurface
+  // A transfer removes its real source before registering its destination.
+  // Suppress only the query's open-on-focus during shared focus restoration.
+  suppressSearchOpenOnFocus = true
+  for (const { id, root } of bindings) {
+    if (root?.isConnected || !activeSurfaceRegistrations[id]) continue
+    activeSurfaceRegistrations[id]!.dispose()
+    delete activeSurfaceRegistrations[id]
+  }
+  for (const { id, root, options } of bindings) {
+    if (!root?.isConnected) continue
+    if (activeSurfaceRegistrations[id]) {
+      const { opener: _capturedOpener, ...policies } = options
+      activeSurfaceRegistrations[id]!.update({ root, ...policies })
+    }
+    else {
+      hideAppTooltip()
+      activeSurfaceRegistrations[id] = activeSurfaceStack.register({ id, root, mode: 'blocking', ...options })
+    }
+  }
+  // Applying an item can unmount its Search opener. The app supplies the real
+  // field/slot context when no remaining shared surface can restore it.
+  if (wasBlocking && !activeSurfaceStack.hasBlockingSurface && document.activeElement === document.body) focusSearchReturnTarget()
+  void nextTick(() => { suppressSearchOpenOnFocus = false })
+}, { flush: 'post' })
+
 onMounted(async () => {
+  window.addEventListener('keydown', dismissPassiveTooltipOnEscape, true)
+  window.addEventListener('keyup', releasePassiveTooltipEscape, true)
   setBonusResizeObserver = new ResizeObserver(scheduleSetBonusMeasurement)
   observeSetBonusCards()
   await enableTauriWindowShell()
@@ -5317,6 +5506,9 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  activeSurfaceStack.dispose()
+  window.removeEventListener('keydown', dismissPassiveTooltipOnEscape, true)
+  window.removeEventListener('keyup', releasePassiveTooltipEscape, true)
   hideAppTooltip()
   setBonusResizeObserver?.disconnect()
   if (setBonusMeasurementFrame) cancelAnimationFrame(setBonusMeasurementFrame)
@@ -5565,7 +5757,8 @@ onBeforeUnmount(() => {
             @update:model-value="handleSearchInput"
           >
             <template #prepend>
-              <q-icon name="search" />
+              <span v-if="activeSlot" class="search-destination-prefix" data-search-destination-prefix>{{ activeSlot.label }} ·</span>
+              <q-icon v-else name="search" />
             </template>
           </DcQuasarFieldAdapter>
 
@@ -5596,8 +5789,8 @@ onBeforeUnmount(() => {
                     class="set-link"
                     role="button"
                     tabindex="0"
-                    @click.stop="openItemSet(activeSlotItem.item_set_id)"
-                    @keydown.enter.stop.prevent="openItemSet(activeSlotItem.item_set_id)"
+                    @click.stop="openItemSet(activeSlotItem.item_set_id, $event)"
+                    @keydown.enter.stop.prevent="openItemSet(activeSlotItem.item_set_id, $event)"
                   >{{ itemSetName(activeSlotItem) }}</small>
                   <span>Niveau {{ activeSlotItem.level || '?' }} · {{ activeSlotItem.type_name || activeSlotItem.raw_type }}</span>
                 </div>
@@ -5858,7 +6051,7 @@ onBeforeUnmount(() => {
             <div class="set-bonus-host left dc-geometry-context" :style="uiGeometryStyle">
               <DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">
                 <aside v-if="leftSetBonusCards.length" class="set-bonus-stack left" aria-label="Bonus de panoplie">
-              <DcColoredFrost v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
+              <DcColoredFrost v-for="bonus in leftSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id, $event)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id, $event)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id, $event)">
                 <header>
                   <h3>{{ bonus.itemSet.name }}</h3>
                   <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
@@ -6020,7 +6213,7 @@ onBeforeUnmount(() => {
             <div class="set-bonus-host right dc-geometry-context" :style="uiGeometryStyle">
               <DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">
                 <aside v-if="rightSetBonusCards.length" class="set-bonus-stack right" aria-label="Bonus de panoplie">
-              <DcColoredFrost v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id)">
+              <DcColoredFrost v-for="bonus in rightSetBonusCards" :key="bonus.itemSet.id" as="article" class="set-bonus-card" radius="action" pressable :profile="SET_BONUS_ACCENT_PROFILE" accent-level="asserted" data-set-palette :data-set-id="bonus.itemSet.id" :class="bonus.accentClass" role="button" tabindex="0" @click.stop="openItemSet(bonus.itemSet.id, $event)" @keydown.enter.prevent="openItemSet(bonus.itemSet.id, $event)" @keydown.space.prevent @keyup.space.prevent="openItemSet(bonus.itemSet.id, $event)">
                 <header>
                   <h3>{{ bonus.itemSet.name }}</h3>
                   <span>{{ bonus.equippedCount }} / {{ bonus.itemCount }}</span>
@@ -6154,7 +6347,7 @@ onBeforeUnmount(() => {
             <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche compatibles" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
               <div class="search-choice-grid">
                 <SearchRichItemCard class="dc-geometry-context" :style="uiGeometryStyle" v-for="item in visibleSlotPickerResults" :key="item.id"
-                  :choice="searchRichChoice(item)" @equip="equipItem(item)" @open-set="openItemSet" />
+                  :choice="searchRichChoice(item)" @equip="equipItem(item, activeSlotKey, $event)" @open-set="openItemSet" />
                 <p v-if="!slotPickerResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
               </div>
             </DcScrollArea>
@@ -6173,7 +6366,7 @@ onBeforeUnmount(() => {
             <DcScrollArea ref="searchScrollArea" class="search-results-scroll-viewport" label="Résultats de recherche globale" visual-cue="edge-fade" @scroll.capture="loadMoreSearchResults">
               <div class="search-choice-grid">
                 <SearchRichItemCard class="dc-geometry-context" :style="uiGeometryStyle" v-for="item in visibleGlobalSearchResults" :key="item.id"
-                  :choice="searchRichChoice(item)" @equip="equipItem(item)" @open-set="openItemSet" />
+                  :choice="searchRichChoice(item)" @equip="equipItem(item, activeSlotKey, $event)" @open-set="openItemSet" />
                 <p v-if="!searchResults.length" class="search-choice-empty">Aucun équipement trouvé.</p>
               </div>
             </DcScrollArea>
@@ -6557,7 +6750,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="activeItemSet" class="item-set-backdrop" aria-hidden="true"></div>
-    <div v-if="activeItemSet" class="item-set-dialog" :style="activeItemSetDialogStyle" role="presentation" @click.self="closeItemSet">
+    <div v-if="activeItemSet" class="item-set-dialog" :style="activeItemSetDialogStyle" role="presentation" @click.self="guardSurfaceBackdrop('panoplie', $event, closeItemSet)">
       <section ref="activeItemSetDialogCard" class="item-set-dialog-card glass-surface" data-liquid-overlay-panel data-set-palette :data-set-id="activeItemSet.id" :class="activeItemSetDialogClass" :style="activeItemSetDialogStyle" role="dialog" aria-modal="true" :aria-label="`Panoplie ${activeItemSet.name}`" @click.stop>
         <header class="item-set-dialog-head">
           <DcFrostPanel as="div" :surface="false" class="item-set-dialog-title" :aria-label="activeItemSet.name">
@@ -6631,7 +6824,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="pendingItemSetAddition" class="item-set-conflict-backdrop" aria-hidden="true"></div>
-    <div v-if="pendingItemSetAddition" class="item-set-conflict-dialog" :style="itemSetConflictDialogStyle" role="presentation" @pointerdown.capture="handleItemSetConflictPointerDown" @click.self="cancelItemSetConflictResolution">
+    <div v-if="pendingItemSetAddition" class="item-set-conflict-dialog" :style="itemSetConflictDialogStyle" role="presentation" @pointerdown.capture="handleItemSetConflictPointerDown" @click.self="guardSurfaceBackdrop('conflicts', $event, cancelItemSetConflictResolution)">
       <section ref="itemSetConflictDialogCard" class="item-set-conflict-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="itemSetConflictDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir quel item garder" @click.stop>
         <header class="item-set-conflict-head">
           <DcFrostPanel as="div" :surface="false" class="item-set-conflict-title">
@@ -6795,7 +6988,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-backdrop" aria-hidden="true"></div>
-    <div v-if="pendingEquipmentReplacement" class="equipment-replacement-dialog" :style="equipmentReplacementDialogStyle" role="presentation" @click.self="cancelEquipmentReplacement">
+    <div v-if="pendingEquipmentReplacement" class="equipment-replacement-dialog" :style="equipmentReplacementDialogStyle" role="presentation" @click.self="guardSurfaceBackdrop('replace', $event, cancelEquipmentReplacement)">
       <section ref="equipmentReplacementDialogCard" class="equipment-replacement-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="equipmentReplacementDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir l'équipement à remplacer" @click.stop>
         <header class="equipment-replacement-head">
           <DcFrostPanel as="div" :surface="false" class="equipment-replacement-title">

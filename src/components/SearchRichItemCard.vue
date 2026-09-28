@@ -6,7 +6,7 @@ import { searchCompactConditions, searchCompactGrid, searchCompactInformation, s
 import ItemSpellModifierRows from './ItemSpellModifierRows.vue'
 
 const props = defineProps<{ choice: SearchRichChoice }>()
-const emit = defineEmits<{ equip: []; openSet: [setId: number] }>()
+const emit = defineEmits<{ equip: [event: MouseEvent]; openSet: [setId: number] }>()
 const compactInformation = computed(() => searchCompactInformation(props.choice.information))
 const compactSpecialEffects = computed(() => searchCompactSpecialEffects(props.choice.specialEffects))
 const conditionSummary = computed(() => searchCompactConditions(props.choice))
@@ -62,7 +62,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
       :data-set-id="choice.setId"
       :aria-labelledby="`search-choice-name-${choice.id}`"
       :aria-describedby="`search-choice-meta-${choice.id}`"
-      @click="emit('equip')"
+      @click="emit('equip', $event)"
     />
     <div class="search-rich-card__content">
       <header class="search-rich-card__identity">
@@ -82,7 +82,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
           <div v-for="info in compactInformation" :key="info.id" class="search-rich-card__information"
             :data-info-id="info.id" :data-info-column="info.column"
             :title="info.accessibleText" :aria-label="info.accessibleText" role="group"
-            @click.stop="emit('equip')"
+          @click.stop="emit('equip', $event)"
           >
             <img v-if="info.icon" :src="info.icon" alt="">
             <strong aria-hidden="true">{{ info.value }}</strong>
@@ -110,7 +110,7 @@ onBeforeUnmount(() => { observer?.disconnect(); cancelAnimationFrame(frame) })
       </section>
       <section v-if="choice.spellModifiers?.length" class="search-rich-card__section" aria-label="Modificateurs de sorts">
         <div class="search-rich-card__section-content">
-          <ItemSpellModifierRows :modifiers="choice.spellModifiers" @click.stop="emit('equip')" />
+          <ItemSpellModifierRows :modifiers="choice.spellModifiers" @click.stop="emit('equip', $event)" />
         </div>
       </section>
       <section v-if="compactSpecialEffects.length" class="search-rich-card__section" aria-label="Effets spéciaux">

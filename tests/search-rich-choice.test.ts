@@ -152,7 +152,7 @@ test('Search preserves unknown and grouped condition expressions rather than hid
 
 test('both Search branches share a local rich projection and retain equip/set business actions', () => {
   assert.equal((app.match(/<SearchRichItemCard\b[^>]*\bv-for=/g) || []).length, 2)
-  assert.equal((app.match(/@equip="equipItem\(item\)" @open-set="openItemSet"/g) || []).length, 2)
+  assert.equal((app.match(/@equip="equipItem\(item, activeSlotKey, \$event\)" @open-set="openItemSet"/g) || []).length, 2)
   for (const fn of ['itemWeaponInformation(item)', 'itemWeaponEffects(item)', 'itemVisibleEffects(item)', 'itemSpecialEffects(item)', 'itemConditions(item)', 'itemPreviewConditionRows(item)']) {
     assert.ok(app.slice(app.indexOf('function searchRichChoice('), app.indexOf('/** Source de vérité unique des conditions')).includes(fn), fn)
   }
@@ -161,7 +161,7 @@ test('both Search branches share a local rich projection and retain equip/set bu
   assert.match(card, /as="button" type="button" pressable/)
   assert.match(card, /:aria-labelledby=/)
   assert.match(card, /:aria-describedby=/)
-  assert.match(card, /@click="emit\('equip'\)"\s*\/>/)
+  assert.match(card, /@click="emit\('equip', \$event\)"\s*\/>/)
   assert.match(card, /<button v-if="choice\.setId && choice\.setName" type="button" class="search-rich-card__set dc-inline-action"/)
   assert.match(card, /@click\.stop="emit\('openSet', choice\.setId\)"/)
   assert.doesNotMatch(card, /#panoplie-|@keydown\.space|<a v-if="choice\.setId/)

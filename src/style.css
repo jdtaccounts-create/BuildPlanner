@@ -2945,6 +2945,14 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
 }
 
+.search-destination-prefix {
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-compact);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
 .app-shell .search-choice-workspace .search-choice-input-host .build-search-row .dc-frost-field--search,
 .app-shell .search-choice-workspace .search-choice-close {
   --dc-surface-radius: var(--dc-radius-internal);

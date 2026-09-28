@@ -1,6 +1,6 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 26 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 28 septembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
@@ -20,6 +20,63 @@
   Les gardes ciblées passent 76/76 ; la nouvelle garde de périmètre ajoute
   un test (410→411), sans perte/exclusion. Deux suites canoniques consécutives
   et les validations build/strict/boundaries/governance sont requises à la clôture.
+
+- **Replace — R2 mécanique/accessibilité implémenté, 27 septembre 2026.** Le
+  parcours validé reste inchangé : remplacement direct depuis un slot et choix
+  de destination depuis Search globale, sans confirmation ajoutée. Une
+  réapplication du même ID dans le même slot est maintenant un no-op au niveau
+  du domaine ; un autre item efface seulement la FM de sa destination, sans
+  altérer les autres slots ni les exos globaux. Dans le Replace par slot, l'item
+  déjà équipé n'est pas proposé ; Search globale conserve ses résultats. Le
+  dialogue de destinations reçoit le focus, contient Tab/Shift+Tab, intercepte
+  Échap sans fermer Search dessous et rend le focus au déclencheur lors d'une
+  annulation. Test navigateur durable : remplacement direct, FM, dialogue,
+  annulation, choix parmi six destinations et handoff vers Conflicts. R2 n'est
+  pas une validation humaine. **Replace reste EXPERIMENTAL / DEFERRED et NOT
+  COMPOSITION COVERED** ; rayons et conformité visuelle restent ouverts pour R3.
+- **Replace — visibilité de destination dans Search, 27 septembre 2026.** En
+  Replace par slot, le libellé canonique de destination reste visible dans le
+  prepend du champ Search, sans entrer dans la requête. Les 27 catégories restent
+  présentes ; leur état disponible/indisponible est dérivé des objets de l'offre
+  courante acceptés par le slot, sans matrice de catégories codée à la main.
+  Une catégorie incompatible est muette, annoncée `indisponible pour <slot>` et
+  non cyclable (sans `disabled` natif ni faux état exclu) ; les choix de
+  catégories incompatibles ne filtrent pas les résultats de cette destination.
+  Reset réinitialise filtres/statistiques/niveau sans fermer Replace ni enlever
+  la destination et conserve la requête selon le contrat existant. Le filtre
+  `activeSlot.accepts()` reste la garde finale. Vérifications navigateur sur
+  l'offre réelle : tous les slots, et arme/Dofus 1/Dofus 2/Dofus 6/familier aux
+  références 1920/2560/3840 en sombre/clair ; Prysma suit `accepts` (Dofus 1
+  disponible, Dofus 2–6 indisponible). **Replace reste EXPERIMENTAL / DEFERRED** ;
+  la conformité visuelle Replace R3 reste ouverte ; aucune validation humaine
+  n'est revendiquée dans cette passe.
+
+- **R3A — consommation des surfaces actives partagées, 27 septembre 2026.**
+  UI repinnée à `97d6cde2cf6e8b76476b3b3325d11e337cdf7edd`, sans dépendance
+  locale. Une seule stack applicative, disposée avec l'app, possède Search,
+  Replace, Panoplie et Conflicts : Tab/Shift+Tab, focus, Échap et pointeur restent
+  au propriétaire bloquant supérieur. Un Échap ferme au plus une couche ; un
+  geste de backdrop ne traverse pas vers Search/chrome. Les infobulles passives
+  restent hors stack et consomment leur premier Échap dans Search, sans fermer
+  Search ni perdre la suppression jusqu'à vraie sortie/rentrée. Search → Panoplie
+  reste un transfert ; Replace → Conflicts conserve le parcours métier et rend
+  le focus au contexte réel, sans fallback BODY normal. Les gardes globales
+  consultent l'autorité partagée, sans deuxième pile locale. **Search reste
+  COMPOSITION COVERED ; Replace EXPERIMENTAL / DEFERRED.** Aucun style visuel
+  R3 n'a changé. La QA humaine d'interaction R3A est acceptée : les parcours
+  clavier Search/Replace et les gestes testés fonctionnent ; une action physique
+  agit au plus sur la couche supérieure. Fermer une surface Liquid bloquante par
+  un clic extérieur ne transmet pas ce même clic au contrôle sous-jacent.
+  Routage du focus accepté ; traitement visuel du focus encore en attente de la
+  conformité visuelle Replace R3. Les surfaces héritées/non conformisées peuvent
+  encore montrer un contour natif/sombre ; aucune acceptation visuelle n'est
+  revendiquée. Replace reste EXPERIMENTAL / DEFERRED. Library/confirmations,
+  Conditions, simulation/invocation, Allocation et sync/update ne sont pas
+  migrés ; aucune conformité app-wide des surfaces actives n'est revendiquée.
+  Validation : ciblés 69/69, suite canonique 419/419 (+3 scénarios navigateur
+  R3A depuis 416, aucun test retiré/exclu), build/typecheck, validate/strict
+  (0 erreur), boundaries, governance et diff-check PASS. Aucun CSS modifié par
+  R3A ; delta R2/visibilité conservé. Tauri existant réutilisé avec serveur frais.
 
 **Lecture des jalons précédents ci-dessous :** leurs mentions Search NON COVERED
 et attentes de certification sont historiques ; la promotion ci-dessus les
@@ -135,12 +192,13 @@ supersède uniquement pour la frontière Search actuelle, sans effacer les preuv
 
 ### NEXT — ordre acté
 
-1. **PRE_COMMIT_COMPLIANCE gate sur le delta courant complet**, après la
-   promotion formelle Search COMPOSITION COVERED et ses validations. Aucun
-   staging/commit/push sans gate et autorisation humaine fraîche.
-2. **Après clôture de ce checkpoint**, reprendre l'ordre produit inchangé :
-   Replace → Conflicts → tooltips riches / surfaces complémentaires → Library.
-   Ces refontes restent futures et hors de la certification Search acquise.
+1. **Gate/checkpoint du delta courant R2 + visibilité de destination + R3A**,
+   avec la QA humaine d'interaction R3A désormais acceptée.
+2. **R3 — conformité visuelle Replace**, sous mandat séparé ; le routage du focus
+   est accepté, mais son traitement visuel reste à conformiser. R2 n'a modifié ni
+   rayons, ni matériaux, ni espacements.
+3. Ensuite reprendre Conflicts → tooltips riches / surfaces complémentaires →
+   Library, sans étendre la couverture Search par analogie.
 
 **Direction d'architecture et artistique :** BuildPlanner est l'application
 pilote/référence du nouveau langage visuel pendant cette refonte. Ses contrats

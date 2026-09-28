@@ -65,3 +65,7 @@ export function searchTypeFilterAccessibleName(label: string, state: SearchTypeF
   const labels: Record<SearchTypeFilterState, string> = { neutral: 'neutre', included: 'inclus', excluded: 'exclu' }
   return `${label} — ${labels[state]}`
 }
+
+export function unavailableSearchTypeFilterAccessibleName(label: string, destination: string): string {
+  return `${label} — indisponible pour ${destination}`
+}

@@ -148,7 +148,7 @@ test('Search and five detail consumers share the experimental row without reclas
   assert.match(section, /aria-label="Modificateurs de sorts"/)
   assert.match(section, /search-rich-card__section-content/)
   assert.match(section, /<ItemSpellModifierRows :modifiers="choice.spellModifiers"/)
-  assert.match(section, /@click.stop="emit\('equip'\)"/)
+  assert.match(section, /@click.stop="emit\('equip', \$event\)"/)
   assert.doesNotMatch(section, /specialEffects|data-stat-kind|style=/)
   assert.match(list, /<ItemSpellModifierRows :modifiers="modifiers"/)
   assert.match(list, /v-if="modifiers.length"/)

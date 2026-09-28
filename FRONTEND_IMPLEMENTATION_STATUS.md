@@ -23,7 +23,7 @@ sans duplication de descendants ni du portal de tooltips simples. Les B métier
 et contours include/exclude acceptés restent LOCAL JUSTIFIÉ, pas des fondations
 communes ni de nouvelles permissions matérielles.
 
-UI verrouillée : `57e789b3bb1479bd9c8f355ca346b65aa7434f5f`.
+UI verrouillée actuelle : `97d6cde2cf6e8b76476b3b3325d11e337cdf7edd`.
 Priorité des noms/alias complets exacts, puis segmentation de la requête brute
 sur virgules et normalisation indépendante : seul un segment entier égal à un
 tag devient filtre. « pa » filtre ; « coiffe pa » et « grand pa wabbit » restent
@@ -53,6 +53,70 @@ Ces travaux futurs ne sont ni enregistrés ni couverts par analogie.
 Les mentions NON COVERED / PARTIAL et anciens NEXT des jalons datés ci-dessous
 décrivent leur état historique, supersédé pour Search par cette promotion ;
 les tableaux de statut actuel portent la frontière certifiée.
+
+### Replace — R2 mécanique et accessibilité, 27 septembre 2026
+
+**REPLACE_R2 = IMPLEMENTED / TECHNICALLY VALIDATED.** Le flux produit existant
+est préservé : depuis un slot occupé, « Remplacer » ouvre Search filtrée au slot
+et un autre item s'applique immédiatement ; depuis Search globale, les
+destinations Anneau/Dofus occupées gardent leur dialogue de choix. Aucun écran
+de confirmation, comparaison, undo ou surface riche n'est ajouté.
+
+La mutation canonique du domaine est idempotente pour le même ID dans le même
+slot : IDs, FM/exos locaux, autres slots, exos globaux et BuildState restent
+identiques. Un item différent remplace immédiatement sa destination et efface
+uniquement sa FM ; les autres slots/FM et exos globaux sont conservés. Le
+Replace par slot ne propose pas l'item déjà équipé comme action de remplacement,
+sans filtrer la Search globale ni dupliquer le pipeline Search.
+
+Le dialogue `aria-modal` focalise le premier choix de destination, contient
+Tab/Shift+Tab en ignorant les contrôles non disponibles, et Échap ferme cette
+modale sans fermer Search au même événement. Annulation, Échap et backdrop
+rendent le focus au déclencheur valide ; appliquer conserve le parcours existant.
+Le handoff Panoplie vers le mécanisme Conflicts existant est couvert. Un test
+navigateur Edge réel couvre le remplacement direct, la FM, le no-op de domaine,
+le focus clavier, annulation sans mutation, choix de l'un des deux anneaux, les
+six destinations Dofus dont la dernière après défilement, et le handoff Conflicts.
+
+**REPLACE_STATUS = EXPERIMENTAL / DEFERRED ; REPLACE_COMPOSITION = NOT COVERED.**
+Ce jalon mécanique n'est ni une QA visuelle humaine ni une conformité de
+composition. Aucune valeur de rayon, matériau, typographie, espacement ou style
+de destination n'a été migrée ; cela reste R3. Le comportement clavier est
+automatisé, mais le petit contrôle humain R2 dans Tauri reste à faire.
+
+### R3A — ownership partagé de la chaîne Replace, 27 septembre 2026
+
+Une seule `createDcActiveSurfaceStack(document)` applicative consomme l'API
+publique de l'UI `97d6cde2cf6e8b76476b3b3325d11e337cdf7edd` et se dispose au
+démontage. Search / Replace / Panoplie / Conflicts s'enregistrent seulement
+pendant leur présence réelle. La couche bloquante supérieure possède Tab,
+Shift+Tab, focus, Échap et geste pointeur ; un Échap ou backdrop ne ferme pas
+deux couches et ne déclenche pas le chrome couvert. La restauration suit le
+déclencheur réel ou le contexte valide sous-jacent, sans BODY normal. Search
+→ Panoplie reste un transfert et Replace → Conflicts garde sa frontière métier.
+
+Les infobulles simples restent passives et hors stack : dans Search, leur
+premier Échap les ferme seul, la même touche maintenue ne ferme pas Search et
+la vraie sortie/rentrée réautorise l'aide. Le trap/Escape Replace local redondant
+est remplacé par l'ownership partagé ; aucune logique métier/FM n'est déplacée.
+Tests navigateur durables sombre/clair sur les quatre surfaces, backdrop,
+clavier/chrome couvert, annulation et gestes non-clics. Les gardes Search et la
+visibilité de destination restent actives. **Search COMPOSITION COVERED ;
+Replace EXPERIMENTAL / DEFERRED, visuel R3 encore ouvert.** Aucun matériau,
+rayon, espacement ou style de focus n'est migré. QA humaine d'interaction R3A
+acceptée : les comportements Search/Replace et les parcours clavier/pointeur
+testés sont corrects ; une action physique agit au plus sur la couche supérieure.
+Le clic extérieur qui ferme une surface Liquid bloquante n'active pas le contrôle
+placé dessous. Le routage du focus est accepté ; son traitement visuel reste en
+attente de la conformité visuelle Replace R3. Les surfaces héritées/non
+conformisées peuvent encore exposer un contour natif/sombre ; aucune acceptation
+visuelle n'est revendiquée.
+Library/confirmations, Conditions, simulation/invocation, Allocation et
+sync/update restent hors migration ; ce n'est pas une conformité app-wide.
+Validation R3A : 69/69 ciblés, 419/419 canoniques (416 + trois nouveaux scénarios
+navigateur, sans perte/exclusion) ; build/typecheck, validate/strict (0 erreur),
+boundaries, governance et diff-check PASS. Les gardes de SHA et de lifecycle
+tooltips sont actualisées pour ce repin, sans changer leur contrat géométrique.
 
 ### Mini-chrome frameless — pilote local BuildPlanner, 24 septembre 2026
 
@@ -927,7 +991,7 @@ bornée acquise le 26 septembre, sans promouvoir les futures surfaces riches.
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
 | Search global / choix / filtres, hors Search Item Card certifiée | COMPOSITION COVERED | SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED. Frontière globale/par slot actuelle aux références 1920/2560/3840 ; registre de composition et scrolls, descendants Item Card non dupliqués. Géométrie, 27 catégories tri-state, Niveau/Reset/suivi MAX et icônes restent implémentés/validés humainement ; ancien panneau avancé supprimé. Au 25 septembre 2026, minima de caractéristiques bornés en entiers à ±4 000 sur toutes les mutations prises en charge ; le contrôle est un bouton sans saisie texte/paste. Hunter `effect:795` et Niveau restent distincts. `−4 000` tient dans la piste Compact actuelle sans élargissement. L'hôte de tooltip passive garde l'ouverture pendant le survol/focus du déclencheur ou le survol de surface ; Échap ferme et supprime la réouverture jusqu'à sortie réelle puis rentrée. Le focus partagé DcCompactControl est vérifié dans les consumers réels (catégorie, Niveau, Reset), sombre/clair × neutre/sélectionné, sans workaround local. La réserve statique locale de 2 px autour de Niveau/Reset évite le clipping du focus ; l'humain a accepté visuellement ces deux contrôles dans Tauri le 25 septembre, uniquement pour cette correction. La fermeture clavier rend le focus à l'origine réelle (champ global / contrôle de slot). Le bouton clear porte le nom français Quasar canonique « Effacer » via le pack `fr`, sans patch DOM. Le chargement initial attend l'inventaire complet ; une requête Search précoce est conservée sans calcul avec des filtres incomplets. La grammaire Search approuvée sépare les segments par virgule : un tag implicite n'est reconnu que si le segment normalisé entier correspond à un tag. Le texte libre sans virgule, comme « coiffe pa », reste intact ; le filtre mixte s'écrit « coiffe, pa ». Les tags isolés restent des filtres et les noms/alias complets exacts gardent priorité avant segmentation. Après le correctif pointeur d'Info Arme, l'humain a confirmé que l'infobulle simple dans une carte Search est visible ; aucun jugement visuel plus large n'est revendiqué pour cette occurrence. Revue humaine ciblée du 26 septembre : les icônes de filtre Search en thème clair examinées sont acceptables pour l'instant dans cette frontière ; aucune retouche ni nouveau seuil produit n'est décidé et aucune certification WCAG/non-textuelle n'est revendiquée. Les mesures read-only du même jour restent des observations, pas un critère de conformité. Certification bornée acquise le 26 septembre 2026 ; les refontes Replace, Conflicts et tooltips riches sont hors périmètre et ne sont pas des prérequis. Thème historique transitoire, futur chrome commun distinct. |
-| Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après la certification du périmètre Search actuel, sans solution UI prédéfinie. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
+| Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après la certification du périmètre Search actuel, sans solution UI prédéfinie. Dans Replace par slot, la destination canonique est persistante dans le prepend Search ; les catégories visibles sont disponibles uniquement si au moins un objet de l'offre courante passe `slot.accepts()`, sinon elles sont muettes, annoncées indisponibles et non cyclables. Reset conserve le slot actif ; la garde d'acceptation du domaine reste finale. Ce jalon mécanique ne certifie pas le visuel Replace : ownership R3A consommé dans la chaîne Search/Replace/Panoplie/Conflicts, conformité visuelle R3 toujours ouverte. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
 | Library — composition produit | NON COVERED | Futur chantier produit ; ses primitives/occurrences certifiées ne couvrent pas la composition par analogie. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |
 

@@ -75,13 +75,13 @@ function typeFilters(items: CatalogItem[]) {
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
   const source = app.slice(app.indexOf('<script setup lang="ts">') + '<script setup lang="ts">'.length, app.indexOf('</script>'))
   const ast = ts.createSourceFile('App.ts', source, ts.ScriptTarget.Latest, true)
-  const names = ['GLOBAL_SEARCH_BATCH_SIZE', 'ITEM_SEARCH_FILTER_GROUPS', 'HIDDEN_ITEM_SEARCH_TYPE_NAMES', 'ITEM_SEARCH_TYPE_ORDER', 'ITEM_SEARCH_TYPE_REPRESENTATIVES', 'itemSearchTypeFiltersByGroup', 'itemSearchTypeKey', 'itemSearchTypeLabel', 'itemSearchTypeIcon', 'compareItemSearchTypeFilters', 'itemSearchRepresentativeScore', 'itemSearchFilterGroup', 'matchesItemSearchTypes', 'cycleItemSearchTypeFilter']
+  const names = ['GLOBAL_SEARCH_BATCH_SIZE', 'ITEM_SEARCH_FILTER_GROUPS', 'HIDDEN_ITEM_SEARCH_TYPE_NAMES', 'ITEM_SEARCH_TYPE_ORDER', 'ITEM_SEARCH_TYPE_REPRESENTATIVES', 'activeSlotCompatibleTypeKeys', 'activeSlotTypeFilterState', 'itemSearchTypeFiltersByGroup', 'itemSearchTypeKey', 'itemSearchTypeLabel', 'itemSearchTypeIcon', 'compareItemSearchTypeFilters', 'itemSearchRepresentativeScore', 'itemSearchFilterGroup', 'matchesItemSearchTypes', 'cycleItemSearchTypeFilter']
   const snippets = names.map(name => {
     const node = ast.statements.find(n => ts.isFunctionDeclaration(n) ? n.name?.text === name : ts.isVariableStatement(n) && n.declarationList.declarations.some(d => d.name.getText(ast) === name))
     assert.ok(node, name)
     return node.getText(ast)
   })
-  const refs = { includedItemSearchTypes: { value: new Set<string>() }, excludedItemSearchTypes: { value: new Set<string>() }, searchVisibleLimit: { value: 144 }, characterLevel: { value: 200 }, allEquipmentSearchResults: { value: items } }
+  const refs = { includedItemSearchTypes: { value: new Set<string>() }, excludedItemSearchTypes: { value: new Set<string>() }, searchVisibleLimit: { value: 144 }, characterLevel: { value: 200 }, allEquipmentSearchResults: { value: items }, activeSlot: { value: null } }
   const js = ts.transpileModule(snippets.join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const api = new Function('normalizeText', 'computed', 'cycleSearchTypeFilter', 'matchesSearchTypeFilter', ...Object.keys(refs), js + ';return {itemSearchTypeFiltersByGroup,matchesItemSearchTypes,cycleItemSearchTypeFilter,HIDDEN_ITEM_SEARCH_TYPE_NAMES};')(normalizeText, (getter: () => unknown) => ({ get value() { return getter() } }), cycleSearchTypeFilter, matchesSearchTypeFilter, ...Object.values(refs))
   return { api, refs }

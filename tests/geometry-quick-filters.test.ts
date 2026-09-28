@@ -67,14 +67,17 @@ test('global and slot share the canonical compact type controls and existing sel
   }
   assert.match(app, /'pelle', 'pioche', 'outil'/)
   assert.match(app, /image: imageUrl\(type.representative\)/)
-  assert.match(app, /state: searchTypeFilterState\(type.key, includedItemSearchTypes.value, excludedItemSearchTypes.value\)/)
+  assert.match(app, /state: activeSlot.value && !activeSlotCompatibleTypeKeys.value.has\(type.key\)[\s\S]+searchTypeFilterState\(type.key, includedItemSearchTypes.value, excludedItemSearchTypes.value\)/)
+  assert.match(app, /function cycleItemSearchTypeFilter\(typeKey: string\): void \{\s*if \(activeSlot.value && !activeSlotCompatibleTypeKeys.value.has\(typeKey\)\) return/)
   const visibleImages = app.slice(app.indexOf('function visibleImageIds'), app.indexOf('function visibleIconFiles'))
   assert.match(visibleImages, /searchOpen.value[\s\S]+itemSearchTypeFiltersByGroup/)
   assert.doesNotMatch(visibleImages, /itemSearchFiltersOpen/)
   assert.match(component, /<DcCompactControl/)
   assert.match(component, /:data-filter-state="type.state"/)
-  assert.match(component, /:aria-label="searchTypeFilterAccessibleName\(type.label, type.state\)"/)
-  assert.match(component, /:data-app-tooltip="`\$\{searchTypeFilterAccessibleName\(type.label, type.state\)\} · Clic : changer d’état`"/)
+  assert.match(component, /:aria-disabled="type.unavailableFor \? 'true' : undefined"/)
+  assert.match(component, /unavailableSearchTypeFilterAccessibleName\(type.label, type.unavailableFor\)/)
+  assert.match(component, /:data-app-tooltip="type.unavailableFor/)
+  assert.match(component, /opacity: var\(--dc-deemphasized-opacity\)/)
   // A cycle action is not a boolean toggle; no pressed state that would apply
   // the common binary selection background instead of the requested pigment.
   assert.doesNotMatch(component, /aria-pressed|@wheel|@contextmenu/)

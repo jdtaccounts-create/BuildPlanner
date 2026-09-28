@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildConstraints, buildSetProgress, buildStats, characterBaseHitPoints, characteristicAllocationCost, characteristicAllocationTotal, characteristicPointsForLevel, characteristicThresholdBonus, createEmptyBuildState, createEquipmentSearchIndex, itemCompatibleSlots, itemEffectKey, itemForgemagieExoticKey, normalizeBuildState, resolveEquipmentSlot, searchEquipment } from '../src/domain/build'
+import { buildConstraints, buildSetProgress, buildStats, characterBaseHitPoints, characteristicAllocationCost, characteristicAllocationTotal, characteristicPointsForLevel, characteristicThresholdBonus, createEmptyBuildState, createEquipmentSearchIndex, itemCompatibleSlots, itemEffectKey, itemForgemagieExoticKey, normalizeBuildState, replaceBuildItemInSlot, resolveEquipmentSlot, searchEquipment } from '../src/domain/build'
 import { buildDisplayTags, createBuildLibraryWorkspace, createSavedBuild, normalizeBuildLibraryWorkspace, sameBuildState, updateSavedBuild, updateSavedBuildTags } from '../src/domain/library'
 import { BUILD_SHARE_PREFIX, createBuildSharePayload, decodeBuildShare, encodeBuildShare } from '../src/domain/share'
 import type { CatalogData, CatalogItem, Characteristic } from '../src/domain/types'
@@ -70,6 +70,7 @@ const ring: CatalogItem = {
   image_url: '',
   image_path: '',
 }
+const replacementRing: CatalogItem = { ...ring, id: 74, name: 'Anneau de remplacement' }
 
 const dofus: CatalogItem = {
   ...ring,
@@ -202,6 +203,45 @@ test('Dofus slots fill their first empty slot and Prysmaradites only use the fir
   assert.equal(resolveEquipmentSlot(dofus, state.slots).slotKey, 'dofus2')
   assert.deepEqual(itemCompatibleSlots(dofus).map((slot) => slot.key), ['dofus1', 'dofus2', 'dofus3', 'dofus4', 'dofus5', 'dofus6'])
   assert.deepEqual(itemCompatibleSlots(prysmaradite).map((slot) => slot.key), ['dofus1'])
+})
+
+test('replacing an item with itself in the same slot is a true no-op preserving all build state', () => {
+  const state = {
+    ...createEmptyBuildState(),
+    slots: { ...createEmptyBuildState().slots, ring1: ring.id, weapon: sword.id },
+    itemForgemagie: { ring1: { 'exo:actionPoints': 1, 'effect:118:0': 7 }, weapon: { 'exo:range': 2 } },
+    exoticBonuses: { actionPoints: true, movementPoints: false, range: true },
+  }
+
+  const result = replaceBuildItemInSlot(state, 'ring1', ring.id)
+
+  assert.strictEqual(result, state)
+  assert.deepEqual(result, state)
+  assert.deepEqual(result.itemForgemagie?.ring1, { 'exo:actionPoints': 1, 'effect:118:0': 7 })
+  assert.deepEqual(result.exoticBonuses, { actionPoints: true, movementPoints: false, range: true })
+})
+
+test('replacing with a different item clears only destination/source FM and preserves other slots and global exos', () => {
+  const state = {
+    ...createEmptyBuildState(),
+    slots: { ...createEmptyBuildState().slots, ring1: ring.id, ring2: 72, weapon: sword.id },
+    itemForgemagie: {
+      ring1: { 'exo:actionPoints': 1 },
+      ring2: { 'exo:movementPoints': 1 },
+      weapon: { 'exo:range': 2 },
+    },
+    exoticBonuses: { actionPoints: true, movementPoints: false, range: true },
+  }
+
+  const result = replaceBuildItemInSlot(state, 'ring1', replacementRing.id)
+
+  assert.equal(result.slots.ring1, replacementRing.id)
+  assert.equal(result.slots.ring2, 72)
+  assert.equal(result.slots.weapon, sword.id)
+  assert.deepEqual(result.itemForgemagie?.ring1, {})
+  assert.deepEqual(result.itemForgemagie?.ring2, { 'exo:movementPoints': 1 })
+  assert.deepEqual(result.itemForgemagie?.weapon, { 'exo:range': 2 })
+  assert.deepEqual(result.exoticBonuses, state.exoticBonuses)
 })
 
 test('appearance equipment is excluded from every build slot', () => {
