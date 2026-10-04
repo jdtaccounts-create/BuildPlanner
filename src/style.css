@@ -1609,36 +1609,6 @@ input[type='number']::-webkit-outer-spin-button {
   overscroll-behavior: contain;
 }
 
-.equipment-replacement-card {
-  width: min(620px, calc(100vw - 48px));
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.equipment-replacement-list {
-  display: grid;
-  gap: 12px;
-  padding: 16px 20px 20px;
-}
-
-.equipment-replacement-list > p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 650;
-  text-align: center;
-}
-
-.equipment-replacement-list > p strong {
-  color: var(--text);
-  font-weight: 850;
-}
-
-.equipment-replacement-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 10px;
-}
-
 .item-set-conflict-row {
   display: grid;
   gap: 8px;
@@ -2730,13 +2700,11 @@ input[type='number']::-webkit-outer-spin-button {
 
 .equipped-slot-details-head .q-btn {
   width: 104px;
-  min-height: 30px;
-  padding: 0 7px;
-  font-size: 11px;
+  min-height: var(--dc-control-compact-height);
 }
 
-.equipped-slot-details-head .q-btn .q-btn__content {
-  transform: translateY(1px);
+.equipped-slot-details-head .dc-frost-action--text {
+  width: 104px;
 }
 
 .equipped-slot-item-card {
@@ -3184,7 +3152,7 @@ input[type='number']::-webkit-outer-spin-button {
   transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
 }
 
-.equipment-choice-card:hover {
+.equipment-choice-card:not(.dc-frost-colored):hover {
   border-color: color-mix(in srgb, var(--accent) 68%, var(--stroke));
   background:
     radial-gradient(circle at 100% 0, color-mix(in srgb, var(--accent) 20%, transparent), transparent 45%),
@@ -6693,6 +6661,10 @@ input[type='number']::-webkit-outer-spin-button {
   backdrop-filter: none;
 }
 
+.slot-picker-panel.equipped-slot-details.frost-subpanel {
+  border-radius: var(--dc-radius-internal);
+}
+
 
 :root[data-theme='light'] .slot-picker-panel.frost-subpanel {
   box-shadow: 0 4px 11px rgba(32, 42, 54, .08);
@@ -6731,6 +6703,12 @@ input[type='number']::-webkit-outer-spin-button {
   box-shadow: 0 4px 11px rgba(32, 42, 54, .08) !important;
 }
 
+/* Preserve the established stacked Frost card; only its approved internal
+   radius opts into the hierarchy contract. */
+.equipped-slot-item-card.frost-item-card {
+  border-radius: var(--dc-radius-internal);
+}
+
 /* Une panoplie n'impose aucune palette pendant cette passe : son item reste
    neutre. Les légendaires sont l'exception maîtrisée et gardent cyan/blanc/rose. */
 .frost-item-card.selected .item-set-piece-check {
@@ -6763,11 +6741,6 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-conflict-list {
-  gap: var(--dc-space-panel);
-  padding: var(--dc-space-panel);
-}
-
-.equipment-replacement-list {
   gap: var(--dc-space-panel);
   padding: var(--dc-space-panel);
 }
@@ -6880,6 +6853,12 @@ input[type='number']::-webkit-outer-spin-button {
   backdrop-filter: none;
 }
 
+/* La panoplie ouverte depuis une destination Replace est une surface enfant :
+   elle passe devant le choix sans le fermer ni lui faire perdre son état. */
+.item-set-dialog--replace-child {
+  z-index: calc(var(--bp-liquid-contextual-content) + 1);
+}
+
 .item-set-dialog-card.glass-surface {
   height: var(--item-set-dialog-height, auto);
   padding: var(--dc-liquid-content-inset);
@@ -6955,9 +6934,8 @@ input[type='number']::-webkit-outer-spin-button {
   background-color: var(--frost-base) !important;
 }
 
-/* Choix de remplacement : même composition que les fenêtres de Panoplie et de
-   Bibliothèque. La lentille est la seule surface Liquid Glass ; ses cartes
-   directes sont des Frost de premier niveau, sans séparateur intermédiaire. */
+/* Replace reuses the SearchRichItemCard presentation. Only the destination
+   row composition and dialog bounds are owned here. */
 .equipment-replacement-backdrop {
   position: fixed;
   z-index: calc(var(--bp-liquid-contextual-plane) - 1);
@@ -6974,26 +6952,24 @@ input[type='number']::-webkit-outer-spin-button {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--bp-geo-margin);
   background: transparent;
   backdrop-filter: none;
 }
 
-/* Les choix enfants utilisent le plan contextual du renderer ; la fenêtre
-   Panoplie conserve son propre couple canvas/contenu dans le plan base. */
-
 .equipment-replacement-card.glass-surface {
-  width: min(var(--equipment-replacement-dialog-width), calc(100vw - 48px));
+  width: max-content;
+  max-width: calc(100vw - var(--equipment-replacement-safe-inset) - var(--equipment-replacement-safe-inset));
   height: var(--equipment-replacement-dialog-height, auto);
-  max-height: min(820px, calc(100vh - 48px));
+  max-height: calc(100vh - var(--equipment-replacement-safe-inset) - var(--equipment-replacement-safe-inset));
   min-height: 0;
   display: grid;
-  grid-template-rows: 34px minmax(0, 1fr);
+  grid-template-rows: 34px auto;
   gap: var(--dc-space-panel);
   padding: var(--dc-liquid-content-inset);
   overflow: hidden;
   border: 0 !important;
-  border-radius: var(--dc-radius-liquid);
+  border-radius: var(--dc-surface-radius, var(--dc-radius-envelope));
   background: transparent;
   box-shadow: none;
 }
@@ -7010,7 +6986,7 @@ input[type='number']::-webkit-outer-spin-button {
 .equipment-replacement-title {
   grid-column: 2;
   height: 34px;
-  min-width: min(320px, calc(100vw - 150px));
+  min-width: 0;
   max-width: min(620px, calc(100vw - 150px));
   padding: 0 var(--dc-space-panel);
   display: grid;
@@ -7033,67 +7009,22 @@ input[type='number']::-webkit-outer-spin-button {
   justify-self: end;
 }
 
-.equipment-replacement-content {
-  min-height: 0;
-  display: grid;
-  align-content: start;
-  gap: var(--dc-space-panel);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .equipment-replacement-options {
   display: grid;
-  grid-template-columns: repeat(var(--equipment-replacement-columns), var(--equipment-replacement-card-width));
-  justify-content: start;
-  gap: var(--dc-space-panel);
-}
-
-.equipment-replacement-choice {
-  width: var(--equipment-replacement-card-width);
-  min-height: 0;
-  text-align: left;
-}
-
-.equipment-replacement-card.glass-surface .equipment-replacement-choice:not(.legendary) {
-  --frost-surface: var(--frost-base) !important;
-  background: var(--frost-base) !important;
-}
-
-.equipment-replacement-preview {
-  min-width: 0;
-  display: grid;
+  grid-template-columns: var(--equipment-replacement-grid-template);
   align-content: start;
-  gap: var(--space-8);
-  padding: var(--dc-space-panel);
-  border-radius: var(--radius-md);
+  align-items: stretch;
+  justify-content: start;
+  column-gap: 0;
+  row-gap: 0;
 }
 
-.equipment-replacement-preview-head {
-  min-width: 0;
+.equipment-replacement-destination {
   display: grid;
-  grid-template-columns: 54px minmax(0, max-content);
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-8);
-}
-
-.equipment-replacement-preview-head > img,
-.equipment-replacement-preview-head > .image-fallback {
-  width: 54px;
-  height: 54px;
-  object-fit: contain;
-}
-
-.equipment-replacement-preview .equipment-weapon-information,
-.equipment-replacement-preview .equipment-effects,
-.equipment-replacement-preview .equipment-special-effects {
-  padding: 0;
-}
-
-.equipment-replacement-card.glass-surface .frost-item-card:not(.legendary) {
-  --frost-surface: var(--frost-base) !important;
-  background-color: var(--frost-base) !important;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+  grid-row: 1;
 }
 
 /* Le conflit ordinaire de Panoplie est la même surface de choix que les
@@ -7268,30 +7199,6 @@ input[type='number']::-webkit-outer-spin-button {
   }
 
   .item-set-conflict-card.glass-surface .item-set-conflict-option {
-    width: 100%;
-  }
-}
-
-@media (max-width: 720px) {
-  .equipment-replacement-dialog {
-    padding: var(--dc-space-panel);
-  }
-
-  .equipment-replacement-card.glass-surface {
-    width: 100%;
-    max-height: calc(100vh - 28px);
-  }
-
-  .equipment-replacement-title {
-    min-width: 0;
-    max-width: calc(100vw - 112px);
-  }
-
-  .equipment-replacement-options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .equipment-replacement-choice {
     width: 100%;
   }
 }

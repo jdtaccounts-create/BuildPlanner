@@ -525,7 +525,8 @@ test('missing class/sex remains null, never satisfied or failed in row/preview c
   assert.equal(h.api.conditionPreviewClass(true), 'conditions-preview-satisfied')
   assert.equal(h.api.conditionPreviewClass(false), 'conditions-preview-failed')
   assert.equal(h.api.conditionPreviewClass(null), null)
-  assert.equal((app.match(/satisfied: condition.satisfied === true, failed: condition.satisfied === false/g) || []).length, 4)
+  assert.equal((app.match(/satisfied: condition.satisfied === true, failed: condition.satisfied === false/g) || []).length, 3,
+    'the superseded Replace destination detail no longer duplicates a Search-card condition consumer')
   assert.doesNotMatch(app, /failed: !condition.satisfied|itemConditionIssues\(item, context\).length \? 'conditions-preview-failed' : 'conditions-preview-satisfied'/)
 })
 

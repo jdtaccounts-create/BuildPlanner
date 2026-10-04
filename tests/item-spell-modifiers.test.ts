@@ -138,12 +138,13 @@ test('ordinary stats, title724, conditions and ItemSpecialEffect are not reclass
   assert.deepEqual(item, before)
 })
 
-test('Search and five detail consumers share the experimental row without reclassifying S1 or special effects', () => {
+test('Search and four equipped/conflict detail consumers share the experimental row without reclassifying S1 or special effects', () => {
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
   const card = readFileSync(new URL('../src/components/SearchRichItemCard.vue', import.meta.url), 'utf8')
   const list = readFileSync(new URL('../src/components/ItemSpellModifierList.vue', import.meta.url), 'utf8')
   assert.match(app, /spellModifiers: itemSpellModifiers\(item\)/)
-  assert.equal((app.match(/<ItemSpellModifierList\b/g) || []).length, 5)
+  assert.equal((app.match(/<ItemSpellModifierList\b/g) || []).length, 4,
+    'the superseded Replace destination detail is gone; Replace now reuses SearchRichItemCard spell modifiers')
   const section = card.match(/<section v-if="choice.spellModifiers\?\.length"[\s\S]*?<\/section>/)![0]
   assert.match(section, /aria-label="Modificateurs de sorts"/)
   assert.match(section, /search-rich-card__section-content/)

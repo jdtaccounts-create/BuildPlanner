@@ -36,9 +36,19 @@ defineEmits<{
 </template>
 
 <style scoped>
+.search-quick-filters-scroll {
+  /* The four fixed-width filter tracks exactly fill their scroll viewport.
+     Expand only its clipping box into the surrounding Search inset, then
+     restore content coordinates with a 2px optical focus reserve. */
+  margin: -2px;
+  width: calc(100% + 4px);
+  max-width: calc(100% + 4px);
+}
 .search-quick-filters-scroll :deep(.dc-scroll-area__viewport > .dc-scroll-area__content) {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  padding: 2px;
 }
 .search-quick-filters-body {
   flex: 1;

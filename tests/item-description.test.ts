@@ -66,17 +66,18 @@ test('C6 is bounded plain text, preserves unrelated syntax and never reparses re
   assert.equal(projectItemDescription('Description sans markup.', {}).text, 'Description sans markup.')
 })
 
-test('C6 shared projection feeds Search, equipment, hover and all three replacement consumers', () => {
+test('C6 shared projection feeds Search, equipment, hover and conflict details; Replace consumes the Search projection', () => {
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
   const start = app.indexOf('function itemSpecialEffects(')
   const shared = app.slice(start, app.indexOf('function itemConditions(', start))
   assert.match(shared, /return \[\.\.\.describedEffects, \.\.\.linkedSpellEffects\]\.map/)
   assert.match(shared, /projectItemDescription\(effect.description, data.value\?\.items \|\| \{\}\).text/)
   assert.match(app, /specialEffects: itemSpecialEffects\(item\)/)
-  for (const consumer of ['activeSlotItem', 'slotHoverPreview.item', 'conflict.existing', 'conflict.item', 'candidate.existing']) {
+  for (const consumer of ['activeSlotItem', 'slotHoverPreview.item', 'conflict.existing', 'conflict.item']) {
     assert.ok(app.includes(`v-for="special in itemSpecialEffects(${consumer})"`))
   }
-  assert.equal((app.match(/v-for="special in itemSpecialEffects\(/g) || []).length, 5)
+  assert.equal((app.match(/v-for="special in itemSpecialEffects\(/g) || []).length, 4,
+    'Replace now uses the same SearchRichItemCard projection instead of its removed local detail rendering')
   const card = readFileSync(new URL('../src/components/SearchRichItemCard.vue', import.meta.url), 'utf8')
   // SC2.1 only condenses named ItemSpecialEffect entries in compact Search;
   // the shared full description and all five detailed consumers remain intact.

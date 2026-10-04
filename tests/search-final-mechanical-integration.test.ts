@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chromium, type Page } from 'playwright-core'
+import { chromium, type Locator, type Page } from 'playwright-core'
 import { createServer } from 'vite'
 import { resolve } from 'node:path'
 import { createEquipmentSearchIndex, searchEquipment } from '../src/domain/build'
@@ -14,6 +14,45 @@ const root = resolve(import.meta.dirname, '..')
 
 async function waitForSearchClosed(page: Page): Promise<void> {
   await page.waitForFunction(() => !document.querySelector('.search-choice-workspace'))
+}
+
+async function assertCanonicalSearchFocus(page: Page, control: Locator, label: string): Promise<void> {
+  await control.scrollIntoViewIfNeeded()
+  const before = await control.boundingBox()
+  await control.focus()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
+  const result = await control.evaluate(element => {
+    const style = getComputedStyle(element)
+    const bounds = element.getBoundingClientRect()
+    const clippedBy: string[] = []
+    for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      const ancestorStyle = getComputedStyle(ancestor)
+      const rect = ancestor.getBoundingClientRect()
+      if (['hidden', 'clip', 'auto', 'scroll'].includes(ancestorStyle.overflowX)
+        && (bounds.left - 2 < rect.left - 1 || bounds.right + 2 > rect.right + 1)) clippedBy.push(`${ancestor.className}:x`)
+      if (['hidden', 'clip', 'auto', 'scroll'].includes(ancestorStyle.overflowY)
+        && (bounds.top - 2 < rect.top - 1 || bounds.bottom + 2 > rect.bottom + 1)) clippedBy.push(`${ancestor.className}:y`)
+    }
+    return {
+      focused: document.activeElement === element,
+      focusVisible: element.matches(':focus-visible'),
+      outlineStyle: style.outlineStyle,
+      outlineWidth: style.outlineWidth,
+      outlineOffset: style.outlineOffset,
+      outlineColor: style.outlineColor,
+      focusColor: style.getPropertyValue('--dc-gray-255-000').trim(),
+      clippedBy,
+    }
+  })
+  assert.equal(result.focused, true, `${label}: keyboard focus lands on control`)
+  assert.equal(result.focusVisible, true, `${label}: focus-visible is active`)
+  assert.equal(result.outlineStyle, 'solid', `${label}: no native/dark auto outline`)
+  assert.equal(result.outlineWidth, '1px', `${label}: canonical focus rim`)
+  assert.equal(result.outlineOffset, '1px', `${label}: canonical external offset`)
+  assert.deepEqual(result.outlineColor.match(/\d+/g), result.focusColor.match(/\d+/g), `${label}: canonical Focus pigment`)
+  assert.deepEqual(result.clippedBy, [], `${label}: complete outline fits every clipping ancestor`)
+  assert.deepEqual(await control.boundingBox(), before, `${label}: no focus-induced geometry movement`)
 }
 
 function currentSearchTagIndex(
@@ -102,6 +141,22 @@ test('real Search DOM recovers from delayed data, tooltip Escape exit, restores 
     assert.equal(await input.inputValue(), 'Panoplie du Blanc Pa Wabbit', 'the early query survives data readiness')
     assert.deepEqual(pageErrors.filter(message => message.includes('missing quick filter')), [])
 
+    const typeFocus = page.locator('.search-choice-workspace .search-quick-type[data-availability="available"]').first()
+    const characteristicFocus = page.locator('.search-choice-workspace .characteristic-field-button').first()
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value }, theme)
+      for (const state of ['neutral', 'included', 'excluded']) {
+        await typeFocus.waitFor({ state: 'visible' })
+        assert.equal(await typeFocus.getAttribute('data-filter-state'), state)
+        await assertCanonicalSearchFocus(page, typeFocus, `global category ${theme}/${state}`)
+        if (state !== 'excluded') await typeFocus.click()
+      }
+      await assertCanonicalSearchFocus(page, characteristicFocus, `characteristic filter ${theme}`)
+      await assertCanonicalSearchFocus(page, page.locator('.search-choice-workspace .characteristic-field-button').last(), `last characteristic filter ${theme}`)
+      await typeFocus.click() // excluded -> neutral before the next theme
+    }
+    await input.focus()
+
     // Escape suppression is cleared by the real document pointerout listener,
     // even though Escape has already cleared the visible tooltip target.
     const typeControl = page.locator('.search-choice-workspace .search-quick-type').first()
@@ -133,11 +188,38 @@ test('real Search DOM recovers from delayed data, tooltip Escape exit, restores 
     await page.keyboard.press('Enter')
     await waitForSearchClosed(page)
     assert.equal(await input.evaluate(element => document.activeElement === element), true)
+    await input.click()
+    await page.locator('.search-choice-workspace').waitFor({ state: 'visible' })
+    await page.getByRole('button', { name: 'Fermer la recherche' }).click()
+    await waitForSearchClosed(page)
+    assert.equal(await input.evaluate(element => document.activeElement === element), true)
+    await page.locator('.build-search-row .q-field__control').click({ position: { x: 2, y: 16 } })
+    await page.locator('.search-choice-workspace').waitFor({ state: 'visible' })
+    await page.mouse.move(5, 5)
+    if (await tooltip.isVisible()) {
+      await page.keyboard.press('Escape')
+      await tooltip.waitFor({ state: 'hidden' })
+      assert.equal(await page.locator('.search-choice-workspace').isVisible(), true, 'tooltip Escape does not close Search')
+    }
+    await page.keyboard.press('Escape')
+    await waitForSearchClosed(page)
+    await input.click()
+    await page.locator('.search-choice-workspace').waitFor({ state: 'visible' })
+    await page.getByRole('button', { name: 'Fermer la recherche' }).click()
+    await waitForSearchClosed(page)
 
     // Slot keyboard close returns to the exact slot button that opened the picker.
     const amuletSlot = page.locator('[data-search-slot-key="amulet"]')
     await amuletSlot.press('Enter')
     await page.locator('.search-choice-workspace').waitFor({ state: 'visible' })
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value }, theme)
+      await assertCanonicalSearchFocus(page, page.locator('.search-choice-workspace .search-quick-type[data-availability="available"]').first(), `slot compatible ${theme}`)
+      const unavailable = page.locator('.search-choice-workspace .search-quick-type[data-availability="unavailable"]').first()
+      assert.equal(await unavailable.getAttribute('aria-disabled'), 'true')
+      assert.match(await unavailable.getAttribute('aria-label') || '', /indisponible|incompatible|seulement|pour/i)
+      await assertCanonicalSearchFocus(page, unavailable, `slot unavailable ${theme}`)
+    }
     await page.getByRole('button', { name: 'Fermer la recherche' }).press('Enter')
     await waitForSearchClosed(page)
     assert.equal(await amuletSlot.evaluate(element => document.activeElement === element), true)
@@ -148,6 +230,11 @@ test('real Search DOM recovers from delayed data, tooltip Escape exit, restores 
     await page.getByRole('button', { name: 'Fermer la recherche' }).click()
     await waitForSearchClosed(page)
     assert.equal(await amuletSlot.evaluate(element => document.activeElement === element), true)
+    await input.click()
+    await page.locator('.search-choice-workspace').waitFor({ state: 'visible' })
+    assert.equal(await input.getAttribute('placeholder'), 'Rechercher un équipement...', 'clicking the persistent field after slot close opens global Search, not a stale slot')
+    await page.getByRole('button', { name: 'Fermer la recherche' }).click()
+    await waitForSearchClosed(page)
 
     // Quasar's real clear action uses its language pack for its accessible name.
     await input.focus()

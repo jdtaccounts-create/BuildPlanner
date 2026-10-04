@@ -133,11 +133,13 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
       .slice(0, 2)
     assert.equal(amulets.length, 2, 'two current offer amulets support slot Replace')
     const [equippedAmulet, replacementAmulet] = amulets
-    const rings = searchEquipment(index, 'anneau', 1000)
+    const offeredRings = index.rows.map((row) => row.item)
       .filter((item) => BUILD_SLOTS.find((slot) => slot.key === 'ring1')!.accepts(item))
-      .slice(0, 3)
-    assert.equal(rings.length, 3, 'three current offer rings support destination-choice coverage')
-    const [ringOne, ringTwo, replacementRing] = rings
+    const ringOne = offeredRings.find(item => item.item_set_id && catalog.itemSets[String(item.item_set_id)])
+    assert.ok(ringOne, 'a current equipped ring exposes SearchRichItemCard panoplie access')
+    const ringTwo = offeredRings.find(item => item.id !== ringOne.id && BUILD_SLOTS.find((slot) => slot.key === 'ring2')!.accepts(item))!
+    const replacementRing = offeredRings.find(item => item.id !== ringOne.id && item.id !== ringTwo.id)!
+    const rings = [ringOne, ringTwo, replacementRing]
 
     const initial = stateWithSlots(
       { amulet: equippedAmulet.id, ring1: ringOne.id, ring2: ringTwo.id },
@@ -192,26 +194,27 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
       throw new Error(`Replacement candidate was not rendered: ${JSON.stringify(diagnostic)}`)
     })
     await equipAction.click({ position: { x: 12, y: 12 } })
-    const replacementDialog = page.getByRole('dialog', { name: 'Choisir l\'équipement à remplacer' })
+    const replacementDialog = page.getByRole('dialog', { name: 'Quel item remplacer ?' })
     await replacementDialog.waitFor({ state: 'visible' })
     const opener = equipAction
-    const choices = page.locator('.equipment-replacement-choice')
+    const choices = page.locator('.equipment-replacement-destination')
+    const choiceActions = page.locator('.equipment-replacement-destination .search-rich-card__equip')
     assert.equal(await choices.count(), 2, 'both occupied ring destinations remain available')
-    assert.equal(await choices.first().evaluate((element) => document.activeElement === element), true,
+    assert.equal(await choiceActions.first().evaluate((element) => document.activeElement === element), true,
       'dialog opens with focus on the first logical destination choice')
+    assert.match(await choices.first().getAttribute('aria-label') || '', /Anneau 1/,
+      'the slot is supplied as nonvisual destination context')
     const cancel = replacementDialog.getByRole('button', { name: 'Annuler le remplacement' })
     await page.keyboard.press('Shift+Tab')
     assert.equal(await cancel.evaluate((element) => document.activeElement === element), true,
       'backward Tab from the first destination reaches the preceding dialog control')
-    await page.keyboard.press('Shift+Tab')
-    assert.equal(await choices.nth(1).evaluate((element) => document.activeElement === element), true,
-      'Shift+Tab wraps within the dialog')
     await page.keyboard.press('Tab')
-    assert.equal(await cancel.evaluate((element) => document.activeElement === element), true,
-      'forward Tab from the last choice wraps within the dialog')
+    assert.equal(await choiceActions.first().evaluate((element) => document.activeElement === element), true,
+      'forward Tab from the cancel control enters the first Search card action')
+    await choiceActions.last().focus()
     await page.keyboard.press('Tab')
-    assert.equal(await choices.first().evaluate((element) => document.activeElement === element), true,
-      'Tab from the cancel control remains within the dialog')
+    assert.equal(await replacementDialog.evaluate((element) => element.contains(document.activeElement)), true,
+      'Tab from the last destination remains contained despite card secondary actions')
 
     const beforeCancel = await persistedState(page)
     await page.keyboard.press('Escape')
@@ -224,7 +227,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
 
     await equipAction.click({ position: { x: 12, y: 12 } })
     await replacementDialog.waitFor({ state: 'visible' })
-    assert.equal(await choices.first().evaluate((element) => document.activeElement === element), true)
+    assert.equal(await choiceActions.first().evaluate((element) => document.activeElement === element), true)
     const beforeButtonCancel = await persistedState(page)
     await replacementDialog.getByRole('button', { name: 'Annuler le remplacement' }).click()
     await replacementDialog.waitFor({ state: 'hidden' })
@@ -234,7 +237,17 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
 
     await equipAction.click({ position: { x: 12, y: 12 } })
     await replacementDialog.waitFor({ state: 'visible' })
-    await choices.nth(1).click({ position: { x: 12, y: 12 } })
+    const setId = Number(ringOne.item_set_id)
+    const destinationSetButton = choices.first().locator('.search-rich-card__set')
+    await destinationSetButton.waitFor({ state: 'visible' })
+    const beforeSetAction = await persistedState(page)
+    await destinationSetButton.click()
+    await page.getByRole('dialog', { name: `Panoplie ${catalog.itemSets[String(setId)]!.name}` }).waitFor({ state: 'visible' })
+    assert.deepEqual(await persistedState(page), beforeSetAction, 'the card panoplie action does not select or replace its destination')
+    await page.getByRole('button', { name: 'Fermer la panoplie' }).click()
+    await replacementDialog.waitFor({ state: 'visible' })
+    assert.deepEqual(await persistedState(page), beforeSetAction, 'returning from the panoplie leaves the Replace destination pending')
+    await choiceActions.nth(1).click({ position: { x: 12, y: 12 } })
     await replacementDialog.waitFor({ state: 'hidden' })
     const afterGlobalReplace = await persistedState(page)
     assert.equal(afterGlobalReplace.slots.ring1, ringOne.id)
@@ -261,18 +274,17 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     const dofusCard = longListPage.locator(`.search-rich-card[data-search-item-id="${replacementDofus.id}"]`)
     await dofusCard.waitFor({ state: 'visible' })
     await dofusCard.locator('button.search-rich-card__equip').click({ position: { x: 12, y: 12 } })
-    const dofusDialog = longListPage.getByRole('dialog', { name: 'Choisir l\'équipement à remplacer' })
+    const dofusDialog = longListPage.getByRole('dialog', { name: 'Quel item remplacer ?' })
     await dofusDialog.waitFor({ state: 'visible' })
-    const dofusChoices = dofusDialog.locator('.equipment-replacement-choice')
+    const dofusChoices = dofusDialog.locator('.equipment-replacement-destination')
     assert.equal(await dofusChoices.count(), 6, 'all six occupied destinations remain available')
-    const choiceScroll = dofusDialog.locator('.equipment-replacement-content')
-    await choiceScroll.evaluate((element) => { element.scrollTop = element.scrollHeight })
     const lastDofusChoice = dofusChoices.nth(5)
-    await lastDofusChoice.scrollIntoViewIfNeeded()
     const lastChoiceBounds = await lastDofusChoice.boundingBox()
-    assert.ok(lastChoiceBounds, 'last destination is rendered after scrolling')
+    assert.ok(lastChoiceBounds, 'last destination is rendered in the single visible row')
     assert.equal(await lastDofusChoice.evaluate((element) => getComputedStyle(element).visibility !== 'hidden'), true)
-    await lastDofusChoice.focus()
+    assert.equal(await dofusDialog.locator('.equipment-replacement-content').count(), 0, 'no destination scroll host remains')
+    assert.equal(await dofusDialog.evaluate(element => element.scrollHeight <= element.clientHeight + 1), true, 'all six destinations fit without internal scrolling')
+    await lastDofusChoice.locator('.search-rich-card__equip').focus()
     await longListPage.keyboard.press('Enter')
     await dofusDialog.waitFor({ state: 'hidden' })
     const afterLongReplace = await persistedState(longListPage)
@@ -310,9 +322,9 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     await setAction.click()
     await conflictPage.getByRole('dialog', { name: `Panoplie ${setFixture.itemSet.name}` }).waitFor({ state: 'visible' })
     await conflictPage.getByRole('button', { name: 'Ajouter la sélection' }).click()
-    const setReplaceDialog = conflictPage.getByRole('dialog', { name: 'Choisir l\'équipement à remplacer' })
+    const setReplaceDialog = conflictPage.getByRole('dialog', { name: 'Quel item remplacer ?' })
     await setReplaceDialog.waitFor({ state: 'visible' })
-    await setReplaceDialog.locator('.equipment-replacement-choice').first().click({ position: { x: 12, y: 12 } })
+    await setReplaceDialog.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
     await conflictPage.getByRole('dialog', { name: 'Choisir quel item garder' }).waitFor({ state: 'visible' })
     assert.equal(await conflictPage.locator('.item-set-conflict-option').count() > 0, true,
       'set addition resumes into its existing Conflicts resolution instead of being swallowed')
@@ -471,6 +483,9 @@ test('slot Replace exposes canonical destination compatibility without changing 
           await page.locator('.search-choice-workspace').waitFor({ state: 'hidden' })
         }
 
+        // Closing slot Search restores focus in a Vue tick. Let that surface
+        // lifecycle finish before testing a new, independent global focus.
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
         const globalInput = page.locator('.build-search-row input[placeholder="Rechercher un équipement..."]').first()
         await globalInput.focus()
         await page.locator('.search-choice-workspace').waitFor({ state: 'visible' })

@@ -52,6 +52,7 @@ import { compactItemSpellModifier, ITEM_SPELL_MODIFIER_ICON_FILES } from './comp
 import SearchQuickFilters from './components/SearchQuickFilters.vue'
 import SearchTypeFilters from './components/SearchTypeFilters.vue'
 import { readUiReferencePixels, useBuildGeometry } from './compositions/useBuildGeometry'
+import { deriveSearchCardRowGeometry } from './compositions/buildGeometry'
 import { cycleSearchTypeFilter, geometryQuickFilterColumns, hasCompleteQuickFilterInventory, matchesSearchTypeFilter, quickTypeFilters, searchTypeFilterState } from './compositions/searchQuickFilters'
 import { fullSearchLevelRange, clampSearchLevelRange, stepSearchLevelRange, matchesSearchLevelRange, type SearchLevelBound } from './compositions/searchLevelRange'
 import { clickCharacteristicFilter, normalizeCharacteristicFilterState, wheelCharacteristicFilter, type CharacteristicFilterState } from './compositions/characteristicFieldButton'
@@ -154,6 +155,7 @@ const replaceDestinationSlotKey = ref<string | null>(null)
 const slotHoverPreview = ref<{ slotKey: string | null; item: CatalogItem; top: number; left: number; centered: boolean } | null>(null)
 const activeItemSetId = ref<number | null>(null)
 const activeItemSetSelection = ref<number[]>([])
+const itemSetOpenedFromReplacement = ref(false)
 const activeItemSetDialogCard = ref<HTMLElement | null>(null)
 const activeItemSetDialogHeight = ref<number | null>(null)
 const pendingItemSetAddition = ref<PendingItemSetAddition | null>(null)
@@ -930,17 +932,14 @@ const activeItemSetDialogStyle = computed(() => {
 })
 const equipmentReplacementDialogStyle = computed(() => {
   const pending = pendingEquipmentReplacement.value
-  const candidates = pending?.candidates || []
-  const columns = Math.max(1, Math.min(2, candidates.length))
-  const longestItemName = Math.max(0, ...candidates.map(({ existing }) => existing.name.length))
-  const cardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
-  const titleWidth = Math.max(320, Math.min(620, Math.ceil((pending?.item.name.length || 0) * 7.2 + 260)))
-  const dialogWidth = Math.max(titleWidth, (columns * cardWidth) + ((columns - 1) * 14) + 28)
+  if (!pending) return {}
+  const width = Number.parseFloat(buildGeometryStyle.value['--bp-geo-width'] || '')
+  const margin = Number.parseFloat(buildGeometryStyle.value['--bp-geo-margin'] || '')
+  const row = deriveSearchCardRowGeometry(width, pending.candidates.length)
 
   return {
-    '--equipment-replacement-columns': String(columns),
-    '--equipment-replacement-card-width': `${cardWidth}px`,
-    '--equipment-replacement-dialog-width': `${dialogWidth}px`,
+    '--equipment-replacement-grid-template': row.gridTemplateColumns,
+    '--equipment-replacement-safe-inset': `${margin}px`,
     '--equipment-replacement-dialog-height': equipmentReplacementDialogHeight.value ? `${equipmentReplacementDialogHeight.value}px` : undefined,
   }
 })
@@ -1561,6 +1560,14 @@ function slotConflictLabel(slot: BuildSlot | string): string {
   if (!buildSlot) return typeof slot === 'string' ? slot : slot.key
   const dofusMatch = /^dofus(\d+)$/.exec(buildSlot.key)
   return dofusMatch ? `Slot ${dofusMatch[1]}` : buildSlot.label
+}
+
+function replacementDestinationLabel(slot: BuildSlot): string {
+  const ringMatch = /^ring(\d+)$/.exec(slot.key)
+  if (ringMatch) return `Anneau ${ringMatch[1]}`
+  const dofusMatch = /^dofus(\d+)$/.exec(slot.key)
+  if (dofusMatch) return `Dofus ${dofusMatch[1]}`
+  return slot.label
 }
 const syncRows = computed(() => {
   const rows = syncTaskOrder.map((key) => syncTasks.value[key])
@@ -3496,6 +3503,7 @@ function openItemSet(setId: number | string | null | undefined, event?: Event): 
       : document.activeElement instanceof HTMLElement && document.activeElement !== document.body
         ? document.activeElement
         : searchReturnElement()
+  itemSetOpenedFromReplacement.value = Boolean(pendingEquipmentReplacement.value)
 
   const equippedIds = new Set(equipped.value.map((item) => item.id))
   const alreadyEquipped = itemSet.item_ids.filter((itemId) => equippedIds.has(itemId))
@@ -3515,6 +3523,7 @@ function closeItemSet(): void {
   activeItemSetId.value = null
   activeItemSetSelection.value = []
   activeItemSetDialogHeight.value = null
+  itemSetOpenedFromReplacement.value = false
   cancelItemSetConflictResolution()
 }
 
@@ -3581,6 +3590,12 @@ watch(pendingEquipmentReplacement, async (pending) => {
   if (!pending) return
   await nextTick()
   if (pendingEquipmentReplacement.value !== pending) return
+  void snapEquipmentReplacementDialogToPixels()
+})
+
+watch(() => buildGeometryStyle.value['--bp-geo-width'], () => {
+  if (!pendingEquipmentReplacement.value) return
+  equipmentReplacementDialogHeight.value = null
   void snapEquipmentReplacementDialogToPixels()
 })
 
@@ -4911,14 +4926,28 @@ function closeSearch(): void {
   void nextTick(focusSearchReturnTarget)
 }
 
-function handleSearchFieldFocus(event: FocusEvent): void {
-  if (suppressSearchOpenOnFocus) return
+function openSearchFromField(target: HTMLElement | null): void {
   if (!searchOpen.value) {
     searchFocusReturnMode.value = 'field'
-    searchFocusReturnTarget.value = event.target instanceof HTMLElement ? event.target : null
+    searchFocusReturnTarget.value = target
     searchFocusReturnSlotKey.value = null
   }
   searchOpen.value = true
+}
+
+function handleSearchFieldFocus(event: FocusEvent): void {
+  if (!suppressSearchOpenOnFocus) {
+    openSearchFromField(event.target instanceof HTMLElement ? event.target : null)
+  }
+}
+
+function handleSearchRowClick(event: MouseEvent): void {
+  // Closing Search deliberately returns focus to its persistent field. A
+  // subsequent click on that already-focused field emits no focus event.
+  if (searchOpen.value || !(event.target instanceof Element)
+    || event.target.closest('.q-field__focusable-action')) return
+  const input = event.target.closest('.q-field')?.querySelector('input')
+  if (input instanceof HTMLInputElement) openSearchFromField(input)
 }
 
 function showSlotHoverPreview(slotKey: string, event: MouseEvent): void {
@@ -5406,7 +5435,7 @@ watch([
     { id: 'replace', root: replaceRoot, options: {
       opener: equipmentReplacementDialogOpener.value,
       ownedRoots: [() => equipmentReplacementDialogCard.value?.closest<HTMLElement>('.equipment-replacement-dialog') || null],
-      initialFocus: () => equipmentReplacementDialogCard.value?.querySelector<HTMLElement>('.equipment-replacement-choice:not(:disabled)') || null,
+      initialFocus: () => equipmentReplacementDialogCard.value?.querySelector<HTMLElement>('.equipment-replacement-destination .search-rich-card__equip:not(:disabled)') || null,
       closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: cancelEquipmentReplacement,
     } },
     { id: 'conflicts', root: conflictsRoot, options: {
@@ -5741,7 +5770,7 @@ onBeforeUnmount(() => {
         <section
           ref="searchRow"
           class="build-search-row dc-geometry-context" :style="uiGeometryStyle"
-          @click.stop
+          @click.stop="handleSearchRowClick"
         >
           <DcQuasarFieldAdapter
             ref="searchField"
@@ -5769,13 +5798,15 @@ onBeforeUnmount(() => {
           >
             <header class="slot-picker-head equipped-slot-details-head">
               <div v-if="forgemagieMode">
-                <q-btn dense flat icon="restart_alt" label="Réinitialiser" @click="resetActiveItemForgemagie" />
-                <q-btn dense flat icon="check" label="Terminer" @click="toggleForgemagie" />
+                <DcQuasarActionAdapter variant="text" density="dense" flat icon="restart_alt" label="Réinitialiser" style="--dc-surface-radius: var(--dc-radius-internal)" @click="resetActiveItemForgemagie" />
+                <DcQuasarActionAdapter variant="text" density="dense" flat icon="check" label="Terminer" style="--dc-surface-radius: var(--dc-radius-internal)" @click="toggleForgemagie" />
               </div>
               <div v-else>
-                <q-btn dense flat icon="swap_horiz" label="Remplacer" @click="replaceActiveSlotItem($event)" />
-                <q-btn dense flat icon="auto_fix_high" label="Forgemager" @click="toggleForgemagie" />
-                <q-btn dense flat color="negative" icon="delete" label="Supprimer" @click="removeActiveSlotItem" />
+                <DcQuasarActionAdapter variant="text" density="dense" flat icon="swap_horiz" label="Remplacer" style="--dc-surface-radius: var(--dc-radius-internal)" @click="replaceActiveSlotItem($event)" />
+                <DcQuasarActionAdapter variant="text" density="dense" flat icon="auto_fix_high" label="Forgemager" style="--dc-surface-radius: var(--dc-radius-internal)" @click="toggleForgemagie" />
+                <DcAction variant="text" density="dense" material="colored" semantic-state="danger" aria-label="Supprimer" style="--dc-surface-radius: var(--dc-radius-internal)" @click="removeActiveSlotItem">
+                  <q-icon name="delete" />Supprimer
+                </DcAction>
               </div>
             </header>
             <article class="equipped-slot-item-card frost-subpanel frost-item-card" :class="{ legendary: isLegendaryItem(activeSlotItem) }">
@@ -6750,7 +6781,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="activeItemSet" class="item-set-backdrop" aria-hidden="true"></div>
-    <div v-if="activeItemSet" class="item-set-dialog" :style="activeItemSetDialogStyle" role="presentation" @click.self="guardSurfaceBackdrop('panoplie', $event, closeItemSet)">
+    <div v-if="activeItemSet" class="item-set-dialog" :class="{ 'item-set-dialog--replace-child': itemSetOpenedFromReplacement }" :style="activeItemSetDialogStyle" role="presentation" @click.self="guardSurfaceBackdrop('panoplie', $event, closeItemSet)">
       <section ref="activeItemSetDialogCard" class="item-set-dialog-card glass-surface" data-liquid-overlay-panel data-set-palette :data-set-id="activeItemSet.id" :class="activeItemSetDialogClass" :style="activeItemSetDialogStyle" role="dialog" aria-modal="true" :aria-label="`Panoplie ${activeItemSet.name}`" @click.stop>
         <header class="item-set-dialog-head">
           <DcFrostPanel as="div" :surface="false" class="item-set-dialog-title" :aria-label="activeItemSet.name">
@@ -6989,89 +7020,31 @@ onBeforeUnmount(() => {
 
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-backdrop" aria-hidden="true"></div>
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-dialog" :style="equipmentReplacementDialogStyle" role="presentation" @click.self="guardSurfaceBackdrop('replace', $event, cancelEquipmentReplacement)">
-      <section ref="equipmentReplacementDialogCard" class="equipment-replacement-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="equipmentReplacementDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir l'équipement à remplacer" @click.stop>
+      <section ref="equipmentReplacementDialogCard" class="equipment-replacement-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="{ ...equipmentReplacementDialogStyle, '--dc-surface-radius': 'var(--dc-radius-envelope)' }" role="dialog" aria-modal="true" aria-label="Quel item remplacer ?" @click.stop>
         <header class="equipment-replacement-head">
-          <DcFrostPanel as="div" :surface="false" class="equipment-replacement-title">
-            <h2>Équiper {{ pendingEquipmentReplacement.item.name }} remplacera l'item choisi</h2>
+          <DcFrostPanel as="div" :surface="false" class="equipment-replacement-title" style="--dc-surface-radius: var(--dc-radius-internal)">
+            <h2>Quel item remplacer ?</h2>
           </DcFrostPanel>
-          <DcQuasarActionAdapter class="item-set-dialog-close" dense flat icon="close" aria-label="Annuler le remplacement" @click="cancelEquipmentReplacement" />
+          <DcQuasarActionAdapter class="item-set-dialog-close" density="dense" flat icon="close" aria-label="Annuler le remplacement" style="--dc-surface-radius: var(--dc-radius-internal)" @click="cancelEquipmentReplacement" />
         </header>
 
-        <div class="equipment-replacement-content">
-          <div class="equipment-replacement-options" :aria-label="`Équipements à remplacer par ${pendingEquipmentReplacement.item.name}`">
-            <button
-              v-for="candidate in pendingEquipmentReplacement.candidates"
-              :key="candidate.slot.key"
-              class="equipment-choice-card equipment-replacement-choice frost-subpanel frost-item-card"
-              :class="{ legendary: isLegendaryItem(candidate.existing) }"
-              type="button"
-              @click="chooseEquipmentReplacement(candidate.slot.key)"
-            >
-              <header>
-                <strong class="equipment-choice-name">{{ candidate.existing.name }}</strong>
-                <small class="equipment-choice-set" :class="{ placeholder: !itemSetName(candidate.existing) }">{{ itemSetName(candidate.existing) || '\u00a0' }}</small>
-                <span class="equipment-choice-identity">
-                  <img v-if="imageUrl(candidate.existing)" :src="imageUrl(candidate.existing)" alt="">
-                  <span v-else class="image-fallback">{{ candidate.existing.name.slice(0, 1) }}</span>
-                  <span class="equipment-choice-meta">
-                    <span>Niveau {{ candidate.existing.level || '?' }}</span>
-                    <span>{{ candidate.existing.type_name || candidate.existing.raw_type }}</span>
-                  </span>
-                </span>
-              </header>
-              <section v-if="itemWeaponInformation(candidate.existing).length" class="equipment-weapon-information">
-                <span class="equipment-effects-title">Informations</span>
-                <span v-for="info in itemWeaponInformation(candidate.existing)" :key="`${candidate.slot.key}-replacement-info-${info.id}`" class="equipment-weapon-info-row">
-                  <span v-if="info.label">{{ info.label }}</span>
-                  <strong>{{ info.value }}</strong>
-                </span>
-              </section>
-              <section v-if="itemWeaponEffects(candidate.existing).length" class="equipment-effects equipment-weapon-effects">
-                <span class="equipment-effects-title">Dégâts et effets d'arme</span>
-                <span v-for="effect in itemWeaponEffects(candidate.existing)" :key="`${candidate.slot.key}-replacement-weapon-${effect.id}`" class="equipment-effect-row weapon-effect-row" :class="`tone-${effect.tone}`">
-                  <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
-                  <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
-                  <strong>{{ effect.value }}</strong>
-                  <span>{{ effect.label }}</span>
-                </span>
-              </section>
-              <section v-if="itemVisibleEffects(candidate.existing).length" class="equipment-effects">
-                <span class="equipment-effects-title">Effets</span>
-                <span v-for="effect in itemVisibleEffects(candidate.existing)" :key="`${candidate.slot.key}-replacement-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`" class="equipment-effect-row" :class="`tone-${effectTone(effect)}`">
-                  <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
-                  <span v-else class="stat-dot"></span>
-                  <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
-                  <span>{{ effectDisplayName(effect) }}</span>
-                </span>
-              </section>
-              <ItemSpellModifierList :modifiers="itemSpellModifiers(candidate.existing)" />
-              <section v-if="itemSpecialEffects(candidate.existing).length" class="equipment-special-effects">
-                <span class="equipment-effects-title">Effets spéciaux</span>
-                <span v-for="special in itemSpecialEffects(candidate.existing)" :key="`${candidate.slot.key}-replacement-special-${special.id}`" class="equipment-special-effect-row">
-                  <q-icon name="auto_awesome" />
-                  <span>{{ special.description }}</span>
-                </span>
-              </section>
-              <section v-if="itemConditions(candidate.existing)" class="equipment-conditions" :class="itemPreviewConditionClass(candidate.existing)">
-                <span class="equipment-effects-title">Conditions</span>
-                <template v-if="itemPreviewConditionRows(candidate.existing).length">
-                  <template v-for="condition in itemPreviewConditionRows(candidate.existing)" :key="`${candidate.slot.key}-replacement-condition-${condition.id}`">
-                    <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied === true, failed: condition.satisfied === false }">
-                      <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
-                      <q-icon v-else name="rule" />
-                      <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                      <small>({{ condition.actual === null ? '?' : formatEffectNumber(condition.actual) }})</small>
-                    </span>
-                    <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
-                  </template>
-                </template>
-                <span v-else class="equipment-condition-row condition-unknown">
-                  <q-icon name="rule" />
-                  <span>Condition spéciale</span>
-                  <small>{{ itemConditions(candidate.existing) }}</small>
-                </span>
-              </section>
-            </button>
+        <div class="equipment-replacement-options">
+          <div
+            v-for="(candidate, index) in pendingEquipmentReplacement.candidates"
+            :key="candidate.slot.key"
+            class="equipment-replacement-destination"
+            role="group"
+            :aria-label="`Destination à remplacer : ${replacementDestinationLabel(candidate.slot)}. Actuellement équipé : ${candidate.existing.name}. Activer la carte pour remplacer cet objet par ${pendingEquipmentReplacement.item.name}.`"
+            :data-replace-destination-slot="candidate.slot.key"
+            :style="{ gridColumn: String(index * 2 + 1) }"
+          >
+            <SearchRichItemCard
+              class="dc-geometry-context"
+              :style="uiGeometryStyle"
+              :choice="searchRichChoice(candidate.existing)"
+              @equip="chooseEquipmentReplacement(candidate.slot.key)"
+              @open-set="openItemSet"
+            />
           </div>
         </div>
       </section>

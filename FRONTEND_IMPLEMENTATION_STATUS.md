@@ -75,14 +75,99 @@ modale sans fermer Search au même événement. Annulation, Échap et backdrop
 rendent le focus au déclencheur valide ; appliquer conserve le parcours existant.
 Le handoff Panoplie vers le mécanisme Conflicts existant est couvert. Un test
 navigateur Edge réel couvre le remplacement direct, la FM, le no-op de domaine,
-le focus clavier, annulation sans mutation, choix de l'un des deux anneaux, les
-six destinations Dofus dont la dernière après défilement, et le handoff Conflicts.
+le focus clavier, annulation sans mutation, choix d'un anneau, les six destinations
+Dofus (dont la dernière était atteinte après défilement dans l'ancienne composition,
+élément de preuve de joignabilité historique uniquement) et le handoff Conflicts.
 
 **REPLACE_STATUS = EXPERIMENTAL / DEFERRED ; REPLACE_COMPOSITION = NOT COVERED.**
 Ce jalon mécanique n'est ni une QA visuelle humaine ni une conformité de
 composition. Aucune valeur de rayon, matériau, typographie, espacement ou style
 de destination n'a été migrée ; cela reste R3. Le comportement clavier est
 automatisé, mais le petit contrôle humain R2 dans Tauri reste à faire.
+
+### Replace — composition des destinations par cartes Search, 1er octobre 2026
+
+La destination affiche directement le composant `SearchRichItemCard` avec les
+données de l'objet actuellement équipé ; son action principale choisit la
+destination à écraser, sans déclencher l'action Search d'équipement. La panoplie
+reste une action secondaire distincte. Aucun numéro/libellé de slot ni badge
+n'est visible ; le nom accessible distingue les destinations répétées.
+Les états multi-destination actuels sont gardés à `{2, 6}` : une rangée de deux
+anneaux ou une rangée de six Dofus/Trophées. Les cartes consomment les largeurs et
+tracks d'espacement Search projetés ; l'en-tête est invariant et porte le titre
+« Quel item remplacer ? ». L'égalisation des cartes réutilise le sizing des
+tracks CSS Grid et `align-items: stretch` de Search ; le contenu reste naturel et
+aucune hauteur par carte n'est calculée. Les cartes les plus hautes observées
+tiennent sans scroll interne dans les bornes de viewport projetées à
+1920/2560/3840. Le contrôle navigateur confirme que le dialogue suit le maximum
+naturel entre largeur intrinsèque de l'en-tête et largeur de rangée, avec l'inset
+Liquid existant. L'audit de couches ne reproduit pas de double contour sur la
+coque : bord, outline, ombre et pseudo-couches locales sont absents ; l'edge
+visible appartient au renderer partagé et la réserve/inset 1+8 reste inchangée.
+Le Frost du titre reste une surface interne distincte, avec son matériau partagé.
+Le pointeur atteint
+la référence du renderer, les canvas Liquid restent plein viewport sans
+atténuation locale ; Replace est sur le plan contextuel requis par R3A, distinct
+du plan de base de Search. Cette différence d'empilement ne constitue pas une
+recette d'intensité différente. L'ancienne composition deux colonnes, le plafond
+820 px, le scroll interne et ses réserves droite/bas sont retirés ; le R2 ci-dessus
+reste une preuve historique d'accès à la dernière destination par défilement,
+pas le comportement actuel. Le backdrop modal Replace reste transparent et
+viewport-sized ; son `blur(10px)` plein écran est restauré sur décision humaine
+du 2 octobre 2026 : la scène derrière une ouverture Liquid Overlay doit être
+floutée. La suppression précédente est rejetée, l'ancienneté locale ne suffisant
+pas à invalider le rôle produit. Le voile partagé du renderer, géométriquement
+limité à la surface Liquid Replace, est conservé. Aucun renderer, matériau, plan ou réglage d'énergie
+du pointeur n'est modifié. L'audit comparatif du 2 octobre à 1920 en sombre/clair
+sur GaneshGL confirmé relève la même énergie à 8 px et les mêmes RGBA aux points
+de bord échantillonnés dans les framebuffers base/contextual. Les composites
+écran diffèrent : `openItemSet` ferme Search, tandis que le choix Replace garde
+sa surface source sous le backdrop contextuel. Les voiles locaux ont la même
+recette, une registration par surface, sans émetteur/occluder dans ce témoin.
+Un Replace ouvert depuis Panoplie garde les mêmes rect/pointeur/RGBA, mais change
+de pixels finaux avec son fond : la contribution de composition est démontrée,
+pas une moindre énergie intrinsèque du plan contextuel. Ce constat n'autorise
+ni fermeture de Search ni compensation shader ; la cause dominante de toute
+perception humaine et le backend WebView2 réel ne sont pas certifiés par ce seul
+témoin. La QA humaine du contour, de l'illumination perçue et
+de la séparation avec la scène reste requise ; Replace demeure EXPERIMENTAL /
+DEFERRED.
+
+Tests navigateur rendent les deux compositions et témoins hauts aux trois
+références, en sombre/clair, avec parité Search, absence de débordement/scroll,
+invariance de l'en-tête, activation, annulation, contexte accessible et action
+secondaire Panoplie. La QA humaine a accepté la géométrie/composition de
+destination : titre invariant, rangées 2/6, hauteurs égales, absence de scroll
+et réutilisation de `SearchRichItemCard`. Cette acceptation ne couvre pas le
+rendu Liquid :
+`REPLACE_LIQUID_VISUAL_QA = BLOCKED_BY_SHARED_RENDERER_LIMITATION`. **Search reste
+COMPOSITION COVERED ; Replace reste EXPERIMENTAL / DEFERRED et NOT COVERED.**
+
+### Replace — blocker optique Liquid consolidé, 3 octobre 2026
+
+La conformance de composition Replace suit les décisions produit actuelles :
+titre invariant, deux anneaux sur une rangée, six Dofus/Trophées sur une
+rangée, véritable `SearchRichItemCard`, hauteurs égales par le track partagé,
+sans scroll interne. Le blur global du backdrop LiquidOverlay est restauré.
+Les contrôles de géométrie et audits du renderer ne démontrent pas de bug local
+Replace pour le contour ou l'illumination. Sur fond identique, le composite
+local historique Panoplie/Replace correspond aux points mesurés ; la scène
+complète varie avec le fond et la pile d'overlays.
+
+`REPLACE_LIQUID_VISUAL_QA = BLOCKED_BY_SHARED_RENDERER_LIMITATION`. Le renderer
+GaneshGL partagé n'échantillonne pas réellement luminance, chroma ou détail du
+fond pour adapter sa réponse. Les voies rasterisation/capture DOM et composition
+destination-aware sont rejetées. La décomposition edge/pointeur testée en
+WebView2 atténue le highlight Panoplie, n'améliore pas Replace et le stress
+Search 3840×2160/DPR2 dépasse 15 s. Elle ne préserve pas le transfert RGB/alpha
+historique comme composite final. Ce résultat n'est pas une validation visuelle
+de Replace. Aucun correctif métier local ne doit compenser le renderer partagé.
+Une éventuelle voie RGB/alpha conjointe avec sorties bornées/MRT relève d'un
+chantier GaneshGL partagé séparé et n'est pas engagée.
+
+**SEARCH = COMPOSITION COVERED. REPLACE = EXPERIMENTAL / DEFERRED.** Aucun
+quatrième prototype renderer ni ajustement local Replace n'est ouvert par ce
+constat.
 
 ### R3A — ownership partagé de la chaîne Replace, 27 septembre 2026
 
@@ -117,6 +202,32 @@ Validation R3A : 69/69 ciblés, 419/419 canoniques (416 + trois nouveaux scénar
 navigateur, sans perte/exclusion) ; build/typecheck, validate/strict (0 erreur),
 boundaries, governance et diff-check PASS. Les gardes de SHA et de lifecycle
 tooltips sont actualisées pour ce repin, sans changer leur contrat géométrique.
+
+### Replace — correction R3 après refus visuel initial, 28 septembre 2026
+
+La première version R3 n'a **pas** été acceptée par l'humain comme conformité
+visuelle complète. La migration de matière, de typographie et d'anatomie de la
+fiche d'item équipé n'avait pas été décidée : les classes Frost et la hiérarchie
+textuelle antérieures sont restaurées. Seuls ses rayons internes 10 px, les
+actions canoniques approuvées et la tooltip simple contextuelle 10 px restent.
+Le dialogue autonome conserve 18 px ; titre, fermeture et cartes de destination
+restent à 10 px, ces dernières étant des boutons natifs avec Focus partagé.
+La largeur du dialogue dérive des pistes CSS ; les relations titre/contenu,
+cartes entre elles et inset de carte suivent leurs rôles respectifs de 8 px,
+sans « tout à 8 px ». Une réserve structurelle protège la barre et la fin du
+défilement ; le faux espace de 11 px entre image et métadonnées est ramené au
+gap fonctionnel de 8 px. Les anciens overrides de typographie des cartes de
+destination ont été retirés, sans migration globale d'autres cartes.
+Search répare séparément deux régressions : le bouton de caractéristique
+composé reçoit le contour Focus canonique visible avec sa réserve optique de
+2 px ; un clic intentionnel rouvre le champ Search encore focalisé après X ou
+Échap. Le focus partagé des catégories et Niveau/Reset n'est pas remplacé.
+Search demeure **COMPOSITION COVERED** sous ces gardes ; R2, R3A et la
+visibilité de destination par slot restent inchangés. **Replace reste
+EXPERIMENTAL / DEFERRED, NOT COMPOSITION COVERED** : le rendu R3 corrigé exige
+une distinction de QA : la géométrie/composition destination a été acceptée par
+l'humain ; la QA du contour et de l'illumination Liquid reste bloquée par la
+limitation du renderer partagé, sans acceptation visuelle Liquid revendiquée.
 
 ### Mini-chrome frameless — pilote local BuildPlanner, 24 septembre 2026
 

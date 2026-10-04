@@ -249,7 +249,7 @@ test('neutral DcAction foreground is isolated from a colored parent while destru
         root.dataset.theme = ${JSON.stringify(theme === 'light' ? 'light' : '')}
         root.style.setProperty('--dc-gray-245-005', 'rgb(12 34 56)')
         root.style.setProperty('--dc-danger', 'rgb(78 90 12)')
-        await new Promise((resolve) => setTimeout(resolve, 550))
+        await Promise.all(document.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => undefined)))
         const read = (id) => {
           const action = document.getElementById(id)
           const glyph = action?.querySelector('.material-icons')
@@ -333,13 +333,18 @@ test('stable DcColoredFrost resolves its Frost and Danger foundations in both th
       await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur())
       const result = await page.evaluate(`(async () => {
         const root = document.documentElement
+        const settle = async () => {
+          await new Promise(resolve => requestAnimationFrame(resolve))
+          await Promise.all(document.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => undefined)))
+          await new Promise(resolve => requestAnimationFrame(resolve))
+        }
         root.dataset.theme = ${JSON.stringify(theme === 'light' ? 'light' : '')}
         root.style.setProperty('--dc-frost-colored-base', 'rgb(1 222 137)')
         root.style.setProperty('--dc-accent-color-1', 'rgb(45 80 160)')
         root.style.setProperty('--dc-accent-color-2', 'rgb(90 120 190)')
         root.style.setProperty('--dc-accent-color-3', 'rgb(140 160 210)')
         root.style.setProperty('--dc-danger', 'rgb(200 111 3)')
-        await new Promise((resolve) => setTimeout(resolve, 550))
+        await settle()
         const read = (id) => {
           const element = document.getElementById(id)
           const style = getComputedStyle(element)
@@ -347,7 +352,7 @@ test('stable DcColoredFrost resolves its Frost and Danger foundations in both th
         }
         const beforeFocus = read('danger')
         root.style.setProperty('--dc-danger', 'rgb(17 31 201)')
-        await new Promise((resolve) => setTimeout(resolve, 550))
+        await settle()
         const beforeBaseMutation = {
           tinted: read('tinted'),
           asserted: read('asserted'),
@@ -356,7 +361,7 @@ test('stable DcColoredFrost resolves its Frost and Danger foundations in both th
           mutatedDanger: read('danger'),
         }
         root.style.setProperty('--dc-frost-colored-base', 'rgb(34 45 56)')
-        await new Promise((resolve) => setTimeout(resolve, 550))
+        await settle()
         return { ...beforeBaseMutation, mutatedBase: { tinted: read('tinted'), asserted: read('asserted') } }
       })()`)
 
@@ -443,7 +448,9 @@ test('mutation sentinels prove common Frost foundations reach the rendered contr
             transitionTimingFunction: style.transitionTimingFunction,
           }
         }
-        const settle = () => new Promise((resolve) => setTimeout(resolve, 550))
+        // Wait for the actual shared transitions rather than a fixed wall-clock
+        // delay, which can finish before a busy browser starts painting them.
+        const settle = () => Promise.all(document.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => undefined)))
         await settle()
         const before = {
           panel: readStyle('panel'), overlay: readStyle('overlay'), action: readStyle('action'), actionActive: readStyle('action-active'), danger: readStyle('danger'), actionColored: readStyle('action-colored'), search: readStyle('search'), text: readStyle('text'), number: readStyle('number'), segmented: readStyle('segmented'), segmentedSelected: readStyle('segmented-selected'), labelledNumber: readStyle('labelled-number'), labelledNumberLabel: readStyle('labelled-number-label'), labelledNumberInput: readStyle('labelled-number-input'), compact: readStyle('compact'), stacked: readStyle('compact-stacked'), compactSelected: readStyle('compact-selected'), rack: readStyle('rack'), tooltip: readStyle('tooltip'), menuAction: readStyle('menu-action'), denseHeading: readStyle('dense-heading'), denseLabel: readStyle('dense-label'), denseValue: readStyle('dense-value'), denseFooter: readStyle('dense-footer'), denseBudget: readStyle('dense-budget'),

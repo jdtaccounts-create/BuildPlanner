@@ -33,6 +33,25 @@ export function distributePixelRemainder(total: number, count: number, phase = 0
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 const tracks = (sizes: number[], gaps: number[]) => sizes.flatMap((size, i) => i ? [gaps[i - 1]!, size] : [size]).map(value => `${value}px`).join(' ')
 
+/** A Replace destination row is a contiguous prefix of Search's projected
+ * card tracks. Its supported compositions are intentionally finite: if the
+ * domain changes from two ring slots or six Dofus slots, require a new review
+ * instead of silently inventing another layout.
+ */
+export function deriveSearchCardRowGeometry(viewportWidth: number, count: number) {
+  if (count !== 2 && count !== 6) throw new RangeError(`Replace destination composition requires 2 or 6 Search card tracks; received ${count}`)
+  const geometry = deriveBuildGeometry(viewportWidth)
+  const gaps = geometry.searchSpaces.slice(5, 5 + count - 1)
+  const trackValues = Array.from({ length: count * 2 - 1 }, (_, index) => index % 2 ? gaps[(index - 1) / 2]! : geometry.card)
+  return {
+    count,
+    cardWidth: geometry.card,
+    gaps,
+    rowWidth: count * geometry.card + sum(gaps),
+    gridTemplateColumns: trackValues.map(value => `${value}px`).join(' '),
+  }
+}
+
 export function deriveBuildGeometry(viewportWidth: number) {
   if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) throw new RangeError('Invalid viewport width')
   // Below1920 is deliberately not a new responsive contract.

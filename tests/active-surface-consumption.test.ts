@@ -124,10 +124,10 @@ test('Search -> Replace confines keyboard and pointer to one layer, preserves st
     try {
       await openSearch(page, candidate.name)
       const equip = page.locator(`[data-search-item-id="${candidate.id}"] .search-rich-card__equip`)
-      const dialog = page.getByRole('dialog', { name: "Choisir l'équipement à remplacer" })
+      const dialog = page.getByRole('dialog', { name: 'Quel item remplacer ?' })
       await equip.click({ position: { x: 12, y: 12 } })
       await dialog.waitFor({ state: 'visible' })
-      assert.equal(await dialog.locator('.equipment-replacement-choice').first().evaluate(element => element === document.activeElement), true)
+      assert.equal(await dialog.locator('.equipment-replacement-destination .search-rich-card__equip').first().evaluate(element => element === document.activeElement), true)
       await confinedTabs(page, dialog)
       const before = await page.evaluate(() => localStorage.getItem('buildplanner-state'))
       const category = page.locator('.search-quick-type').first()
@@ -171,7 +171,7 @@ test('Search -> Replace confines keyboard and pointer to one layer, preserves st
 
       await equip.click({ position: { x: 12, y: 12 } })
       await dialog.waitFor({ state: 'visible' })
-      await dialog.locator('.equipment-replacement-choice').first().click({ button: 'right' })
+      await dialog.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ button: 'right' })
       await dialog.getByRole('button', { name: 'Annuler le remplacement' }).click()
       await dialog.waitFor({ state: 'hidden' })
       await page.locator('.search-choice-close').click()
@@ -214,9 +214,9 @@ test('Panoplie transfer and Replace -> Conflicts handoff share ownership, isolat
 
       await openSet()
       await set.getByRole('button', { name: 'Ajouter la sélection' }).click()
-      const replace = page.getByRole('dialog', { name: "Choisir l'équipement à remplacer" })
+      const replace = page.getByRole('dialog', { name: 'Quel item remplacer ?' })
       await replace.waitFor({ state: 'visible' })
-      await replace.locator('.equipment-replacement-choice').first().click({ position: { x: 12, y: 12 } })
+      await replace.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
       const conflicts = page.getByRole('dialog', { name: 'Choisir quel item garder' })
       await conflicts.waitFor({ state: 'visible' })
       assert.equal(await replace.count(), 0, 'Replace unregisters during handoff')

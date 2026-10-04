@@ -1,9 +1,58 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 28 septembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 4 octobre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Replace — composition finale du choix de destination acceptée, 4 octobre
+  2026.** La QA humaine a accepté le titre invariant « Quel item remplacer ? »,
+  les rangées de 2 anneaux ou 6 Dofus/Trophées, les cartes de même hauteur,
+  l'absence de scroll interne et la réutilisation de `SearchRichItemCard`.
+  Cette acceptation porte sur la géométrie/composition, pas sur le rendu Liquid.
+  Les destinations réutilisent directement la présentation
+  `SearchRichItemCard`, sans étiquette de slot visible. Les états atteignables
+  restent 2 anneaux (une rangée de 2) ou 6 Dofus/Trophées (une rangée de 6) ;
+  l'en-tête invariant porte maintenant le titre « Quel item remplacer ? ».
+  Les colonnes et espacements proviennent de la géométrie Search projetée ; les
+  hauteurs sont distribuées par le même track CSS Grid / stretch que Search,
+  sans calcul de hauteur par item. Les deux compositions tiennent sans scroll
+  interne aux références desktop ; la largeur du dialogue suit naturellement le
+  maximum entre en-tête et rangée, puis l'inset Liquid. L'ancien cap 820 px, la
+  grille deux colonnes et les réserves/scroll de destination sont retirés. Le
+  contexte de slot reste accessible sans modifier la carte. L'audit rendu ne
+  trouve pas de couche de contour CSS redondante ; l'arête reste celle du
+  renderer Liquid partagé. La surface utilise la passe contextuelle requise par
+  R3A ; les coordonnées du pointeur et les paramètres du shader restent ceux du
+  renderer partagé, sans atténuation/clipping local identifié. Le blur plein
+  écran `blur(10px)` du backdrop Replace est restauré sur décision humaine du
+  2 octobre : une ouverture Liquid Overlay doit flouter la scène derrière. La
+  suppression précédente est rejetée ; l'ancienneté locale ne suffisait pas à
+  invalider ce rôle produit. Le voile de profondeur Liquid partagé, lié aux
+  limites de cette surface, est conservé. Aucun renderer,
+  matériau, plan ou paramètre pointeur n'a changé. L'audit Panoplie/Replace du
+  2 octobre, à 1920 en sombre/clair sous GaneshGL confirmé, mesure une énergie
+  curseur et des pixels RGBA de bord identiques avant composition. Le composite
+  écran diffère : Panoplie ferme Search et floute le Build ; Replace conserve
+  Search dessous et le floute au plan contextuel. Ce Search est une couche R3A
+  attendue, pas une registration périmée. Un Replace ouvert depuis Panoplie,
+  à géométrie/pointeur identiques, confirme l'influence du fond sans changer le
+  shader. Aucun correctif lumineux ni changement de stack n'est appliqué.
+  L'audit contrôlé du 3 octobre classe maintenant le blocker comme
+  `SHARED_GANESHGL_RENDERER_LIMITATION` : aucune cause locale Replace du contour
+  ou de l'illumination n'est démontrée. Sur fond identique, le composite local
+  historique Panoplie/Replace correspond aux points mesurés ; les différences
+  de scène complète viennent notamment du fond et de la pile de surfaces. Le
+  renderer partagé n'a pas de véritable politique adaptative à la luminance,
+  chroma ou détail du fond. Capture/raster DOM et destination compositing sont
+  rejetés ; la décomposition edge/pointeur préserve le corps central et l'alpha
+  historique mais atténue le highlight Panoplie, n'améliore pas Replace et
+  dépasse 15 s pour Search 3840×2160/DPR2. Aucune retouche métier Replace ne
+  doit masquer cette limite. Une piste future de renderer partagé RGB/alpha et
+  sorties bornées/MRT demanderait un mandat distinct. `REPLACE_LIQUID_VISUAL_QA
+  = BLOCKED_BY_SHARED_RENDERER_LIMITATION` : aucun rendu Replace n'est déclaré
+  visuellement accepté. Replace reste EXPERIMENTAL / DEFERRED et NOT
+  COMPOSITION COVERED ; Search reste COMPOSITION COVERED.
 
 - **Search — COMPOSITION COVERED, promotion formelle du 26 septembre 2026.**
   Audit final CERTIFIABLE sur Search globale/par slot actuelle à 1920/2560/3840,
@@ -48,8 +97,9 @@
   l'offre réelle : tous les slots, et arme/Dofus 1/Dofus 2/Dofus 6/familier aux
   références 1920/2560/3840 en sombre/clair ; Prysma suit `accepts` (Dofus 1
   disponible, Dofus 2–6 indisponible). **Replace reste EXPERIMENTAL / DEFERRED** ;
-  la conformité visuelle Replace R3 reste ouverte ; aucune validation humaine
-  n'est revendiquée dans cette passe.
+  `HUMAN_DESTINATION_GEOMETRY_QA = ACCEPTED`. La QA visuelle Liquid reste
+  `BLOCKED_BY_SHARED_RENDERER_LIMITATION` ; aucune acceptation du contour, de
+  l'illumination ou de Replace dans son ensemble n'est revendiquée.
 
 - **R3A — consommation des surfaces actives partagées, 27 septembre 2026.**
   UI repinnée à `97d6cde2cf6e8b76476b3b3325d11e337cdf7edd`, sans dépendance
@@ -77,6 +127,22 @@
   R3A depuis 416, aucun test retiré/exclu), build/typecheck, validate/strict
   (0 erreur), boundaries, governance et diff-check PASS. Aucun CSS modifié par
   R3A ; delta R2/visibilité conservé. Tauri existant réutilisé avec serveur frais.
+
+- **Replace — correction R3 après refus visuel initial, 28 septembre 2026.**
+  L'humain n'a pas accepté la première proposition R3 comme résultat visuel
+  complet : la nouvelle matière et typographie de la fiche d'item équipé
+  dépassaient les décisions prises. Sa présentation historique est rétablie ;
+  seuls ses rayons internes 10 px, les actions canoniques approuvées et l'aide
+  simple contextuelle 10 px demeurent. Le dialogue autonome reste à 18 px,
+  les cartes de destination et contrôles internes à 10 px ; les espacements
+  démontrés utilisent les rôles structurel/fonctionnel de 8 px, avec réserve
+  de défilement et sans réinterprétation générale de la fiche. Search répare
+  le focus des filtres de caractéristiques (contour Focus non coupé) et la
+  réouverture en un clic du champ encore focalisé après fermeture.
+  **Search COMPOSITION COVERED ; Replace EXPERIMENTAL / DEFERRED, NOT
+  COMPOSITION COVERED.** La géométrie/composition destination est acceptée par
+  l'humain ; seule la QA visuelle Liquid reste bloquée par la limitation du
+  renderer partagé, sans acceptation du contour ou de l'illumination.
 
 **Lecture des jalons précédents ci-dessous :** leurs mentions Search NON COVERED
 et attentes de certification sont historiques ; la promotion ci-dessus les
@@ -192,12 +258,10 @@ supersède uniquement pour la frontière Search actuelle, sans effacer les preuv
 
 ### NEXT — ordre acté
 
-1. **Gate/checkpoint du delta courant R2 + visibilité de destination + R3A**,
-   avec la QA humaine d'interaction R3A désormais acceptée.
-2. **R3 — conformité visuelle Replace**, sous mandat séparé ; le routage du focus
-   est accepté, mais son traitement visuel reste à conformiser. R2 n'a modifié ni
-   rayons, ni matériaux, ni espacements.
-3. Ensuite reprendre Conflicts → tooltips riches / surfaces complémentaires →
+1. **Reprendre les validations BuildPlanner/Replace sur le delta R3 préservé**,
+   sans nouveau tweak Liquid local ; la QA Liquid est bloquée par le renderer
+   partagé et n'est pas déclarée acceptée.
+2. Ensuite reprendre Conflicts → tooltips riches / surfaces complémentaires →
    Library, sans étendre la couverture Search par analogie.
 
 **Direction d'architecture et artistique :** BuildPlanner est l'application

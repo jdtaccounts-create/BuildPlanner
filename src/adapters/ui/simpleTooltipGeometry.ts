@@ -2,7 +2,7 @@ import { createDcTooltipGeometry } from '@dofus-companion/ui'
 
 /** Host scope, not a material certification or a migration of every title.
  * Match the actual trigger only: never inherit eligibility from a whole panel.
- * 30 template source sites; repeated instances and simple/rich branches vary.
+ * 31 template source sites; repeated instances and simple/rich branches vary.
  */
 export const SIMPLE_TOOLTIP_GEOMETRY_SOURCES = [
   '.overview-stats-card .overview-stat-row',
@@ -28,6 +28,7 @@ export const SIMPLE_TOOLTIP_GEOMETRY_SOURCES = [
   '.search-choice-workspace .search-reset-filters',
   '.search-rich-card .search-rich-card__information',
   '.search-rich-card .item-spell-modifier__spell-icon',
+  '.equipped-slot-details .item-spell-modifier__spell-icon',
 ] as const
 
 /** Closed audit inventory of contextual simple tooltips whose invoking object

@@ -226,8 +226,9 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       assert.deepEqual(measured.fractions, [])
       assert.deepEqual(measured.workspace, [q(12),height!-q(12)])
       const available = height!-2*q(12)-headerHeight-2*q(8)
-      assert.deepEqual(measured.left, [q(12)+headerHeight+q(8),available,height!-q(12)-q(8)])
-      assert.deepEqual(measured.results, measured.left)
+      const resultBounds = [q(12)+headerHeight+q(8),available,height!-q(12)-q(8)]
+      assert.deepEqual(measured.left, [resultBounds[0]!-2, available+4, resultBounds[2]!+2], 'filter scroll clip expands by the 2px focus reserve without moving its controls')
+      assert.deepEqual(measured.results, resultBounds)
       assert.equal(measured.viewport[0], measured.viewport[1]); assert.equal(measured.viewport[2], -1)
       const needsScroll = 16*q(32)+15*q(8) > available
       const [level, reset] = measured.secondary
@@ -236,7 +237,7 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       assert.equal(reset![0], measured.statColumns[2]![0] + 2)
       assert.equal(reset![5], measured.statColumns[3]![1] - 2)
       assert.equal(level![3], q(32)); assert.equal(reset![3], q(32))
-      if (!needsScroll) assert.equal(level![4], measured.left[2] - 2, 'secondary controls reserve the shared focus outline at the bottom')
+      if (!needsScroll) assert.equal(level![4], measured.left[2] - 4, 'secondary controls retain their original coordinates inside the expanded focus clip')
       if (width===1920) {assert.equal(level![2],132);assert.equal(reset![2],132);assert.equal(reset![0]!-level![5]!,12)}
       assert.equal(measured.state, needsScroll ? 'at-top' : 'no-overflow')
       assert.equal(measured.mask === 'none', !needsScroll); assert.equal(measured.rails, 0)

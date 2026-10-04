@@ -52,7 +52,7 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
   assert.match(equipmentSearch, /class="build-search-row[^"]*"/)
   assert.match(equipmentSearch, /variant="search"/)
   assert.match(helpers, /CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES = SIMPLE_TOOLTIP_GEOMETRY_SOURCES/)
-  assert.equal(SIMPLE_TOOLTIP_GEOMETRY_SOURCES.length, 23)
+  assert.equal(SIMPLE_TOOLTIP_GEOMETRY_SOURCES.length, 24)
   assert.deepEqual(CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES, SIMPLE_TOOLTIP_GEOMETRY_SOURCES)
   assert.match(app, /class="build-library-close" density="dense" dense/)
   assert.match(app, /class="saved-build-menu-trigger" density="dense" dense/)
@@ -139,6 +139,7 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
         </div>
         <div class="saved-build-actions"><button id="saved-build-menu" class="dc-quasar-action-adapter dc-frost-action dc-frost-action--icon dc-frost-action--dense"></button></div>
         <div class="search-rich-card"><button id="spell" class="item-spell-modifier__spell-icon"></button></div>
+        <div class="equipped-slot-details"><button id="equipped-spell" class="item-spell-modifier__spell-icon"></button></div>
       </div>
       <div id="tooltip" class="app-global-tooltip dc-frost-tooltip dc-frost-panel"></div>
       <div id="unrelated-tooltip" class="app-global-tooltip dc-frost-tooltip dc-frost-panel"></div>
@@ -263,9 +264,9 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
         triggerRadii: { before, after },
       }
     })
-    assert.equal(contextualTooltipRadii.total, 23)
+    assert.equal(contextualTooltipRadii.total, 24)
     for (const theme of ['dark', 'light']) {
-      assert.equal(Object.keys(contextualTooltipRadii.results[theme]!).length, 23)
+      assert.equal(Object.keys(contextualTooltipRadii.results[theme]!).length, 24)
       assert.ok(Object.entries(contextualTooltipRadii.results[theme]!).every(([, value]) => value === 'true:10px'), `${theme} contextual tooltip radii`)
     }
     assert.equal(contextualTooltipRadii.unrelatedSelected, false)

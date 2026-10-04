@@ -64,6 +64,7 @@ test('the six non-theme dead Search CSS groups stay removed; active consumers re
   assert.doesNotMatch(imageRule, /width:|height:/)
   assert.match(geometry, /:is\(\.search-rich-card__image, \.search-rich-card__initial\).*width: var\(--bp-geo-s48\); height: var\(--bp-geo-s48\)/)
   assert.match(app, /class="slot-picker-panel equipped-slot-details frost-subpanel"/)
+  assert.match(app, /--dc-surface-radius': 'var\(--dc-radius-internal\)'/)
   assert.match(css, /\.equipped-slot-details\s*\{[^}]*left: 50%;[^}]*right: auto;/)
   assert.match(css, /\.slot-picker-head\s*\{/)
   assert.match(css, /\.q-btn.q-btn--round.item-set-dialog-close\s*\{/)

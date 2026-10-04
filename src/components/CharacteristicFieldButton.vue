@@ -45,6 +45,12 @@ defineEmits<{ click: []; wheel: [event: WheelEvent] }>()
 .characteristic-field-button[data-filter-state='excluded'] {
   border-color: var(--dc-danger);
 }
+.characteristic-field-button:focus-visible {
+  /* This button composes the shared labeled-number shell, whose focus-within
+     contract targets its input. Keep the button keyboard focus equally clear. */
+  outline: var(--dc-material-border-width) solid var(--dc-gray-255-000);
+  outline-offset: var(--dc-material-border-width);
+}
 .characteristic-field-button__tracks {
   /* The two tracks partition the OUTER 64px box, border included. No second
      shell, separator, compensation between neighbors, or numeric shrink. */
