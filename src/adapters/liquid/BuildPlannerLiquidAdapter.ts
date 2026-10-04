@@ -3,6 +3,11 @@ import { LIQUID_MATERIAL, type FrostReceiver, type LiquidCompositionMode, type L
 const EMITTER_DIFFUSE_RADIUS = LIQUID_MATERIAL.emitter.diffuseRadius
 const EMITTER_DIFFUSE_STRENGTH = LIQUID_MATERIAL.emitter.strength
 const MAX_LIQUID_LENSES = 6
+const SUSPENDED_LIQUID_SURFACE_SELECTOR = '.bp-search-surface-suspended'
+
+function isSuspendedLiquidSurface(element: HTMLElement): boolean {
+  return element.closest(SUSPENDED_LIQUID_SURFACE_SELECTOR) !== null
+}
 
 /** Ordre de compatibilité : les surfaces primaires restent toujours en dernier. */
 export function orderBuildPlannerLiquidPanels<T extends { primary: boolean }>(panels: T[]) {
@@ -136,7 +141,8 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
   }
 
   getTraceTarget() {
-    return document.querySelector<HTMLElement>('[data-liquid-primary]')
+    return Array.from(document.querySelectorAll<HTMLElement>('[data-liquid-primary]'))
+      .find((element) => !isSuspendedLiquidSurface(element)) || null
   }
 
   observe(callbacks: { invalidate: () => void; render: () => void }) {
@@ -146,6 +152,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
     this.observer = new ResizeObserver(callbacks.invalidate)
     const observeGlassSurfaces = () => {
       document.querySelectorAll<HTMLElement>('[data-liquid-panel], [data-liquid-overlay-panel], [data-liquid-emitter], [data-liquid-occluder], [data-frost-surface]').forEach((surface) => {
+        if (isSuspendedLiquidSurface(surface)) return
         if (this.observedSurfaces.has(surface)) return
         this.observer?.observe(surface)
         this.observedSurfaces.add(surface)
@@ -181,11 +188,13 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
 
   measureScene(): LiquidScene {
     const liquidPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-liquid-panel]'))
+      .filter((panel) => !isSuspendedLiquidSurface(panel))
     const structuralSurfaces = orderBuildPlannerLiquidPanels(liquidPanels.map((panel) => ({
       panel,
       primary: panel.hasAttribute('data-liquid-primary'),
     }))).map(({ panel }, index) => surfaceFromElement(panel, `structural-${index}`, 'structural'))
     const frostReceivers = Array.from(document.querySelectorAll<HTMLElement>('[data-frost-surface]:not(.frost-action):not(.frost-control)'))
+      .filter((element) => !isSuspendedLiquidSurface(element))
       .map((element, index): FrostReceiver => {
         const rect = element.getBoundingClientRect()
         return {
@@ -211,6 +220,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
     this.updateIconicRelicPalettes()
 
     const emitters = Array.from(document.querySelectorAll<HTMLElement>('[data-liquid-emitter]'))
+      .filter((element) => !isSuspendedLiquidSurface(element))
       .map((element, index): LiquidLightEmitter | null => {
         const rect = element.getBoundingClientRect()
         const styles = getComputedStyle(element)
@@ -234,6 +244,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
       .filter((emitter): emitter is LiquidLightEmitter => emitter !== null)
 
     const occluders = Array.from(document.querySelectorAll<HTMLElement>('[data-liquid-occluder="opaque"]'))
+      .filter((element) => !isSuspendedLiquidSurface(element))
       .map((element, index): LiquidOccluder | null => {
         const rect = element.getBoundingClientRect()
         if (rect.width <= 0 || rect.height <= 0) return null
@@ -253,6 +264,7 @@ export class BuildPlannerLiquidAdapter implements LiquidSceneAdapter {
 
   measureOverlaySurfaces() {
     return Array.from(document.querySelectorAll<HTMLElement>('[data-liquid-overlay-panel]'))
+      .filter((panel) => !isSuspendedLiquidSurface(panel))
       .slice(0, MAX_LIQUID_LENSES)
       .map((panel, index) => surfaceFromElement(panel, `overlay-${index}`, 'overlay'))
   }

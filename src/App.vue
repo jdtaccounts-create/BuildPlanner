@@ -128,6 +128,12 @@ const pendingImportedBuild = ref<BuildSharePayload | null>(null)
 const pendingImportAfterSave = ref(false)
 const query = ref('')
 const searchOpen = ref(false)
+const suspendGlobalSearchForReplacement = computed(() => Boolean(
+  pendingEquipmentReplacement.value
+  && searchOpen.value
+  && !activeSlot.value
+  && !pendingEquipmentReplacement.value.resumeItemSetAddition,
+))
 const searchVisibleLimit = ref(72)
 const searchScrollArea = ref<InstanceType<typeof DcScrollArea> | null>(null)
 const searchHeaderHost = ref<HTMLElement | null>(null)
@@ -3781,12 +3787,22 @@ function captureEquipmentReplacementOpener(event?: Event): HTMLElement | null {
 
 function openEquipmentReplacementDialog(pending: PendingEquipmentReplacement, event?: Event): void {
   equipmentReplacementDialogOpener.value = captureEquipmentReplacementOpener(event)
+  if (searchOpen.value && !activeSlot.value && !pending.resumeItemSetAddition) hideAppTooltip()
   pendingEquipmentReplacement.value = pending
 }
 
 function cancelEquipmentReplacement(): void {
+  const globalSearchOpener = suspendGlobalSearchForReplacement.value
+    ? equipmentReplacementDialogOpener.value
+    : null
   pendingEquipmentReplacement.value = null
   equipmentReplacementDialogOpener.value = null
+  if (globalSearchOpener) void nextTick(() => {
+    if (!searchOpen.value || activeSlot.value || !globalSearchOpener.isConnected) return
+    const root = searchWorkspace.value?.$el as HTMLElement | undefined
+    if (!root || getComputedStyle(root).display === 'none') return
+    globalSearchOpener.focus({ preventScroll: true })
+  })
 }
 
 function equipItemInSlot(item: CatalogItem, slotKey: string): void {
@@ -6365,7 +6381,7 @@ onBeforeUnmount(() => {
           </DcScrollArea>
         </DcFrostPanel>
       </aside>
-        <DcWorkspaceOverlay v-if="showSlotPicker" ref="searchWorkspace" class="search-choice-workspace" aria-label="Recherche d’équipement" @click.stop>
+        <DcWorkspaceOverlay v-if="showSlotPicker" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'bp-search-surface-suspended': suspendGlobalSearchForReplacement }" aria-label="Recherche d’équipement" v-show="!suspendGlobalSearchForReplacement" @click.stop>
           <div class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
             <SearchTypeFilters :types="itemSearchQuickTypes" @cycle-type="cycleItemSearchTypeFilter" />
             <div ref="searchHeaderHost" class="search-choice-input-host"></div>
@@ -6384,7 +6400,7 @@ onBeforeUnmount(() => {
             </DcScrollArea>
           </div>
         </DcWorkspaceOverlay>
-        <DcWorkspaceOverlay v-else-if="showGlobalSearchResults" ref="searchWorkspace" class="search-choice-workspace" aria-label="Recherche d’équipement" @click.stop>
+        <DcWorkspaceOverlay v-else-if="showGlobalSearchResults" ref="searchWorkspace" class="search-choice-workspace" :class="{ 'bp-search-surface-suspended': suspendGlobalSearchForReplacement }" aria-label="Recherche d’équipement" v-show="!suspendGlobalSearchForReplacement" @click.stop>
           <div class="search-choice-header dc-geometry-context" :style="uiGeometryStyle">
             <SearchTypeFilters :types="itemSearchQuickTypes" @cycle-type="cycleItemSearchTypeFilter" />
             <div ref="searchHeaderHost" class="search-choice-input-host"></div>

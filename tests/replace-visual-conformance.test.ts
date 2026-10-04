@@ -36,6 +36,7 @@ async function verifyDestinationLayout(page: Page, count: number, incomingId: nu
     const dialog = document.querySelector<HTMLElement>('.equipment-replacement-card')
     if (!dialog || dialog.getBoundingClientRect().height <= 0) return false
     const surfaces = [...document.querySelectorAll<HTMLElement>('[data-liquid-overlay-panel]')]
+      .filter(surface => !surface.closest('.bp-search-surface-suspended'))
     const surfaceIndex = surfaces.indexOf(dialog)
     return surfaceIndex >= 0 && Boolean(document.querySelector(`.dc-liquid-overlay-depth-veil[data-liquid-veil-for="overlay-${surfaceIndex}"]`))
   })
@@ -55,12 +56,22 @@ async function verifyDestinationLayout(page: Page, count: number, incomingId: nu
     const dialogStyle = getComputedStyle(dialog)
     const optionsStyle = getComputedStyle(options)
     const surfaces = [...document.querySelectorAll<HTMLElement>('[data-liquid-overlay-panel]')]
+      .filter(surface => !surface.closest('.bp-search-surface-suspended'))
     const replaceSurfaceIndex = surfaces.indexOf(dialog)
     const replaceVeil = document.querySelector<HTMLElement>(`.dc-liquid-overlay-depth-veil[data-liquid-veil-for="overlay-${replaceSurfaceIndex}"]`)
     const contextualCanvas = document.querySelector<HTMLCanvasElement>('.liquid-glass-contextual-overlay-layer')
     const replaceBackdrop = document.querySelector<HTMLElement>('.equipment-replacement-backdrop')
     const searchGrid = document.querySelector<HTMLElement>('.search-choice-workspace .search-choice-grid')!
     const searchSurface = document.querySelector<HTMLElement>('.search-choice-workspace')!
+    const wasSuspended = searchSurface.classList.contains('bp-search-surface-suspended')
+    const originalDisplay = searchSurface.style.display
+    if (wasSuspended) {
+      // The destination and Search card family share rendered CSS. Expose the
+      // retained Search subtree synchronously for geometry/style measurement;
+      // restore it before this task yields, so no frame or interaction sees A.
+      searchSurface.classList.remove('bp-search-surface-suspended')
+      searchSurface.style.removeProperty('display')
+    }
     const searchTracks = getComputedStyle(searchGrid).gridTemplateColumns.split(/\s+/).filter(Boolean).map(value => Number.parseFloat(value))
     const replacementTracks = optionsStyle.gridTemplateColumns.split(/\s+/).filter(Boolean).map(value => Number.parseFloat(value))
     const searchCard = searchGrid.querySelector<HTMLElement>(`[data-search-item-id="${incomingId}"]`)!
@@ -78,7 +89,7 @@ async function verifyDestinationLayout(page: Page, count: number, incomingId: nu
     const replaceButtonStyle = getComputedStyle(actions[0]!)
     const searchHeadingStyle = getComputedStyle(searchHeading)
     const replacementHeadingStyle = getComputedStyle(replacementHeading)
-    return {
+    const result = {
       count: groups.length,
       labels: groups.map(group => group.getAttribute('aria-label') || ''),
       visibleSlotNames: groups.map(group => group.innerText),
@@ -230,6 +241,11 @@ async function verifyDestinationLayout(page: Page, count: number, incomingId: nu
       theme: document.documentElement.dataset.theme || 'dark',
       label,
     }
+    if (wasSuspended) {
+      searchSurface.classList.add('bp-search-surface-suspended')
+      searchSurface.style.display = originalDisplay
+    }
+    return result
   }, { count, incomingId, width, height, label })
 }
 

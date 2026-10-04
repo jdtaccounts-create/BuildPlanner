@@ -85,6 +85,32 @@ composition. Aucune valeur de rayon, matériau, typographie, espacement ou style
 de destination n'a été migrée ; cela reste R3. Le comportement clavier est
 automatisé, mais le petit contrôle humain R2 dans Tauri reste à faire.
 
+### Replace — suspension Search globale acceptée, 4 octobre 2026
+
+`HUMAN_SEARCH_SUSPENSION_QA = ACCEPTED`. Le choix multi-destination depuis Search
+globale conserve le workspace monté (requête, filtres, résultats et défilement),
+mais le retire du layout visible et des interactions pendant Replace. Le subtree
+Search suspendu est exclu des surfaces Liquid et des receivers/émetteurs/occluders
+mesurés ; aucune tooltip Search résiduelle ne reste. X/Échap restaurent Search
+et son action déclencheuse ; le succès conserve le flux existant. Search par slot
+et la reprise d'ajout Panoplie ne sont pas suspendus. R3A, Conflicts et
+l'anti-click-through gardent leurs contrats. La géométrie/composition destination
+et ce comportement local sont acceptés, sans certification visuelle Liquid globale.
+
+Les audits WebView2 établissent `CURSOR_REFLECTION_CAUSE = NORMAL_ALPHA_DILUTION` :
+même framebuffer aux points comparés, canvas Overlay straight-alpha cohérent,
+source-over correct, sans double alpha ni mismatch premultiplied démontré. La
+couleur du fond modifie normalement la chroma finale du reflet semi-transparent.
+`CURSOR_CHROMA_COMPENSATION = NOT_PROMISING` : compensation fixe rejetée et
+abandonnée, gains partiels non universels (cyan, noyau blanc clair, certains roses).
+`SHARED_RENDERER_LIMITATION = background-independent semi-transparent cursor
+reflection cannot preserve perceived chroma uniformly across arbitrary backgrounds.`
+Cette limite partagée/future ne bloque plus le comportement accepté avec Search
+suspendu. Aucun bug alpha/compositor local n'est démontré, aucun renderer n'est
+déclaré corrigé ; shader, énergie, alpha, matériau et géométrie restent inchangés.
+Ce statut supersède les attentes optiques historiques ci-dessous pour ce parcours.
+**Search reste COMPOSITION COVERED ; Replace EXPERIMENTAL / DEFERRED, NOT COVERED.**
+
 ### Replace — composition des destinations par cartes Search, 1er octobre 2026
 
 La destination affiche directement le composant `SearchRichItemCard` avec les
@@ -121,17 +147,17 @@ limité à la surface Liquid Replace, est conservé. Aucun renderer, matériau, 
 du pointeur n'est modifié. L'audit comparatif du 2 octobre à 1920 en sombre/clair
 sur GaneshGL confirmé relève la même énergie à 8 px et les mêmes RGBA aux points
 de bord échantillonnés dans les framebuffers base/contextual. Les composites
-écran diffèrent : `openItemSet` ferme Search, tandis que le choix Replace garde
-sa surface source sous le backdrop contextuel. Les voiles locaux ont la même
+écran différaient dans ce témoin historique : `openItemSet` ferme Search, tandis
+que le choix Replace garde sa surface source sous le backdrop contextuel.
+Les voiles locaux ont la même
 recette, une registration par surface, sans émetteur/occluder dans ce témoin.
 Un Replace ouvert depuis Panoplie garde les mêmes rect/pointeur/RGBA, mais change
 de pixels finaux avec son fond : la contribution de composition est démontrée,
-pas une moindre énergie intrinsèque du plan contextuel. Ce constat n'autorise
-ni fermeture de Search ni compensation shader ; la cause dominante de toute
-perception humaine et le backend WebView2 réel ne sont pas certifiés par ce seul
-témoin. La QA humaine du contour, de l'illumination perçue et
-de la séparation avec la scène reste requise ; Replace demeure EXPERIMENTAL /
-DEFERRED.
+pas une moindre énergie intrinsèque du plan contextuel. Ce témoin seul ne
+certifiait pas le backend WebView2 ni toute perception humaine. Les audits
+WebView2 ultérieurs établissent NORMAL_ALPHA_DILUTION ; la décision produit du
+4 octobre accepte Search suspendu, sans fermeture/démontage ni compensation shader.
+Replace demeure EXPERIMENTAL / DEFERRED, sans certification Liquid générale.
 
 Tests navigateur rendent les deux compositions et témoins hauts aux trois
 références, en sombre/clair, avec parité Search, absence de débordement/scroll,
@@ -139,11 +165,11 @@ invariance de l'en-tête, activation, annulation, contexte accessible et action
 secondaire Panoplie. La QA humaine a accepté la géométrie/composition de
 destination : titre invariant, rangées 2/6, hauteurs égales, absence de scroll
 et réutilisation de `SearchRichItemCard`. Cette acceptation ne couvre pas le
-rendu Liquid :
-`REPLACE_LIQUID_VISUAL_QA = BLOCKED_BY_SHARED_RENDERER_LIMITATION`. **Search reste
-COMPOSITION COVERED ; Replace reste EXPERIMENTAL / DEFERRED et NOT COVERED.**
+rendu Liquid global. Le blocage optique historique est supersédé pour le parcours
+global par la suspension Search acceptée, sans prétendre corriger le renderer.
+**Search reste COMPOSITION COVERED ; Replace reste EXPERIMENTAL / DEFERRED et NOT COVERED.**
 
-### Replace — blocker optique Liquid consolidé, 3 octobre 2026
+### Replace — historique optique Liquid, 3 octobre 2026 (statut supersédé ci-dessus)
 
 La conformance de composition Replace suit les décisions produit actuelles :
 titre invariant, deux anneaux sur une rangée, six Dofus/Trophées sur une
@@ -154,8 +180,9 @@ Replace pour le contour ou l'illumination. Sur fond identique, le composite
 local historique Panoplie/Replace correspond aux points mesurés ; la scène
 complète varie avec le fond et la pile d'overlays.
 
-`REPLACE_LIQUID_VISUAL_QA = BLOCKED_BY_SHARED_RENDERER_LIMITATION`. Le renderer
-GaneshGL partagé n'échantillonne pas réellement luminance, chroma ou détail du
+Le blocage optique alors consigné ne bloque plus le parcours accepté avec Search
+suspendu. NORMAL_ALPHA_DILUTION est établi ; la limite partagée reste future.
+Le renderer GaneshGL partagé n'échantillonne pas réellement luminance, chroma ou détail du
 fond pour adapter sa réponse. Les voies rasterisation/capture DOM et composition
 destination-aware sont rejetées. La décomposition edge/pointeur testée en
 WebView2 atténue le highlight Panoplie, n'améliore pas Replace et le stress
@@ -226,8 +253,8 @@ Search demeure **COMPOSITION COVERED** sous ces gardes ; R2, R3A et la
 visibilité de destination par slot restent inchangés. **Replace reste
 EXPERIMENTAL / DEFERRED, NOT COMPOSITION COVERED** : le rendu R3 corrigé exige
 une distinction de QA : la géométrie/composition destination a été acceptée par
-l'humain ; la QA du contour et de l'illumination Liquid reste bloquée par la
-limitation du renderer partagé, sans acceptation visuelle Liquid revendiquée.
+l'humain ; le parcours global avec Search suspendu est également accepté.
+La limitation optique partagée reste future, sans certification Liquid générale.
 
 ### Mini-chrome frameless — pilote local BuildPlanner, 24 septembre 2026
 

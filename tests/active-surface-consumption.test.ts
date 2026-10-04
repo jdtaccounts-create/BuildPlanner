@@ -132,8 +132,11 @@ test('Search -> Replace confines keyboard and pointer to one layer, preserves st
       const before = await page.evaluate(() => localStorage.getItem('buildplanner-state'))
       const category = page.locator('.search-quick-type').first()
       const categoryBefore = await category.getAttribute('data-filter-state')
-      await category.evaluate(element => (element as HTMLElement).click())
-      assert.equal(await category.getAttribute('data-filter-state'), categoryBefore, 'covered Search cannot activate')
+      const searchWorkspace = page.locator('.search-choice-workspace')
+      assert.equal(await searchWorkspace.evaluate(element => getComputedStyle(element).display === 'none'), true,
+        'global Search is absent while its destination chooser is active')
+      assert.equal(await category.isVisible(), false, 'a Search category cannot receive pointer or keyboard interaction')
+      assert.equal(await category.getAttribute('data-filter-state'), categoryBefore, 'suspension preserves the selected Search category')
       const themeButton = page.locator('[data-frameless-chrome-control="theme"]')
       await themeButton.evaluate(element => (element as HTMLElement).focus())
       await focusedInside(page, dialog)

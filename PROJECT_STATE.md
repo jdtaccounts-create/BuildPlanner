@@ -5,6 +5,29 @@
 
 ## Reprise immédiate
 
+- **Replace — suspension Search globale finalisée, 4 octobre 2026.**
+  `HUMAN_SEARCH_SUSPENSION_QA = ACCEPTED` : l'ouverture multi-destination de
+  « Quel item remplacer ? » suspend Search visuellement et interactionnellement,
+  sans démontage ni perte de requête, filtres, résultats ou défilement. Son subtree
+  est exclu du composite Liquid et son aide résiduelle est fermée. X/Échap
+  restaurent Search et le focus sur son déclencheur ; le remplacement réussi
+  conserve le flux existant. Search par slot et la reprise d'ajout Panoplie sont
+  exclus de cette suspension ; l'ownership R3A et l'anti-click-through restent
+  inchangés. Géométrie/composition destination et comportement local acceptés.
+  Les audits WebView2 établissent `CURSOR_REFLECTION_CAUSE = NORMAL_ALPHA_DILUTION` :
+  framebuffer identique aux points comparés, canvas straight-alpha cohérent,
+  composite source-over, sans double alpha ni mismatch premultiplied démontré.
+  La chroma perçue dépend du fond réel, pas d'un bug alpha/compositor local.
+  `CURSOR_CHROMA_COMPENSATION = NOT_PROMISING` : la compensation fixe abandonnée
+  n'est pas universellement meilleure (cyan, noyau blanc clair et certains roses).
+  `SHARED_RENDERER_LIMITATION = background-independent semi-transparent cursor
+  reflection cannot preserve perceived chroma uniformly across arbitrary backgrounds.`
+  Cette limitation reste partagée/future et ne bloque plus le comportement
+  Replace accepté avec Search suspendu ; aucun shader ni renderer n'est déclaré
+  corrigé. Cette décision supersède le blocage optique historique pour ce parcours,
+  sans certification Liquid générale. **Search COMPOSITION COVERED ; Replace
+  EXPERIMENTAL / DEFERRED, NOT COMPOSITION COVERED**, sans promotion dans cette passe.
+
 - **Replace — composition finale du choix de destination acceptée, 4 octobre
   2026.** La QA humaine a accepté le titre invariant « Quel item remplacer ? »,
   les rangées de 2 anneaux ou 6 Dofus/Trophées, les cartes de même hauteur,
@@ -33,8 +56,9 @@
   matériau, plan ou paramètre pointeur n'a changé. L'audit Panoplie/Replace du
   2 octobre, à 1920 en sombre/clair sous GaneshGL confirmé, mesure une énergie
   curseur et des pixels RGBA de bord identiques avant composition. Le composite
-  écran diffère : Panoplie ferme Search et floute le Build ; Replace conserve
-  Search dessous et le floute au plan contextuel. Ce Search est une couche R3A
+  écran différait dans ce témoin historique : Panoplie ferme Search et floute le
+  Build ; Replace conserve Search dessous et le floute au plan contextuel.
+  Ce Search est une couche R3A
   attendue, pas une registration périmée. Un Replace ouvert depuis Panoplie,
   à géométrie/pointeur identiques, confirme l'influence du fond sans changer le
   shader. Aucun correctif lumineux ni changement de stack n'est appliqué.
@@ -49,10 +73,10 @@
   historique mais atténue le highlight Panoplie, n'améliore pas Replace et
   dépasse 15 s pour Search 3840×2160/DPR2. Aucune retouche métier Replace ne
   doit masquer cette limite. Une piste future de renderer partagé RGB/alpha et
-  sorties bornées/MRT demanderait un mandat distinct. `REPLACE_LIQUID_VISUAL_QA
-  = BLOCKED_BY_SHARED_RENDERER_LIMITATION` : aucun rendu Replace n'est déclaré
-  visuellement accepté. Replace reste EXPERIMENTAL / DEFERRED et NOT
-  COMPOSITION COVERED ; Search reste COMPOSITION COVERED.
+  sorties bornées/MRT demanderait un mandat distinct. Le blocage optique de ce
+  jalon est supersédé pour le parcours global par la suspension Search acceptée
+  ci-dessus, sans acceptation Liquid générale. Replace reste EXPERIMENTAL /
+  DEFERRED et NOT COMPOSITION COVERED ; Search reste COMPOSITION COVERED.
 
 - **Search — COMPOSITION COVERED, promotion formelle du 26 septembre 2026.**
   Audit final CERTIFIABLE sur Search globale/par slot actuelle à 1920/2560/3840,
@@ -97,9 +121,9 @@
   l'offre réelle : tous les slots, et arme/Dofus 1/Dofus 2/Dofus 6/familier aux
   références 1920/2560/3840 en sombre/clair ; Prysma suit `accepts` (Dofus 1
   disponible, Dofus 2–6 indisponible). **Replace reste EXPERIMENTAL / DEFERRED** ;
-  `HUMAN_DESTINATION_GEOMETRY_QA = ACCEPTED`. La QA visuelle Liquid reste
-  `BLOCKED_BY_SHARED_RENDERER_LIMITATION` ; aucune acceptation du contour, de
-  l'illumination ou de Replace dans son ensemble n'est revendiquée.
+  `HUMAN_DESTINATION_GEOMETRY_QA = ACCEPTED`. La limitation Liquid partagée reste
+  future, mais ne bloque plus le parcours global accepté avec Search suspendu ;
+  aucune certification Liquid ou Replace globale n'est revendiquée.
 
 - **R3A — consommation des surfaces actives partagées, 27 septembre 2026.**
   UI repinnée à `97d6cde2cf6e8b76476b3b3325d11e337cdf7edd`, sans dépendance
@@ -141,8 +165,8 @@
   réouverture en un clic du champ encore focalisé après fermeture.
   **Search COMPOSITION COVERED ; Replace EXPERIMENTAL / DEFERRED, NOT
   COMPOSITION COVERED.** La géométrie/composition destination est acceptée par
-  l'humain ; seule la QA visuelle Liquid reste bloquée par la limitation du
-  renderer partagé, sans acceptation du contour ou de l'illumination.
+  l'humain ; le parcours global avec Search suspendu est également accepté.
+  La limitation optique partagée reste future, sans certification Liquid générale.
 
 **Lecture des jalons précédents ci-dessous :** leurs mentions Search NON COVERED
 et attentes de certification sont historiques ; la promotion ci-dessus les
@@ -258,9 +282,9 @@ supersède uniquement pour la frontière Search actuelle, sans effacer les preuv
 
 ### NEXT — ordre acté
 
-1. **Reprendre les validations BuildPlanner/Replace sur le delta R3 préservé**,
-   sans nouveau tweak Liquid local ; la QA Liquid est bloquée par le renderer
-   partagé et n'est pas déclarée acceptée.
+1. **Finaliser le gate/checkpoint de suspension Search pour Replace**, avec
+   autorisation Git humaine fraîche requise avant publication. Aucun nouveau
+   tweak Liquid ; la limitation partagée/future ne bloque plus ce flux accepté.
 2. Ensuite reprendre Conflicts → tooltips riches / surfaces complémentaires →
    Library, sans étendre la couverture Search par analogie.
 

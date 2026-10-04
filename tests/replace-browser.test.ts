@@ -246,6 +246,9 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     assert.deepEqual(await persistedState(page), beforeSetAction, 'the card panoplie action does not select or replace its destination')
     await page.getByRole('button', { name: 'Fermer la panoplie' }).click()
     await replacementDialog.waitFor({ state: 'visible' })
+    const resumedSearch = page.locator('.search-choice-workspace')
+    if (await resumedSearch.count()) assert.equal(await resumedSearch.evaluate(element => element.classList.contains('bp-search-surface-suspended')), false,
+      'when Search exists, the item-set resume path does not use the direct global Search suspension')
     assert.deepEqual(await persistedState(page), beforeSetAction, 'returning from the panoplie leaves the Replace destination pending')
     await choiceActions.nth(1).click({ position: { x: 12, y: 12 } })
     await replacementDialog.waitFor({ state: 'hidden' })
@@ -330,6 +333,174 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
       'set addition resumes into its existing Conflicts resolution instead of being swallowed')
   } finally {
     for (const context of contexts) await context.close()
+    await browser?.close()
+    await server.close()
+  }
+})
+
+test('global Search is suspended as one surface during destination choice and restored without state loss', { timeout: 240_000 }, async () => {
+  const server = await createServer({
+    configFile: resolve(root, 'vite.config.ts'),
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0, strictPort: false },
+  })
+  let browser: Browser | undefined
+  let context: Awaited<ReturnType<Browser['newContext']>> | undefined
+  try {
+    await server.listen()
+    const address = server.httpServer?.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+    const catalog = await getCatalog(baseUrl)
+    const index = createEquipmentSearchIndex(catalog.items, catalog.itemSets)
+    const ringSlots = ['ring1', 'ring2'].map(key => BUILD_SLOTS.find(slot => slot.key === key)!)
+    const equippedRings = [firstCompatible(index, 'ring1'), firstCompatible(index, 'ring2')]
+    const searchQuery = 'anneau'
+    const candidate = searchEquipment(index, searchQuery, 1000).filter(item =>
+      item.level < 199
+        && !equippedRings.some(equipped => equipped.id === item.id)
+        && ringSlots.every(slot => slot.accepts(item)))[8]
+    assert.ok(candidate, 'the offered catalogue has a multi-ring destination candidate below the upper level bound')
+
+    browser = await chromium.launch({ channel: 'msedge', headless: true })
+    const page = await launchPage(browser, baseUrl, stateWithSlots({ ring1: equippedRings[0].id, ring2: equippedRings[1].id }))
+    context = page.context()
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
+    await openSearch(page, searchQuery)
+    const typeKey = searchTypeKey(candidate)
+    const typeFilter = page.locator(`.search-quick-type[data-type-key="${typeKey}"]`)
+    await typeFilter.click()
+    assert.equal(await typeFilter.getAttribute('data-filter-state'), 'included', 'the preserved Search snapshot includes a real selected type filter')
+
+    // Keep an actual excluded stat active without filtering out the chosen item.
+    const statControls = page.locator('.characteristic-field-button')
+    let excludedStatKey: string | null = null
+    for (let index = 0; index < await statControls.count(); index += 1) {
+      const control = statControls.nth(index)
+      await control.click()
+      const remainsOffered = await page.locator(`.search-rich-card[data-search-item-id="${candidate.id}"]`).count() === 1
+      if (remainsOffered) {
+        excludedStatKey = await control.getAttribute('data-characteristic-key')
+        break
+      }
+      await control.click()
+    }
+    assert.ok(excludedStatKey, 'a catalog characteristic absent from the candidate can remain explicitly excluded')
+    const statControl = page.locator(`.characteristic-field-button[data-characteristic-key="${excludedStatKey}"]`)
+    assert.equal(await statControl.getAttribute('data-filter-state'), 'excluded')
+    await page.locator(`.search-rich-card[data-search-item-id="${candidate.id}"]`).waitFor({ state: 'visible' })
+
+    const levelControl = page.locator('.search-level-range')
+    await levelControl.evaluate(element => {
+      const rect = element.getBoundingClientRect()
+      element.dispatchEvent(new WheelEvent('wheel', {
+        bubbles: true, cancelable: true, deltaY: 100,
+        clientX: rect.right - 2, clientY: rect.top + rect.height / 2,
+      }))
+    })
+    assert.match(await levelControl.getAttribute('aria-label') || '', /maximum 199/,
+      'the Search snapshot includes a non-default maximum-level constraint')
+
+    const searchRoot = page.locator('.search-choice-workspace')
+    const resultsViewport = page.locator('.search-results-scroll-viewport .dc-scroll-area__viewport')
+    const captureSearchState = () => page.evaluate(() => {
+      const root = document.querySelector<HTMLElement>('.search-choice-workspace')!
+      const queryInput = root.querySelector<HTMLInputElement>('.search-choice-input-host input')
+      const viewport = root.querySelector<HTMLElement>('.search-results-scroll-viewport .dc-scroll-area__viewport')
+      return {
+        globalContext: !root.hasAttribute('data-search-destination-prefix'),
+        query: queryInput?.value,
+        typeFilters: Array.from(root.querySelectorAll<HTMLElement>('.search-quick-type')).map(element => [element.dataset.typeKey, element.dataset.filterState]),
+        statFilters: Array.from(root.querySelectorAll<HTMLElement>('.characteristic-field-button')).map(element => [element.dataset.characteristicKey, element.dataset.filterState, element.getAttribute('aria-label')]),
+        level: root.querySelector<HTMLElement>('.search-level-range')?.getAttribute('aria-label'),
+        reset: root.querySelector<HTMLElement>('.search-reset-filters')?.getAttribute('aria-label'),
+        visibleResults: Array.from(root.querySelectorAll<HTMLElement>('.search-rich-card[data-search-item-id]')).map(element => element.dataset.searchItemId),
+        scrollTop: viewport?.scrollTop,
+        destinationPrefix: root.querySelector('[data-search-destination-prefix]')?.textContent || null,
+      }
+    })
+    const before = await captureSearchState()
+    assert.equal(before.query, searchQuery)
+    assert.equal(before.scrollTop, 0)
+    assert.ok(before.visibleResults.includes(String(candidate.id)))
+    assert.equal(await resultsViewport.evaluate(element => element.scrollHeight > element.clientHeight), true,
+      'the real Search results overflow so restoration proves nonzero scroll preservation')
+    const candidateCard = page.locator(`.search-rich-card[data-search-item-id="${candidate.id}"]`)
+    const equip = candidateCard.locator('button.search-rich-card__equip')
+    await equip.focus()
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    await resultsViewport.evaluate(element => { element.scrollTop = Math.min(24, element.scrollHeight - element.clientHeight) })
+    const scrollPositionBefore = await resultsViewport.evaluate(element => element.scrollTop)
+    assert.ok(scrollPositionBefore > 0, 'Search is genuinely scrolled before suspension')
+    const beforeWithScroll = await captureSearchState()
+
+    // Activate the already-focused action without Playwright's pointer scroll-into-view.
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Quel item remplacer ?' })
+    await dialog.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => document.querySelector('.search-choice-workspace')?.classList.contains('bp-search-surface-suspended') === true)
+    assert.equal(await searchRoot.evaluate(element => getComputedStyle(element).display === 'none'), true,
+      'global Search is removed from visible layout rather than hidden by opacity')
+    assert.equal(await searchRoot.evaluate(element => element.isConnected), true,
+      'Search stays mounted so its query/filter/component state is not recreated')
+    assert.equal(await searchRoot.evaluate(element => (element as HTMLElement).getClientRects().length), 0,
+      'the suspended Search workspace has no visible or hit-testable box')
+    assert.equal(await page.locator('.app-tooltip').count(), 0, 'no Search tooltip remains visible during Replace')
+    assert.equal(await page.locator('.search-choice-input-host input').isVisible(), false,
+      'the hidden Search input cannot receive pointer or keyboard interaction')
+    assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true,
+      'Replace owns focus while Search is suspended')
+    await page.keyboard.press('Tab')
+    assert.equal(await dialog.evaluate(element => element.contains(document.activeElement)), true,
+      'Tab remains contained in Replace rather than reaching Search')
+
+    const measuredLiquid = await page.evaluate(async () => {
+      const { BuildPlannerLiquidAdapter } = await import('/src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
+      const scene = new BuildPlannerLiquidAdapter().measureScene()
+      return {
+        overlays: scene.overlaySurfaces.map(surface => ({ className: (surface.key as HTMLElement).className, suspended: (surface.key as HTMLElement).closest('.bp-search-surface-suspended') !== null })),
+        suspendedSceneKeys: [...scene.structuralSurfaces, ...scene.overlaySurfaces].filter(surface =>
+          (surface.key as HTMLElement).closest('.bp-search-surface-suspended') !== null,
+        ).length,
+      }
+    })
+    assert.equal(measuredLiquid.overlays.some(surface => surface.className.toString().includes('search-choice-workspace')), false,
+      'the suspended Search Liquid lens is absent from the measured overlay composition')
+    assert.equal(measuredLiquid.overlays.some(surface => surface.className.toString().includes('equipment-replacement-card')), true,
+      'Replace remains the sole Search/Replace overlay lens in the measured composition')
+    assert.equal(measuredLiquid.suspendedSceneKeys, 0, 'no structural or overlay Liquid surface under Search remains measured')
+
+    await page.keyboard.press('Escape')
+    await dialog.waitFor({ state: 'hidden' })
+    await page.waitForFunction(() => document.querySelector('.search-choice-workspace')?.classList.contains('bp-search-surface-suspended') !== true)
+    assert.equal(await searchRoot.isVisible(), true, 'Escape restores the global Search workspace immediately')
+    assert.deepEqual(await captureSearchState(), beforeWithScroll,
+      'Escape restores the exact query, category/stat filters, level/reset state, visible page and scroll position')
+    assert.equal(await resultsViewport.evaluate(element => element.scrollTop), scrollPositionBefore)
+    assert.equal(await equip.evaluate(element => document.activeElement === element), true,
+      'Escape restores focus to the exact Search card action that opened Replace')
+
+    await page.keyboard.press('Enter')
+    await dialog.waitFor({ state: 'visible' })
+    await dialog.getByRole('button', { name: 'Annuler le remplacement' }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    await page.waitForFunction(() => document.querySelector('.search-choice-workspace')?.classList.contains('bp-search-surface-suspended') !== true)
+    assert.deepEqual(await captureSearchState(), beforeWithScroll, 'the visible X cancel restores the same Search snapshot')
+    assert.equal(await equip.evaluate(element => document.activeElement === element), true,
+      'X cancellation restores focus to the Search card action')
+
+    await page.keyboard.press('Enter')
+    await dialog.waitFor({ state: 'visible' })
+    const destination = dialog.locator('.equipment-replacement-destination[data-replace-destination-slot="ring2"] .search-rich-card__equip')
+    await destination.click({ position: { x: 12, y: 12 } })
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(await searchRoot.count(), 0, 'successful replacement retains the existing behavior of closing global Search')
+    const afterSuccess = await persistedState(page)
+    assert.equal(afterSuccess.slots.ring1, equippedRings[0].id)
+    assert.equal(afterSuccess.slots.ring2, candidate.id)
+    assert.deepEqual((page as Page & { __replaceErrors?: string[] }).__replaceErrors, [])
+  } finally {
+    await context?.close()
     await browser?.close()
     await server.close()
   }
