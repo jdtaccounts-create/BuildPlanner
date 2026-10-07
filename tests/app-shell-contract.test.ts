@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 import { deriveBuildGeometry } from '../src/compositions/buildGeometry'
+import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
@@ -28,7 +29,7 @@ test('the desktop app shell has one tokenized source of truth for side panels an
   assert.match(workspace, /grid-template-columns:\s*var\(--bp-geo-side\)\s*var\(--bp-geo-center\)\s*var\(--bp-geo-side\);/)
   assert.match(workspace, /gap:\s*var\(--bp-geo-gap\);/)
   assert.doesNotMatch(workspace, /(?:400px|1064px|14px)/)
-  assert.equal(deriveBuildGeometry(1280).width, 1920, 'sub-reference widths do not silently create a second responsive geometry contract')
+  assert.equal(deriveBuildGeometry(1280, sharedItemMediaPrimaryReference).width, 1920, 'sub-reference widths do not silently create a second responsive geometry contract')
 })
 
 test('the desktop shell projects fixed side bricks and gives only the remaining budget to the center', async () => {
@@ -38,7 +39,7 @@ test('the desktop shell projects fixed side bricks and gives only the remaining 
   })
   try {
     for (const width of [1920, 2560, 3840]) {
-      const g = deriveBuildGeometry(width)
+      const g = deriveBuildGeometry(width, sharedItemMediaPrimaryReference)
       const page = await browser.newPage({ viewport: { width, height: 1080 } })
       await page.setContent(`
         <style>${uiStyles}\n${styles}\n${geometryStyles}</style>

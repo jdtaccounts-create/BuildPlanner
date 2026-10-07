@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { DC_GEOMETRY_METRIC_PROPERTIES } from '@dofus-companion/ui'
 import { deriveBuildGeometry } from '../src/compositions/buildGeometry'
 import { packMeasuredSetBonusCards } from '../src/compositions/setBonusLayout'
 
@@ -9,6 +11,8 @@ const styles = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'
 const geometryStyles = readFileSync(new URL('../src/compositions/buildGeometry.css', import.meta.url), 'utf8')
 const packageJson = readFileSync(new URL('../package.json', import.meta.url), 'utf8')
 const packageLock = readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8')
+const require = createRequire(import.meta.url)
+const sharedUiCss = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
 
 function sourceRegion(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start)
@@ -223,8 +227,8 @@ test('Bonus hosts reserve the canonical panel inset outside the scroll while the
   const stageMarkup = sourceRegion(app, '<div class="character-stage">', '      </section>\n\n      <aside class="stats-panel')
   const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
 
-  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#97d6cde2cf6e8b76476b3b3325d11e337cdf7edd"/)
-  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#97d6cde2cf6e8b76476b3b3325d11e337cdf7edd"/)
+  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#779eea88a6c5031472d38fa86a87604a6095f34d"/)
+  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#779eea88a6c5031472d38fa86a87604a6095f34d"/)
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|:edge-depth|:max-blur|:edge-fade-depth/)
   assert.match(app, /<div class="set-bonus-host left dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
   assert.match(app, /<div class="set-bonus-host right dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
@@ -479,7 +483,7 @@ test('Bonus Pano canonical geometry derives its fixed card width and keeps the a
   assert.match(stage, /--bp-set-bonus-item-image-size:\s*var\(--bp-geo-s32\);/)
   assert.equal(geometryStyles.match(/--bp-set-bonus-mini-slot-size\s*:/g)?.length, 1)
   assert.equal(geometryStyles.match(/--bp-set-bonus-item-image-size\s*:/g)?.length, 1)
-  const reference = deriveBuildGeometry(1920)
+  const reference = deriveBuildGeometry(1920, Number(sharedUiCss.match(/--dc-item-media-primary-size-48:\s*([0-9.]+)px/)?.[1]))
   assert.equal(reference.bonus, 4 * reference.mini + reference.bonusSpaces.reduce((a,b) => a+b, 0))
   assert.deepEqual([reference.bonus, reference.mini, reference.variables['--bp-geo-s32']], [200, 40, '32px'])
   assert.match(stage, /--bp-set-bonus-card-width:\s*var\(--bp-geo-bonus\);/)
@@ -557,4 +561,53 @@ test('reparenting restores only the lost card focus by identity after render wit
   assert.match(measure, /if\s*\(focusedCard\)\s*void nextTick\(\(\)\s*=>/)
   assert.match(measure, /if\s*\(focusedCard\.isConnected\s*\|\|\s*document\.activeElement\s*!==\s*document\.body\)\s*return/)
   assert.match(measure, /\.find\(\(card\)\s*=>\s*card\.dataset\.setId\s*===\s*focusedCard\.dataset\.setId\)\?\.focus\(\{\s*preventScroll:\s*true\s*\}\)/)
+})
+
+test('Phase 2 consumes the published shared 48px media metric without changing Search projection', () => {
+  const sharedPin = 'github:jdtaccounts-create/DofusCompanionUI#779eea88a6c5031472d38fa86a87604a6095f34d'
+  const metric = '--dc-item-media-primary-size-48'
+  const sharedReference = sharedUiCss.match(new RegExp(`${metric}:\\s*([0-9.]+)px`))
+  assert.ok(sharedReference, 'the pinned shared stylesheet exposes the media reference')
+  assert.ok(DC_GEOMETRY_METRIC_PROPERTIES.includes(metric as typeof DC_GEOMETRY_METRIC_PROPERTIES[number]))
+  assert.equal(Number(sharedReference[1]), 48)
+  assert.equal(JSON.parse(packageJson).dependencies['@dofus-companion/ui'], sharedPin)
+  assert.equal(JSON.parse(packageLock).packages[''].dependencies['@dofus-companion/ui'], sharedPin)
+
+  const dialogStyle = sourceRegion(app, 'const activeItemSetDialogStyle = computed', 'const equipmentReplacementDialogStyle = computed')
+  assert.match(dialogStyle, /--item-set-piece-columns/)
+  assert.match(dialogStyle, /--item-set-piece-card-width/)
+  assert.doesNotMatch(dialogStyle, /--item-set-piece-card-width[^\n]*260|--item-set-piece-card-width[^\n]*320/)
+  assert.match(app, /deriveSearchCardRowGeometry\(width, pending\.candidates\.length, readUiReferencePixels\('--dc-item-media-primary-size-48'\)\)/)
+  for (const [width, projected] of [[1920, 48], [2560, 64], [3840, 96]]) {
+    const geometry = deriveBuildGeometry(width!, Number(sharedReference[1]))
+    assert.equal(geometry.variables['--bp-geo-s48'], `${projected}px`)
+  }
+
+  const mediaRules = [...styles.matchAll(/(?:^|\n)(\.item-set-piece-card[^\{]*)\{([^}]*)\}/g)]
+    .map(([, selector, declarations]) => `${selector}{${declarations}}`).join('\n')
+  assert.match(mediaRules, /grid-template-columns:\s*var\(--bp-geo-s48\)\s+max-content/)
+  assert.match(styles, /\.item-set-dialog-card\.is-measured\s+\.item-set-piece-card\s*\{[^}]*grid-template-columns:\s*var\(--bp-geo-s48\)\s+minmax\(0,\s*1fr\)/)
+  assert.match(styles, /\.item-set-piece-card\s*>\s*img,\s*\.item-set-piece-card\s*>\s*\.image-fallback\s*\{[^}]*width:\s*var\(--bp-geo-s48\);[^}]*height:\s*var\(--bp-geo-s48\);/)
+  assert.doesNotMatch(mediaRules, /52px|54px|min-height\s*:\s*82px|height\s*:\s*66px|min-height\s*:\s*66px/)
+
+  const grid = lastCssRule('.item-set-piece-grid')
+  const shell = lastCssRule('.item-set-dialog-card.glass-surface')
+  const header = lastCssRule('.item-set-dialog-head')
+  const title = lastCssRule('.item-set-dialog-title')
+  const titleText = lastCssRule('.item-set-dialog-head h2')
+  assert.match(mediaRules, /gap:\s*var\(--dc-space-content\)/)
+  assert.match(grid, /gap:\s*var\(--dc-space-content\)/)
+  assert.match(shell, /grid-template-rows:\s*auto minmax\(0,\s*1fr\)/)
+  assert.match(shell, /border-radius:\s*var\(--dc-radius-envelope\)/)
+  assert.doesNotMatch(shell, /height:\s*var\(--item-set-dialog-height/)
+  assert.doesNotMatch(header, /(?:min-)?height\s*:\s*34px|40px/)
+  assert.match(header, /padding:\s*0/)
+  assert.match(title, /width:\s*fit-content/)
+  assert.match(title, /height:\s*var\(--dc-action-control-size\)/)
+  assert.match(title, /max-width:\s*100%/)
+  assert.doesNotMatch(title, /max-width:\s*min\(360px/)
+  assert.match(app, /class="item-set-dialog-title"[^>]*style="--dc-surface-radius: var\(--dc-radius-internal\)"/)
+  assert.match(titleText, /font:\s*var\(--dc-type-heading\)/)
+  assert.match(app, /class="item-set-dialog-close" density="dense" dense flat icon="close"[^>]*style="--dc-surface-radius: var\(--dc-radius-internal\)"/)
+  assert.match(app, /:data-dc-overlay-plane="itemSetOpenedFromReplacement \? 'contextual' : undefined"/)
 })

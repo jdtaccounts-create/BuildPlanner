@@ -94,12 +94,14 @@ test('BuildPlanner legacy and rich tooltips keep their host typography boundarie
   assert.doesNotMatch(legacyStyles, /\.clear-build-menu-option/)
 })
 
-test('covered Liquid Overlay headers use Heading and the panoply action reuses DcAction text', () => {
+test('covered Liquid Overlay headers use Heading and the panoply add action reuses the compact DcAction contract', () => {
   const app = readFileSync(resolve(projectRoot, 'src/App.vue'), 'utf8')
   const styles = readFileSync(resolve(projectRoot, 'src/style.css'), 'utf8')
   const coveredContracts = readFileSync(resolve(projectRoot, 'src/adapters/ui/coveredContracts.ts'), 'utf8')
 
-  assert.match(app, /<DcQuasarActionAdapter[\s\S]*?variant="text"[\s\S]*?icon="playlist_add"[\s\S]*?label="Ajouter la sélection"[\s\S]*?:disable="!activeItemSetSelectedCount"[\s\S]*?@click="addSelectedItemSetItems"/)
+  assert.match(app, /<DcQuasarActionAdapter\s+class="item-set-dialog-add-selection"\s+density="dense"\s+dense\s+flat\s+style="--dc-surface-radius: var\(--dc-radius-internal\)"\s+icon="playlist_add"\s+aria-label="Ajouter la sélection"\s+tooltip="Ajouter la sélection"\s+:disable="!activeItemSetSelectedCount"\s+@click="addSelectedItemSetItems"\s*\/>/)
+  const addActionMarkup = app.match(/<DcQuasarActionAdapter class="item-set-dialog-add-selection"[^>]*\/>/)?.[0] ?? ''
+  assert.doesNotMatch(addActionMarkup, /\slabel="Ajouter la sélection"/)
   assert.doesNotMatch(app, /class="item-set-add-action frost-subpanel frost-action"/)
   assert.ok(BUILDPLANNER_COVERED_CONTRACTS.some((entry) => entry.consumerId === 'item-set-add-selection-action' && entry.contractId === 'frost-action'))
 

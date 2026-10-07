@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core'
 import { DC_GEOMETRY_METRIC_PROPERTIES } from '@dofus-companion/ui'
 import { deriveBuildGeometry as derive, distributePixelRemainder } from '../src/compositions/buildGeometry'
 import { projectUiGeometry, type UiGeometryReference } from '../src/compositions/useBuildGeometry'
+import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const geometry = read('src/compositions/buildGeometry.css')
 const sum = (values: number[]) => values.reduce((a,b)=>a+b,0)
@@ -53,7 +54,7 @@ test('Canonical geometry has no DEV gate, copied UI lengths or material scaling'
   assert.match(hook, /readUiGeometryReference\(document.documentElement\)/)
   assert.match(hook, /new ResizeObserver\(reconcileHeader\)/)
   assert.equal((app.match(/<SearchQuickFilters /g)||[]).length, 2)
-  for (const value of [NaN, Infinity, -1, 0]) assert.throws(() => derive(value), RangeError)
+  for (const value of [NaN, Infinity, -1, 0]) assert.throws(() => derive(value, sharedItemMediaPrimaryReference), RangeError)
 })
 test('Pixel remainder spaces are uniform, symmetric, deterministic; odd extra alternates sides', () => {
   for(let count=1;count<=19;count++)for(let total=0;total<500;total++){
@@ -65,11 +66,12 @@ test('Pixel remainder spaces are uniform, symmetric, deterministic; odd extra al
   }
   assert.deepEqual(distributePixelRemainder(17,2,0),[9,8])
   assert.deepEqual(distributePixelRemainder(17,2,1),[8,9])
-  assert.deepEqual(derive(1923).exoGaps,[9,8])
-  assert.deepEqual(derive(1924).exoGaps,[8,9])
+  assert.deepEqual(derive(1923, sharedItemMediaPrimaryReference).exoGaps,[9,8])
+  assert.deepEqual(derive(1924, sharedItemMediaPrimaryReference).exoGaps,[8,9])
 })
 for(const width of [1920,2560,3840])test('Build geometry hierarchical closure at '+width,()=>{
-  const g=derive(width),s=width/1920,q=(v:number)=>Math.round(v*s)
+  const g=derive(width, sharedItemMediaPrimaryReference),s=width/1920,q=(v:number)=>Math.round(v*s)
+  assert.equal(g.variables['--bp-geo-s48'], `${q(48)}px`)
   assert.equal(g.scale,s)
   assert.equal(2*g.margin+2*g.side+2*g.gap+g.center,width)
   for(const [value,base]of [[g.side,416],[g.slot,96],[g.mini,40],[g.exo,128],[g.card,192],[g.quick,64],[g.control,32],[g.valueTrack,36]])assert.equal(value,q(base!))
@@ -91,7 +93,7 @@ for(const width of [1920,2560,3840])test('Build geometry hierarchical closure at
 })
 test('Intermediate widths close without sending residual pixels to fixed bricks',()=>{
   for(let width=1920;width<=3840;width++){
-    const g=derive(width)
+    const g=derive(width, sharedItemMediaPrimaryReference)
     assert.equal(6*g.slot+8*g.mini+sum(g.centerSpaces)+2*sum(g.bonusSpaces),g.center)
     assert.equal(4*g.quick+8*g.card+sum(g.searchSpaces),g.searchWidth)
     assert.equal(g.iconTrack+g.valueTrack,g.quick)
@@ -117,7 +119,7 @@ test('Canonical CSS renders integer topology, homologous boxes, capacity and uns
 
     await page.evaluate('window.__name = fn => fn')
     for(const width of [1920,2560,3840,1920]){
-      const g=derive(width)
+      const g=derive(width, sharedItemMediaPrimaryReference)
       await page.setViewportSize({width,height:Math.round(1040*g.scale)})
       await page.locator('.app-shell').evaluate((root,vars)=>{for(const [key,value]of Object.entries(vars))(root as HTMLElement).style.setProperty(key,value)},g.variables)
       await page.evaluate(({ properties, scale }) => {

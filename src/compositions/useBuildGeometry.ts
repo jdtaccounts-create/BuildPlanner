@@ -63,7 +63,7 @@ export function useBuildGeometry() {
     cancelAnimationFrame(frame); cancelAnimationFrame(headerFrame); observer?.disconnect()
     window.removeEventListener('resize', resize)
   })
-  const geometry = computed(() => deriveBuildGeometry(width.value))
+  const geometry = computed(() => deriveBuildGeometry(width.value, uiReference['--dc-item-media-primary-size-48']))
   return {
     header,
     style: computed(() => geometry.value.variables),

@@ -221,19 +221,36 @@ test('Panoplie transfer and Replace -> Conflicts handoff share ownership, isolat
       await replace.waitFor({ state: 'visible' })
       await replace.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
       const conflicts = page.getByRole('dialog', { name: 'Choisir quel item garder' })
-      await conflicts.waitFor({ state: 'visible' })
+      await conflicts.waitFor({ state: 'visible' }).catch(async (error: unknown) => {
+        const diagnostic = await page.evaluate(() => ({
+          dialogs: [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].map(dialog => ({
+            label: dialog.getAttribute('aria-label'),
+            visible: getComputedStyle(dialog).display !== 'none',
+          })),
+          panoplieId: document.querySelector<HTMLElement>('.item-set-dialog-card')?.dataset.setId || null,
+          setSelection: [...document.querySelectorAll<HTMLElement>('.item-set-piece-card[aria-pressed="true"]')].map(card => card.dataset.setId),
+          status: document.querySelector('.q-notification')?.textContent?.trim() || null,
+          bodyTail: document.body.innerText.slice(-500),
+        }))
+        throw new Error(`Replace -> Conflicts handoff did not reach Conflicts: ${JSON.stringify(diagnostic)}; ${String(error)}`)
+      })
       assert.equal(await replace.count(), 0, 'Replace unregisters during handoff')
       await focusedInside(page, conflicts)
       await confinedTabs(page, conflicts)
       const themeButton = page.locator('[data-frameless-chrome-control="theme"]')
       await themeButton.evaluate(element => (element as HTMLElement).focus())
       await focusedInside(page, conflicts)
-      // Focus redirection chooses the close action; Space can cancel Conflicts
-      // but must never activate the theme control behind it.
+      // Focus redirection chooses the close action; Space cancels the staged
+      // Conflict plan but must never activate the theme control behind it.
       await page.keyboard.press('Space')
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme)
       await assertValidFocus(page)
-      if (!await conflicts.isVisible()) await set.getByRole('button', { name: 'Ajouter la sélection' }).click()
+      if (!await conflicts.isVisible()) {
+        await set.getByRole('button', { name: 'Ajouter la sélection' }).click()
+        const resumedReplace = page.getByRole('dialog', { name: 'Quel item remplacer ?' })
+        await resumedReplace.waitFor({ state: 'visible' })
+        await resumedReplace.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
+      }
       await conflicts.waitFor({ state: 'visible' })
       await themeButton.evaluate(element => (element as HTMLElement).click())
       assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme, 'covered chrome pointer activation blocked')

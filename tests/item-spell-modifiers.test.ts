@@ -144,7 +144,8 @@ test('Search and four equipped/conflict detail consumers share the experimental 
   const list = readFileSync(new URL('../src/components/ItemSpellModifierList.vue', import.meta.url), 'utf8')
   assert.match(app, /spellModifiers: itemSpellModifiers\(item\)/)
   assert.equal((app.match(/<ItemSpellModifierList\b/g) || []).length, 4,
-    'the superseded Replace destination detail is gone; Replace now reuses SearchRichItemCard spell modifiers')
+    'the four existing equipped/conflict detail consumers retain their full spell modifier rows')
+  assert.match(app, /<ItemSpellModifierList :modifiers="itemSpellModifiers\(slotHoverPreview\.item\)"\s*\/>/)
   const section = card.match(/<section v-if="choice.spellModifiers\?\.length"[\s\S]*?<\/section>/)![0]
   assert.match(section, /aria-label="Modificateurs de sorts"/)
   assert.match(section, /search-rich-card__section-content/)

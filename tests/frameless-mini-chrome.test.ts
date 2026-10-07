@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { chromium } from 'playwright-core'
 import { deriveBuildGeometry } from '../src/compositions/buildGeometry'
+import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 
 const projectRoot = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
@@ -41,7 +42,7 @@ test('mini-chrome follows projected panel tangents and keeps only its button hit
   const browser = await chromium.launch({ channel: 'msedge', headless: true })
   try {
     for (const width of [1920, 2560, 3840]) {
-      const geometry = deriveBuildGeometry(width)
+      const geometry = deriveBuildGeometry(width, sharedItemMediaPrimaryReference)
       const height = Math.round(width * 9 / 16)
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 })
       await page.setContent(`

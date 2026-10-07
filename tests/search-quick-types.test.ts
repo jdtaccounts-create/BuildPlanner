@@ -7,6 +7,7 @@ import { build } from 'esbuild'
 import { compileScript, compileStyle, parse } from '@vue/compiler-sfc'
 import { chromium, type Page } from 'playwright-core'
 import { GEOMETRY_QUICK_FILTER_COLUMNS, QUICK_TYPE_FILTER_ORDER } from '../src/compositions/searchQuickFilters'
+import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 
 const root = resolve(import.meta.dirname, '..')
 const require = createRequire(import.meta.url)
@@ -90,8 +91,8 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       import { deriveBuildGeometry } from './src/compositions/buildGeometry';
       import { readUiGeometryReference, projectUiGeometry } from './src/compositions/useBuildGeometry';
       import { cycleSearchTypeFilter, searchTypeFilterState } from './src/compositions/searchQuickFilters';
-      window.mountFilters = (width, headerHeight, columns, keys) => {
-        const g = deriveBuildGeometry(width);
+      window.mountFilters = (width, headerHeight, columns, keys, itemMediaPrimaryReference) => {
+        const g = deriveBuildGeometry(width, itemMediaPrimaryReference);
         const ui = projectUiGeometry(readUiGeometryReference(document.documentElement), g.scale);
         for(const [k,v] of Object.entries(g.variables)) document.querySelector('#shell').style.setProperty(k,v);
         const included = ref(new Set()), excluded = ref(new Set());
@@ -162,10 +163,10 @@ test('real Search header: one intrinsic type row, residual Search width, integer
       await page.addScriptTag({ content: bundle.outputFiles[0]!.text })
       // tsx preserves nested function names with this helper outside the bundle.
       await page.evaluate('window.__name = fn => fn')
-      await page.evaluate(({ width, headerHeight, theme, columns, keys }) => {
+      await page.evaluate(({ width, headerHeight, theme, columns, keys, sharedItemMediaPrimaryReference }) => {
         document.documentElement.dataset.theme = theme;
-        (window as any).mountFilters(width, headerHeight, columns, keys)
-      }, { width, headerHeight, theme, columns: GEOMETRY_QUICK_FILTER_COLUMNS, keys: QUICK_TYPE_FILTER_ORDER })
+        (window as any).mountFilters(width, headerHeight, columns, keys, sharedItemMediaPrimaryReference)
+      }, { width, headerHeight, theme, columns: GEOMETRY_QUICK_FILTER_COLUMNS, keys: QUICK_TYPE_FILTER_ORDER, sharedItemMediaPrimaryReference })
       await page.waitForFunction(() => !!document.querySelector('.search-quick-filters-scroll')?.getAttribute('data-scroll-state'))
       const measured = await page.evaluate(() => {
         function rect(e: Element) { return e.getBoundingClientRect() }

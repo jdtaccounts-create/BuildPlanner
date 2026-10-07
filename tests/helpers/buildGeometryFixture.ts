@@ -11,10 +11,11 @@ const reference = Object.fromEntries(DC_GEOMETRY_METRIC_PROPERTIES.map(property 
   if (!match) throw new Error(`Missing built UI reference: ${property}`)
   return [property, Number(match[1])]
 })) as UiGeometryReference
+export const sharedItemMediaPrimaryReference = reference['--dc-item-media-primary-size-48']
 
 export const geometryCss = readFileSync(new URL('../../src/compositions/buildGeometry.css', import.meta.url), 'utf8')
 export function geometryFixtureStyles(width: number) {
-  const geometry = deriveBuildGeometry(width)
+  const geometry = deriveBuildGeometry(width, sharedItemMediaPrimaryReference)
   return { geometry, variables: geometry.variables, ui: projectUiGeometry(reference, geometry.scale) }
 }
 export function geometryFixtureCss(width: number) {

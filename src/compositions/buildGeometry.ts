@@ -38,9 +38,9 @@ const tracks = (sizes: number[], gaps: number[]) => sizes.flatMap((size, i) => i
  * domain changes from two ring slots or six Dofus slots, require a new review
  * instead of silently inventing another layout.
  */
-export function deriveSearchCardRowGeometry(viewportWidth: number, count: number) {
+export function deriveSearchCardRowGeometry(viewportWidth: number, count: number, itemMediaPrimaryReference: number) {
   if (count !== 2 && count !== 6) throw new RangeError(`Replace destination composition requires 2 or 6 Search card tracks; received ${count}`)
-  const geometry = deriveBuildGeometry(viewportWidth)
+  const geometry = deriveBuildGeometry(viewportWidth, itemMediaPrimaryReference)
   const gaps = geometry.searchSpaces.slice(5, 5 + count - 1)
   const trackValues = Array.from({ length: count * 2 - 1 }, (_, index) => index % 2 ? gaps[(index - 1) / 2]! : geometry.card)
   return {
@@ -52,8 +52,9 @@ export function deriveSearchCardRowGeometry(viewportWidth: number, count: number
   }
 }
 
-export function deriveBuildGeometry(viewportWidth: number) {
+export function deriveBuildGeometry(viewportWidth: number, itemMediaPrimaryReference: number) {
   if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) throw new RangeError('Invalid viewport width')
+  if (!Number.isFinite(itemMediaPrimaryReference) || itemMediaPrimaryReference <= 0) throw new RangeError('Invalid shared item media reference')
   // Below1920 is deliberately not a new responsive contract.
   const width = Math.max(GEOMETRY_REFERENCE_WIDTH, Math.round(viewportWidth))
   const scale = width / GEOMETRY_REFERENCE_WIDTH
@@ -85,7 +86,8 @@ export function deriveBuildGeometry(viewportWidth: number) {
     'search-module-gap': searchSpaces[4]!,
   })) px(name, value)
   // Quantized visual content metrics; these are not sinks for residual space.
-  for (const base of [1,2,19,21,24,30,32,34,48,62,66,74,114,130,200]) px(`s${base}`, q(base))
+  for (const base of [1,2,19,21,24,30,32,34,62,66,74,114,130,200]) px(`s${base}`, q(base))
+  px('s48', q(itemMediaPrimaryReference))
   variables['--bp-geo-center-tracks'] = tracks([bonus, ...Array<number>(6).fill(slot), bonus], centerGaps)
   variables['--bp-geo-slot-tracks'] = tracks(Array<number>(6).fill(slot), centerGaps.slice(1, 6))
   variables['--bp-geo-bonus-tracks'] = tracks(Array<number>(4).fill(mini), bonusSpaces.slice(1, 4))

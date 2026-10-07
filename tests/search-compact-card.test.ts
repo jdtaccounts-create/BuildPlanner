@@ -8,6 +8,7 @@ import type { SearchRichChoice } from '../src/compositions/searchRichChoice'
 import { UI_FOUNDATION_BY_ID } from '@dofus-companion/ui/catalog'
 import { DC_GEOMETRY_METRIC_PROPERTIES } from '@dofus-companion/ui'
 import { deriveBuildGeometry, SEARCH_WEAPON_INFO_BLOCK_REFERENCE } from '../src/compositions/buildGeometry'
+import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 import ts from 'typescript'
 import { ALLOCATABLE_CHARACTERISTICS, BUILD_SLOTS, buildStats, createEmptyBuildState, createEquipmentSearchIndex, equippedItems, equippedSetBonusCount, resolveEquipmentSlot } from '../src/domain/build'
 import { cloneBuildState } from '../src/domain/library'
@@ -732,7 +733,7 @@ test('SC2.2B fixed cells project 36/48/72 with 4 or 3 real blocks and exact comm
     [2560, 232, 48, 24, 11, 225, 166],
     [3840, 350, 72, 36, 16, 336, 248],
   ]) {
-    assert.equal(deriveBuildGeometry(viewport!).variables['--bp-geo-weapon-info-block'], `${block}px`)
+    assert.equal(deriveBuildGeometry(viewport!, sharedItemMediaPrimaryReference).variables['--bp-geo-weapon-info-block'], `${block}px`)
     for (const count of [4, 3]) {
       const args = [available!, block!, icon!, gap!, count] as const
       const layout = searchCompactGrid(...args)
@@ -812,7 +813,7 @@ test('SC2.4 real stylesheet keeps the image-to-value distance equal to the proje
   try {
     const page = await browser.newPage()
     for (const theme of ['dark', 'light']) for (const width of [1920, 2560, 3840]) for (const count of [4, 3]) {
-      const g = deriveBuildGeometry(width)
+      const g = deriveBuildGeometry(width, sharedItemMediaPrimaryReference)
       await page.setContent(`<style>${ui}\n${local}\n${scoped}</style><article class="search-rich-card"><div class="search-rich-card__weapon-info-grid">${Array.from({ length: count }, () => '<div class="search-rich-card__information"><img alt=""><strong>20–21</strong></div>').join('')}</div></article>`)
       const result = await page.evaluate(({ theme, scale, block }) => {
         document.documentElement.dataset.theme = theme

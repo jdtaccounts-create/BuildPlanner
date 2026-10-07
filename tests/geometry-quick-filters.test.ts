@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { deriveBuildGeometry, deriveSearchCardRowGeometry } from '../src/compositions/buildGeometry'
+import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 import { GEOMETRY_QUICK_FILTER_COLUMNS, geometryQuickFilterColumns, hasCompleteQuickFilterInventory, QUICK_TYPE_FILTER_ORDER, quickTypeFilters } from '../src/compositions/searchQuickFilters'
 
 test('Replace destination rows are contiguous Search card tracks with an explicit 2/6 composition guard', () => {
@@ -10,9 +11,9 @@ test('Replace destination rows are contiguous Search card tracks with an explici
     [2560, 523, 1590, [11, 10, 11, 11, 11]],
     [3840, 784, 2384, [16, 16, 16, 16, 16]],
   ]) {
-    const source = deriveBuildGeometry(width)
+    const source = deriveBuildGeometry(width, sharedItemMediaPrimaryReference)
     for (const [count, expectedWidth] of [[2, expectedTwo], [6, expectedSix]]) {
-      const row = deriveSearchCardRowGeometry(width, count)
+      const row = deriveSearchCardRowGeometry(width, count, sharedItemMediaPrimaryReference)
       const searchTracks = source.variables['--bp-geo-card-tracks']!.split(' ').slice(0, count * 2 - 1)
       assert.deepEqual(row.gridTemplateColumns.split(' '), searchTracks, `${width}/${count}: Replace consumes a contiguous Search track prefix`)
       assert.equal(row.cardWidth, source.card, `${width}/${count}: Search card width`)
@@ -22,7 +23,7 @@ test('Replace destination rows are contiguous Search card tracks with an explici
     }
   }
   for (const count of [0, 1, 3, 4, 5, 7]) {
-    assert.throws(() => deriveSearchCardRowGeometry(1920, count), /requires 2 or 6 Search card tracks/)
+    assert.throws(() => deriveSearchCardRowGeometry(1920, count, sharedItemMediaPrimaryReference), /requires 2 or 6 Search card tracks/)
   }
 })
 

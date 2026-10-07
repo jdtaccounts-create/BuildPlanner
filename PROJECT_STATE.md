@@ -1,9 +1,53 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 4 octobre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 7 octobre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Carte compacte Panoplie — QA humaine acceptée, 7 octobre 2026.**
+  `HUMAN_PANOPLIE_QA = ACCEPTED` ; `PANOPLIE_CONFORMANCE =
+  PASS_WITH_DEFERRED_BONUS`. La surface Panoplie hors Bonus/stats suit les
+  contrats existants et a été acceptée dans sa version actuelle. La sélection
+  conserve `DcColoredFrost`, le rayon interne
+  partagé 10 px, Heading/Body, l'état « Équipé » inline, le focus et la sélection
+  accessibles. Le média et sa piste consomment désormais `--bp-geo-s48`, projeté
+  depuis le contrat public partagé `--dc-item-media-primary-size-48` ; la
+  hauteur est intrinsèque au contenu (66 px attendus à la référence), sans
+  hauteur minimale ni hauteur mesurée imposée. La grille et son budget utilisent
+  le même `--dc-space-content`. Le titre est une capsule Heading de 32 px,
+  intrinsèque et interne à 10 px ; la fermeture suit l'action dense partagée.
+  Tests et mesures navigateur couvrent sombre/clair et les tailles prévues.
+  L'acceptation couvre aussi Search recâblé sans delta, la hauteur pilotée par
+  le contenu, la largeur intrinsèque maximale du groupe avec cartes uniformes
+  dans une même panoplie, le gap de grille 8, le header sans double gap, le
+  titre conforme, les actions 32×32 et icônes 20 px, le focus partagé visible,
+  l'absence de tooltip X à l'ouverture et les tooltips au survol, l'ajout
+  icon-only, l'enveloppe Liquid et le plan contextual corrigé. **Bonus/stats
+  reste DEFERRED_VISUAL_FAMILY** ; aucune promotion COVERED ou STABLE de cette
+  famille n'est revendiquée. **COMPACT_SET_CARD_CONFORMANCE =
+  PASS_WITH_DEFERRED_BONUS.** BuildPlanner est repinné sur l'UI publiée
+  `779eea88a6c5031472d38fa86a87604a6095f34d`. Conflicts reste hors de cette
+  passe. L'espacement du header suit maintenant l'inset Liquid du panneau
+  (9 px à 1920), avec 8 px jusqu'au contenu. Les cartes de pièces prennent la
+  largeur intrinsèque maximale du groupe, sans être étirées par le dialogue ;
+  seul le nombre de colonnes se réduit si cette largeur ne tient plus dans le
+  viewport. Search reste COMPOSITION COVERED ; Conflicts visuel reste hors de
+  cette validation Panoplie.
+
+- **Conflicts — rollback visuel sélectif, 5 octobre 2026.** Le rendu a été
+  restauré au HEAD `3dc3ca556b48f3fa00ed919deeb3016b156819f7` après rejet de
+  C3/C3R : le dialogue historique reste superposé à Panoplie, avec cartes de
+  détail complet et rayon Liquid 18 px. Ce HEAD ne rend pas de colonne « VS » ;
+  l'ancien sélecteur CSS associé est sans élément correspondant. C1 transactionnel
+  = PASS. C2 technique non visuel = PASS pour les noms accessibles, le clavier,
+  le focus entre choix et l'isolation du geste sur la couche supérieure ;
+  `HUMAN_C2_QA = NOT_VALIDATED`. `CONFLICTS_C3 = REJECTED` ;
+  `CONFLICTS_C3R = REJECTED` ; `CONFLICTS_VISUAL_BASELINE =
+  RESTORED_TO_HISTORICAL_PENDING_PRODUCT_REVIEW`. Conflicts n'est ni couvert ni
+  certifié. Search reste COMPOSITION COVERED ; Replace reste EXPERIMENTAL /
+  DEFERRED. Prochaine étape : montrer le rendu historique restauré pour revue
+  produit, sans préjuger d'une nouvelle décision visuelle.
 
 - **Replace — suspension Search globale finalisée, 4 octobre 2026.**
   `HUMAN_SEARCH_SUSPENSION_QA = ACCEPTED` : l'ouverture multi-destination de
@@ -77,6 +121,14 @@
   jalon est supersédé pour le parcours global par la suspension Search acceptée
   ci-dessus, sans acceptation Liquid générale. Replace reste EXPERIMENTAL /
   DEFERRED et NOT COMPOSITION COVERED ; Search reste COMPOSITION COVERED.
+
+- **Conflicts C2 — retenue technique non visuelle seulement, 5 octobre 2026.**
+  Les noms accessibles par choix, la navigation clavier, le placement du focus
+  et l'isolation du geste pointeur sont conservés sans les nouveaux libellés,
+  styles ou compositions visuels rejetés. C1 transactionnel reste inchangé.
+  **C2_TECHNICAL_NONVISUAL = PASS ; HUMAN_C2_QA = NOT_VALIDATED.** Aucune
+  validation visuelle ou couverture Conflicts n'est revendiquée. Search reste
+  COMPOSITION COVERED ; Replace reste EXPERIMENTAL / DEFERRED.
 
 - **Search — COMPOSITION COVERED, promotion formelle du 26 septembre 2026.**
   Audit final CERTIFIABLE sur Search globale/par slot actuelle à 1920/2560/3840,
@@ -282,11 +334,16 @@ supersède uniquement pour la frontière Search actuelle, sans effacer les preuv
 
 ### NEXT — ordre acté
 
-1. **Finaliser le gate/checkpoint de suspension Search pour Replace**, avec
-   autorisation Git humaine fraîche requise avant publication. Aucun nouveau
-   tweak Liquid ; la limitation partagée/future ne bloque plus ce flux accepté.
-2. Ensuite reprendre Conflicts → tooltips riches / surfaces complémentaires →
-   Library, sans étendre la couverture Search par analogie.
+1. **Conflicts C1 = PASS ; C2_TECHNICAL_NONVISUAL = PASS ;
+   HUMAN_C2_QA = NOT_VALIDATED ; C3/C3R = REJECTED.** Les choix restent
+   transactionnels : Escape/X abandonnent le plan et restaurent Panoplie sans
+   mutation du Build. Le rendu visuel du HEAD
+   `3dc3ca556b48f3fa00ed919deeb3016b156819f7` est restauré en attente d'une
+   revue produit ; son rayon est 18 px et aucune colonne VS n'y est visible.
+   Prochaine action : inspecter cette baseline restaurée, puis recueillir toute
+   nouvelle décision visuelle explicitement avant une autre implémentation.
+2. Puis poursuivre les phases Conflicts prévues, tooltips riches / surfaces
+   complémentaires et Library, sans étendre Search par analogie.
 
 **Direction d'architecture et artistique :** BuildPlanner est l'application
 pilote/référence du nouveau langage visuel pendant cette refonte. Ses contrats

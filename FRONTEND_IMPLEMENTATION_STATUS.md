@@ -23,7 +23,7 @@ sans duplication de descendants ni du portal de tooltips simples. Les B métier
 et contours include/exclude acceptés restent LOCAL JUSTIFIÉ, pas des fondations
 communes ni de nouvelles permissions matérielles.
 
-UI verrouillée actuelle : `97d6cde2cf6e8b76476b3b3325d11e337cdf7edd`.
+UI verrouillée actuelle : `779eea88a6c5031472d38fa86a87604a6095f34d`.
 Priorité des noms/alias complets exacts, puis segmentation de la requête brute
 sur virgules et normalisation indépendante : seul un segment entier égal à un
 tag devient filtre. « pa » filtre ; « coiffe pa » et « grand pa wabbit » restent
@@ -53,6 +53,36 @@ Ces travaux futurs ne sont ni enregistrés ni couverts par analogie.
 Les mentions NON COVERED / PARTIAL et anciens NEXT des jalons datés ci-dessous
 décrivent leur état historique, supersédé pour Search par cette promotion ;
 les tableaux de statut actuel portent la frontière certifiée.
+
+### Conflicts C1 — transaction métier et annulation, 4 octobre 2026
+
+Les arbitrages d'un ajout de panoplie sont préparés dans un plan temporaire,
+puis appliqués ensemble uniquement quand toutes les lignes occupées sont
+décidées. Escape, X ou annulation abandonnent le plan complet, restaurent
+Panoplie avec sa sélection et son focus, et ne modifient ni slots ni FM. « Garder »
+préserve l'objet et sa FM ; un remplacement confirmé applique l'objet entrant et
+nettoie uniquement la FM de ce slot. Le choix multi-slot pris dans Replace est
+stagé/réservé puis reprend Conflicts, où les collisions restantes sont arbitrées
+avant toute mutation. Les règles existantes d'objets déjà équipés/ignorés sont
+préservées. Tests domaine et navigateur couvrent l'annulation partielle, le
+résultat mixte et le handoff Replace → Conflicts. **C1 techniquement validé.**
+
+### Conflicts — baseline visuelle restaurée après rejet C3/C3R, 5 octobre 2026
+
+`CONFLICTS_C1 = PASS` ; `CONFLICTS_C2_TECHNICAL_NONVISUAL = PASS` ;
+`HUMAN_C2_QA = NOT_VALIDATED` ; `CONFLICTS_C3 = REJECTED` ;
+`CONFLICTS_C3R = REJECTED` ; `CONFLICTS_VISUAL_BASELINE =
+RESTORED_TO_HISTORICAL_PENDING_PRODUCT_REVIEW`.
+
+La présentation Conflicts correspond exactement au HEAD
+`3dc3ca556b48f3fa00ed919deeb3016b156819f7` : Panoplie reste visible sous le
+dialogue, les cartes conservent tous leurs détails et le rayon de l'enveloppe
+est 18 px. Cette baseline ne contient pas de colonne « VS » visible ; un ancien
+sélecteur CSS correspondant reste sans élément DOM. Les noms accessibles par
+choix, les interactions clavier et le focus suivant, ainsi que l'isolation du
+geste sur la couche active, sont conservés sans ajout de libellés ni traitement
+visuel. **Conflicts n'est ni couvert ni certifié. Search reste COMPOSITION
+COVERED ; Replace reste EXPERIMENTAL / DEFERRED.**
 
 ### Replace — R2 mécanique et accessibilité, 27 septembre 2026
 
@@ -1129,6 +1159,7 @@ bornée acquise le 26 septembre, sans promouvoir les futures surfaces riches.
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
 | Search global / choix / filtres, hors Search Item Card certifiée | COMPOSITION COVERED | SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED. Frontière globale/par slot actuelle aux références 1920/2560/3840 ; registre de composition et scrolls, descendants Item Card non dupliqués. Géométrie, 27 catégories tri-state, Niveau/Reset/suivi MAX et icônes restent implémentés/validés humainement ; ancien panneau avancé supprimé. Au 25 septembre 2026, minima de caractéristiques bornés en entiers à ±4 000 sur toutes les mutations prises en charge ; le contrôle est un bouton sans saisie texte/paste. Hunter `effect:795` et Niveau restent distincts. `−4 000` tient dans la piste Compact actuelle sans élargissement. L'hôte de tooltip passive garde l'ouverture pendant le survol/focus du déclencheur ou le survol de surface ; Échap ferme et supprime la réouverture jusqu'à sortie réelle puis rentrée. Le focus partagé DcCompactControl est vérifié dans les consumers réels (catégorie, Niveau, Reset), sombre/clair × neutre/sélectionné, sans workaround local. La réserve statique locale de 2 px autour de Niveau/Reset évite le clipping du focus ; l'humain a accepté visuellement ces deux contrôles dans Tauri le 25 septembre, uniquement pour cette correction. La fermeture clavier rend le focus à l'origine réelle (champ global / contrôle de slot). Le bouton clear porte le nom français Quasar canonique « Effacer » via le pack `fr`, sans patch DOM. Le chargement initial attend l'inventaire complet ; une requête Search précoce est conservée sans calcul avec des filtres incomplets. La grammaire Search approuvée sépare les segments par virgule : un tag implicite n'est reconnu que si le segment normalisé entier correspond à un tag. Le texte libre sans virgule, comme « coiffe pa », reste intact ; le filtre mixte s'écrit « coiffe, pa ». Les tags isolés restent des filtres et les noms/alias complets exacts gardent priorité avant segmentation. Après le correctif pointeur d'Info Arme, l'humain a confirmé que l'infobulle simple dans une carte Search est visible ; aucun jugement visuel plus large n'est revendiqué pour cette occurrence. Revue humaine ciblée du 26 septembre : les icônes de filtre Search en thème clair examinées sont acceptables pour l'instant dans cette frontière ; aucune retouche ni nouveau seuil produit n'est décidé et aucune certification WCAG/non-textuelle n'est revendiquée. Les mesures read-only du même jour restent des observations, pas un critère de conformité. Certification bornée acquise le 26 septembre 2026 ; les refontes Replace, Conflicts et tooltips riches sont hors périmètre et ne sont pas des prérequis. Thème historique transitoire, futur chrome commun distinct. |
+| Carte compacte Panoplie — sélection des pièces | PASS_WITH_DEFERRED_BONUS | `HUMAN_PANOPLIE_QA = ACCEPTED` sur la version actuelle, y compris le média partagé 48 px et Search recâblé sans delta. Une seule surface bouton native consomme `DcColoredFrost` / Focus partagé ; rayon interne 10 px, Heading14/900/20 pour le nom, Body12/500/18 pour niveau/type et statut « Équipé » en ligne. L'image et sa piste consomment `--bp-geo-s48`, dont la référence vient de `--dc-item-media-primary-size-48` et dont la projection vaut 48/64/96 px à 1920/2560/3840 ; le gap image/texte et la grille utilisent `--dc-space-content`. La hauteur est intrinsèque au contenu, 66 px au témoin de référence, sans hauteur/min-height locale. La capsule Heading mesure 32 px, largeur intrinsèque et rayon interne 10 ; le header et les actions utilisent les contrats partagés sans hauteur historique 34/40. L'inset du header suit celui du panneau (9 px à 1920), puis 8 px jusqu'au contenu, sans double gap. Chaque groupe de pièces partage sa largeur intrinsèque maximale mesurée ; le dialogue suit la grille sans l'étirer, et le nombre de colonnes diminue seulement si nécessaire pour tenir dans le viewport. Le navigateur sombre/clair vérifie sélection, focus sans déplacement, nom accessible complet et responsive. Les actions sont 32×32 avec icônes 20 px ; le focus partagé est visible, le X n'affiche pas de tooltip à l'ouverture et les tooltips apparaissent au survol. « Ajouter la sélection » est icon-only. L'enveloppe Liquid et le plan contextual sont conformes. **Bonus/stats reste DEFERRED_VISUAL_FAMILY** et n'est pas promu ; Conflicts visuel reste hors de cette validation Panoplie. Ce statut ne définit pas une carte universelle.
 | Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après la certification du périmètre Search actuel, sans solution UI prédéfinie. Dans Replace par slot, la destination canonique est persistante dans le prepend Search ; les catégories visibles sont disponibles uniquement si au moins un objet de l'offre courante passe `slot.accepts()`, sinon elles sont muettes, annoncées indisponibles et non cyclables. Reset conserve le slot actif ; la garde d'acceptation du domaine reste finale. Ce jalon mécanique ne certifie pas le visuel Replace : ownership R3A consommé dans la chaîne Search/Replace/Panoplie/Conflicts, conformité visuelle R3 toujours ouverte. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
 | Library — composition produit | NON COVERED | Futur chantier produit ; ses primitives/occurrences certifiées ne couvrent pas la composition par analogie. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import { deriveBuildGeometry } from '../src/compositions/buildGeometry'
+import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 import { BUILDPLANNER_COVERED_CONTRACTS } from '../src/adapters/ui/coveredContracts'
 import { iconPalette } from '../src/adapters/liquid/BuildPlannerLiquidAdapter'
 import {
@@ -130,7 +131,7 @@ test('the three quick Exos consume DcColoredFrost without adopting the slot pres
   assert.match(exoToggle, /min-height:\s*var\(--bp-geo-s34\);/)
 
   for (const width of [1920, 2560, 3840]) {
-    const g = deriveBuildGeometry(width)
+    const g = deriveBuildGeometry(width, sharedItemMediaPrimaryReference)
     assert.equal(g.exo, Math.round(128 * width / 1920))
     assert.equal(3 * g.exo + g.exoGaps[0]! + g.exoGaps[1]!, Math.round(400 * width / 1920))
     assert.ok(Math.abs(g.exoGaps[0]! - g.exoGaps[1]!) <= 1)
@@ -299,10 +300,10 @@ test('canonical geometry projects fixed equipment bricks and assigns remainders 
   assert.match(cssRule(style, '.compact-slot-card'), /padding:\s*0;/)
   assert.match(portrait, /width:\s*100%;[\s\S]*?height:\s*100%;/)
   assert.doesNotMatch(portrait, /calc\(|268px/)
-  const g = deriveBuildGeometry(1920)
+  const g = deriveBuildGeometry(1920, sharedItemMediaPrimaryReference)
   assert.deepEqual([g.slot, g.mini, g.bonus, g.portraitWidth, g.portraitHeight], [96, 40, 200, 408, 512])
   for (const width of [1920, 2560, 3840]) {
-    const value = deriveBuildGeometry(width)
+    const value = deriveBuildGeometry(width, sharedItemMediaPrimaryReference)
     assert.equal(value.slot, Math.round(96 * width / 1920))
     assert.equal(value.center, 2 * value.bonus + 6 * value.slot + value.centerSpaces.reduce((a,b) => a+b, 0))
     assert.ok([value.portraitWidth, value.portraitHeight, ...value.centerSpaces].every(Number.isInteger))

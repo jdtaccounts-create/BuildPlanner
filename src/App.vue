@@ -34,6 +34,7 @@ import {
 import { BUILD_TAG_GROUPS, buildDisplayTags, cloneBuildState, createBuildLibraryWorkspace, createSavedBuild, normalizeBuildLibraryWorkspace, renameSavedBuild, sameBuildState, updateSavedBuild, updateSavedBuildTags } from './domain/library'
 import { normalizeText } from './domain/catalog'
 import { parseItemSearchQuery } from './domain/itemSearchQuery'
+import { itemSetAdditionConflicts as getItemSetAdditionConflicts, itemSetConflictChoicesComplete as areItemSetConflictChoicesComplete, planItemSetAddition, resolveItemSetAddition, type ItemSetAdditionAssignment, type ItemSetAdditionPlan, type ItemSetConflictChoice } from './domain/itemSetAddition'
 import { projectItemDescription } from './domain/itemDescription'
 import { createItemSpellReferenceIndex, hasItemSpellModifiers, projectItemSpellModifiers, type ItemSpellReferenceIndex } from './domain/itemSpellModifiers'
 import { characteristicLabel } from './domain/characteristicLabels'
@@ -163,9 +164,10 @@ const activeItemSetId = ref<number | null>(null)
 const activeItemSetSelection = ref<number[]>([])
 const itemSetOpenedFromReplacement = ref(false)
 const activeItemSetDialogCard = ref<HTMLElement | null>(null)
-const activeItemSetDialogHeight = ref<number | null>(null)
-const pendingItemSetAddition = ref<PendingItemSetAddition | null>(null)
-const itemSetConflictChoices = ref<Record<string, 'keep' | 'replace'>>({})
+const pendingItemSetAddition = ref<ItemSetAdditionPlan | null>(null)
+const pendingItemSetSource = ref<{ id: number; selection: number[]; openedFromReplacement: boolean } | null>(null)
+const itemSetDestinationChoices = ref<Record<string, string>>({})
+const itemSetConflictChoices = ref<Record<string, ItemSetConflictChoice>>({})
 const itemSetConflictDialogCard = ref<HTMLElement | null>(null)
 const itemSetConflictDialogHeight = ref<number | null>(null)
 const pendingEquipmentReplacement = ref<PendingEquipmentReplacement | null>(null)
@@ -211,6 +213,7 @@ const installingAppUpdate = ref(false)
 const appUpdateProgress = ref('')
 const appTooltip = ref<{ text: string; iconUrl: string; x: number; y: number; canonical?: boolean } | null>(null)
 const appTooltipTarget = ref<HTMLElement | null>(null)
+const programmaticTooltipFocusTargets = new WeakSet<HTMLElement>()
 const appTooltipInteraction = new AppTooltipInteraction((target) => {
   if (appTooltipTarget.value === target) hideAppTooltip()
 })
@@ -311,17 +314,6 @@ interface WheelAccelerationState {
   direction: 1 | -1
   at: number
   streak: number
-}
-
-interface ItemSetAdditionAssignment {
-  slotKey: string
-  item: CatalogItem
-  existing: CatalogItem | null
-}
-
-interface PendingItemSetAddition {
-  assignments: ItemSetAdditionAssignment[]
-  skipped: number
 }
 
 interface PendingEquipmentReplacement {
@@ -903,10 +895,8 @@ const activeItemSetItems = computed(() => activeItemSet.value?.item_ids
     compatible: itemCompatibleSlots(item).length > 0,
   })) || [])
 const activeItemSetSelectedCount = computed(() => activeItemSetItems.value.filter((entry) => entry.selected).length)
-const itemSetAdditionConflicts = computed(() => pendingItemSetAddition.value?.assignments
-  .filter((assignment) => Boolean(assignment.existing)) || [])
-const itemSetConflictChoicesComplete = computed(() => itemSetAdditionConflicts.value
-  .every((assignment) => Boolean(itemSetConflictChoices.value[assignment.slotKey])))
+const itemSetAdditionConflicts = computed(() => getItemSetAdditionConflicts(pendingItemSetAddition.value))
+const itemSetConflictChoicesComplete = computed(() => areItemSetConflictChoicesComplete(pendingItemSetAddition.value, itemSetConflictChoices.value))
 const activeItemSetBonusTiers = computed(() => (activeItemSet.value?.effects || [])
   .map((effects, index) => ({
     count: index + 1,
@@ -915,33 +905,101 @@ const activeItemSetBonusTiers = computed(() => (activeItemSet.value?.effects || 
       .sort(compareEffectsByDisplayOrder),
   }))
   .filter((tier) => tier.count >= 2 && tier.count <= activeItemSetItems.value.length && tier.effects.length))
+const activeItemSetIntrinsicSignature = computed(() => activeItemSet.value
+  ? JSON.stringify([activeItemSet.value.id, activeItemSetItems.value.map(({ item, equipped }) => [item.id, item.name, item.level, item.type_name, item.raw_type, equipped])])
+  : '')
+const activeItemSetPieceLayout = shallowRef<{
+  signature: string
+  intrinsicWidth: number
+  cardWidth: number
+  columns: number
+  contentWidth: number
+  viewportWidth: number
+} | null>(null)
+let activeItemSetPieceLayoutFrame = 0
 const activeItemSetDialogClass = computed(() => ({
   'is-compact': activeItemSetItems.value.length <= 4 && activeItemSetBonusTiers.value.length <= 4,
-  'is-wide': activeItemSetItems.value.length > 4 || activeItemSetBonusTiers.value.length > 4,
   'is-tall': activeItemSetBonusTiers.value.length > 4,
+  'is-measured': activeItemSetPieceLayout.value?.signature === activeItemSetIntrinsicSignature.value,
 }))
 const activeItemSetDialogStyle = computed(() => {
   const itemCount = Math.max(1, activeItemSetItems.value.length)
-  const columns = Math.min(4, itemCount)
+  const layout = activeItemSetPieceLayout.value?.signature === activeItemSetIntrinsicSignature.value
+    ? activeItemSetPieceLayout.value
+    : null
   const longestItemName = Math.max(0, ...activeItemSetItems.value.map(({ item }) => item.name.length))
-  const cardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
-  const headerWidth = Math.max(620, Math.ceil(activeItemSet.value?.name.length || 0) * 11 + 510)
-  // Le dialogue applique les mêmes 14 px d'inset et d'écart que la
-  // Bibliothèque : ses quatre cartes ne reposent plus sur une géométrie à part.
-  const dialogWidth = Math.max(headerWidth, (columns * cardWidth) + ((columns - 1) * 14) + 28)
+  // Bonus tiers keep their existing sizing while their separate visual family
+  // remains deferred. This value no longer participates in piece-card width.
+  const tierCardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
   return {
-    '--item-set-piece-columns': String(columns),
-    '--item-set-piece-card-width': `${cardWidth}px`,
-    '--item-set-compact-dialog-width': `${dialogWidth}px`,
-    '--item-set-dialog-height': activeItemSetDialogHeight.value ? `${activeItemSetDialogHeight.value}px` : undefined,
+    '--item-set-piece-columns': String(layout?.columns ?? Math.min(4, itemCount)),
+    '--item-set-tier-card-width': `${tierCardWidth}px`,
+    ...(layout ? {
+      '--item-set-piece-card-width': `${layout.cardWidth}px`,
+      '--item-set-piece-intrinsic-width': `${layout.intrinsicWidth}px`,
+      '--item-set-dialog-content-width': `${layout.contentWidth}px`,
+    } : {}),
   }
 })
+async function measureActiveItemSetPieceLayout(): Promise<void> {
+  const signature = activeItemSetIntrinsicSignature.value
+  if (!signature) return
+  await document.fonts?.ready
+  if (signature !== activeItemSetIntrinsicSignature.value) return
+  if (activeItemSetPieceLayout.value?.signature === signature
+    && activeItemSetPieceLayout.value.viewportWidth === window.innerWidth) return
+
+  if (activeItemSetPieceLayout.value) {
+    activeItemSetPieceLayout.value = null
+    await nextTick()
+  }
+
+  const overlay = document.querySelector<HTMLElement>('.item-set-dialog')
+  const panel = overlay?.querySelector<HTMLElement>('.item-set-dialog-card')
+  const grid = panel?.querySelector<HTMLElement>('.item-set-piece-grid')
+  const cards = grid ? Array.from(grid.querySelectorAll<HTMLElement>('.item-set-piece-card')) : []
+  if (!overlay || !panel || !grid || !cards.length) return
+
+  const naturalWidths = cards.map((card) => card.getBoundingClientRect().width)
+  const intrinsicWidth = Math.max(...naturalWidths)
+  const gap = Number.parseFloat(getComputedStyle(grid).columnGap)
+  const overlayStyle = getComputedStyle(overlay)
+  const panelStyle = getComputedStyle(panel)
+  const sectionStyle = getComputedStyle(grid.parentElement!)
+  const overlayPadding = Number.parseFloat(overlayStyle.paddingInlineStart) + Number.parseFloat(overlayStyle.paddingInlineEnd)
+  const panelInset = Number.parseFloat(panelStyle.paddingInlineStart) + Number.parseFloat(panelStyle.paddingInlineEnd)
+    + Number.parseFloat(panelStyle.borderInlineStartWidth) + Number.parseFloat(panelStyle.borderInlineEndWidth)
+  const sectionInset = Number.parseFloat(sectionStyle.paddingInlineStart) + Number.parseFloat(sectionStyle.paddingInlineEnd)
+  const availableGridWidth = Math.max(0, overlay.getBoundingClientRect().width - overlayPadding - panelInset - sectionInset)
+  if (![intrinsicWidth, gap, availableGridWidth].every(Number.isFinite) || intrinsicWidth <= 0 || gap < 0) return
+
+  // The viewport is the only width constraint: if one natural card cannot fit,
+  // it may ellipsize to that real available width; otherwise no text cap applies.
+  const cardWidth = Math.min(intrinsicWidth, availableGridWidth)
+  const columnsThatFit = Math.max(1, Math.floor((availableGridWidth + gap) / (cardWidth + gap)))
+  const columns = Math.min(4, cards.length, columnsThatFit)
+  const gridWidth = (columns * cardWidth) + ((columns - 1) * gap)
+  const contentWidth = gridWidth + sectionInset
+  if (signature !== activeItemSetIntrinsicSignature.value) return
+  activeItemSetPieceLayout.value = { signature, intrinsicWidth, cardWidth, columns, contentWidth, viewportWidth: window.innerWidth }
+}
+function scheduleActiveItemSetPieceLayout(): void {
+  if (!activeItemSetIntrinsicSignature.value || activeItemSetPieceLayoutFrame) return
+  activeItemSetPieceLayoutFrame = requestAnimationFrame(() => {
+    activeItemSetPieceLayoutFrame = 0
+    void measureActiveItemSetPieceLayout()
+  })
+}
+watch(activeItemSetIntrinsicSignature, () => {
+  activeItemSetPieceLayout.value = null
+  scheduleActiveItemSetPieceLayout()
+}, { flush: 'post' })
 const equipmentReplacementDialogStyle = computed(() => {
   const pending = pendingEquipmentReplacement.value
   if (!pending) return {}
   const width = Number.parseFloat(buildGeometryStyle.value['--bp-geo-width'] || '')
   const margin = Number.parseFloat(buildGeometryStyle.value['--bp-geo-margin'] || '')
-  const row = deriveSearchCardRowGeometry(width, pending.candidates.length)
+  const row = deriveSearchCardRowGeometry(width, pending.candidates.length, readUiReferencePixels('--dc-item-media-primary-size-48'))
 
   return {
     '--equipment-replacement-grid-template': row.gridTemplateColumns,
@@ -2639,6 +2697,22 @@ function itemConditions(item: CatalogItem): string {
   return String(item.criterions || '').trim()
 }
 
+function itemSetConflictDetailsId(slotKey: string, choice: ItemSetConflictChoice, itemId: number): string {
+  return `item-set-conflict-details-${slotKey}-${choice}-${itemId}`
+}
+
+function itemSetConflictAccessibleDetails(item: CatalogItem): string {
+  const sections = [
+    itemWeaponInformation(item).map(info => `${info.label ? `${info.label} ` : ''}${info.value}`).join('; '),
+    itemWeaponEffects(item).map(effect => `${effect.value} ${effect.label}`.trim()).join('; '),
+    itemVisibleEffects(item).map(effect => `${effectDisplayAmount(effect)} ${effectDisplayName(effect)}`.trim()).join('; '),
+    (item.special_effects || []).map(effect => [effect.name, effect.description].filter(Boolean).join(' : ')).join('; '),
+    itemPreviewConditionRows(item).map(condition => `${condition.label} ${condition.operator} ${formatEffectNumber(condition.expected)} (${condition.actual === null ? 'inconnu' : formatEffectNumber(condition.actual)})`).join('; '),
+    itemConditions(item),
+  ].filter(Boolean)
+  return sections.length ? `Détails de ${item.name} : ${sections.join('. ')}` : `Aucun détail supplémentaire pour ${item.name}.`
+}
+
 function isTooHighLevel(item?: CatalogItem | null): boolean {
   return Boolean(item && Number(item.level || 0) > characterLevel.value)
 }
@@ -3513,7 +3587,7 @@ function openItemSet(setId: number | string | null | undefined, event?: Event): 
 
   const equippedIds = new Set(equipped.value.map((item) => item.id))
   const alreadyEquipped = itemSet.item_ids.filter((itemId) => equippedIds.has(itemId))
-  activeItemSetDialogHeight.value = null
+  itemSetDestinationChoices.value = {}
   activeItemSetId.value = numericSetId
   activeItemSetSelection.value = alreadyEquipped.length
     ? alreadyEquipped
@@ -3522,15 +3596,13 @@ function openItemSet(setId: number | string | null | undefined, event?: Event): 
   query.value = ''
   searchOpen.value = false
   forgemagieMode.value = false
-  void snapActiveItemSetDialogToPixels()
 }
 
 function closeItemSet(): void {
   activeItemSetId.value = null
   activeItemSetSelection.value = []
-  activeItemSetDialogHeight.value = null
   itemSetOpenedFromReplacement.value = false
-  cancelItemSetConflictResolution()
+  cancelItemSetConflictResolution(false)
 }
 
 /* Une résolution de conflit peut modifier le build dans le même cycle de rendu
@@ -3544,26 +3616,10 @@ function finishItemSetFlow(): void {
   void nextTick(() => {
     activeItemSetId.value = null
     activeItemSetSelection.value = []
-    activeItemSetDialogHeight.value = null
     requestAnimationFrame(() => {
       itemSetResolutionLock = false
     })
   })
-}
-
-/* La lentille est centrée par la grille. Si sa hauteur naturelle tombe entre
-   deux pixels, son unique liseré est filtré sur deux rangées. On fixe donc la
-   hauteur au prochain entier de même parité que le viewport : haut et bas
-   restent tous deux sur une coordonnée physique entière. */
-async function snapActiveItemSetDialogToPixels(): Promise<void> {
-  await nextTick()
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-  const card = activeItemSetDialogCard.value
-  if (!card || !activeItemSet.value) return
-  const measuredHeight = card.getBoundingClientRect().height
-  let snappedHeight = Math.ceil(measuredHeight)
-  if (snappedHeight % 2 !== Math.round(window.innerHeight) % 2) snappedHeight += 1
-  if (Math.abs(measuredHeight - snappedHeight) > .01) activeItemSetDialogHeight.value = snappedHeight
 }
 
 /* La fenêtre de remplacement est elle aussi centrée par une grille. On aligne
@@ -3626,7 +3682,7 @@ function addSelectedItemSetItems(): void {
     return
   }
 
-  const plan = planItemSetAddition(selectedItems)
+  const plan = planItemSetAddition(selectedItems, build.value.slots, data.value?.items || {}, itemSetDestinationChoices.value)
   if (!plan.assignments.length) {
     const allSelectedItemsAreEquipped = selectedItems.every((item) => Object.values(build.value.slots).includes(item.id))
     if (allSelectedItemsAreEquipped) {
@@ -3638,8 +3694,8 @@ function addSelectedItemSetItems(): void {
   }
 
   const multiSlotConflict = plan.assignments.find((assignment) => {
-    if (!assignment.existing) return false
-    return itemCompatibleSlots(assignment.item).filter((slot) => Boolean(slotItems.value[slot.key])).length > 1
+    if (!assignment.existing || assignment.destinationChosen) return false
+    return itemCompatibleSlots(assignment.item).filter((slot) => Boolean(build.value.slots[slot.key])).length > 1
   })
   if (multiSlotConflict) {
     const candidates = itemCompatibleSlots(multiSlotConflict.item).flatMap((slot) => {
@@ -3654,6 +3710,12 @@ function addSelectedItemSetItems(): void {
 
   const conflicts = plan.assignments.filter((assignment) => Boolean(assignment.existing))
   if (conflicts.length) {
+    hideSlotHoverPreview()
+    pendingItemSetSource.value = activeItemSetId.value === null ? null : {
+      id: activeItemSetId.value,
+      selection: [...activeItemSetSelection.value],
+      openedFromReplacement: itemSetOpenedFromReplacement.value,
+    }
     pendingItemSetAddition.value = plan
     itemSetConflictChoices.value = {}
     return
@@ -3662,54 +3724,53 @@ function addSelectedItemSetItems(): void {
   applyItemSetAddition(plan, {})
 }
 
-function planItemSetAddition(items: CatalogItem[]): PendingItemSetAddition {
-  const slots = { ...build.value.slots }
-  const reservedSlots = new Set<string>()
-  const equippedIds = new Set(Object.values(slots).filter((id): id is number => Number.isFinite(id)))
-  const assignments: ItemSetAdditionAssignment[] = []
-  let skipped = 0
-
-  for (const item of items) {
-    if (equippedIds.has(item.id)) continue
-    const compatible = itemCompatibleSlots(item).filter((slot) => !reservedSlots.has(slot.key))
-    const slot = compatible.find((candidate) => !slots[candidate.key]) || compatible[0]
-    if (!slot) {
-      skipped += 1
-      continue
-    }
-
-    const existingId = slots[slot.key]
-    assignments.push({
-      slotKey: slot.key,
-      item,
-      existing: existingId ? data.value?.items[String(existingId)] || null : null,
-    })
-    slots[slot.key] = item.id
-    reservedSlots.add(slot.key)
-    equippedIds.add(item.id)
-  }
-
-  return { assignments, skipped }
-}
-
 function chooseItemSetConflict(slotKey: string, choice: 'keep' | 'replace'): void {
-  // Dès le premier choix, le plan de Panoplie est déjà capturé dans
-  // pendingItemSetAddition. La fenêtre source ne doit plus rester active :
-  // sinon elle peut redevenir visible pendant le flush qui ferme la comparaison.
-  itemSetResolutionLock = true
-  activeItemSetId.value = null
-  activeItemSetSelection.value = []
-  activeItemSetDialogHeight.value = null
+  // Keep the source Panoply mounted and unchanged beneath the suspended
+  // Conflicts layer. C1 still stages decisions separately until final commit.
   itemSetConflictChoices.value = { ...itemSetConflictChoices.value, [slotKey]: choice }
   void nextTick(() => {
-    if (itemSetConflictChoicesComplete.value) confirmItemSetConflictResolution()
+    if (itemSetConflictChoicesComplete.value) {
+      confirmItemSetConflictResolution()
+      return
+    }
+
+    const conflicts = itemSetAdditionConflicts.value
+    const currentIndex = conflicts.findIndex((conflict) => conflict.slotKey === slotKey)
+    const nextConflict = conflicts.slice(currentIndex + 1).find((conflict) => !itemSetConflictChoices.value[conflict.slotKey])
+      || conflicts.find((conflict) => !itemSetConflictChoices.value[conflict.slotKey])
+    if (!nextConflict) return
+    const nextKeepChoice = [...(itemSetConflictDialogCard.value?.querySelectorAll<HTMLElement>('[data-item-set-conflict-choice="keep"]') || [])]
+      .find((button) => button.dataset.itemSetConflictSlotKey === nextConflict.slotKey)
+    nextKeepChoice?.focus({ preventScroll: true })
   })
+}
+
+function itemSetConflictChoiceName(conflict: ItemSetAdditionAssignment, choice: ItemSetConflictChoice): string {
+  const slot = slotConflictLabel(conflict.slotKey)
+  const current = conflict.existing?.name || 'l’objet actuellement équipé'
+  return choice === 'keep'
+    ? `Garder ${current} dans ${slot}`
+    : `Équiper ${conflict.item.name} dans ${slot} à la place de ${current}`
+}
+
+function handleItemSetConflictKeyboardClick(event: MouseEvent): void {
+  // Le pointerdown partagé traite déjà les gestes pointeur afin d'empêcher le
+  // click-through. Les clics synthétisés par Enter/Espace ont detail=0.
+  if (event.detail !== 0) return
+  const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  const slotKey = button?.dataset.itemSetConflictSlotKey
+  const choice = button?.dataset.itemSetConflictChoice
+  if (!button || !slotKey || (choice !== 'keep' && choice !== 'replace')
+    || !activeSurfaceStack.ownsTarget('conflicts', button)) return
+  event.preventDefault()
+  chooseItemSetConflict(slotKey, choice)
 }
 
 function handleItemSetConflictPointerDown(event: PointerEvent): void {
   const target = event.target instanceof Element ? event.target : null
   const choiceCard = target?.closest<HTMLElement>('[data-item-set-conflict-choice]')
   if (!choiceCard) return
+  if (choiceCard.matches(':disabled')) return
 
   const slotKey = choiceCard.dataset.itemSetConflictSlotKey
   const choice = choiceCard.dataset.itemSetConflictChoice
@@ -3724,9 +3785,20 @@ function handleItemSetConflictPointerDown(event: PointerEvent): void {
   chooseItemSetConflict(slotKey, choice)
 }
 
-function cancelItemSetConflictResolution(): void {
+function cancelItemSetConflictResolution(restorePanoplie = true): void {
+  const source = pendingItemSetSource.value
   pendingItemSetAddition.value = null
   itemSetConflictChoices.value = {}
+  pendingItemSetSource.value = null
+  itemSetDestinationChoices.value = {}
+
+  if (!restorePanoplie || !source) return
+  activeItemSetId.value = source.id
+  activeItemSetSelection.value = [...source.selection]
+  itemSetOpenedFromReplacement.value = source.openedFromReplacement
+  // The original close button may have been detached when the source was
+  // temporarily hidden after a partial choice. Focus its restored instance.
+  void nextTick(() => activeItemSetDialogCard.value?.querySelector<HTMLElement>('[aria-label="Fermer la panoplie"]')?.focus({ preventScroll: true }))
 }
 
 function confirmItemSetConflictResolution(): void {
@@ -3735,30 +3807,15 @@ function confirmItemSetConflictResolution(): void {
   applyItemSetAddition(plan, itemSetConflictChoices.value)
 }
 
-function applyItemSetAddition(plan: PendingItemSetAddition, choices: Record<string, 'keep' | 'replace'>): void {
-  const nextSlots = { ...build.value.slots }
-  const nextForgemagie = { ...build.value.itemForgemagie }
-  let added = 0
-  let replaced = 0
-  let retained = 0
-
-  for (const assignment of plan.assignments) {
-    if (assignment.existing && choices[assignment.slotKey] === 'keep') {
-      retained += 1
-      continue
-    }
-    if (nextSlots[assignment.slotKey]) replaced += 1
-    nextSlots[assignment.slotKey] = assignment.item.id
-    nextForgemagie[assignment.slotKey] = {}
-    added += 1
-  }
-
-  build.value = { ...build.value, slots: nextSlots, itemForgemagie: nextForgemagie }
+function applyItemSetAddition(plan: ItemSetAdditionPlan, choices: Record<string, ItemSetConflictChoice>): void {
+  const outcome = resolveItemSetAddition(build.value, plan, choices)
+  if (!outcome) return
+  build.value = outcome.state
   finishItemSetFlow()
-  const replacementLabel = replaced ? `, ${replaced} remplacement${replaced > 1 ? 's' : ''}` : ''
-  const retainedLabel = retained ? `, ${retained} item${retained > 1 ? 's' : ''} conservé${retained > 1 ? 's' : ''}` : ''
-  const skippedLabel = plan.skipped ? `, ${plan.skipped} item${plan.skipped > 1 ? 's' : ''} non équipable${plan.skipped > 1 ? 's' : ''}` : ''
-  status.value = `${added} item${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''}${replacementLabel}${retainedLabel}${skippedLabel}`
+  const replacementLabel = outcome.replaced ? `, ${outcome.replaced} remplacement${outcome.replaced > 1 ? 's' : ''}` : ''
+  const retainedLabel = outcome.retained ? `, ${outcome.retained} item${outcome.retained > 1 ? 's' : ''} conservé${outcome.retained > 1 ? 's' : ''}` : ''
+  const skippedLabel = outcome.skipped ? `, ${outcome.skipped} item${outcome.skipped > 1 ? 's' : ''} non équipable${outcome.skipped > 1 ? 's' : ''}` : ''
+  status.value = `${outcome.added} item${outcome.added > 1 ? 's' : ''} ajouté${outcome.added > 1 ? 's' : ''}${replacementLabel}${retainedLabel}${skippedLabel}`
 }
 
 function captureEquipmentReplacementOpener(event?: Event): HTMLElement | null {
@@ -3792,11 +3849,13 @@ function openEquipmentReplacementDialog(pending: PendingEquipmentReplacement, ev
 }
 
 function cancelEquipmentReplacement(): void {
+  const cancelled = pendingEquipmentReplacement.value
   const globalSearchOpener = suspendGlobalSearchForReplacement.value
     ? equipmentReplacementDialogOpener.value
     : null
   pendingEquipmentReplacement.value = null
   equipmentReplacementDialogOpener.value = null
+  if (cancelled?.resumeItemSetAddition) itemSetDestinationChoices.value = {}
   if (globalSearchOpener) void nextTick(() => {
     if (!searchOpen.value || activeSlot.value || !globalSearchOpener.isConnected) return
     const root = searchWorkspace.value?.$el as HTMLElement | undefined
@@ -3821,10 +3880,18 @@ function equipItemInSlot(item: CatalogItem, slotKey: string): void {
 function chooseEquipmentReplacement(slotKey: string): void {
   const pending = pendingEquipmentReplacement.value
   if (!pending || !pending.candidates.some((candidate) => candidate.slot.key === slotKey)) return
+  if (pending.resumeItemSetAddition) {
+    itemSetDestinationChoices.value = { ...itemSetDestinationChoices.value, [String(pending.item.id)]: slotKey }
+    pendingEquipmentReplacement.value = null
+    equipmentReplacementDialogOpener.value = null
+    // Replace contributes only the chosen destination to the pending panoply
+    // plan; the Build is committed after any remaining Conflicts decisions.
+    void nextTick(() => addSelectedItemSetItems())
+    return
+  }
+
   equipItemInSlot(pending.item, slotKey)
-  const resumeItemSetAddition = pending.resumeItemSetAddition
   cancelEquipmentReplacement()
-  if (resumeItemSetAddition) void nextTick(() => addSelectedItemSetItems())
 }
 
 function equipItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value, initiatingEvent?: Event): void {
@@ -4972,13 +5039,13 @@ function showSlotHoverPreview(slotKey: string, event: MouseEvent): void {
   showItemHoverPreview(item, event, slotKey, true)
 }
 
-function showItemHoverPreview(item: CatalogItem, event: MouseEvent, slotKey: string | null = null, centered = false): void {
-  if (activeSlotKey.value || searchOpen.value) return
-  const target = event.currentTarget
-  if (!(target instanceof HTMLElement)) return
+function showItemHoverPreview(item: CatalogItem, event: Event, slotKey: string | null = null, centered = false, allowDuringConflicts = false): void {
+  if (!allowDuringConflicts && (activeSlotKey.value || searchOpen.value)) return
+  const anchor = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
+  if (!anchor) return
 
   if (slotHoverPreviewTimer) window.clearTimeout(slotHoverPreviewTimer)
-  const rect = target.getBoundingClientRect()
+  const rect = anchor.getBoundingClientRect()
   slotHoverPreviewTimer = window.setTimeout(() => {
     const gap = 8
     const left = centered ? window.innerWidth / 2 : rect.left + rect.width / 2
@@ -5286,11 +5353,23 @@ function tooltipTarget(target: EventTarget | null): HTMLElement | null {
 function showAppTooltip(event: MouseEvent | FocusEvent): void {
   const target = tooltipTarget(event.target)
   if (!target) return
+  if (event.type === 'focusin' && programmaticTooltipFocusTargets.delete(target)) return
   const owner = activeSurfaceStack.topBlocking
   if (owner && !activeSurfaceStack.ownsTarget(owner.id, target)) return
   const modality = event.type === 'focusin' ? 'focus' : 'pointer'
   if (!appTooltipInteraction.enterAnchor(target, modality)) return
   showTooltipForTarget(target)
+}
+
+function markSharedKeyboardModalityBeforeActiveSurfaceRouting(event: KeyboardEvent): void {
+  if (!activeSurfaceStack.hasBlockingSurface) return
+  if (event.key === 'Tab' || event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End' || event.key === 'PageUp' || event.key === 'PageDown') {
+    // The shared stack owns window-capture Tab routing and stops the event
+    // before DcAction's shared document-capture modality listener can see it.
+    // Forward the same modality signal before that routing; all focus visuals
+    // still come exclusively from the shared primitive.
+    document.documentElement.dataset.dcInputModality = 'keyboard'
+  }
 }
 
 function handleAppTooltipPointerOut(event: PointerEvent): void {
@@ -5445,7 +5524,11 @@ watch([
     { id: 'panoplie', root: setRoot, options: {
       opener: itemSetFlowOpener.value,
       ownedRoots: [() => activeItemSetDialogCard.value?.closest<HTMLElement>('.item-set-dialog') || null],
-      initialFocus: () => activeItemSetDialogCard.value?.querySelector<HTMLElement>('[aria-label="Fermer la panoplie"]') || null,
+      initialFocus: () => {
+        const target = activeItemSetDialogCard.value?.querySelector<HTMLElement>('[aria-label="Fermer la panoplie"]') || null
+        if (target) programmaticTooltipFocusTargets.add(target)
+        return target
+      },
       closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: closeItemSet,
     } },
     { id: 'replace', root: replaceRoot, options: {
@@ -5456,8 +5539,9 @@ watch([
     } },
     { id: 'conflicts', root: conflictsRoot, options: {
       opener: activeItemSetDialogCard.value?.querySelector<HTMLElement>('[aria-label="Fermer la panoplie"]') || itemSetFlowOpener.value,
+      initialFocus: () => itemSetConflictDialogCard.value?.querySelector<HTMLElement>('[data-item-set-conflict-choice="keep"]') || null,
       ownedRoots: [() => itemSetConflictDialogCard.value?.closest<HTMLElement>('.item-set-conflict-dialog') || null],
-      closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: cancelItemSetConflictResolution,
+      closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: () => cancelItemSetConflictResolution(),
     } },
   ]
   const wasBlocking = activeSurfaceStack.hasBlockingSurface
@@ -5487,8 +5571,11 @@ watch([
 }, { flush: 'post' })
 
 onMounted(async () => {
+  window.addEventListener('keydown', markSharedKeyboardModalityBeforeActiveSurfaceRouting, true)
   window.addEventListener('keydown', dismissPassiveTooltipOnEscape, true)
   window.addEventListener('keyup', releasePassiveTooltipEscape, true)
+  window.addEventListener('resize', scheduleActiveItemSetPieceLayout, { passive: true })
+  void document.fonts?.ready.then(scheduleActiveItemSetPieceLayout)
   setBonusResizeObserver = new ResizeObserver(scheduleSetBonusMeasurement)
   observeSetBonusCards()
   await enableTauriWindowShell()
@@ -5552,6 +5639,9 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   activeSurfaceStack.dispose()
+  window.removeEventListener('keydown', markSharedKeyboardModalityBeforeActiveSurfaceRouting, true)
+  window.removeEventListener('resize', scheduleActiveItemSetPieceLayout)
+  if (activeItemSetPieceLayoutFrame) cancelAnimationFrame(activeItemSetPieceLayoutFrame)
   window.removeEventListener('keydown', dismissPassiveTooltipOnEscape, true)
   window.removeEventListener('keyup', releasePassiveTooltipEscape, true)
   hideAppTooltip()
@@ -6797,35 +6887,43 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="activeItemSet" class="item-set-backdrop" aria-hidden="true"></div>
-    <div v-if="activeItemSet" class="item-set-dialog" :class="{ 'item-set-dialog--replace-child': itemSetOpenedFromReplacement }" :style="activeItemSetDialogStyle" role="presentation" @click.self="guardSurfaceBackdrop('panoplie', $event, closeItemSet)">
-      <section ref="activeItemSetDialogCard" class="item-set-dialog-card glass-surface" data-liquid-overlay-panel data-set-palette :data-set-id="activeItemSet.id" :class="activeItemSetDialogClass" :style="activeItemSetDialogStyle" role="dialog" aria-modal="true" :aria-label="`Panoplie ${activeItemSet.name}`" @click.stop>
+    <div v-if="activeItemSet" class="item-set-dialog dc-geometry-context" :class="{ 'item-set-dialog--replace-child': itemSetOpenedFromReplacement }" :style="[activeItemSetDialogStyle, uiGeometryStyle]" role="presentation" @click.self="guardSurfaceBackdrop('panoplie', $event, closeItemSet)">
+      <section ref="activeItemSetDialogCard" class="item-set-dialog-card glass-surface" data-liquid-overlay-panel :data-dc-overlay-plane="itemSetOpenedFromReplacement ? 'contextual' : undefined" data-set-palette :data-set-id="activeItemSet.id" :class="activeItemSetDialogClass" :style="activeItemSetDialogStyle" role="dialog" aria-modal="true" :aria-label="`Panoplie ${activeItemSet.name}`" @click.stop>
         <header class="item-set-dialog-head">
-          <DcFrostPanel as="div" :surface="false" class="item-set-dialog-title" :aria-label="activeItemSet.name">
+          <DcFrostPanel as="div" :surface="false" class="item-set-dialog-title" :aria-label="activeItemSet.name" style="--dc-surface-radius: var(--dc-radius-internal)">
             <h2>{{ activeItemSet.name }}</h2>
           </DcFrostPanel>
           <div class="item-set-dialog-controls">
             <DcQuasarActionAdapter
-              variant="text"
+              class="item-set-dialog-add-selection"
+              density="dense"
+              dense
               flat
-              no-caps
+              style="--dc-surface-radius: var(--dc-radius-internal)"
               icon="playlist_add"
-              label="Ajouter la sélection"
+              aria-label="Ajouter la sélection"
+              tooltip="Ajouter la sélection"
               :disable="!activeItemSetSelectedCount"
               @click="addSelectedItemSetItems"
             />
-            <DcQuasarActionAdapter class="item-set-dialog-close" dense flat icon="close" aria-label="Fermer la panoplie" tooltip="Fermer" @click="closeItemSet" />
+            <DcQuasarActionAdapter class="item-set-dialog-close" density="dense" dense flat icon="close" aria-label="Fermer la panoplie" style="--dc-surface-radius: var(--dc-radius-internal)" tooltip="Fermer" @click="closeItemSet" />
           </div>
         </header>
 
         <div class="item-set-dialog-content">
           <section class="item-set-piece-section" aria-label="Pièces de la panoplie">
             <div class="item-set-piece-grid">
-              <button
+              <DcColoredFrost
                 v-for="entry in activeItemSetItems"
                 :key="entry.item.id"
-                class="item-set-piece-card frost-subpanel frost-item-card"
-                :class="{ selected: entry.selected, equipped: entry.equipped, 'frost-colored': entry.selected, legendary: isLegendaryItem(entry.item), unavailable: !entry.compatible }"
+                as="button"
+                radius="compact"
+                :profile="entry.selected ? SET_BONUS_ACCENT_PROFILE : undefined"
+                :accent-level="entry.selected ? 'asserted' : undefined"
+                class="item-set-piece-card"
+                :class="{ selected: entry.selected, equipped: entry.equipped, 'legendary': isLegendaryItem(entry.item), unavailable: !entry.compatible }"
                 :data-set-id="activeItemSet.id"
+                :data-item-id="entry.item.id"
                 type="button"
                 :aria-pressed="entry.selected"
                 @mouseenter="showItemHoverPreview(entry.item, $event)"
@@ -6833,13 +6931,15 @@ onBeforeUnmount(() => {
                 @click="toggleActiveItemSetItem(entry.item.id)"
               >
                 <img v-if="imageUrl(entry.item)" :src="imageUrl(entry.item)" alt="">
-                <span v-else class="image-fallback">{{ entry.item.name.slice(0, 1) }}</span>
+                <span v-else class="image-fallback" aria-hidden="true">{{ entry.item.name.slice(0, 1) }}</span>
                 <span class="item-set-piece-copy">
-                  <strong>{{ entry.item.name }}</strong>
-                  <small>Niveau {{ entry.item.level || '?' }} · {{ entry.item.type_name || entry.item.raw_type }}</small>
+                  <strong class="item-set-piece-copy__name dc-type-heading">{{ entry.item.name }}</strong>
+                  <span class="item-set-piece-meta dc-type-body">
+                    <span class="item-set-piece-meta__details">Niveau {{ entry.item.level || '?' }} · {{ entry.item.type_name || entry.item.raw_type }}</span>
+                    <span v-if="entry.equipped" class="item-set-piece-meta__state">· Équipé</span>
+                  </span>
                 </span>
-                <span v-if="entry.equipped" class="item-set-piece-state">Équipé</span>
-              </button>
+              </DcColoredFrost>
             </div>
           </section>
 
@@ -6881,12 +6981,15 @@ onBeforeUnmount(() => {
         </header>
         <div class="item-set-conflict-list">
           <article v-for="conflict in itemSetAdditionConflicts" :key="conflict.slotKey" class="item-set-conflict-row">
-            <div class="item-set-conflict-options" :aria-label="`Choix pour ${slotConflictLabel(conflict.slotKey)}`">
+            <div class="item-set-conflict-options" role="group" :aria-label="`Choix pour ${slotConflictLabel(conflict.slotKey)}`">
               <button
                 class="equipment-choice-card item-set-conflict-option frost-subpanel frost-item-card"
                 :class="{ selected: itemSetConflictChoices[conflict.slotKey] === 'keep', legendary: Boolean(conflict.existing && isLegendaryItem(conflict.existing)) }"
                 type="button"
                 :aria-pressed="itemSetConflictChoices[conflict.slotKey] === 'keep'"
+                :aria-label="itemSetConflictChoiceName(conflict, 'keep')"
+                :aria-describedby="itemSetConflictDetailsId(conflict.slotKey, 'keep', conflict.existing!.id)"
+                @click="handleItemSetConflictKeyboardClick"
                 data-item-set-conflict-choice="keep"
                 :data-item-set-conflict-slot-key="conflict.slotKey"
               >
@@ -6902,6 +7005,7 @@ onBeforeUnmount(() => {
                     </span>
                   </span>
                 </header>
+                <span class="item-set-conflict-details-sr-only" :id="itemSetConflictDetailsId(conflict.slotKey, 'keep', conflict.existing!.id)">{{ itemSetConflictAccessibleDetails(conflict.existing!) }}</span>
                 <section v-if="conflict.existing && itemWeaponInformation(conflict.existing).length" class="equipment-weapon-information">
                   <span class="equipment-effects-title">Informations</span>
                   <span v-for="info in itemWeaponInformation(conflict.existing)" :key="`${conflict.slotKey}-keep-info-${info.id}`" class="equipment-weapon-info-row">
@@ -6960,6 +7064,9 @@ onBeforeUnmount(() => {
                 :class="{ selected: itemSetConflictChoices[conflict.slotKey] === 'replace', legendary: isLegendaryItem(conflict.item) }"
                 type="button"
                 :aria-pressed="itemSetConflictChoices[conflict.slotKey] === 'replace'"
+                :aria-label="itemSetConflictChoiceName(conflict, 'replace')"
+                :aria-describedby="itemSetConflictDetailsId(conflict.slotKey, 'replace', conflict.item.id)"
+                @click="handleItemSetConflictKeyboardClick"
                 data-item-set-conflict-choice="replace"
                 :data-item-set-conflict-slot-key="conflict.slotKey"
               >
@@ -6975,6 +7082,7 @@ onBeforeUnmount(() => {
                     </span>
                   </span>
                 </header>
+                <span class="item-set-conflict-details-sr-only" :id="itemSetConflictDetailsId(conflict.slotKey, 'replace', conflict.item.id)">{{ itemSetConflictAccessibleDetails(conflict.item) }}</span>
                 <section v-if="itemWeaponInformation(conflict.item).length" class="equipment-weapon-information">
                   <span class="equipment-effects-title">Informations</span>
                   <span v-for="info in itemWeaponInformation(conflict.item)" :key="`${conflict.slotKey}-replace-info-${info.id}`" class="equipment-weapon-info-row">

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { createServer } from 'vite'
 import { resolve } from 'node:path'
-import { BUILD_SLOTS, createEmptyBuildState, createEquipmentSearchIndex, searchEquipment } from '../src/domain/build'
+import { BUILD_SLOTS, createEmptyBuildState, createEquipmentSearchIndex, itemCompatibleSlots, searchEquipment } from '../src/domain/build'
 import type { BuildState, CatalogData, CatalogItem } from '../src/domain/types'
 import { normalizeText } from '../src/domain/catalog'
 import { QUICK_TYPE_FILTER_ORDER } from '../src/compositions/searchQuickFilters'
@@ -43,8 +43,13 @@ async function openSearch(page: Page, query: string): Promise<void> {
   await page.locator('.search-choice-workspace').waitFor({ state: 'visible' })
 }
 
-async function launchPage(browser: Browser, baseUrl: string, state: BuildState): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+async function launchPage(
+  browser: Browser,
+  baseUrl: string,
+  state: BuildState,
+  viewport = { width: 1920, height: 1080 },
+): Promise<Page> {
+  const context = await browser.newContext({ viewport })
   await context.addInitScript((initialState) => {
     localStorage.setItem('buildplanner-state', JSON.stringify(initialState))
   }, state)
@@ -242,8 +247,218 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     await destinationSetButton.waitFor({ state: 'visible' })
     const beforeSetAction = await persistedState(page)
     await destinationSetButton.click()
-    await page.getByRole('dialog', { name: `Panoplie ${catalog.itemSets[String(setId)]!.name}` }).waitFor({ state: 'visible' })
-    assert.deepEqual(await persistedState(page), beforeSetAction, 'the card panoplie action does not select or replace its destination')
+    const panoplyCardDialog = page.getByRole('dialog', { name: `Panoplie ${catalog.itemSets[String(setId)]!.name}` })
+    await panoplyCardDialog.waitFor({ state: 'visible' })
+    assert.deepEqual(await persistedState(page), beforeSetAction, 'the card panoply action does not select or replace its destination')
+
+    // The compact Panoply chooser consumes the shared media/radius/typography
+    // contracts while retaining its native-button name and accessible states.
+    const pieceCards = panoplyCardDialog.locator('.item-set-piece-card')
+    assert.ok(await pieceCards.count() > 1, 'the current Panoply has normal and selectable piece cards')
+    const equippedPiece = panoplyCardDialog.locator('.item-set-piece-card.equipped').first()
+    const neutralCandidate = panoplyCardDialog.locator('.item-set-piece-card[aria-pressed="false"]:not(.equipped)').first()
+    const neutralItemId = await neutralCandidate.getAttribute('data-item-id')
+    assert.ok(neutralItemId)
+    const neutralPiece = panoplyCardDialog.locator(`.item-set-piece-card[data-item-id="${neutralItemId}"]`)
+    assert.equal(await equippedPiece.count(), 1, 'the opened Panoply contains the already-equipped source item')
+    assert.equal(await neutralPiece.count(), 1, 'the opened Panoply contains an unselected destination item')
+    const pieceName = (await neutralPiece.locator('.item-set-piece-copy__name').textContent())?.trim() || ''
+    assert.ok(pieceName.length > 0)
+    const geometry = await Promise.all([neutralPiece, equippedPiece].map(piece => piece.evaluate(element => {
+      const card = element as HTMLElement
+      const style = getComputedStyle(card)
+        const copy = card.querySelector<HTMLElement>('.item-set-piece-copy')!
+        const grid = card.parentElement!
+        const image = card.querySelector<HTMLElement>(':scope > img, :scope > .image-fallback')!
+      const metadata = card.querySelector<HTMLElement>('.item-set-piece-meta')!
+      const metadataState = metadata.querySelector<HTMLElement>('.item-set-piece-meta__state')
+      const dialog = card.closest<HTMLElement>('.item-set-dialog-card')!
+      const header = dialog.querySelector<HTMLElement>('.item-set-dialog-head')!
+      const controls = header.querySelector<HTMLElement>('.item-set-dialog-controls')!
+      const title = header.querySelector<HTMLElement>('.item-set-dialog-title')!
+      const close = header.querySelector<HTMLElement>('.item-set-dialog-close')!
+      return {
+        tag: card.tagName,
+        role: card.getAttribute('role'),
+        pressed: card.getAttribute('aria-pressed'),
+        radius: style.borderTopLeftRadius,
+        minHeight: style.minHeight,
+        height: card.getBoundingClientRect().height,
+        padding: style.padding,
+        primaryGap: style.columnGap,
+        cardGap: getComputedStyle(grid).rowGap,
+        tracks: style.gridTemplateColumns,
+        imageSize: [getComputedStyle(image).width, getComputedStyle(image).height],
+        identityGap: getComputedStyle(copy).rowGap,
+        nameTypography: [getComputedStyle(copy.querySelector('.item-set-piece-copy__name')!).fontSize,
+          getComputedStyle(copy.querySelector('.item-set-piece-copy__name')!).fontWeight,
+          getComputedStyle(copy.querySelector('.item-set-piece-copy__name')!).lineHeight],
+        metadataTypography: [getComputedStyle(metadata).fontSize, getComputedStyle(metadata).fontWeight, getComputedStyle(metadata).lineHeight],
+        metadataState: metadataState?.textContent?.trim() || null,
+        metadataStatePosition: metadataState ? getComputedStyle(metadataState).position : null,
+        metadataRows: metadata.getClientRects().length,
+        intrinsicWidth: parseFloat(getComputedStyle(dialog).getPropertyValue('--item-set-piece-intrinsic-width')),
+        commonCardWidth: parseFloat(getComputedStyle(dialog).getPropertyValue('--item-set-piece-card-width')),
+        cardWidths: Array.from(dialog.querySelectorAll<HTMLElement>('.item-set-piece-card'), piece => piece.getBoundingClientRect().width),
+        gridWidth: grid.getBoundingClientRect().width,
+        gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+        gridGap: parseFloat(getComputedStyle(grid).columnGap),
+        headerTopControlDistance: controls.getBoundingClientRect().top - dialog.getBoundingClientRect().top,
+        headerContentGap: dialog.querySelector<HTMLElement>('.item-set-dialog-content')!.getBoundingClientRect().top - header.getBoundingClientRect().bottom,
+        headerPadding: getComputedStyle(header).padding,
+        nameOverflow: getComputedStyle(copy.querySelector('.item-set-piece-copy__name')!).textOverflow,
+        nameWhiteSpace: getComputedStyle(copy.querySelector('.item-set-piece-copy__name')!).whiteSpace,
+        titleHeight: title.getBoundingClientRect().height,
+        titleWidth: title.getBoundingClientRect().width,
+        titleTextScrollWidth: title.querySelector<HTMLElement>('h2')!.scrollWidth,
+        titleTextClientWidth: title.querySelector<HTMLElement>('h2')!.clientWidth,
+        titleTextOverflow: getComputedStyle(title.querySelector('h2')!).textOverflow,
+        titleRadius: getComputedStyle(title).borderTopLeftRadius,
+        headerHeight: header.getBoundingClientRect().height,
+        closeSize: [close.getBoundingClientRect().width, close.getBoundingClientRect().height],
+        closeRadius: getComputedStyle(close).borderTopLeftRadius,
+        closeIconSize: getComputedStyle(close.querySelector('.q-icon')!).fontSize,
+        closeHasSharedDensity: close.classList.contains('dc-frost-action--dense'),
+        overlayPlane: dialog.getAttribute('data-dc-overlay-plane'),
+      }
+    })))
+    const [defaultCard, equippedCard] = geometry
+    for (const [label, measured] of [['default', defaultCard], ['equipped', equippedCard]] as const) {
+      assert.equal(measured.tag, 'BUTTON', `${label} card remains a native button`)
+      assert.equal(measured.role, null, `${label} card needs no redundant role`)
+      assert.equal(measured.radius, '10px', `${label} internal surface uses the shared compact radius`)
+      assert.notEqual(measured.minHeight, '82px', `${label} card has no historical 82px minimum`)
+      assert.equal(measured.height, 66, `${label} card height follows 48px media + 8px insets + 1px rims`)
+      assert.equal(measured.padding, '8px')
+      assert.equal(measured.primaryGap, '8px')
+      assert.equal(measured.cardGap, '8px')
+      assert.match(measured.tracks, /^48px\s/)
+      assert.deepEqual(measured.imageSize, ['48px', '48px'])
+      assert.equal(measured.identityGap, '4px')
+      assert.deepEqual(measured.nameTypography, ['14px', '900', '20px'])
+      assert.deepEqual(measured.metadataTypography, ['12px', '500', '18px'])
+      assert.equal(measured.metadataRows, 1, `${label} metadata remains one inline line`)
+      assert.equal(measured.nameOverflow, 'ellipsis')
+      assert.equal(measured.nameWhiteSpace, 'nowrap')
+      assert.equal(measured.titleHeight, 32)
+      assert.equal(measured.titleRadius, '10px')
+      assert.ok(measured.titleWidth > 0, `${label} title has an intrinsic, nonzero width`)
+      if (measured.titleTextScrollWidth > measured.titleTextClientWidth) {
+        assert.equal(measured.titleTextOverflow, 'ellipsis', `${label} ellipsis appears only when the real title width is constrained`)
+      }
+      assert.equal(measured.headerHeight, 32, 'header has no duplicate local padding')
+      assert.equal(measured.headerTopControlDistance, 9, 'the Liquid envelope contributes the sole structural top inset')
+      assert.equal(measured.headerContentGap, 8, 'the panel grid owns the header/content gap')
+      assert.equal(measured.headerPadding, '0px')
+      assert.deepEqual(measured.closeSize, [32, 32])
+      assert.equal(measured.closeRadius, '10px')
+      assert.equal(measured.closeIconSize, '20px')
+      assert.equal(measured.closeHasSharedDensity, true)
+      assert.equal(measured.overlayPlane, 'contextual')
+      assert.ok(measured.intrinsicWidth > 0)
+      assert.equal(measured.commonCardWidth, measured.intrinsicWidth, 'the real group maximum owns the shared card width when it fits')
+      assert.ok(measured.cardWidths.every(width => width === measured.commonCardWidth), 'every card in the active Panoply has the same width')
+      assert.equal(measured.gridGap, 8)
+      assert.ok(Math.abs(measured.gridWidth - (measured.gridColumns * measured.commonCardWidth + (measured.gridColumns - 1) * measured.gridGap)) < 0.1)
+    }
+    assert.equal(defaultCard.pressed, 'false')
+    assert.equal(equippedCard.pressed, 'true', 'the equipped item keeps the current selected state')
+    assert.equal(equippedCard.metadataState, '· Équipé')
+    assert.equal(equippedCard.metadataStatePosition, 'static', 'Équipé is inline, not overlaid')
+    assert.equal(await equippedPiece.getAttribute('aria-label'), null, 'the inline equipped status is not redundantly copied into an aria-label')
+    assert.equal((await equippedPiece.textContent())?.match(/Équipé/g)?.length, 1, 'the equipped status occurs once in the native button name')
+    assert.equal(await panoplyCardDialog.getByRole('button', { name: pieceName, exact: false }).count(), 1,
+      'the native accessible name retains the complete item name despite visual ellipsis')
+
+    for (const [width, height, media] of [[1920, 1080, 48], [2560, 1440, 64], [3840, 2160, 96], [1366, 768, 48], [1280, 720, 48]]) {
+      await page.setViewportSize({ width: width!, height: height! })
+      await page.waitForFunction((expected) => getComputedStyle(document.querySelector('.item-set-dialog')!).getPropertyValue('--dc-item-media-primary-size-48').trim() === `${expected}px`, media)
+      const responsive = await neutralPiece.evaluate(element => {
+        const card = element as HTMLElement
+        const dialog = card.closest<HTMLElement>('.item-set-dialog-card')!
+        const grid = card.parentElement!
+        const image = card.querySelector<HTMLElement>(':scope > img, :scope > .image-fallback')!
+        const title = dialog.querySelector<HTMLElement>('.item-set-dialog-title')!
+        const panelStyle = getComputedStyle(dialog)
+        const sectionStyle = getComputedStyle(grid.parentElement!)
+        const panelInsets = parseFloat(panelStyle.paddingInlineStart) + parseFloat(panelStyle.paddingInlineEnd)
+          + parseFloat(panelStyle.borderInlineStartWidth) + parseFloat(panelStyle.borderInlineEndWidth)
+        const sectionInsets = parseFloat(sectionStyle.paddingInlineStart) + parseFloat(sectionStyle.paddingInlineEnd)
+        return {
+          image: getComputedStyle(image).width,
+          track: getComputedStyle(card).gridTemplateColumns.split(' ')[0],
+          cardHeight: card.getBoundingClientRect().height,
+          gridGap: getComputedStyle(card.parentElement!).rowGap,
+          titleHeight: title.getBoundingClientRect().height,
+          cardWidth: card.getBoundingClientRect().width,
+          allCardWidths: Array.from(dialog.querySelectorAll<HTMLElement>('.item-set-piece-card'), piece => piece.getBoundingClientRect().width),
+          intrinsicWidth: parseFloat(getComputedStyle(dialog).getPropertyValue('--item-set-piece-intrinsic-width')),
+          commonCardWidth: parseFloat(getComputedStyle(dialog).getPropertyValue('--item-set-piece-card-width')),
+          gridWidth: grid.getBoundingClientRect().width,
+          columnGap: parseFloat(getComputedStyle(grid).columnGap),
+          columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+          dialogWidth: dialog.getBoundingClientRect().width,
+          panelInsets,
+          sectionInsets,
+        }
+      })
+      assert.equal(responsive.image, `${media}px`, `${width}: Panoply image follows the shared projected reference`)
+      assert.equal(responsive.track, `${media}px`, `${width}: image track equals the rendered image`)
+      assert.equal(responsive.gridGap, `${Math.round(8 * Math.max(1, width! / 1920))}px`, `${width}: rendered grid gap uses the projected shared content spacing`)
+      assert.equal(responsive.titleHeight, Math.round(32 * Math.max(1, width! / 1920)), `${width}: title height follows the shared action-size projection`)
+      assert.equal(responsive.cardHeight, media + (2 * Math.round(8 * Math.max(1, width! / 1920))) + 2,
+        `${width}: card remains content-driven with the image as the tallest child`)
+      assert.ok(responsive.allCardWidths.every(cardWidth => Math.abs(cardWidth - responsive.commonCardWidth) < 0.1), `${width}: every piece shares the content-derived width`)
+      assert.ok(Math.abs(responsive.cardWidth - responsive.commonCardWidth) < 0.1)
+      assert.ok(Math.abs(responsive.gridWidth - (responsive.columns * responsive.commonCardWidth + (responsive.columns - 1) * responsive.columnGap)) < 0.1,
+        `${width}: grid columns are sized from the shared intrinsic maximum, not dialog stretch`)
+      assert.ok(responsive.dialogWidth + 0.1 >= responsive.gridWidth + responsive.panelInsets + responsive.sectionInsets,
+        `${width}: the dialog encloses the grid and only its section/panel insets`)
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.item-set-dialog')!).getPropertyValue('--dc-item-media-primary-size-48').trim() === '48px')
+    await neutralPiece.hover()
+    const piecePreview = page.locator('.slot-hover-preview')
+    await piecePreview.waitFor({ state: 'visible', timeout: 2_000 })
+    assert.ok((await piecePreview.textContent())?.includes(pieceName), 'the 180ms Panoply piece hover preview still exposes the same item')
+    await page.mouse.move(0, 0)
+    await piecePreview.waitFor({ state: 'hidden' })
+
+    await neutralPiece.click()
+    assert.equal(await neutralPiece.getAttribute('aria-pressed'), 'true', 'a pointer activation selects the piece')
+    assert.equal(await neutralPiece.getAttribute('data-accent-level'), 'asserted', 'selection uses the shared asserted Frost state')
+    const selectedHeight = await neutralPiece.evaluate(element => element.getBoundingClientRect().height)
+    assert.equal(selectedHeight, 66, 'selection does not increase the intrinsic reference card height')
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value }, theme)
+      const beforeFocus = await neutralPiece.evaluate(element => element.getBoundingClientRect().toJSON())
+      await panoplyCardDialog.getByRole('button', { name: 'Fermer la panoplie' }).focus()
+      for (let index = 0; index < await pieceCards.count() + 3; index += 1) {
+        await page.keyboard.press('Tab')
+        if (await neutralPiece.evaluate(element => element === document.activeElement)) break
+      }
+      await page.waitForTimeout(200)
+      const focus = await neutralPiece.evaluate(element => {
+        const card = element as HTMLElement
+        const style = getComputedStyle(card)
+        return {
+          focusVisible: card.matches(':focus-visible'),
+          modality: document.documentElement.getAttribute('data-dc-input-modality'),
+          outline: style.outlineStyle,
+          borderColor: style.borderTopColor,
+          sharedFocus: getComputedStyle(document.documentElement).getPropertyValue('--dc-gray-255-000').trim(),
+          box: card.getBoundingClientRect().toJSON(),
+        }
+      })
+      assert.equal(focus.focusVisible, true, `${theme}: selected Panoply surface is keyboard-focus-visible`)
+      assert.equal(focus.outline, 'none', `${theme}: no native browser outline remains`)
+      assert.equal(focus.borderColor.replace(/[\s,]/g, ''), focus.sharedFocus.replace(/[\s,]/g, ''),
+        `${theme}: the shared Focus pigment replaces the material rim`)
+      assert.deepEqual(focus.box, beforeFocus, `${theme}: focus causes no geometry shift`)
+    }
+    await page.mouse.move(0, 0)
+    await neutralPiece.click()
+    assert.equal(await neutralPiece.getAttribute('aria-pressed'), 'false', 'the conformance probe restores the original Panoply selection')
     await page.getByRole('button', { name: 'Fermer la panoplie' }).click()
     await replacementDialog.waitFor({ state: 'visible' })
     const resumedSearch = page.locator('.search-choice-workspace')
@@ -313,24 +528,163 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     const conflictRing1 = firstCompatible(index, 'ring1', new Set([...ringIds, ...setMemberIds]))
     const conflictRing2 = firstCompatible(index, 'ring2', new Set([...ringIds, ...setMemberIds, conflictRing1.id]))
     const conflictHat = firstCompatible(index, 'hat', setMemberIds)
-    const conflictPage = await launchPage(browser, baseUrl, stateWithSlots({
+    const conflictInitial = stateWithSlots({
       ring1: conflictRing1.id,
       ring2: conflictRing2.id,
       hat: conflictHat.id,
-    }))
+    }, {
+      ring1: { 'exo:actionPoints': 1 },
+      ring2: { 'exo:movementPoints': 1 },
+      hat: { 'exo:range': 2 },
+    })
+    const conflictPage = await launchPage(browser, baseUrl, conflictInitial)
     contexts.push(conflictPage.context())
     await openSearch(conflictPage, setRing.name)
     const setAction = conflictPage.locator(`.search-rich-card[data-search-item-id="${setRing.id}"] .search-rich-card__set`)
     await setAction.waitFor({ state: 'visible' })
     await setAction.click()
     await conflictPage.getByRole('dialog', { name: `Panoplie ${setFixture.itemSet.name}` }).waitFor({ state: 'visible' })
-    await conflictPage.getByRole('button', { name: 'Ajouter la sélection' }).click()
-    const setReplaceDialog = conflictPage.getByRole('dialog', { name: 'Quel item remplacer ?' })
-    await setReplaceDialog.waitFor({ state: 'visible' })
-    await setReplaceDialog.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
-    await conflictPage.getByRole('dialog', { name: 'Choisir quel item garder' }).waitFor({ state: 'visible' })
-    assert.equal(await conflictPage.locator('.item-set-conflict-option').count() > 0, true,
-      'set addition resumes into its existing Conflicts resolution instead of being swallowed')
+    const setDialog = conflictPage.getByRole('dialog', { name: `Panoplie ${setFixture.itemSet.name}` })
+    const beforeAddition = await persistedState(conflictPage)
+    const initialSelection = await setDialog.locator('.item-set-piece-card[aria-pressed="true"]').count()
+    const openConflicts = async () => {
+      await setDialog.getByRole('button', { name: 'Ajouter la sélection' }).click()
+      const replaceDialog = conflictPage.getByRole('dialog', { name: 'Quel item remplacer ?' })
+      await replaceDialog.waitFor({ state: 'visible' })
+      assert.deepEqual(await persistedState(conflictPage), beforeAddition,
+        'opening the set-add flow does not mutate Build before Replace/Conflicts decisions')
+      const destinationSlot = await replaceDialog.locator('.equipment-replacement-destination').first().getAttribute('data-replace-destination-slot')
+      assert.ok(destinationSlot)
+      await replaceDialog.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
+      const conflicts = conflictPage.getByRole('dialog', { name: 'Choisir quel item garder' })
+      await conflicts.waitFor({ state: 'visible' })
+      assert.deepEqual(await persistedState(conflictPage), beforeAddition,
+        'choosing a multi-slot destination is staged; it does not partially equip the item')
+      const rows = conflicts.locator('.item-set-conflict-row')
+      assert.ok(await rows.count() >= 2, 'the fixture reaches multiple remaining occupied-slot conflicts')
+      return { conflicts, rows, destinationSlot }
+    }
+
+    // Case 7: Replace -> Conflicts -> partial choice -> Escape rolls back all
+    // pending choices and restores the original Panoplie selection and focus.
+    const partial = await openConflicts()
+    await partial.rows.first().locator('[data-item-set-conflict-choice="keep"]').click()
+    assert.equal(await partial.rows.first().locator('[data-item-set-conflict-choice="keep"]').getAttribute('aria-pressed'), 'true',
+      'one pointer activation records the keep decision')
+    assert.equal(await partial.rows.first().locator('[data-item-set-conflict-choice="replace"]').getAttribute('aria-pressed'), 'false',
+      'the same pointer gesture does not also activate the opposing choice')
+    assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'a partial keep decision is not applied')
+    await conflictPage.keyboard.press('Escape')
+    await partial.conflicts.waitFor({ state: 'hidden' })
+    assert.equal(await setDialog.isVisible(), true, 'Escape restores the Panoplie source')
+    assert.equal(await setDialog.locator('.item-set-piece-card[aria-pressed="true"]').count(), initialSelection,
+      'Escape restores the original selected set members')
+    assert.equal(await setDialog.getByRole('button', { name: 'Fermer la panoplie' }).evaluate(element => element === document.activeElement), true,
+      'Escape restores focus to the restored Panoplie close control')
+    assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'Escape leaves slots and FM strictly unchanged')
+
+    // X has the same transactional rollback contract as Escape.
+    const buttonCancel = await openConflicts()
+    await buttonCancel.rows.first().locator('[data-item-set-conflict-choice="replace"]').click()
+    assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'a partial replace decision is not applied')
+    await buttonCancel.conflicts.getByRole('button', { name: "Annuler l'ajout de la panoplie" }).click()
+    await buttonCancel.conflicts.waitFor({ state: 'hidden' })
+    assert.equal(await setDialog.isVisible(), true, 'the close action restores Panoplie')
+    assert.equal(await setDialog.locator('.item-set-piece-card[aria-pressed="true"]').count(), initialSelection)
+    assert.equal(await setDialog.getByRole('button', { name: 'Fermer la panoplie' }).evaluate(element => element === document.activeElement), true,
+      'X restores focus to the restored Panoplie source')
+    assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'X discards all partial decisions without changing Build/FM')
+
+    // A real backdrop pointer gesture may cancel only the top Conflicts surface;
+    // it must not activate the frameless theme control underneath that gesture.
+    const backdropCancel = await openConflicts()
+    const themeBeforeBackdrop = await conflictPage.evaluate(() => document.documentElement.dataset.theme)
+    const themeControlBounds = await conflictPage.locator('[data-frameless-chrome-control="theme"]').boundingBox()
+    assert.ok(themeControlBounds)
+    await conflictPage.mouse.click(themeControlBounds.x + themeControlBounds.width / 2, themeControlBounds.y + themeControlBounds.height / 2)
+    await backdropCancel.conflicts.waitFor({ state: 'hidden' })
+    assert.equal(await conflictPage.evaluate(() => document.documentElement.dataset.theme), themeBeforeBackdrop,
+      'the same physical backdrop gesture does not click through to app chrome')
+    assert.equal(await setDialog.isVisible(), true, 'backdrop cancellation restores the source Panoplie')
+    assert.equal(await setDialog.locator('.item-set-piece-card[aria-pressed="true"]').count(), initialSelection,
+      'the backdrop gesture does not toggle the Panoplie selection underneath')
+    assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'backdrop cancellation leaves Build/FM untouched')
+
+    // Complete the same multi-row plan with mixed outcomes. The Build changes
+    // once, after the final decision, and only replacement destinations lose FM.
+    const complete = await openConflicts()
+    const conflictBeforeCommit = await persistedState(conflictPage)
+    const decisions = await complete.rows.evaluateAll((rows, destinationSlot) => rows.map((row) => ({
+      slotKey: row.querySelector<HTMLElement>('[data-item-set-conflict-slot-key]')?.dataset.itemSetConflictSlotKey || '',
+      choice: row.querySelector<HTMLElement>('[data-item-set-conflict-slot-key]')?.dataset.itemSetConflictSlotKey === destinationSlot ? 'replace' : 'keep',
+    })), complete.destinationSlot)
+    const conflictGroups = complete.conflicts.getByRole('group')
+    assert.equal(await conflictGroups.count(), decisions.length, 'each conflict exposes one named group in stable row order')
+    const groupNames = await conflictGroups.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label')))
+    assert.ok(groupNames.every((name) => name?.startsWith('Choix pour ')), 'the historical visual composition retains accessible slot context')
+    const firstKeep = complete.rows.first().locator('[data-item-set-conflict-choice="keep"]')
+    assert.equal(await firstKeep.evaluate((element) => element === document.activeElement), true,
+      'Conflicts initial focus lands on the first meaningful choice, not the close action')
+    const firstKeepName = await firstKeep.getAttribute('aria-label')
+    const firstEquip = complete.rows.first().locator('[data-item-set-conflict-choice="replace"]')
+    const firstEquipName = await firstEquip.getAttribute('aria-label')
+    const slotContext = (groupNames[0] || '').replace(/^Choix pour\s*/, '')
+    const currentVisibleName = (await firstKeep.locator('.equipment-choice-name').textContent() || '').trim()
+    const incomingVisibleName = (await firstEquip.locator('.equipment-choice-name').textContent() || '').trim()
+    assert.ok(slotContext, 'the affected equipment slot is present in the accessible group name')
+    assert.match(firstKeepName || '', /^Garder .+ dans /)
+    assert.ok(firstKeepName?.includes(slotContext) && firstKeepName.includes(currentVisibleName),
+      'the keep action names the current item and its slot independently')
+    assert.match(firstEquipName || '', /^Équiper .+ dans .+ à la place de /)
+    assert.ok(firstEquipName?.includes(slotContext) && firstEquipName.includes(incomingVisibleName) && firstEquipName.includes(currentVisibleName),
+      'the equip action names the incoming item, slot and displaced current item')
+
+    await complete.rows.first().locator('[data-item-set-conflict-choice="replace"]').evaluate((element) => (element as HTMLElement).focus())
+    await conflictPage.keyboard.press('Shift+Tab')
+    assert.equal(await firstKeep.evaluate((element) => element === document.activeElement), true,
+      'Shift+Tab reaches the keep action in the same conflict group')
+    await conflictPage.keyboard.press('Tab')
+    assert.equal(await firstEquip.evaluate((element) => element === document.activeElement), true,
+      'Tab reaches the equip action in the same conflict group')
+    await conflictPage.keyboard.press('Shift+Tab')
+    for (let index = 0; index < decisions.length; index += 1) {
+      const { choice } = decisions[index]
+      const keep = complete.rows.nth(index).locator('[data-item-set-conflict-choice="keep"]')
+      const selectedChoice = complete.rows.nth(index).locator(`[data-item-set-conflict-choice="${choice}"]`)
+      if (choice === 'replace') await conflictPage.keyboard.press('Tab')
+      assert.equal(await selectedChoice.evaluate((element) => element === document.activeElement), true,
+        `conflict ${index + 1}: the focused native action matches the requested decision`)
+      await conflictPage.keyboard.press(index === 1 ? 'Space' : 'Enter')
+      if (index < decisions.length - 1) {
+        assert.deepEqual(await persistedState(conflictPage), beforeAddition,
+          'no Build mutation occurs until every conflict decision is complete')
+        const nextKeep = complete.rows.nth(index + 1).locator('[data-item-set-conflict-choice="keep"]')
+        assert.equal(await nextKeep.evaluate((element) => element === document.activeElement), true,
+          'focus moves directly to the next unresolved conflict group')
+      }
+    }
+    await complete.conflicts.waitFor({ state: 'hidden' })
+    await setDialog.waitFor({ state: 'hidden' })
+    const afterCommit = await persistedState(conflictPage)
+    for (const decision of decisions) {
+      if (decision.choice === 'keep') {
+        assert.equal(afterCommit.slots[decision.slotKey], conflictBeforeCommit.slots[decision.slotKey])
+        assert.deepEqual(afterCommit.itemForgemagie?.[decision.slotKey], conflictBeforeCommit.itemForgemagie?.[decision.slotKey],
+          `${decision.slotKey}: keeping current equipment preserves its FM`)
+      }
+      else {
+        assert.notEqual(afterCommit.slots[decision.slotKey], conflictBeforeCommit.slots[decision.slotKey],
+          `${decision.slotKey}: the selected set item is applied on final commit`)
+        assert.deepEqual(afterCommit.itemForgemagie?.[decision.slotKey], {},
+          `${decision.slotKey}: only a committed replacement clears destination FM`)
+      }
+    }
+    assert.equal(afterCommit.slots[complete.destinationSlot], setRing.id,
+      'the staged Replace destination is applied as part of the final panoply transaction')
+    assert.deepEqual(afterCommit.itemForgemagie?.[complete.destinationSlot], {},
+      'the destination FM is cleared only at the final transaction commit')
+    assert.equal(await conflictPage.evaluate(() => document.activeElement !== document.body && document.activeElement?.isConnected), true,
+      'successful completion does not leave focus on a destroyed conflict control')
   } finally {
     for (const context of contexts) await context.close()
     await browser?.close()
@@ -338,6 +692,134 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
   }
 })
 
+test('Conflicts restores the historical Panoply-overlaid full-detail composition for one and several conflicts', { timeout: 180_000 }, async () => {
+  const server = await createServer({
+    configFile: resolve(root, 'vite.config.ts'),
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0, strictPort: false },
+  })
+  let browser: Browser | undefined
+  const contexts: Array<Awaited<ReturnType<Browser['newContext']>>> = []
+  try {
+    await server.listen()
+    const address = server.httpServer?.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+    const catalog = await getCatalog(baseUrl)
+    const index = createEquipmentSearchIndex(catalog.items, catalog.itemSets)
+    browser = await chromium.launch({ channel: 'msedge', headless: true })
+
+    const conflictSlotKeys = ['hat', 'cloak', 'weapon', 'amulet', 'belt', 'boots', 'shield']
+    const setFixture = Object.values(catalog.itemSets).map((itemSet) => ({
+      itemSet,
+      items: itemSet.item_ids.map((id) => catalog.items[String(id)]).filter((item): item is CatalogItem => Boolean(item)),
+    })).map(({ itemSet, items }) => {
+      const usedMembers = new Set<number>()
+      const members = conflictSlotKeys.map((slotKey) => {
+        const slot = BUILD_SLOTS.find((candidate) => candidate.key === slotKey)
+        assert.ok(slot)
+        const item = items.find((candidate) => !usedMembers.has(candidate.id)
+          && itemCompatibleSlots(candidate).length === 1
+          && slot.accepts(candidate))
+        if (item) usedMembers.add(item.id)
+        return { slotKey, item }
+      })
+      return { itemSet, members }
+    }).find(({ itemSet, members }) => index.rows.some((row) => row.item.item_set_id === itemSet.id)
+      && members.every((member) => Boolean(member.item)))
+    assert.ok(setFixture, 'the current searchable catalog has a set with distinct single-slot items for the tested conflicts')
+
+    const members = setFixture.members.map((member) => ({ slotKey: member.slotKey, item: member.item! }))
+    const usedIds = new Set(setFixture.itemSet.item_ids)
+    const occupied: Record<string, number> = {}
+    for (const { slotKey } of members) {
+      const item = firstCompatible(index, slotKey, usedIds)
+      occupied[slotKey] = item.id
+      usedIds.add(item.id)
+    }
+
+    const page = await launchPage(browser, baseUrl, stateWithSlots(occupied))
+    contexts.push(page.context())
+    await openSearch(page, members[0]!.item.name)
+    await page.locator(`.search-rich-card[data-search-item-id="${members[0]!.item.id}"] .search-rich-card__set`).click()
+    const panoplie = page.getByRole('dialog', { name: `Panoplie ${setFixture.itemSet.name}` })
+    await panoplie.waitFor({ state: 'visible' })
+    const pieceIds = await panoplie.locator('.item-set-piece-card').evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute('data-item-id') || ''))
+
+    async function chooseSetMembers(count: number): Promise<void> {
+      const desired = new Set(members.slice(0, count).map(({ item }) => String(item.id)))
+      for (const id of pieceIds) {
+        const piece = panoplie.locator(`.item-set-piece-card[data-item-id="${id}"]`)
+        const selected = await piece.getAttribute('aria-pressed') === 'true'
+        if (selected !== desired.has(id)) await piece.click()
+      }
+      assert.deepEqual(
+        await panoplie.locator('.item-set-piece-card[aria-pressed="true"]').evaluateAll((elements) =>
+          elements.map((element) => element.getAttribute('data-item-id') || '').sort()),
+        [...desired].sort(),
+        'the scenario uses exactly the requested number of occupied set destinations',
+      )
+    }
+
+    for (const count of [1, 4]) {
+      await chooseSetMembers(count)
+      await panoplie.getByRole('button', { name: 'Ajouter la sélection' }).click()
+      const conflicts = page.getByRole('dialog', { name: 'Choisir quel item garder' })
+      await conflicts.waitFor({ state: 'visible' })
+      assert.equal(await conflicts.locator('.item-set-conflict-row').count(), count)
+      assert.equal(await panoplie.isVisible(), true, 'the historical composition keeps the source Panoply visible beneath Conflicts')
+      assert.equal(await page.locator('.item-set-backdrop').evaluate((element) => getComputedStyle(element).display !== 'none'), true,
+        'the Panoply backdrop remains part of the historical composition')
+      assert.equal(await conflicts.locator('.item-set-conflict-row > header').count(), 0,
+        'the restored baseline has no added visible slot heading')
+      assert.equal(await conflicts.locator('.item-set-conflict-versus').count(), 0,
+        'the requested historical HEAD contains no visible VS column')
+      assert.equal(await conflicts.locator('.item-set-conflict-choice-label').count(), 0,
+        'the restored cards have no added choice banners')
+      assert.equal(await conflicts.locator('.item-set-conflict-summary').count(), 0,
+        'the restored cards show their full detail rather than a compact summary')
+
+      const composition = await conflicts.evaluate((element) => {
+        const dialog = element as HTMLElement
+        const card = dialog
+        const list = dialog.querySelector<HTMLElement>('.item-set-conflict-list')!
+        const firstRow = dialog.querySelector<HTMLElement>('.item-set-conflict-row')!
+        const group = firstRow.querySelector<HTMLElement>('.item-set-conflict-options')!
+        const choices = [...firstRow.querySelectorAll<HTMLElement>('.item-set-conflict-option')]
+        return {
+          title: dialog.querySelector('.item-set-conflict-title h2')?.textContent?.trim(),
+          radius: getComputedStyle(card).borderRadius,
+          width: card.getBoundingClientRect().width,
+          declaredWidth: getComputedStyle(card).getPropertyValue('--item-set-conflict-dialog-width').trim(),
+          listOverflow: getComputedStyle(list).overflowY,
+          groupRole: group.getAttribute('role'),
+          groupName: group.getAttribute('aria-label'),
+          fullEffects: choices.map((choice) => [...choice.querySelectorAll<HTMLElement>('.equipment-effects, .equipment-weapon-information, .equipment-special-effects, .equipment-conditions')]
+            .filter((section) => getComputedStyle(section).display !== 'none').length),
+          spellLists: choices.map((choice) => choice.querySelectorAll('ItemSpellModifierList, .item-spell-modifier-list').length),
+        }
+      })
+      assert.equal(composition.title, 'Choisir quel item garder')
+      assert.equal(composition.radius, '18px', 'the restored autonomous shell resolves to the historical 18px liquid radius')
+      assert.equal(composition.groupRole, 'group')
+      assert.match(composition.groupName || '', /^Choix pour /, 'the slot context is retained as a nonvisual accessible name')
+      assert.ok(Number.parseFloat(composition.declaredWidth) >= 400, 'the historical dynamic dialog-width contract is restored')
+      assert.ok(composition.width <= (await page.evaluate(() => innerWidth)) - 48 + 1)
+      assert.equal(composition.listOverflow, 'auto', 'the historical native list remains the scroll owner when needed')
+      assert.ok(composition.fullEffects.every((sections) => sections > 0), 'full item detail sections remain rendered')
+      assert.equal(await page.locator('.item-set-conflict-backdrop').evaluate((element) => getComputedStyle(element).backdropFilter), 'blur(10px)')
+
+      await page.keyboard.press('Escape')
+      await conflicts.waitFor({ state: 'hidden' })
+      await panoplie.waitFor({ state: 'visible' })
+    }
+  } finally {
+    for (const context of contexts) await context.close()
+    await browser?.close()
+    await server.close()
+  }
+})
 test('global Search is suspended as one surface during destination choice and restored without state loss', { timeout: 240_000 }, async () => {
   const server = await createServer({
     configFile: resolve(root, 'vite.config.ts'),
@@ -691,6 +1173,140 @@ test('slot Replace exposes canonical destination compatibility without changing 
     assert.equal(BUILD_SLOTS.length, 16, 'all current equipment destinations were included in the rendered audit')
   } finally {
     await context?.close()
+    await browser?.close()
+    await server.close()
+  }
+})
+
+test('Panoply piece cards use one measured intrinsic group width across responsive viewports', { timeout: 240_000 }, async () => {
+  const server = await createServer({
+    configFile: resolve(root, 'vite.config.ts'),
+    logLevel: 'silent',
+    server: { host: '127.0.0.1', port: 0, strictPort: false },
+  })
+  let browser: Browser | undefined
+  let page: Page | undefined
+  try {
+    await server.listen()
+    const address = server.httpServer?.address()
+    assert.ok(address && typeof address !== 'string')
+    const baseUrl = `http://127.0.0.1:${address.port}`
+    const catalog = await getCatalog(baseUrl)
+    const index = createEquipmentSearchIndex(catalog.items, catalog.itemSets)
+    browser = await chromium.launch({ channel: 'msedge', headless: true })
+    page = await launchPage(browser, baseUrl, createEmptyBuildState())
+
+    const setFixtures = Object.values(catalog.itemSets).map(itemSet => {
+      const items = itemSet.item_ids
+        .map(id => catalog.items[String(id)])
+        .filter((item): item is CatalogItem => Boolean(item) && itemCompatibleSlots(item).length > 0)
+      const searchableItem = index.rows.find(row => row.item.item_set_id === itemSet.id)?.item
+      return { itemSet, items, searchableItem }
+    }).filter(fixture => Boolean(fixture.searchableItem))
+    const fixtureByCount = (count: number) => setFixtures.find(fixture => fixture.items.length === count)
+    const requiredCounts = [2, 4, 7]
+    const selectedFixtures = requiredCounts.map(count => {
+      const fixture = fixtureByCount(count)
+      assert.ok(fixture, `the current catalog contains a searchable Panoply with ${count} compatible pieces`)
+      return fixture
+    })
+    const eightPieceFixture = fixtureByCount(8)
+    if (eightPieceFixture) selectedFixtures.push(eightPieceFixture)
+    const longestNamedMember = setFixtures
+      .flatMap(fixture => fixture.items.map(item => ({ fixture, item })))
+      .sort((left, right) => right.item.name.length - left.item.name.length)[0]
+    assert.ok(longestNamedMember, 'the current searchable catalog has set-member names')
+    if (!selectedFixtures.some(fixture => fixture.itemSet.id === longestNamedMember.fixture.itemSet.id)) {
+      selectedFixtures.push(longestNamedMember.fixture)
+    }
+    assert.ok(longestNamedMember.item.name.length >= 35, 'the long-name witness is a real catalog item, not synthetic text')
+
+    const viewports = [
+      { width: 1920, height: 1080, media: 48 },
+      { width: 2560, height: 1440, media: 64 },
+      { width: 3840, height: 2160, media: 96 },
+      { width: 1366, height: 768, media: 48 },
+      { width: 1280, height: 720, media: 48 },
+    ]
+    const observations: Array<{ set: string; count: number; viewport: number; columns: number; intrinsic: number; card: number; grid: number; dialog: number }> = []
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height })
+      for (const fixture of selectedFixtures) {
+        const opener = fixture.searchableItem!
+        await openSearch(page, opener.name)
+        const setAction = page.locator(`.search-rich-card[data-search-item-id="${opener.id}"] .search-rich-card__set`)
+        await setAction.waitFor({ state: 'visible' })
+        await setAction.click()
+        const dialog = page.getByRole('dialog', { name: `Panoplie ${fixture.itemSet.name}` })
+        await dialog.waitFor({ state: 'visible' })
+        await page.waitForFunction(() => document.querySelector('.item-set-dialog-card')?.classList.contains('is-measured'))
+        const metrics = await dialog.evaluate(element => {
+          const panel = element as HTMLElement
+          const grid = panel.querySelector<HTMLElement>('.item-set-piece-grid')!
+          const cards = Array.from(panel.querySelectorAll<HTMLElement>('.item-set-piece-card'))
+          const style = getComputedStyle(panel)
+          const cardWidths = cards.map(card => card.getBoundingClientRect().width)
+          return {
+            cardCount: cards.length,
+            cardWidths,
+            intrinsic: parseFloat(style.getPropertyValue('--item-set-piece-intrinsic-width')),
+            common: parseFloat(style.getPropertyValue('--item-set-piece-card-width')),
+          gridWidth: grid.getBoundingClientRect().width,
+            contentWidthVariable: style.getPropertyValue('--item-set-dialog-content-width').trim(),
+            contentWidth: panel.querySelector<HTMLElement>('.item-set-dialog-content')!.getBoundingClientRect().width,
+            sectionWidth: grid.parentElement!.getBoundingClientRect().width,
+            sectionInset: parseFloat(getComputedStyle(grid.parentElement!).paddingInlineStart)
+              + parseFloat(getComputedStyle(grid.parentElement!).paddingInlineEnd),
+            panelInset: parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd),
+          gap: parseFloat(getComputedStyle(grid).columnGap),
+            columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+            dialogWidth: panel.getBoundingClientRect().width,
+            media: getComputedStyle(cards[0]!.querySelector(':scope > img, :scope > .image-fallback')!).width,
+            ellipsis: getComputedStyle(cards[0]!.querySelector('.item-set-piece-copy__name')!).textOverflow,
+          }
+        })
+        assert.equal(metrics.cardCount, fixture.items.length, `${viewport.width}: fixture reflects all compatible piece cards`)
+        assert.ok(metrics.cardWidths.every(width => Math.abs(width - metrics.common) < 0.1), `${viewport.width}: ${fixture.itemSet.name} cards share an identical width`)
+        assert.ok(Math.abs(metrics.common - metrics.intrinsic) < 0.1, `${viewport.width}: actual viewport has room for the natural group maximum`)
+        assert.equal(metrics.media, `${viewport.media}px`, `${viewport.width}: the shared 48px media reference remains projected`)
+        assert.ok(metrics.columns <= Math.min(4, fixture.items.length))
+        assert.ok(Math.abs(metrics.gridWidth - (metrics.columns * metrics.common + (metrics.columns - 1) * metrics.gap)) < 0.1,
+          `${viewport.width}: grid width is derived from its equalized card tracks`)
+        assert.ok(metrics.dialogWidth + 0.1 >= metrics.gridWidth + metrics.sectionInset + metrics.panelInset,
+          `${viewport.width}: dialog ${metrics.dialogWidth}px must enclose grid ${metrics.gridWidth}px plus measured structural insets; ${JSON.stringify(metrics)}`)
+        assert.equal(metrics.ellipsis, 'ellipsis', 'name ellipsis remains available only if a real external constraint narrows the copy track')
+        if (viewport.width === 1920 && fixture === selectedFixtures[0]) {
+          const title = dialog.locator('.item-set-dialog-title')
+          const originalStyle = await title.getAttribute('style')
+          await title.evaluate(element => { (element as HTMLElement).style.width = '900px' })
+          const widerHeader = await dialog.evaluate(element => ({
+            dialogWidth: element.getBoundingClientRect().width,
+            cardWidths: Array.from(element.querySelectorAll<HTMLElement>('.item-set-piece-card'), card => card.getBoundingClientRect().width),
+          }))
+          assert.equal(widerHeader.dialogWidth >= 918, true, 'the test-only wide header can increase its own dialog envelope')
+          assert.ok(widerHeader.cardWidths.every(width => Math.abs(width - metrics.common) < 0.1),
+            'a wider header never changes the common content-derived piece width')
+          await title.evaluate((element, style) => { (element as HTMLElement).setAttribute('style', style || '') }, originalStyle)
+        }
+        observations.push({ set: fixture.itemSet.name, count: metrics.cardCount, viewport: viewport.width,
+          columns: metrics.columns, intrinsic: metrics.intrinsic, card: metrics.common,
+          grid: metrics.gridWidth, dialog: metrics.dialogWidth })
+        await page.getByRole('button', { name: 'Fermer la panoplie' }).click()
+        await dialog.waitFor({ state: 'hidden' })
+      }
+    }
+
+    assert.ok(selectedFixtures.some(fixture => fixture.items.length === 2))
+    assert.ok(selectedFixtures.some(fixture => fixture.items.length === 4))
+    assert.ok(selectedFixtures.some(fixture => fixture.items.length >= 7))
+    assert.ok(observations.length >= selectedFixtures.length * 5)
+    const referenceWidths = observations.filter(observation => observation.viewport === 1920).map(observation => observation.card)
+    assert.ok(referenceWidths.some(width => width < 260) && referenceWidths.some(width => width > 320),
+      'real card widths span outside the historical 260–320 range and remain group-content driven')
+    assert.deepEqual((page as Page & { __replaceErrors?: string[] }).__replaceErrors, [])
+  } finally {
+    await page?.context().close()
     await browser?.close()
     await server.close()
   }
