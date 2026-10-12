@@ -138,13 +138,15 @@ test('ordinary stats, title724, conditions and ItemSpecialEffect are not reclass
   assert.deepEqual(item, before)
 })
 
-test('Search and four equipped/conflict detail consumers share the experimental row without reclassifying S1 or special effects', () => {
+test('Search and equipped/unified-conflict detail consumers share the experimental row without reclassifying S1 or special effects', () => {
   const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
   const card = readFileSync(new URL('../src/components/SearchRichItemCard.vue', import.meta.url), 'utf8')
   const list = readFileSync(new URL('../src/components/ItemSpellModifierList.vue', import.meta.url), 'utf8')
   assert.match(app, /spellModifiers: itemSpellModifiers\(item\)/)
-  assert.equal((app.match(/<ItemSpellModifierList\b/g) || []).length, 4,
-    'the four existing equipped/conflict detail consumers retain their full spell modifier rows')
+  assert.equal((app.match(/<ItemSpellModifierList\b/g) || []).length, 2,
+    'the two rich consumers remain; compact Conflicts retains complete semantic text')
+  assert.match(app, /itemSpellModifiers\(item\)\.map\(modifier => modifier.text\)/)
+  assert.match(app, /v-for="displayed in itemSetConflictOptionItems\(conflict, option\)"/)
   assert.match(app, /<ItemSpellModifierList :modifiers="itemSpellModifiers\(slotHoverPreview\.item\)"\s*\/>/)
   const section = card.match(/<section v-if="choice.spellModifiers\?\.length"[\s\S]*?<\/section>/)![0]
   assert.match(section, /aria-label="Modificateurs de sorts"/)

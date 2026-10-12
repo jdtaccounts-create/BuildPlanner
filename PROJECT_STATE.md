@@ -1,9 +1,98 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 7 octobre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 12 octobre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Conflicts — remplacement rapide et sélection collective d'anneaux,
+  9 octobre 2026.** Le plan unifié C1 et sa fondation générale à N options
+  demeurent ; aucun chooser Replace individuel n'est ouvert pour un set.
+  Le choix ordinaire reste une paire garder/équiper, avec entrant présélectionné
+  et titre centré. Ajustement ciblé du 9 octobre : entrant à gauche, équipé
+  actuel à droite dans le DOM, sans échange d'identités/réservations C1 ;
+  la section « Anneaux » conserve son titre Heading centré et son gap canonique,
+  mais son instruction de cardinalité est désormais uniquement accessible.
+  Deux groupes maximum par ligne, une colonne si nécessaire,
+  largeur intrinsèque commune à toutes les cartes, groupes Frost passifs et
+  scroll vertical partagé inchangés. Bouftou entièrement équipé : sept groupes
+  ordinaires (2+2+2+1 aux grandes références) et une section Anneaux au-dessus,
+  à trois candidats, initialement sans sélection. Les anneaux ne sont pas
+  dupliqués dans la grille ordinaire. Deux entrants admis sont présélectionnés
+  dans l'ordre C1 ; tous les candidats sont retenus automatiquement lorsqu'ils
+  tiennent dans les slots, sans dialogue inutile si aucun autre conflit.
+  Le nombre requis est `min(2, candidats distincts)` ; la limite métier n'est
+  pas un plafond de quatre candidats. Toggle/FIFO modifient uniquement le plan
+  temporaire ; leur chronologie ne choisit pas les slots. L'ancien retenu garde
+  son slot/FM, l'entrant prend le slot restant et une affectation provisoire
+  libre est révocable. Admission/surnuméraires et réservations C1 sont préservés.
+  Essai géométrique du 11 octobre : les anneaux sont ordonnés visuellement
+  entrants à gauche puis équipés à droite, indépendamment de la sélection, en
+  conservant l'ordre C1 interne à chaque catégorie. À quatre candidats, la
+  section forme deux paires sur une ligne quand la capacité mesurée permet deux
+  groupes ordinaires ; son espace central est dérivé des largeurs réelles et sa
+  largeur extérieure s'aligne sur leur rangée. Sinon, elle revient en 2+2.
+  Le dernier groupe ordinaire solitaire est centré sans étirement. Les témoins
+  Ventouse, Ephedrya et Aurore Pourpre passent en sombre/clair aux cinq
+  viewports (1920/2560/3840/1366/1280), sans débordement horizontal ni variation
+  de largeur des cartes. Le 12 octobre, l'humain a accepté la QA fonctionnelle
+  Conflicts, la sélection des anneaux et la QA visuelle générale de la
+  composition actuelle, y compris cette disposition ; aucune comparaison
+  pixel-perfect n'est revendiquée. Conflicts demeure non couvert/non certifié et
+  le contrat partagé des cartes reste EXPERIMENTAL : cette acceptation humaine
+  ne les promeut pas.
+  Vérifications du 11 octobre : ciblés Conflicts/C1/C2 23/23 ; la suite
+  canonique est passée 450/450 (une première exécution 449/450 n'a pas reproduit
+  son échec au second run ; sa cause reste non établie). Build/typecheck,
+  validate/strict, frontières, gouvernance et diff-check PASS.
+  Les cartes consomment le précédent Bonus Pano : profil partagé,
+  asserted/tinted, coque opaque, grayscale partagé sur l'image seule et
+  transition160 ms ; les non-retenues restent interactives et focusables.
+  L'audit couleur rendu sur Bouftou, Ventouse, Ephedrya et Aurore Pourpre,
+  sombre/clair, retrouve les recettes Bonus Pano : même fond teinté dans les
+  deux états, liseré accentué asserted/neutre tinted et liseré Focus blanc/noir.
+  Les dominantes de set expliquent les variations ; aucune couleur n'est corrigée.
+  La confirmation explicite dense32 / glyphe20 / interne10 est dans le header,
+  à gauche du X avec gap8 et tooltip contextuelle. Un même prédicat pur gouverne
+  disabled et garde finale ; aucune sélection n'auto-applique. Seule cette
+  action publie une transaction atomique. C2 conserve Tab/Enter/Space,
+  reveal/focus, anti-click-through, Escape/X et restauration de Panoplie.
+  Les anciennes règles huit paires, quatre groupes par ligne, anneaux limités
+  à leur destination provisoire et auto-apply sont supersédées pour ce parcours.
+  Statuts humains au 12 octobre 2026 : `HUMAN_FAST_REPLACEMENT_QA = ACCEPTED`,
+  `HUMAN_RING_SELECTION_QA = ACCEPTED`,
+  `HUMAN_RING_LAYOUT_QA = ACCEPTED` et
+  `HUMAN_CONFLICTS_FINAL_VISUAL_QA = ACCEPTED`. Ces acceptations portent sur le
+  parcours et la composition actuelle ; elles ne sont ni une conformité globale
+  ni une promotion COVERED/STABLE. Conflicts reste non couvert/non certifié ;
+  son contrat partagé de cartes reste EXPERIMENTAL.
+  Passe ciblée de présentation/audit : tests ciblés38/38 ; build/typecheck et
+  validate/strict/frontières/gouvernance PASS. Suite canonique de cette passe446/449 :
+  deux timeouts `page.goto`30s (Search et résolution unifiée) et une attente
+  d'icône de sort30s (Replace visuel). Cause non démontrée, sans augmentation
+  de délai/retry/exclusion ; suite non déclarée verte. Les résultats128/128 et
+  447/449 de la passe précédente restent historiques. Détails : statut frontend.
+  Stabilisation technique du harness : `npm test` borne désormais le runner
+  natif à quatre fichiers parallèles, après comparaison des budgets4/6 ;
+  fixtures, assertions, timeouts, retries et navigation `load` inchangés.
+  Ciblés11/11 ; expériences4 et6 à449/449, mais premier run canonique final
+  448/449 : module Quasar/UI rejeté par Edge (`net::ERR_NO_BUFFER_SPACE`),
+  puis attente du champ Search dans Replace visuel. Aucun `page.goto` expiré.
+  Replace visuel repasse1/1 isolément, sans changement. Répétabilité alors non
+  démontrée ; second run non lancé dans cette première passe après cet échec.
+  Diagnostic réseau complémentaire : isolé1/1, groupe voisin10/10, puis deux
+  nouveaux runs canoniques indépendants449/449 et449/449 à quatre workers.
+  Aucun rejet réseau ni timeout de sort reproduit ; aucun épuisement de ports/
+  sockets, processus survivant ou défaut de lifecycle Vite démontré.
+  `NETWORK_FAILURE_DIAGNOSIS = PARTIAL` : cause historique de
+  `ERR_NO_BUFFER_SPACE` et du timeout de sort toujours UNKNOWN, sans correctif
+  spéculatif. La répétabilité observée ne prouve pas leur résolution définitive.
+  Build/typecheck et validate/strict/frontières/gouvernance PASS. Aucun changement
+  produit ni nouvel ajustement du harness ; détails dans README,
+  « Budget de la suite canonique ».
+  NEXT : audit de conformité pré-commit en lecture seule du delta Conflicts
+  courant ; aucune écriture Git sans autorisation humaine fraîche après le gate.
+  Search reste COMPOSITION COVERED, Panoplie ACCEPTED et Replace EXPERIMENTAL / DEFERRED.
 
 - **Carte compacte Panoplie — QA humaine acceptée, 7 octobre 2026.**
   `HUMAN_PANOPLIE_QA = ACCEPTED` ; `PANOPLIE_CONFORMANCE =
@@ -47,7 +136,10 @@
   RESTORED_TO_HISTORICAL_PENDING_PRODUCT_REVIEW`. Conflicts n'est ni couvert ni
   certifié. Search reste COMPOSITION COVERED ; Replace reste EXPERIMENTAL /
   DEFERRED. Prochaine étape : montrer le rendu historique restauré pour revue
-  produit, sans préjuger d'une nouvelle décision visuelle.
+  produit, sans préjuger d'une nouvelle décision visuelle. Le moteur et le
+  template fonctionnel à N options sont désormais ceux du jalon unifié ci-dessus,
+  avec deux choix visibles provisoires par conflit ;
+  cette baseline historique n'est pas une certification de son nouveau rendu.
 
 - **Replace — suspension Search globale finalisée, 4 octobre 2026.**
   `HUMAN_SEARCH_SUSPENSION_QA = ACCEPTED` : l'ouverture multi-destination de
@@ -334,14 +426,12 @@ supersède uniquement pour la frontière Search actuelle, sans effacer les preuv
 
 ### NEXT — ordre acté
 
-1. **Conflicts C1 = PASS ; C2_TECHNICAL_NONVISUAL = PASS ;
-   HUMAN_C2_QA = NOT_VALIDATED ; C3/C3R = REJECTED.** Les choix restent
-   transactionnels : Escape/X abandonnent le plan et restaurent Panoplie sans
-   mutation du Build. Le rendu visuel du HEAD
-   `3dc3ca556b48f3fa00ed919deeb3016b156819f7` est restauré en attente d'une
-   revue produit ; son rayon est 18 px et aucune colonne VS n'y est visible.
-   Prochaine action : inspecter cette baseline restaurée, puis recueillir toute
-   nouvelle décision visuelle explicitement avant une autre implémentation.
+1. **Conflicts : QA humaine du remplacement rapide et des anneaux collectifs.**
+   Les règles courantes de la reprise immédiate supersèdent le rendu restauré
+   du 5 octobre et la correction provisoire du 8 octobre. Vérifier dans Tauri
+   le témoin Bouftou équipé, les ajustements sans mutation, la confirmation
+   header, Escape/X et le responsive. Aucun COVERED/CERTIFIED avant cette QA
+   et le gate du delta exact ; aucune autorisation Git dans cette passe.
 2. Puis poursuivre les phases Conflicts prévues, tooltips riches / surfaces
    complémentaires et Library, sans étendre Search par analogie.
 

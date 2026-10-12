@@ -526,8 +526,10 @@ test('missing class/sex remains null, never satisfied or failed in row/preview c
   assert.equal(h.api.conditionPreviewClass(true), 'conditions-preview-satisfied')
   assert.equal(h.api.conditionPreviewClass(false), 'conditions-preview-failed')
   assert.equal(h.api.conditionPreviewClass(null), null)
-  assert.equal((app.match(/satisfied: condition.satisfied === true, failed: condition.satisfied === false/g) || []).length, 3,
-    'the superseded Replace destination detail no longer duplicates a Search-card condition consumer')
+  assert.equal((app.match(/satisfied: condition.satisfied === true, failed: condition.satisfied === false/g) || [] ).length, 1,
+    'rich condition rows remain; compact Conflicts retains them in accessible descriptions')
+  assert.match(app, /itemPreviewConditionRows\(item\)\.map\(condition =>/,
+    'each item represented by a unified option retains its three-valued condition rows')
   assert.doesNotMatch(app, /failed: !condition.satisfied|itemConditionIssues\(item, context\).length \? 'conditions-preview-failed' : 'conditions-preview-satisfied'/)
 })
 

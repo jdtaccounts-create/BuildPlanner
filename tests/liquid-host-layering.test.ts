@@ -64,7 +64,8 @@ test('nested choices select the contextual renderer plane instead of moving ever
   assert.match(rule('.app-shell'), /--bp-liquid-base-content:\s*calc\(var\(--bp-liquid-base-plane\) \+ 1\);/)
   assert.match(rule('.app-shell'), /--bp-liquid-contextual-content:\s*calc\(var\(--bp-liquid-contextual-plane\) \+ 1\);/)
   for (const name of ['equipment-replacement', 'item-set-conflict']) {
-    const node = elements.find(({ node }) => hasClass(node, `${name}-card`))!.node
+    const panelClass = name === 'item-set-conflict' ? 'conflicts-panel' : `${name}-card`
+    const node = elements.find(({ node }) => hasClass(node, panelClass))!.node
     assert.ok(node.props.some(p => p.type === NodeTypes.ATTRIBUTE && p.name === 'data-dc-overlay-plane' && p.value?.content === 'contextual'))
     assert.match(rule(`.${name}-dialog`), /z-index:\s*var\(--bp-liquid-contextual-content\);/)
     assert.match(rule(`.${name}-backdrop`), /z-index:\s*calc\(var\(--bp-liquid-contextual-plane\) - 1\);/)

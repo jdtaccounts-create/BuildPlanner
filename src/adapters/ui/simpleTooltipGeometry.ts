@@ -2,7 +2,7 @@ import { createDcTooltipGeometry } from '@dofus-companion/ui'
 
 /** Host scope, not a material certification or a migration of every title.
  * Match the actual trigger only: never inherit eligibility from a whole panel.
- * 31 template source sites; repeated instances and simple/rich branches vary.
+ * Template source sites are bounded below; repeated instances and branches vary.
  */
 export const SIMPLE_TOOLTIP_GEOMETRY_SOURCES = [
   '.overview-stats-card .overview-stat-row',
@@ -14,6 +14,8 @@ export const SIMPLE_TOOLTIP_GEOMETRY_SOURCES = [
   '.active-build-tags-panel .dc-active-build-tag-control',
   '.character-controls .build-condition-alert',
   '.condition-issues-dialog .condition-issues-dialog-close',
+  '.conflicts-panel .conflicts-close',
+  '.conflicts-panel .conflicts-confirm',
   '.class-picker .class-choice',
   '.build-header-actions .dc-quasar-action-adapter',
   '.build-library-head-actions .dc-quasar-action-adapter',

@@ -186,7 +186,7 @@ test('Search -> Replace confines keyboard and pointer to one layer, preserves st
   }
 })
 
-test('Panoplie transfer and Replace -> Conflicts handoff share ownership, isolate chrome and restore logical focus', { timeout: 150_000 }, async () => {
+test('Panoplie transfer and direct unified Conflicts share ownership, isolate chrome and restore logical focus', { timeout: 150_000 }, async () => {
   const fixture = Object.values(catalog.itemSets).map(set => ({ set, members: set.item_ids.map(id => catalog.items[String(id)]).filter(Boolean) }))
     .find(({ set, members }) => items.some(item => item.item_set_id === set.id)
       && members.some(item => BUILD_SLOTS.find(slot => slot.key === 'ring1')!.accepts(item))
@@ -218,8 +218,7 @@ test('Panoplie transfer and Replace -> Conflicts handoff share ownership, isolat
       await openSet()
       await set.getByRole('button', { name: 'Ajouter la sélection' }).click()
       const replace = page.getByRole('dialog', { name: 'Quel item remplacer ?' })
-      await replace.waitFor({ state: 'visible' })
-      await replace.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
+      assert.equal(await replace.count(), 0, 'set addition does not register individual Replace')
       const conflicts = page.getByRole('dialog', { name: 'Choisir quel item garder' })
       await conflicts.waitFor({ state: 'visible' }).catch(async (error: unknown) => {
         const diagnostic = await page.evaluate(() => ({
@@ -232,7 +231,7 @@ test('Panoplie transfer and Replace -> Conflicts handoff share ownership, isolat
           status: document.querySelector('.q-notification')?.textContent?.trim() || null,
           bodyTail: document.body.innerText.slice(-500),
         }))
-        throw new Error(`Replace -> Conflicts handoff did not reach Conflicts: ${JSON.stringify(diagnostic)}; ${String(error)}`)
+        throw new Error(`direct unified Conflicts did not reach Conflicts: ${JSON.stringify(diagnostic)}; ${String(error)}`)
       })
       assert.equal(await replace.count(), 0, 'Replace unregisters during handoff')
       await focusedInside(page, conflicts)
@@ -247,9 +246,7 @@ test('Panoplie transfer and Replace -> Conflicts handoff share ownership, isolat
       await assertValidFocus(page)
       if (!await conflicts.isVisible()) {
         await set.getByRole('button', { name: 'Ajouter la sélection' }).click()
-        const resumedReplace = page.getByRole('dialog', { name: 'Quel item remplacer ?' })
-        await resumedReplace.waitFor({ state: 'visible' })
-        await resumedReplace.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
+        assert.equal(await replace.count(), 0, 'reopened set resolution remains unified')
       }
       await conflicts.waitFor({ state: 'visible' })
       await themeButton.evaluate(element => (element as HTMLElement).click())

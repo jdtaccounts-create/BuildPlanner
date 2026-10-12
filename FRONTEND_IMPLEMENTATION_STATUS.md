@@ -57,15 +57,290 @@ les tableaux de statut actuel portent la frontière certifiée.
 ### Conflicts C1 — transaction métier et annulation, 4 octobre 2026
 
 Les arbitrages d'un ajout de panoplie sont préparés dans un plan temporaire,
-puis appliqués ensemble uniquement quand toutes les lignes occupées sont
-décidées. Escape, X ou annulation abandonnent le plan complet, restaurent
+puis appliqués ensemble uniquement à la confirmation explicite d'un plan
+complet et applicable. Escape, X ou annulation abandonnent le plan complet, restaurent
 Panoplie avec sa sélection et son focus, et ne modifient ni slots ni FM. « Garder »
 préserve l'objet et sa FM ; un remplacement confirmé applique l'objet entrant et
-nettoie uniquement la FM de ce slot. Le choix multi-slot pris dans Replace est
-stagé/réservé puis reprend Conflicts, où les collisions restantes sont arbitrées
-avant toute mutation. Les règles existantes d'objets déjà équipés/ignorés sont
+nettoie uniquement la FM de ce slot. Le détour historique multi-slot vers
+Replace est supersédé par la résolution unifiée décrite ci-dessous. Les règles existantes d'objets déjà équipés/ignorés sont
 préservées. Tests domaine et navigateur couvrent l'annulation partielle, le
-résultat mixte et le handoff Replace → Conflicts. **C1 techniquement validé.**
+résultat mixte et la résolution unifiée. **C1 techniquement validé.**
+
+### Conflicts — remplacement rapide et anneaux collectifs, 9 octobre 2026
+
+Le plan unifié conserve C1 (admission, réservations et surnuméraires) et sa
+fondation générale à N options ; Replace individuel reste inchangé. Le parcours
+Panoplie prépare désormais les entrants ordinaires comme choix retenus, sans
+mutation Build/FM. Chaque paire demeure dans son groupe Frost passif, avec
+titre Heading centré ; deux groupes maximum par ligne, puis une colonne selon
+la place réelle. Toutes les cartes ordinaires et anneaux partagent le maximum
+intrinsèque DOM, sans compression ni largeur fixe. Enveloppe18, groupes/cartes10,
+média48 projeté, typographie et scroll edge-fade partagés sont conservés.
+
+Ajustement ciblé du 9 octobre : chaque paire ordinaire présente l'entrant à
+gauche, l'équipé actuel à droite, dans l'ordre DOM/Tab et indépendamment de
+la sélection. Les options gardent leurs IDs, objets, handlers et réservations ;
+le plan général n'est pas réordonné. Essai du 11 octobre : les anneaux suivent
+la même convention visuelle, entrants à gauche puis équipés à droite, en
+préservant l'ordre C1 au sein de chaque catégorie ; la sélection/FIFO ne change
+pas cet ordre DOM. La section « Anneaux » conserve Heading14/900/20 centré et
+le gap canonique vers les cartes ; l'instruction de sélection reste présente
+via `aria-describedby`, masquée par la classe screen-reader-only existante.
+
+À quatre candidats, l'essai place deux paires sur une ligne si la mesure permet
+deux groupes ordinaires côte à côte. L'espace central est calculé depuis les
+largeurs mesurées (cartes, paire, padding/bordure de section, groupe et gap),
+sans largeur de carte altérée ; la largeur extérieure rejoint celle de la
+rangée ordinaire de référence. Si cette rangée ne tient pas, les anneaux
+reviennent en 2+2. Un dernier groupe ordinaire impair est centré sans étirement.
+Le test navigateur des témoins Ventouse, Ephedrya et Aurore Pourpre vérifie
+sombre/clair à 1920/2560/3840/1366/1280, sans overflow horizontal, ainsi que
+l'alignement exact, le centrage d'un groupe solitaire sur le témoin à un conflit
+ordinaire et celui de la dernière décision du Bouftou à sept groupes sur sa
+ligne. Le Bouftou conserve sa composition responsive existante. Au point d'arrêt
+des vérifications du 11 octobre, l'acceptation humaine de cet essai restait en
+attente ; elle a depuis été acquise le 12 octobre (actualisation ci-dessous).
+
+**Trace géométrique du gutter central à quatre anneaux.** La source est
+`measureConflictLayout()` dans `src/App.vue` : elle lit les largeurs réelles des
+cartes/groupes et les styles calculés, mesure l'inset du Frost (padding gauche +
+droite et bordures gauche + droite), puis calcule
+`center = row(2 groupes) - inset Frost - 4 × largeur carte - 2 × gap de paire`.
+Le résultat est publié uniquement dans `--conflicts-ring-center-gap`, consommé
+par la piste centrale de `.conflicts-ring-options--four` dans `src/style.css` ;
+ce n'est ni un token ni un gap générique. À 1920, la carte témoin mesure 361 px ;
+le gap entre les deux cartes d'une paire et le gap ordinaire entre groupes sont
+chacun `--dc-space-content = 8 px`. Le groupe ordinaire vaut
+`2 × 361 + 8 + 2 × 8 + 2 × 1 = 748 px` (cartes + gap + deux paddings Frost +
+deux bordures), donc la rangée de deux groupes vaut `2 × 748 + 8 = 1504 px`.
+La section Frost des anneaux réserve `2 × 8 px` de padding
+`--dc-space-panel` et `2 × 1 px` de bordure partagée : son chrome horizontal
+total vaut 18 px — une somme d'insets, pas un rayon. Son inset effectif par
+côté vaut ainsi **9 px = 8 px de
+padding structurel + 1 px de bord physique**. L'espace intérieur des quatre
+cartes vaut `4 × 361 + 2 × 8 + 26 = 1486 px`, et l'enveloppe extérieure
+retrouve 1504 px. Le gutter central mesuré est donc **26 px** ; comparé au gap
+ordinaire de 8 px, sa différence de **18 px = 2 × 9 px** correspond exactement
+aux deux insets Frost, un de chaque côté. Les deux gaps de paire restent chacun
+8 px. Il faut distinguer le gap interne à une paire, le gap entre groupes, les
+9 px d'inset visuel par bord et la piste centrale dérivée : aucune de ces
+sommes ne crée un nouveau rôle d'espacement partagé.
+
+Le témoin navigateur mesure un gutter de 26/35/50 px aux largeurs
+1920/2560/3840, identique à la valeur dérivée, largeur extérieure alignée
+(delta 0) et sans overflow en sombre/clair. La projection est quantifiée depuis
+1920 (`round(8 × largeur / 1920)` pour les métriques UI) ; sous 1920 le modèle
+existant borne la géométrie à la référence, donc le gutter reste 26 px. Cette
+règle reste strictement locale au centrage de quatre anneaux face à deux groupes
+ordinaires ; elle ne redéfinit ni `--dc-space-content`, ni `--dc-space-panel`,
+ni la géométrie d'autres compositions.
+
+**Actualisation humaine — 12 octobre 2026 :** QA fonctionnelle Conflicts,
+sélection des anneaux et QA visuelle générale de la composition actuelle
+ACCEPTÉES par l'humain. Cette acceptation inclut le gutter central dérivé ; elle
+ne revendique ni comparaison pixel-perfect ni promotion de la composition en
+`COVERED`, et ne transforme pas le contrat partagé de carte en fondation
+`STABLE`. `HUMAN_FAST_REPLACEMENT_QA = ACCEPTED`,
+`HUMAN_RING_SELECTION_QA = ACCEPTED`, `HUMAN_RING_LAYOUT_QA = ACCEPTED` et
+`HUMAN_CONFLICTS_FINAL_VISUAL_QA = ACCEPTED`. Conflicts demeure non couvert / non
+certifié ; le contrat partagé des cartes reste EXPERIMENTAL.
+
+Les anneaux admis sont traités collectivement, sans duplication dans la grille.
+Avec plus de deux candidats distincts, une section dédiée apparaît au-dessus :
+deux anciens + un entrant donnent trois candidats sans présélection ; deux
+entrants sont présélectionnés dans l'ordre C1. La sélection requiert exactement
+`min(2, candidats distincts)`. Toggle retire le candidat retenu ; un troisième
+choix remplace le plus ancien (FIFO), sans utiliser cette chronologie pour
+affecter les slots. L'ancien retenu conserve slot/FM ; l'entrant prend le slot
+restant. Le cas un ancien + deux entrants peut révoquer l'affectation provisoire
+au slot libre et garder l'ancien avec le second entrant. Les cas sans arbitrage
+gardent l'ajout direct si aucun autre conflit ; sinon ils participent au même
+plan atomique, sans section superflue. Déduplication et surnuméraires C1 sont
+conservés ; quatre candidats n'est pas une limite métier codée.
+
+Vérifications du 11 octobre : tests ciblés Conflicts/C1/C2 23/23 ; suite
+canonique 450/450 (un premier run à 449/450 n'a pas reproduit l'échec au second,
+cause non établie). Build/typecheck, validate/strict, frontières, gouvernance et
+diff-check PASS. `HUMAN_RING_LAYOUT_QA = PENDING` : ce résultat automatisé ne
+vaut pas acceptation humaine et Conflicts n'est pas promu COVERED.
+
+Les états reprennent précisément Bonus Pano : `SET_BONUS_ACCENT_PROFILE`,
+asserted pour retenu / tinted pour non retenu, liseré neutre et aucune émission
+du non-retenu, coque d'opacité1, image seule grayscale via le token partagé0.8
+et transition160 ms. Aucun texte/focus grisé, aucune option non retenue disabled.
+La palette du set se propage depuis son identité au dialogue.
+
+Audit couleur sans correction : témoins réels Bouftou, Ventouse, Maléfices
+d'Ephedrya et Reliques de l'Aurore Pourpre, sombre/clair, repos/hover/focus et
+sélection modifiée. Les fonds asserted/tinted sont identiques et opaques,
+comme Bonus Pano ; le liseré tinted est le neutre40/235, le liseré asserted
+consomme l'accent de set et Focus remplace ce même liseré par blanc/noir.
+Les dominantes mesurées sont respectivement RGB84/122/144,209/123/94,
+131/158/65 et247/117/50. Même recette anneaux/ordinaires à état égal,
+hover stable, aucune désactivation implicite ni override local de couleur.
+Le liseré asserted clair possède l'alpha partagé0.7624 ; la coque/fond restent
+opaques. Une différenciation supplémentaire des fonds retenu/non retenu serait
+une décision produit distincte, pas un correctif automatique. Aucune recette
+CSS, pigment, matériau ou package commun n'est modifié dans cette passe.
+
+`DcQuasarActionAdapter density="dense"`, check20 / coque32 / rayon10, confirme
+à gauche du X avec gap de contenu8 et aide passive contextuelle10 « Confirmer
+la sélection ». Le même prédicat pur d'applicabilité gouverne disabled natif
+et garde finale, y compris source périmée et réservations ; seule cette action
+publie le Build une fois. L'auto-apply et la progression imposée après choix
+sont supprimés ; recliquer un choix ordinaire retenu ne le vide pas. C2 conserve
+Tab/Shift+Tab, activation native Enter/Space de l'action focusée, reveal partagé,
+ownership/anti-click-through, Escape/X et restauration du focus Panoplie.
+Le focus initial cible une option modifiable, jamais la confirmation.
+
+Le témoin Bouftou équipé comporte sept groupes ordinaires et trois candidats
+anneaux, confirmation initialement disabled. Sombre/clair aux références :
+1920/2560/3840 = deux groupes par ligne, quatre lignes ; 1366/1280 = une colonne,
+sept lignes et scroll vertical. Largeurs communes361/489/720/361/361,
+groupes748×112 /1013×150 /1490×220, zéro overflow horizontal. La vérification
+couvre aussi quatre candidats, les noms longs, un conflit ordinaire et un
+arbitrage anneaux seul. Ciblés domaine/C1/C2/Conflicts/Replace/Search/Panoplie :
+125/125 ; fichier Search mécanique relancé isolément : 3/3, soit128/128.
+Build/typecheck, validate/strict (0 erreur), frontières, gouvernance et
+diff-check PASS. La suite canonique compte désormais449 tests :438 précédents
++10 tests métier anneaux +1 test navigateur cas E/C/D/F, sans suppression.
+Premier run :447 passes,1 échec d'inventaire tooltip25→26 corrigé,1 dépassement
+du budget90s dans Search mécanique ; son fichier passe ensuite3/3 sans changement.
+Second run canonique :447/449, deux `page.goto` attendant `load` expirent à30s
+avant les assertions UI (`replace-browser`, `launchPage` ;
+`replace-visual-conformance`, `openPage`). Ces mêmes fichiers passent dans le
+groupe ciblé125/125. Aucune hausse de timeout, retry, exclusion ou migration
+produit/harness n'est employée ; la cause des timeouts reste non démontrée.
+La suite complète n'est donc pas déclarée verte et cette limite technique
+s'ajoute à la QA humaine en attente.
+
+Validation de la passe ciblée suivante (titre Anneaux/ordre des paires/audit
+couleur) : groupes ciblés17/17 +17/17, puis fichiers Search/Replace visuel4/4,
+soit38/38. Build/typecheck, validate/strict
+(0 erreur, dette662/styles dynamiques31 inchangés), frontières, gouvernance et
+diff-check PASS. Une seule suite canonique exécutée pour cette passe :446/449,
+sans test ajouté/retiré/ignoré. Timeouts30s : `page.goto(load)` dans Search
+mécanique et résolution unifiée ; attente d'icône de sort dans le détail équipé
+du test Replace visuel. La résolution unifiée est verte en ciblé ; les fichiers
+Search/Replace visuel passent4/4 séparément. Cause non démontrée, aucun
+timeout/retry/harness ni code produit n'est modifié pour masquer ces échecs.
+
+Stabilisation du harness canonique, 9 octobre 2026 : runner natif `node:test`
+via tsx, plafond explicite de quatre fichiers parallèles dans `npm test`.
+Les budgets4/6 passent chacun449/449 en expérimentation ; quatre est retenu
+pour sa moindre contention et sa marge de navigation (mesures dans README).
+Les fixtures Vite, tests/assertions, timeouts/retries et attente `load` ne
+changent pas. Ciblés11/11 ; premier run canonique final448/449, sans timeout
+`page.goto` : Edge rejette un module requis par Quasar/UI avec
+`net::ERR_NO_BUFFER_SPACE`, puis le champ Search attendu par Replace visuel
+n'apparaît pas. `load` est terminé, ce qui ne prouve pas la disponibilité de
+l'application après un échec de module. Cause interne du rejet réseau non
+établie ; le fichier Replace visuel repasse1/1 isolément, sans changement.
+Second run de répétabilité non lancé dans cette première passe après cet échec.
+**CANONICAL_HARNESS_STABILIZATION = PARTIAL.** Le timeout historique de
+Pression/Casque Keutumedi reste UNKNOWN, sans nouvelle reproduction ni
+affaiblissement de son assertion. Build/typecheck, validate/strict (0 erreur),
+frontières, gouvernance et diff-check PASS ; aucune correction produit ni
+validation humaine Conflicts supplémentaire n'est revendiquée.
+
+Diagnostic réseau complémentaire du 9 octobre : isolé Replace visuel1/1,
+groupe voisin Search/Replace/résolution unifiée10/10. Deux nouveaux runs
+canoniques indépendants, mêmes449 tests à quatre workers : **449/449** et
+**449/449**, sans exclusion ni retry. Le module précompilé requis par Quasar/UI
+répond HTTP200 dans les témoins CDP ; aucun rejet réseau ou timeout de sort
+n'est reproduit. Relevés Windows/navigateurs/serveurs avant, pendant et après :
+aucun épuisement de ports/sockets, processus de test survivant ou défaut Vite
+démontré ; nettoyage des ressources suivies complet. Aucun correctif de harness
+n'est donc ajouté. **NETWORK_FAILURE_DIAGNOSIS = PARTIAL** : la cause historique
+de `ERR_NO_BUFFER_SPACE` et celle du timeout Pression restent UNKNOWN.
+Les deux runs verts ne sont pas une explication définitive de l'intermittence.
+Mesures et limites dans README, « Budget de la suite canonique ».
+Aucun changement produit ni nouvelle QA humaine n'est revendiqué.
+
+Les règles historiques huit paires/16 options, jusqu'à quatre groupes par ligne,
+anneaux attachés à une destination provisoire non révocable et auto-apply sont
+supersédées dans le parcours courant. L'acceptation humaine du 12 octobre porte
+sur le comportement fonctionnel et la présentation actuelle, pas sur une
+certification de conformité de la composition.
+**HUMAN_FAST_REPLACEMENT_QA = ACCEPTED ; HUMAN_RING_SELECTION_QA = ACCEPTED ;
+HUMAN_CONFLICTS_FINAL_VISUAL_QA = ACCEPTED.**
+Conflicts reste non couvert/non certifié ; Search COMPOSITION COVERED,
+Panoplie ACCEPTED et Replace EXPERIMENTAL / DEFERRED inchangés.
+
+### Historique supersédé — correction provisoire du 8 octobre 2026
+
+L'ajout Panoplie construit désormais un plan complet avant affichage : assignments
+automatiques et décisions identifiées. La fondation générale conserve
+`SIMPLE_CONFLICT` (2 options) et `MULTI_DESTINATION_CONFLICT` (N options).
+Le parcours alors testé sélectionnait explicitement la politique provisoire
+`deterministic-slot` : chaque conflit visible a deux résultats garder/équiper,
+une seule destination réservée, une carte équipée et une carte entrante.
+Anneau 1 est ciblé par défaut si les deux slots sont occupés ; les autres entrants
+suivent les réservations C1 distinctes, sans déplacement après « Garder » ni
+modification des pièces surnuméraires. Le renderer à N options n'est pas supprimé.
+Chaque décision/option possède son ID ; la disponibilité est dérivée des
+réservations du plan entier. Aucun chooser Replace individuel n'est ouvert pour
+un set. Le chooser individuel reste inchangé. C1 conserve l'admission déterministe,
+les pièces surnuméraires `skipped`, l'atomicité et la FM des slots conservés.
+C2 utilise les IDs et N options disponibles : première option de la première
+décision incomplète, progression clavier, noms de groupe/résultat, descriptions
+complètes et pile active partagée. Escape/X/backdrop abandonnent tout le plan.
+Bouftou occupé : 8 groupes / 16 options ; Ventouse/Ephedrya protègent les
+réservations distinctes. Les tests conservent aussi le plan général à 3 options.
+**HUMAN_FUNCTIONAL_QA = ACCEPTED ; HUMAN_CONFLICTS_VISUAL_QA = PENDING.**
+Refonte visuelle du 8 octobre : primitive `DcOverlayDialog`, rayon enveloppe18,
+inset Liquid edge1 + structure8 (9 à la référence), header Heading32 / action
+dense32 / glyphe20 et tooltips partagés. Deux choix compacts `DcColoredFrost`
+internes10 reprennent média48 projeté, Heading14/900/20, Body12/500/18,
+padding/gap8 et micro-gap4 ; détails complets conservés par `aria-describedby`.
+Chaque paire appartient maintenant à un groupe passif `DcFrostPanel as="article"
+surface=false`, sans nouvel arrêt Tab ni registration lumineuse. Il consomme
+le rayon interne10, le padding `--dc-space-panel` et la bordure/base Frost
+partagées (`--dc-gray-040-235` / `--dc-gray-024-243`), sans variante stacked ni
+neutralisation/recette matérielle locale. Le titre simple d'emplacement reprend
+le libellé métier, Heading14/900/20 et `--dc-space-content` avant les cartes ;
+le nom de groupe accessible conserve l'item et l'emplacement, sans seconde
+annonce du titre visuel. Aucun changement de carte intérieure ou de C1/C2.
+Le texte secondaire consomme `--dc-gray-165-045` ; l'absence de média utilise
+un `DcFrostPanel` interne10 / Heading dans la piste48, sans recette fallback
+historique. Cette branche est aussi vérifiée en rendu sombre/clair.
+Le X Conflicts rejoint explicitement l'inventaire borné des tooltips simples
+contextuels (25 familles) : rayon10, géométrie entière partagée, aide au survol,
+aucune infobulle à l'ouverture par focus programmatique initial.
+La largeur commune est `ceil(max(largeurs intrinsèques DOM))` de toute la
+résolution, remesurée après fontes, données et projection. La grille conserve
+chaque paire indivisible et calcule 1 à 4 groupes selon le viewport réel.
+Le dialogue suit son contenu, borné au viewport, avec centrage entier du
+border-box ; aucun cap820, estimation au nombre de caractères ou stretch des
+cartes. `DcScrollArea` edge-fade remplace la liste native : aucun rail/gutter,
+reveal clavier partagé et scroll vertical si nécessaire. Comparaison riche
+au hover DEFERRED ; aucune conformité visuelle finale revendiquée avant QA.
+Témoin Bouftou avec équipements du catalogue à noms longs, sombre/clair :
+1920/2560/3840 = 2 groupes par ligne (4 lignes), 1366/1280 = 1 (8 lignes).
+Largeurs communes361/489/720/361/361 ; cartes66/88/130/66/66 ; zéro overflow
+horizontal. Les gaps projetés sont8/11/16, la réserve d'arête reste1.
+Avec les groupes imbriqués, mesures réelles sombre/clair aux mêmes références :
+groupes748×112 /1013×150 /1490×220 ; à1366/1280,748×112 sur une colonne.
+Les paddings/bordures et la largeur naturelle du titre participent au budget
+responsive ; un titre plus large élargit le groupe sans étirer les cartes.
+Les viewports1366×768 et1280×720 scrollent verticalement sans overflow horizontal.
+La hauteur limitée à1280×500 vérifie scroll/fade/reveal sans modifier la recette.
+Quatre groupes ne sont pas forcés quand les données intrinsèques ne tiennent pas.
+Validation actuelle : ciblés métier/C1/C2/Conflicts/Replace/Search/Panoplie121/121,
+puis témoin navigateur final1/1 ; build/typecheck, validate/strict (0 erreur),
+frontières, gouvernance et diff-check PASS. Le test de provenance a détecté
+une ancienne recette dormante du même groupe (premier run437/438), retirée
+sans modification du rendu partagé ; le re-run canonique final passe438/438.
+La passe précédente avait deux runs436/438 : `page.goto` attendait `load`
+puis expirait à30s dans `replace-visual-conformance` et
+`search-final-mechanical-integration`, avant leurs assertions ; leurs fichiers
+passaient isolément4/4. Ces timeouts ne sont pas reproduits dans la présente
+passe, sans augmentation de timeout, retry, exclusion ou changement de harness.
+Leur cause n'est pas déclarée résolue. `PRE_COMMIT_COMPLIANCE = NOT_READY`
+reste le statut de cette passe : QA visuelle humaine toujours requise.
+Conflicts reste non couvert/non certifié en attente de QA humaine du nouveau rendu.
+Search reste **COMPOSITION COVERED** ; la QA Panoplie reste **ACCEPTED** ;
+Replace reste **EXPERIMENTAL / DEFERRED**.
 
 ### Conflicts — baseline visuelle restaurée après rejet C3/C3R, 5 octobre 2026
 
@@ -74,14 +349,17 @@ résultat mixte et le handoff Replace → Conflicts. **C1 techniquement validé.
 `CONFLICTS_C3R = REJECTED` ; `CONFLICTS_VISUAL_BASELINE =
 RESTORED_TO_HISTORICAL_PENDING_PRODUCT_REVIEW`.
 
-La présentation Conflicts correspond exactement au HEAD
+La baseline visuelle restaurée à ce jalon correspondait exactement au HEAD
 `3dc3ca556b48f3fa00ed919deeb3016b156819f7` : Panoplie reste visible sous le
 dialogue, les cartes conservent tous leurs détails et le rayon de l'enveloppe
 est 18 px. Cette baseline ne contient pas de colonne « VS » visible ; un ancien
 sélecteur CSS correspondant reste sans élément DOM. Les noms accessibles par
 choix, les interactions clavier et le focus suivant, ainsi que l'isolation du
 geste sur la couche active, sont conservés sans ajout de libellés ni traitement
-visuel. **Conflicts n'est ni couvert ni certifié. Search reste COMPOSITION
+visuel. Le jalon unifié ci-dessus généralise depuis son template fonctionnel
+aux décisions à N options, avec deux choix provisoires dans le parcours actuel,
+sans certification d'une nouvelle composition.
+**Conflicts n'est ni couvert ni certifié. Search reste COMPOSITION
 COVERED ; Replace reste EXPERIMENTAL / DEFERRED.**
 
 ### Replace — R2 mécanique et accessibilité, 27 septembre 2026
@@ -235,7 +513,8 @@ pendant leur présence réelle. La couche bloquante supérieure possède Tab,
 Shift+Tab, focus, Échap et geste pointeur ; un Échap ou backdrop ne ferme pas
 deux couches et ne déclenche pas le chrome couvert. La restauration suit le
 déclencheur réel ou le contexte valide sous-jacent, sans BODY normal. Search
-→ Panoplie reste un transfert et Replace → Conflicts garde sa frontière métier.
+→ Panoplie reste un transfert. Le détour historique Replace → Conflicts pour
+un set est supersédé par le plan unifié ; Replace individuel garde sa frontière.
 
 Les infobulles simples restent passives et hors stack : dans Search, leur
 premier Échap les ferme seul, la même touche maintenue ne ferme pas Search et

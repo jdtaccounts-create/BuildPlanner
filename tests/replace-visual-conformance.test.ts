@@ -252,7 +252,10 @@ async function verifyDestinationLayout(page: Page, count: number, incomingId: nu
 test('Replace renders the SearchRichItemCard family in guarded 2/6 rows with Search tracks and safe intrinsic bounds', { timeout: 300_000 }, async () => {
   const appSource = readFileSync(resolve(root, 'src/App.vue'), 'utf8')
   const css = readFileSync(resolve(root, 'src/style.css'), 'utf8')
-  const replacementCss = css.slice(css.indexOf('.equipment-replacement-backdrop'), css.indexOf('/* Le conflit ordinaire'))
+  const replacementStart = css.indexOf('.equipment-replacement-backdrop')
+  const replacementEnd = css.indexOf('.item-set-conflict-backdrop', replacementStart)
+  assert.ok(replacementStart >= 0 && replacementEnd > replacementStart, 'Replace assertions remain bounded to its own CSS')
+  const replacementCss = css.slice(replacementStart, replacementEnd)
   const replacementBackdropRule = replacementCss.match(/\.equipment-replacement-backdrop\s*\{([^}]*)\}/)?.[1]
   assert.ok(replacementBackdropRule, 'Replace retains its dedicated full-screen backdrop layer')
   assert.match(replacementBackdropRule, /backdrop-filter:\s*blur\(10px\)/,

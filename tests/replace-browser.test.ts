@@ -511,7 +511,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
       assert.equal(afterLongReplace.slots[slotCandidate.key], occupiedDofus[slotIndex].id)
     })
 
-    // Preserve the existing set -> multi-slot choice -> Conflicts handoff.
+    // Set addition directly opens one unified transaction; individual Replace remains unchanged.
     const ringIds = new Set(rings.map((item) => item.id))
     const setFixture = Object.values(catalog.itemSets).map((itemSet) => ({
       itemSet,
@@ -550,28 +550,26 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     const openConflicts = async () => {
       await setDialog.getByRole('button', { name: 'Ajouter la sélection' }).click()
       const replaceDialog = conflictPage.getByRole('dialog', { name: 'Quel item remplacer ?' })
-      await replaceDialog.waitFor({ state: 'visible' })
-      assert.deepEqual(await persistedState(conflictPage), beforeAddition,
-        'opening the set-add flow does not mutate Build before Replace/Conflicts decisions')
-      const destinationSlot = await replaceDialog.locator('.equipment-replacement-destination').first().getAttribute('data-replace-destination-slot')
-      assert.ok(destinationSlot)
-      await replaceDialog.locator('.equipment-replacement-destination .search-rich-card__equip').first().click({ position: { x: 12, y: 12 } })
+      assert.equal(await replaceDialog.count(), 0, 'set addition never opens the individual destination chooser')
+      const destinationSlot = 'ring1'
       const conflicts = conflictPage.getByRole('dialog', { name: 'Choisir quel item garder' })
       await conflicts.waitFor({ state: 'visible' })
       assert.deepEqual(await persistedState(conflictPage), beforeAddition,
-        'choosing a multi-slot destination is staged; it does not partially equip the item')
-      const rows = conflicts.locator('.item-set-conflict-row')
-      assert.ok(await rows.count() >= 2, 'the fixture reaches multiple remaining occupied-slot conflicts')
+        'the unified plan is staged; it does not partially equip the item')
+      const rows = conflicts.locator('.item-set-conflict-list > .item-set-conflict-row')
+      assert.ok(await rows.count() >= 1, 'the fixture retains its occupied ordinary-slot conflict')
+      assert.equal(await conflicts.locator('[data-item-set-ring-id]').count(), 3,
+        'the other occupied-slot arbitration is now the separate collective ring section')
       return { conflicts, rows, destinationSlot }
     }
 
-    // Case 7: Replace -> Conflicts -> partial choice -> Escape rolls back all
+    // Case 7: Unified Conflicts -> partial choice -> Escape rolls back all
     // pending choices and restores the original Panoplie selection and focus.
     const partial = await openConflicts()
     await partial.rows.first().locator('[data-item-set-conflict-choice="keep"]').click()
     assert.equal(await partial.rows.first().locator('[data-item-set-conflict-choice="keep"]').getAttribute('aria-pressed'), 'true',
       'one pointer activation records the keep decision')
-    assert.equal(await partial.rows.first().locator('[data-item-set-conflict-choice="replace"]').getAttribute('aria-pressed'), 'false',
+    assert.equal(await partial.rows.first().locator('[data-item-set-conflict-choice="replace"]').first().getAttribute('aria-pressed'), 'false',
       'the same pointer gesture does not also activate the opposing choice')
     assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'a partial keep decision is not applied')
     await conflictPage.keyboard.press('Escape')
@@ -585,7 +583,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
 
     // X has the same transactional rollback contract as Escape.
     const buttonCancel = await openConflicts()
-    await buttonCancel.rows.first().locator('[data-item-set-conflict-choice="replace"]').click()
+    await buttonCancel.rows.first().locator('[data-item-set-conflict-choice="replace"]').first().click()
     assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'a partial replace decision is not applied')
     await buttonCancel.conflicts.getByRole('button', { name: "Annuler l'ajout de la panoplie" }).click()
     await buttonCancel.conflicts.waitFor({ state: 'hidden' })
@@ -611,26 +609,26 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'backdrop cancellation leaves Build/FM untouched')
 
     // Complete the same multi-row plan with mixed outcomes. The Build changes
-    // once, after the final decision, and only replacement destinations lose FM.
+    // once, on explicit confirmation, and only replacement destinations lose FM.
     const complete = await openConflicts()
     const conflictBeforeCommit = await persistedState(conflictPage)
     const decisions = await complete.rows.evaluateAll((rows, destinationSlot) => rows.map((row) => ({
       slotKey: row.querySelector<HTMLElement>('[data-item-set-conflict-slot-key]')?.dataset.itemSetConflictSlotKey || '',
       choice: row.querySelector<HTMLElement>('[data-item-set-conflict-slot-key]')?.dataset.itemSetConflictSlotKey === destinationSlot ? 'replace' : 'keep',
     })), complete.destinationSlot)
-    const conflictGroups = complete.conflicts.getByRole('group')
-    assert.equal(await conflictGroups.count(), decisions.length, 'each conflict exposes one named group in stable row order')
+    const conflictGroups = complete.rows
+    assert.equal(await conflictGroups.count(), decisions.length, 'each ordinary conflict exposes one named group in stable row order')
     const groupNames = await conflictGroups.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label')))
     assert.ok(groupNames.every((name) => name?.startsWith('Choix pour ')), 'the historical visual composition retains accessible slot context')
     const firstKeep = complete.rows.first().locator('[data-item-set-conflict-choice="keep"]')
-    assert.equal(await firstKeep.evaluate((element) => element === document.activeElement), true,
+    assert.equal(await complete.conflicts.locator('.conflicts-choice').first().evaluate((element) => element === document.activeElement), true,
       'Conflicts initial focus lands on the first meaningful choice, not the close action')
     const firstKeepName = await firstKeep.getAttribute('aria-label')
-    const firstEquip = complete.rows.first().locator('[data-item-set-conflict-choice="replace"]')
+    const firstEquip = complete.rows.first().locator('[data-item-set-conflict-choice="replace"]').first()
     const firstEquipName = await firstEquip.getAttribute('aria-label')
-    const slotContext = (groupNames[0] || '').replace(/^Choix pour\s*/, '')
-    const currentVisibleName = (await firstKeep.locator('.equipment-choice-name').textContent() || '').trim()
-    const incomingVisibleName = (await firstEquip.locator('.equipment-choice-name').textContent() || '').trim()
+    const slotContext = (groupNames[0] || '').split(' — ')[1]?.split(' / ')[0] || ''
+    const currentVisibleName = (await firstKeep.locator('.equipment-choice-name').first().textContent() || '').trim()
+    const incomingVisibleName = (await firstEquip.locator('.equipment-choice-name').first().textContent() || '').trim()
     assert.ok(slotContext, 'the affected equipment slot is present in the accessible group name')
     assert.match(firstKeepName || '', /^Garder .+ dans /)
     assert.ok(firstKeepName?.includes(slotContext) && firstKeepName.includes(currentVisibleName),
@@ -639,30 +637,39 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     assert.ok(firstEquipName?.includes(slotContext) && firstEquipName.includes(incomingVisibleName) && firstEquipName.includes(currentVisibleName),
       'the equip action names the incoming item, slot and displaced current item')
 
-    await complete.rows.first().locator('[data-item-set-conflict-choice="replace"]').evaluate((element) => (element as HTMLElement).focus())
+    await firstKeep.focus()
     await conflictPage.keyboard.press('Shift+Tab')
-    assert.equal(await firstKeep.evaluate((element) => element === document.activeElement), true,
-      'Shift+Tab reaches the keep action in the same conflict group')
-    await conflictPage.keyboard.press('Tab')
     assert.equal(await firstEquip.evaluate((element) => element === document.activeElement), true,
-      'Tab reaches the equip action in the same conflict group')
+      'Shift+Tab reaches the incoming action on the left')
+    await conflictPage.keyboard.press('Tab')
+    assert.equal(await firstKeep.evaluate((element) => element === document.activeElement), true,
+      'Tab reaches the current item action on the right')
     await conflictPage.keyboard.press('Shift+Tab')
     for (let index = 0; index < decisions.length; index += 1) {
       const { choice } = decisions[index]
       const keep = complete.rows.nth(index).locator('[data-item-set-conflict-choice="keep"]')
-      const selectedChoice = complete.rows.nth(index).locator(`[data-item-set-conflict-choice="${choice}"]`)
-      if (choice === 'replace') await conflictPage.keyboard.press('Tab')
+      const selectedChoice = complete.rows.nth(index).locator(`[data-item-set-conflict-choice="${choice}"]`).first()
+      await selectedChoice.focus()
       assert.equal(await selectedChoice.evaluate((element) => element === document.activeElement), true,
         `conflict ${index + 1}: the focused native action matches the requested decision`)
       await conflictPage.keyboard.press(index === 1 ? 'Space' : 'Enter')
       if (index < decisions.length - 1) {
         assert.deepEqual(await persistedState(conflictPage), beforeAddition,
           'no Build mutation occurs until every conflict decision is complete')
-        const nextKeep = complete.rows.nth(index + 1).locator('[data-item-set-conflict-choice="keep"]')
-        assert.equal(await nextKeep.evaluate((element) => element === document.activeElement), true,
-          'focus moves directly to the next unresolved conflict group')
+        assert.equal(await selectedChoice.evaluate((element) => element === document.activeElement), true,
+          'adjustment keeps focus on the activated card instead of auto-advancing')
       }
     }
+    const ringCandidates = complete.conflicts.locator('[data-item-set-ring-id]')
+    if (await ringCandidates.count()) {
+      // Keep the non-destination old ring and choose the admitted incoming.
+      const retained = complete.conflicts.locator(`[data-item-set-ring-id="${conflictBeforeCommit.slots.ring2}"]`)
+      const incoming = complete.conflicts.locator(`[data-item-set-ring-id="${setRing.id}"]`)
+      if (await retained.getAttribute('aria-pressed') !== 'true') await retained.click()
+      if (await incoming.getAttribute('aria-pressed') !== 'true') await incoming.click()
+    }
+    assert.deepEqual(await persistedState(conflictPage), beforeAddition, 'complete choices still require explicit confirmation')
+    await complete.conflicts.getByRole('button', { name: 'Confirmer la sélection' }).click()
     await complete.conflicts.waitFor({ state: 'hidden' })
     await setDialog.waitFor({ state: 'hidden' })
     const afterCommit = await persistedState(conflictPage)
@@ -680,7 +687,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
       }
     }
     assert.equal(afterCommit.slots[complete.destinationSlot], setRing.id,
-      'the staged Replace destination is applied as part of the final panoply transaction')
+      'the unified chosen destination is applied as part of the final panoply transaction')
     assert.deepEqual(afterCommit.itemForgemagie?.[complete.destinationSlot], {},
       'the destination FM is cleared only at the final transaction commit')
     assert.equal(await conflictPage.evaluate(() => document.activeElement !== document.body && document.activeElement?.isConnected), true,
@@ -692,7 +699,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
   }
 })
 
-test('Conflicts restores the historical Panoply-overlaid full-detail composition for one and several conflicts', { timeout: 180_000 }, async () => {
+test('Conflicts keeps Panoply ownership with compact paired choices for one and several conflicts', { timeout: 180_000 }, async () => {
   const server = await createServer({
     configFile: resolve(root, 'vite.config.ts'),
     logLevel: 'silent',
@@ -762,7 +769,7 @@ test('Conflicts restores the historical Panoply-overlaid full-detail composition
       )
     }
 
-    for (const count of [1, 4]) {
+    for (const count of [1, 2, 4]) {
       await chooseSetMembers(count)
       await panoplie.getByRole('button', { name: 'Ajouter la sélection' }).click()
       const conflicts = page.getByRole('dialog', { name: 'Choisir quel item garder' })
@@ -772,7 +779,8 @@ test('Conflicts restores the historical Panoply-overlaid full-detail composition
       assert.equal(await page.locator('.item-set-backdrop').evaluate((element) => getComputedStyle(element).display !== 'none'), true,
         'the Panoply backdrop remains part of the historical composition')
       assert.equal(await conflicts.locator('.item-set-conflict-row > header').count(), 0,
-        'the restored baseline has no added visible slot heading')
+        'each group uses a plain slot heading, not a separate header capsule')
+      assert.equal(await conflicts.locator('.item-set-conflict-row > .conflicts-group-title').count(), count)
       assert.equal(await conflicts.locator('.item-set-conflict-versus').count(), 0,
         'the requested historical HEAD contains no visible VS column')
       assert.equal(await conflicts.locator('.item-set-conflict-choice-label').count(), 0,
@@ -785,16 +793,15 @@ test('Conflicts restores the historical Panoply-overlaid full-detail composition
         const card = dialog
         const list = dialog.querySelector<HTMLElement>('.item-set-conflict-list')!
         const firstRow = dialog.querySelector<HTMLElement>('.item-set-conflict-row')!
-        const group = firstRow.querySelector<HTMLElement>('.item-set-conflict-options')!
-        const choices = [...firstRow.querySelectorAll<HTMLElement>('.item-set-conflict-option')]
+        const choices = [...firstRow.querySelectorAll<HTMLElement>('.conflicts-choice')]
         return {
-          title: dialog.querySelector('.item-set-conflict-title h2')?.textContent?.trim(),
+          title: dialog.querySelector('.conflicts-title h2')?.textContent?.trim(),
           radius: getComputedStyle(card).borderRadius,
           width: card.getBoundingClientRect().width,
-          declaredWidth: getComputedStyle(card).getPropertyValue('--item-set-conflict-dialog-width').trim(),
+          declaredWidth: getComputedStyle(card).getPropertyValue('--conflicts-content-width').trim(),
           listOverflow: getComputedStyle(list).overflowY,
-          groupRole: group.getAttribute('role'),
-          groupName: group.getAttribute('aria-label'),
+          groupRole: firstRow.getAttribute('role'),
+          groupName: firstRow.getAttribute('aria-label'),
           fullEffects: choices.map((choice) => [...choice.querySelectorAll<HTMLElement>('.equipment-effects, .equipment-weapon-information, .equipment-special-effects, .equipment-conditions')]
             .filter((section) => getComputedStyle(section).display !== 'none').length),
           spellLists: choices.map((choice) => choice.querySelectorAll('ItemSpellModifierList, .item-spell-modifier-list').length),
@@ -803,11 +810,11 @@ test('Conflicts restores the historical Panoply-overlaid full-detail composition
       assert.equal(composition.title, 'Choisir quel item garder')
       assert.equal(composition.radius, '18px', 'the restored autonomous shell resolves to the historical 18px liquid radius')
       assert.equal(composition.groupRole, 'group')
-      assert.match(composition.groupName || '', /^Choix pour /, 'the slot context is retained as a nonvisual accessible name')
-      assert.ok(Number.parseFloat(composition.declaredWidth) >= 400, 'the historical dynamic dialog-width contract is restored')
+      assert.match(composition.groupName || '', /^Choix pour /, 'the passive Frost group retains its accessible item/slot context')
+      assert.ok(Number.parseFloat(composition.declaredWidth) > 0, 'the measured compact grid controls dialog width')
       assert.ok(composition.width <= (await page.evaluate(() => innerWidth)) - 48 + 1)
-      assert.equal(composition.listOverflow, 'auto', 'the historical native list remains the scroll owner when needed')
-      assert.ok(composition.fullEffects.every((sections) => sections > 0), 'full item detail sections remain rendered')
+      assert.equal(composition.listOverflow, 'visible', 'DcScrollArea owns scrolling, not the grid')
+      assert.ok(composition.fullEffects.every((sections) => sections === 0), 'compact choices retain details accessibly, not long visible stats')
       assert.equal(await page.locator('.item-set-conflict-backdrop').evaluate((element) => getComputedStyle(element).backdropFilter), 'blur(10px)')
 
       await page.keyboard.press('Escape')

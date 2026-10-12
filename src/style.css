@@ -1602,15 +1602,6 @@ input[type='number']::-webkit-outer-spin-button {
   overscroll-behavior: contain;
 }
 
-.item-set-conflict-row {
-  display: grid;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--panel-soft) 56%, transparent);
-}
-
 .item-set-conflict-row > header {
   display: flex;
   align-items: center;
@@ -6694,15 +6685,6 @@ input[type='number']::-webkit-outer-spin-button {
   color: var(--text);
 }
 
-/* Le cadre de résolution n'est qu'un groupe de lecture : sans fond propre,
-   il ne crée pas un troisième Frost entre la boîte et les deux items. */
-.item-set-conflict-row {
-  gap: var(--space-8);
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
 /* Les fenêtres de panoplie réutilisent l'inset Liquid du panneau ; les cartes
    gardent l'espacement de contenu partagé. */
 .item-set-piece-section {
@@ -7019,9 +7001,8 @@ input[type='number']::-webkit-outer-spin-button {
   grid-row: 1;
 }
 
-/* Le conflit ordinaire de Panoplie est la même surface de choix que les
-   anneaux/Dofus : une seule lentille Liquid Glass, puis deux cartes Frost
-   complètes. */
+/* Conflicts conserve son backdrop ; le choix montre deux identités compactes
+   Frost par groupe, sans détail riche visible. */
 .item-set-conflict-backdrop {
   position: fixed;
   z-index: calc(var(--bp-liquid-contextual-plane) - 1);
@@ -7032,167 +7013,177 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-backdrop-filter: blur(10px);
 }
 
+/* Conflicts owns layout only: material, outline and state belong to primitives. */
 .item-set-conflict-dialog {
   z-index: var(--bp-liquid-contextual-content);
-  padding: 24px;
+  padding: var(--bp-geo-margin);
   background: transparent;
   backdrop-filter: none;
 }
-
-.item-set-conflict-card.glass-surface {
-  width: min(var(--item-set-conflict-dialog-width), calc(100vw - 48px));
-  height: var(--item-set-conflict-dialog-height, auto);
-  max-height: min(820px, calc(100vh - 48px));
+.dc-liquid-overlay.dc-overlay-dialog.conflicts-panel {
+  width: max-content;
+  max-width: 100%;
+  max-height: calc(100vh - 2 * var(--bp-geo-margin));
   min-height: 0;
-  display: grid;
-  grid-template-rows: 34px minmax(0, 1fr);
-  gap: var(--dc-space-panel);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--dc-space-content);
   padding: var(--dc-liquid-content-inset);
-  overflow: hidden;
-  border: 0 !important;
-  border-radius: var(--dc-radius-liquid);
-  background: transparent;
-  box-shadow: none;
 }
-
-.item-set-conflict-head {
-  position: static;
-  min-width: 0;
-  min-height: 34px;
+.conflicts-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-8);
-  padding: 0;
-  border: 0;
-  text-align: initial;
+  gap: var(--dc-space-content);
+  min-width: 0;
 }
-
-.item-set-conflict-title {
+.conflicts-measured .conflicts-panel {
+  position: fixed;
+  left: var(--conflicts-left);
+  top: var(--conflicts-top);
+}
+.conflicts-title {
   grid-column: 2;
-  height: 34px;
-  min-width: min(280px, calc(100vw - 150px));
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--dc-action-control-size);
   padding: 0 var(--dc-space-panel);
   display: grid;
   place-items: center;
 }
-
-.item-set-conflict-title h2 {
-  min-width: 0;
+.conflicts-title h2 {
   margin: 0;
+  min-width: 0;
   overflow: hidden;
-  color: var(--dc-gray-245-005);
-  font: var(--dc-type-heading);
-  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: var(--dc-type-heading);
+  color: var(--dc-gray-245-005);
 }
-
-.item-set-conflict-head > .item-set-dialog-close {
-  /* Le q-focus-helper interne est en position absolue. Le bouton doit donc
-     rester son repère local, sinon ce helper couvre toute la fenêtre et les
-     cartes de choix ne reçoivent plus les clics. */
-  position: relative;
-  top: auto;
-  right: auto;
+.conflicts-header-actions {
   grid-column: 3;
   justify-self: end;
-  transform: none;
+  display: flex;
+  gap: var(--dc-space-content);
 }
-
-.item-set-conflict-list {
+.conflicts-scroll {
   min-height: 0;
+  width: var(--conflicts-content-width, max-content);
+}
+.conflicts-content {
+  display: grid;
+  gap: var(--dc-space-content);
+  width: max-content;
+}
+.item-set-conflict-list {
+  width: var(--conflicts-content-width, max-content);
+  display: grid;
+  grid-template-columns: repeat(var(--conflicts-columns, 1), max-content);
+  gap: var(--dc-space-content);
+  justify-content: center;
+  padding: 0;
+  overflow: visible;
+}
+.item-set-conflict-row {
+  box-sizing: border-box;
+  width: max-content;
   display: grid;
   align-content: start;
-  gap: var(--dc-space-panel);
-  padding: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  justify-items: start;
+  gap: var(--dc-space-content);
+  padding: var(--dc-space-panel);
 }
-
-.item-set-conflict-row {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.conflicts-measured .item-set-conflict-list > .item-set-conflict-row {
+  width: var(--conflicts-group-width);
 }
-
+.conflicts-measured .item-set-conflict-list > .item-set-conflict-row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+.conflicts-group-title {
+  margin: 0;
+  width: max-content;
+  color: var(--dc-gray-245-005);
+  justify-self: center;
+  text-align: center;
+}
+.conflicts-ring-section {
+  justify-self: center;
+}
+.conflicts-ring-instructions {
+  margin: 0;
+  color: var(--dc-gray-165-045);
+}
+.conflicts-ring-options {
+  display: grid;
+  grid-template-columns: repeat(var(--conflicts-ring-columns, 1), max-content);
+  gap: var(--dc-space-content);
+}
+.conflicts-ring-options--four {
+  grid-template-columns: max-content var(--dc-space-content) max-content var(--conflicts-ring-center-gap)
+    max-content var(--dc-space-content) max-content;
+  gap: 0;
+}
+.conflicts-ring-options--four > :nth-child(2) { grid-column: 3; }
+.conflicts-ring-options--four > :nth-child(3) { grid-column: 5; }
+.conflicts-ring-options--four > :nth-child(4) { grid-column: 7; }
 .item-set-conflict-options {
   display: grid;
-  grid-template-columns: repeat(2, var(--item-set-conflict-card-width));
-  justify-content: start;
+  grid-template-columns: repeat(2, max-content);
+  gap: var(--dc-space-content);
   align-items: stretch;
-  gap: var(--dc-space-panel);
 }
-
-.item-set-conflict-card.glass-surface .item-set-conflict-option {
-  width: var(--item-set-conflict-card-width);
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: initial;
-  gap: 0;
-  padding: 0;
-  border-radius: var(--radius-md);
-  background: var(--frost-base);
-  text-align: left;
-}
-
-/* Les cartes de la résolution de panoplie sont exactement les cartes complètes
-   de la boîte anneau/Dofus : l'ancien composant était une mini-carte en grille. */
-.item-set-conflict-card.glass-surface .item-set-conflict-option > header {
+.conflicts-choice {
+  width: max-content;
+  min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 16px 14px 48px;
+  grid-template-columns: var(--bp-geo-s48) max-content;
   align-items: center;
-  justify-items: stretch;
-  gap: 4px;
-  flex: 0 0 104px;
-  min-height: 104px;
-  padding: var(--space-8);
+  gap: var(--dc-space-content);
+  padding: var(--dc-space-panel);
   text-align: left;
+  cursor: pointer;
 }
-
-.item-set-conflict-card.glass-surface .item-set-conflict-option .equipment-choice-name,
-.item-set-conflict-card.glass-surface .item-set-conflict-option .equipment-choice-set,
-.item-set-conflict-card.glass-surface .item-set-conflict-option .equipment-choice-identity {
-  justify-self: stretch;
-  text-align: left;
+.conflicts-measured .conflicts-choice {
+  width: var(--conflicts-card-width);
+  grid-template-columns: var(--bp-geo-s48) minmax(0, 1fr);
 }
-
-.item-set-conflict-card.glass-surface .item-set-conflict-option:not(.legendary) {
-  --frost-surface: var(--frost-base) !important;
-  background: var(--frost-base) !important;
+.conflicts-choice > img,
+.conflicts-choice > .conflicts-choice-icon,
+.conflicts-choice > .conflicts-choice-media-fallback {
+  width: var(--bp-geo-s48);
+  height: var(--bp-geo-s48);
+  object-fit: contain;
 }
-
-.item-set-conflict-card.glass-surface .item-set-conflict-option.selected:not(.legendary) {
-  --frost-surface: var(--frost-selected-surface) !important;
-  background: var(--frost-selected-surface) !important;
+.conflicts-choice > .conflicts-choice-icon {
+  display: block;
 }
-
-@media (max-width: 720px) {
-  .item-set-conflict-dialog {
-    padding: var(--dc-space-panel);
-  }
-
-  .item-set-conflict-card.glass-surface {
-    width: 100%;
-    max-height: calc(100vh - 28px);
-  }
-
-  .item-set-conflict-title {
-    min-width: 0;
-    max-width: calc(100vw - 112px);
-  }
-
-  .item-set-conflict-options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .item-set-conflict-card.glass-surface .item-set-conflict-option {
-    width: 100%;
-  }
+.conflicts-choice > .conflicts-choice-icon > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: filter var(--dc-state-transition-duration) var(--dc-state-transition-easing);
+}
+.conflicts-choice > img {
+  transition: filter var(--dc-state-transition-duration) var(--dc-state-transition-easing);
+}
+.conflicts-choice[aria-pressed="false"] > img,
+.conflicts-choice[aria-pressed="false"] > .conflicts-choice-icon > img {
+  filter: grayscale(var(--dc-deemphasized-grayscale));
+}
+.conflicts-choice-media-fallback {
+  display: grid;
+  place-items: center;
+}
+.conflicts-choice .item-set-piece-meta {
+  color: var(--dc-gray-165-045);
+}
+.conflicts-choice .equipment-choice-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dc-gray-245-005);
 }
 
 /* Une pièce ou un bonus actif ne devient jamais gris clair : leur état est

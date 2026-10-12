@@ -52,7 +52,8 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
   assert.match(equipmentSearch, /class="build-search-row[^"]*"/)
   assert.match(equipmentSearch, /variant="search"/)
   assert.match(helpers, /CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES = SIMPLE_TOOLTIP_GEOMETRY_SOURCES/)
-  assert.equal(SIMPLE_TOOLTIP_GEOMETRY_SOURCES.length, 24)
+  assert.equal(SIMPLE_TOOLTIP_GEOMETRY_SOURCES.length, 26)
+  assert.ok(SIMPLE_TOOLTIP_GEOMETRY_SOURCES.includes('.conflicts-panel .conflicts-confirm'))
   assert.deepEqual(CONTEXTUAL_INTERNAL_RADIUS_TOOLTIP_SOURCES, SIMPLE_TOOLTIP_GEOMETRY_SOURCES)
   assert.match(app, /class="build-library-close" density="dense" dense/)
   assert.match(app, /class="saved-build-menu-trigger" density="dense" dense/)
@@ -264,9 +265,9 @@ test('BuildPlanner opts conformized surfaces into shared hierarchy roles without
         triggerRadii: { before, after },
       }
     })
-    assert.equal(contextualTooltipRadii.total, 24)
+    assert.equal(contextualTooltipRadii.total, 26)
     for (const theme of ['dark', 'light']) {
-      assert.equal(Object.keys(contextualTooltipRadii.results[theme]!).length, 24)
+      assert.equal(Object.keys(contextualTooltipRadii.results[theme]!).length, 26)
       assert.ok(Object.entries(contextualTooltipRadii.results[theme]!).every(([, value]) => value === 'true:10px'), `${theme} contextual tooltip radii`)
     }
     assert.equal(contextualTooltipRadii.unrelatedSelected, false)

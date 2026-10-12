@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue'
 import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, createDcActiveSurfaceStack, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile, type DcActiveSurfaceOptions, type DcActiveSurfaceRegistration } from '@dofus-companion/ui'
 import { startSimpleTooltipGeometry, usesInternalRadiusContextualTooltip, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
@@ -34,7 +34,7 @@ import {
 import { BUILD_TAG_GROUPS, buildDisplayTags, cloneBuildState, createBuildLibraryWorkspace, createSavedBuild, normalizeBuildLibraryWorkspace, renameSavedBuild, sameBuildState, updateSavedBuild, updateSavedBuildTags } from './domain/library'
 import { normalizeText } from './domain/catalog'
 import { parseItemSearchQuery } from './domain/itemSearchQuery'
-import { itemSetAdditionConflicts as getItemSetAdditionConflicts, itemSetConflictChoicesComplete as areItemSetConflictChoicesComplete, planItemSetAddition, resolveItemSetAddition, type ItemSetAdditionAssignment, type ItemSetAdditionPlan, type ItemSetConflictChoice } from './domain/itemSetAddition'
+import { itemSetAdditionConflicts as getItemSetAdditionConflicts, itemSetAdditionApplicable, prepareFastItemSetAddition, initialItemSetResolutionChoices, toggleItemSetRingCandidate, chooseItemSetResolutionOption, itemSetResolutionOptionAvailable, resolveItemSetAddition, type ItemSetAdditionPlan, type ItemSetRingCandidate, type ItemSetResolutionChoices, type ItemSetResolutionDecision, type ItemSetResolutionOption } from './domain/itemSetAddition'
 import { projectItemDescription } from './domain/itemDescription'
 import { createItemSpellReferenceIndex, hasItemSpellModifiers, projectItemSpellModifiers, type ItemSpellReferenceIndex } from './domain/itemSpellModifiers'
 import { characteristicLabel } from './domain/characteristicLabels'
@@ -133,7 +133,6 @@ const suspendGlobalSearchForReplacement = computed(() => Boolean(
   pendingEquipmentReplacement.value
   && searchOpen.value
   && !activeSlot.value
-  && !pendingEquipmentReplacement.value.resumeItemSetAddition,
 ))
 const searchVisibleLimit = ref(72)
 const searchScrollArea = ref<InstanceType<typeof DcScrollArea> | null>(null)
@@ -166,10 +165,12 @@ const itemSetOpenedFromReplacement = ref(false)
 const activeItemSetDialogCard = ref<HTMLElement | null>(null)
 const pendingItemSetAddition = ref<ItemSetAdditionPlan | null>(null)
 const pendingItemSetSource = ref<{ id: number; selection: number[]; openedFromReplacement: boolean } | null>(null)
-const itemSetDestinationChoices = ref<Record<string, string>>({})
-const itemSetConflictChoices = ref<Record<string, ItemSetConflictChoice>>({})
+const itemSetConflictChoices = ref<ItemSetResolutionChoices>({})
+const itemSetRingSelection = ref<number[]>([])
 const itemSetConflictDialogCard = ref<HTMLElement | null>(null)
-const itemSetConflictDialogHeight = ref<number | null>(null)
+function setConflictDialogRoot(element: Element | ComponentPublicInstance | null): void {
+  itemSetConflictDialogCard.value = element && '$el' in element ? element.$el : element as HTMLElement | null
+}
 const pendingEquipmentReplacement = ref<PendingEquipmentReplacement | null>(null)
 const equipmentReplacementDialogCard = ref<HTMLElement | null>(null)
 const equipmentReplacementDialogHeight = ref<number | null>(null)
@@ -319,7 +320,6 @@ interface WheelAccelerationState {
 interface PendingEquipmentReplacement {
   item: CatalogItem
   candidates: Array<{ slot: BuildSlot; existing: CatalogItem }>
-  resumeItemSetAddition: boolean
 }
 
 const wheelAccelerationStates = new WeakMap<EventTarget, WheelAccelerationState>()
@@ -896,7 +896,17 @@ const activeItemSetItems = computed(() => activeItemSet.value?.item_ids
   })) || [])
 const activeItemSetSelectedCount = computed(() => activeItemSetItems.value.filter((entry) => entry.selected).length)
 const itemSetAdditionConflicts = computed(() => getItemSetAdditionConflicts(pendingItemSetAddition.value))
-const itemSetConflictChoicesComplete = computed(() => areItemSetConflictChoicesComplete(pendingItemSetAddition.value, itemSetConflictChoices.value))
+const itemSetRingArbitration = computed(() => {
+  const rings = pendingItemSetAddition.value?.rings
+  return rings && rings.candidates.length > rings.requiredCount ? rings : null
+})
+// Visual order is independent of the selection/FIFO sequence and preserves
+// each category's deterministic C1 order.
+const itemSetRingDisplayCandidates = computed(() => {
+  const candidates = itemSetRingArbitration.value?.candidates || []
+  return [...candidates.filter(candidate => !candidate.sourceSlot), ...candidates.filter(candidate => candidate.sourceSlot)]
+})
+const itemSetConflictChoicesComplete = computed(() => itemSetAdditionApplicable(build.value, pendingItemSetAddition.value, itemSetConflictChoices.value, itemSetRingSelection.value))
 const activeItemSetBonusTiers = computed(() => (activeItemSet.value?.effects || [])
   .map((effects, index) => ({
     count: index + 1,
@@ -1007,18 +1017,95 @@ const equipmentReplacementDialogStyle = computed(() => {
     '--equipment-replacement-dialog-height': equipmentReplacementDialogHeight.value ? `${equipmentReplacementDialogHeight.value}px` : undefined,
   }
 })
-const itemSetConflictDialogStyle = computed(() => {
-  const conflicts = itemSetAdditionConflicts.value
-  const longestItemName = Math.max(0, ...conflicts.flatMap(({ existing, item }) => [existing?.name.length || 0, item.name.length]))
-  const cardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
-  const dialogWidth = Math.max(400, (2 * cardWidth) + 14 + 28)
-
-  return {
-    '--item-set-conflict-card-width': `${cardWidth}px`,
-    '--item-set-conflict-dialog-width': `${dialogWidth}px`,
-    '--item-set-conflict-dialog-height': itemSetConflictDialogHeight.value ? `${itemSetConflictDialogHeight.value}px` : undefined,
+// All choices are first rendered at max-content with their actual shared font.
+const conflictLayout = shallowRef<{ cardWidth: number; groupWidth: number; columns: number; ringColumns: number; ringCenterGap: number; contentWidth: number; left: number; top: number } | null>(null)
+let conflictLayoutFrame = 0
+const itemSetConflictDialogStyle = computed(() => conflictLayout.value ? {
+  '--conflicts-card-width': `${conflictLayout.value.cardWidth}px`,
+  '--conflicts-group-width': `${conflictLayout.value.groupWidth}px`,
+  '--conflicts-columns': String(conflictLayout.value.columns),
+  '--conflicts-ring-columns': String(conflictLayout.value.ringColumns),
+  '--conflicts-ring-center-gap': `${conflictLayout.value.ringCenterGap}px`,
+  '--conflicts-content-width': `${conflictLayout.value.contentWidth}px`,
+  '--conflicts-left': `${conflictLayout.value.left}px`,
+  '--conflicts-top': `${conflictLayout.value.top}px`,
+} : {})
+async function measureConflictLayout(): Promise<void> {
+  const plan = pendingItemSetAddition.value
+  if (!plan) return
+  await document.fonts.ready
+  if (pendingItemSetAddition.value !== plan) return
+  conflictLayout.value = null
+  await nextTick()
+  const panel = itemSetConflictDialogCard.value
+  const grid = panel?.querySelector<HTMLElement>('.conflicts-content')
+  const overlay = panel?.closest<HTMLElement>('.item-set-conflict-dialog')
+  const cards = grid ? [...grid.querySelectorAll<HTMLElement>('.conflicts-choice')] : []
+  const groups = grid ? [...grid.querySelectorAll<HTMLElement>('.item-set-conflict-list > .item-set-conflict-row')] : []
+  const ringGroup = grid?.querySelector<HTMLElement>('.conflicts-ring-section')
+  if (!panel || !grid || !overlay || !cards.length) return
+  const cardWidth = Math.ceil(Math.max(...cards.map(card => card.getBoundingClientRect().width)))
+  const gap = parseFloat(getComputedStyle(grid).columnGap)
+  const panelStyle = getComputedStyle(panel)
+  const overlayStyle = getComputedStyle(overlay)
+  const inset = parseFloat(panelStyle.paddingLeft) + parseFloat(panelStyle.paddingRight)
+    + parseFloat(panelStyle.borderLeftWidth) + parseFloat(panelStyle.borderRightWidth)
+  const available = overlay.getBoundingClientRect().width
+    - parseFloat(overlayStyle.paddingLeft) - parseFloat(overlayStyle.paddingRight) - inset
+  const groupWidth = Math.ceil(Math.max(0, ...groups.map(group => {
+    const style = getComputedStyle(group)
+    const pair = group.querySelector<HTMLElement>('.item-set-conflict-options')!
+    const title = group.querySelector<HTMLElement>('.conflicts-group-title')!
+    const pairWidth = 2 * cardWidth + parseFloat(getComputedStyle(pair).columnGap)
+    return Math.max(pairWidth, title.getBoundingClientRect().width)
+      + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+      + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
+  })))
+  // Never compress intrinsic cards or split a pair to manufacture columns.
+  const columns = Math.min(2, Math.max(1, itemSetAdditionConflicts.value.length),
+    Math.max(1, Math.floor((available + gap) / (groupWidth + gap))))
+  const regularRowColumns = Math.min(2, Math.max(1, Math.floor((available + gap) / (groupWidth + gap))))
+  const ringStyle = ringGroup ? getComputedStyle(ringGroup) : null
+  const ringInset = ringStyle ? parseFloat(ringStyle.paddingLeft) + parseFloat(ringStyle.paddingRight)
+    + parseFloat(ringStyle.borderLeftWidth) + parseFloat(ringStyle.borderRightWidth) : 0
+  const ringOptions = ringGroup?.querySelector<HTMLElement>('.conflicts-ring-options')
+  const ringPairGap = ringOptions ? parseFloat(getComputedStyle(ringOptions).columnGap) : gap
+  const regularRowWidth = 2 * groupWidth + gap
+  const fourRingCenterGap = regularRowWidth - ringInset - 4 * cardWidth - 2 * ringPairGap
+  const fourRingSingleRow = Boolean(ringGroup && itemSetRingArbitration.value!.candidates.length === 4
+    && regularRowColumns === 2 && fourRingCenterGap >= 0)
+  const ringColumns = ringGroup
+    ? fourRingSingleRow ? 4
+      : itemSetRingArbitration.value!.candidates.length === 4 ? 2
+        : Math.min(itemSetRingArbitration.value!.candidates.length,
+          Math.max(1, Math.floor((available - ringInset + gap) / (cardWidth + gap))))
+    : 1
+  const ordinaryWidth = groups.length ? columns * groupWidth + (columns - 1) * gap : 0
+  const ringWidth = ringGroup
+    ? fourRingSingleRow ? regularRowWidth
+      : ringColumns * cardWidth + (ringColumns - 1) * gap + ringInset
+    : 0
+  if (pendingItemSetAddition.value !== plan) return
+  conflictLayout.value = { cardWidth, groupWidth, columns, ringColumns,
+    ringCenterGap: fourRingSingleRow ? fourRingCenterGap : gap,
+    contentWidth: Math.max(ordinaryWidth, ringWidth), left: 0, top: 0 }
+  await nextTick()
+  if (pendingItemSetAddition.value !== plan || !conflictLayout.value) return
+  const rect = panel.getBoundingClientRect()
+  // Snap the centered border box, never its intrinsic cards or inner spacing.
+  conflictLayout.value = { ...conflictLayout.value,
+    left: Math.floor((window.innerWidth - rect.width) / 2),
+    top: Math.floor((window.innerHeight - rect.height) / 2),
   }
-})
+}
+function scheduleConflictLayout(): void {
+  if (!pendingItemSetAddition.value || conflictLayoutFrame) return
+  conflictLayoutFrame = requestAnimationFrame(() => {
+    conflictLayoutFrame = 0
+    void measureConflictLayout()
+  })
+}
+watch([itemSetAdditionConflicts, uiGeometryStyle], scheduleConflictLayout, { flush: 'post' })
 const appliedBuildModifierTotals = computed(() => appliedBuildModifiers.value.reduce((totals, modifier) => {
   if (!modifier.statKey || !Number.isFinite(modifier.value) || !Number.isFinite(modifier.count)) return totals
   totals.set(modifier.statKey, (totals.get(modifier.statKey) || 0) + Math.trunc(modifier.value) * Math.max(0, Math.trunc(modifier.count)))
@@ -1619,19 +1706,14 @@ function slotSearchLabel(slot: BuildSlot): string {
   return slot.label
 }
 
-function slotConflictLabel(slot: BuildSlot | string): string {
+function replacementDestinationLabel(slot: BuildSlot | string): string {
   const buildSlot = typeof slot === 'string' ? slotForKey(slot) : slot
-  if (!buildSlot) return typeof slot === 'string' ? slot : slot.key
-  const dofusMatch = /^dofus(\d+)$/.exec(buildSlot.key)
-  return dofusMatch ? `Slot ${dofusMatch[1]}` : buildSlot.label
-}
-
-function replacementDestinationLabel(slot: BuildSlot): string {
-  const ringMatch = /^ring(\d+)$/.exec(slot.key)
+  if (!buildSlot) return String(slot)
+  const ringMatch = /^ring(\d+)$/.exec(buildSlot.key)
   if (ringMatch) return `Anneau ${ringMatch[1]}`
-  const dofusMatch = /^dofus(\d+)$/.exec(slot.key)
+  const dofusMatch = /^dofus(\d+)$/.exec(buildSlot.key)
   if (dofusMatch) return `Dofus ${dofusMatch[1]}`
-  return slot.label
+  return buildSlot.label
 }
 const syncRows = computed(() => {
   const rows = syncTaskOrder.map((key) => syncTasks.value[key])
@@ -2697,8 +2779,8 @@ function itemConditions(item: CatalogItem): string {
   return String(item.criterions || '').trim()
 }
 
-function itemSetConflictDetailsId(slotKey: string, choice: ItemSetConflictChoice, itemId: number): string {
-  return `item-set-conflict-details-${slotKey}-${choice}-${itemId}`
+function itemSetConflictDetailsId(optionId: string): string {
+  return `item-set-conflict-details-${optionId}`
 }
 
 function itemSetConflictAccessibleDetails(item: CatalogItem): string {
@@ -2706,7 +2788,8 @@ function itemSetConflictAccessibleDetails(item: CatalogItem): string {
     itemWeaponInformation(item).map(info => `${info.label ? `${info.label} ` : ''}${info.value}`).join('; '),
     itemWeaponEffects(item).map(effect => `${effect.value} ${effect.label}`.trim()).join('; '),
     itemVisibleEffects(item).map(effect => `${effectDisplayAmount(effect)} ${effectDisplayName(effect)}`.trim()).join('; '),
-    (item.special_effects || []).map(effect => [effect.name, effect.description].filter(Boolean).join(' : ')).join('; '),
+    itemSpecialEffects(item).map(effect => [effect.name, effect.description].filter(Boolean).join(' : ')).join('; '),
+    itemSpellModifiers(item).map(modifier => modifier.text).join('; '),
     itemPreviewConditionRows(item).map(condition => `${condition.label} ${condition.operator} ${formatEffectNumber(condition.expected)} (${condition.actual === null ? 'inconnu' : formatEffectNumber(condition.actual)})`).join('; '),
     itemConditions(item),
   ].filter(Boolean)
@@ -2996,11 +3079,6 @@ function itemPreviewConditionContext(item: CatalogItem): ConditionEvaluationCont
 
 function itemPreviewConditionRows(item: CatalogItem): ItemConditionRow[] {
   return visibleItemConditionPreviews.value.get(item.id)?.rows || itemConditionRows(item)
-}
-
-function itemPreviewConditionClass(item: CatalogItem): string | null {
-  if (!itemConditions(item)) return null
-  return visibleItemConditionPreviews.value.get(item.id)?.className || null
 }
 
 /** Search-only projection: no change to equipped cards or condition evaluation. */
@@ -3587,7 +3665,6 @@ function openItemSet(setId: number | string | null | undefined, event?: Event): 
 
   const equippedIds = new Set(equipped.value.map((item) => item.id))
   const alreadyEquipped = itemSet.item_ids.filter((itemId) => equippedIds.has(itemId))
-  itemSetDestinationChoices.value = {}
   activeItemSetId.value = numericSetId
   activeItemSetSelection.value = alreadyEquipped.length
     ? alreadyEquipped
@@ -3636,16 +3713,7 @@ async function snapEquipmentReplacementDialogToPixels(): Promise<void> {
   if (Math.abs(measuredHeight - snappedHeight) > .01) equipmentReplacementDialogHeight.value = snappedHeight
 }
 
-async function snapItemSetConflictDialogToPixels(): Promise<void> {
-  await nextTick()
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-  const card = itemSetConflictDialogCard.value
-  if (!card || !pendingItemSetAddition.value) return
-  const measuredHeight = card.getBoundingClientRect().height
-  let snappedHeight = Math.ceil(measuredHeight)
-  if (snappedHeight % 2 !== Math.round(window.innerHeight) % 2) snappedHeight += 1
-  if (Math.abs(measuredHeight - snappedHeight) > .01) itemSetConflictDialogHeight.value = snappedHeight
-}
+
 
 watch(pendingEquipmentReplacement, async (pending) => {
   equipmentReplacementDialogHeight.value = null
@@ -3662,8 +3730,8 @@ watch(() => buildGeometryStyle.value['--bp-geo-width'], () => {
 })
 
 watch(pendingItemSetAddition, (pending) => {
-  itemSetConflictDialogHeight.value = null
-  if (pending) void snapItemSetConflictDialogToPixels()
+  conflictLayout.value = null
+  if (pending) scheduleConflictLayout()
 })
 
 function toggleActiveItemSetItem(itemId: number): void {
@@ -3682,7 +3750,7 @@ function addSelectedItemSetItems(): void {
     return
   }
 
-  const plan = planItemSetAddition(selectedItems, build.value.slots, data.value?.items || {}, itemSetDestinationChoices.value)
+  const plan = prepareFastItemSetAddition(selectedItems, build.value.slots, data.value?.items || {})
   if (!plan.assignments.length) {
     const allSelectedItemsAreEquipped = selectedItems.every((item) => Object.values(build.value.slots).includes(item.id))
     if (allSelectedItemsAreEquipped) {
@@ -3693,104 +3761,144 @@ function addSelectedItemSetItems(): void {
     return
   }
 
-  const multiSlotConflict = plan.assignments.find((assignment) => {
-    if (!assignment.existing || assignment.destinationChosen) return false
-    return itemCompatibleSlots(assignment.item).filter((slot) => Boolean(build.value.slots[slot.key])).length > 1
-  })
-  if (multiSlotConflict) {
-    const candidates = itemCompatibleSlots(multiSlotConflict.item).flatMap((slot) => {
-      const existing = slotItems.value[slot.key]
-      return existing ? [{ slot, existing }] : []
-    })
-    if (candidates.length > 1) {
-      openEquipmentReplacementDialog({ item: multiSlotConflict.item, candidates, resumeItemSetAddition: true })
-      return
-    }
-  }
-
-  const conflicts = plan.assignments.filter((assignment) => Boolean(assignment.existing))
-  if (conflicts.length) {
+  const conflicts = plan.decisions
+  if (conflicts.length || (plan.rings && plan.rings.candidates.length > plan.rings.requiredCount)) {
     hideSlotHoverPreview()
     pendingItemSetSource.value = activeItemSetId.value === null ? null : {
       id: activeItemSetId.value,
       selection: [...activeItemSetSelection.value],
       openedFromReplacement: itemSetOpenedFromReplacement.value,
     }
+    itemSetConflictChoices.value = initialItemSetResolutionChoices(plan)
+    itemSetRingSelection.value = [...(plan.rings?.initialSelection || [])]
     pendingItemSetAddition.value = plan
-    itemSetConflictChoices.value = {}
     return
   }
 
   applyItemSetAddition(plan, {})
 }
 
-function chooseItemSetConflict(slotKey: string, choice: 'keep' | 'replace'): void {
-  // Keep the source Panoply mounted and unchanged beneath the suspended
-  // Conflicts layer. C1 still stages decisions separately until final commit.
-  itemSetConflictChoices.value = { ...itemSetConflictChoices.value, [slotKey]: choice }
-  void nextTick(() => {
-    if (itemSetConflictChoicesComplete.value) {
-      confirmItemSetConflictResolution()
-      return
-    }
-
-    const conflicts = itemSetAdditionConflicts.value
-    const currentIndex = conflicts.findIndex((conflict) => conflict.slotKey === slotKey)
-    const nextConflict = conflicts.slice(currentIndex + 1).find((conflict) => !itemSetConflictChoices.value[conflict.slotKey])
-      || conflicts.find((conflict) => !itemSetConflictChoices.value[conflict.slotKey])
-    if (!nextConflict) return
-    const nextKeepChoice = [...(itemSetConflictDialogCard.value?.querySelectorAll<HTMLElement>('[data-item-set-conflict-choice="keep"]') || [])]
-      .find((button) => button.dataset.itemSetConflictSlotKey === nextConflict.slotKey)
-    nextKeepChoice?.focus({ preventScroll: true })
-  })
+function itemSetOptionAvailable(decision: ItemSetResolutionDecision, option: ItemSetResolutionOption): boolean {
+  return Boolean(pendingItemSetAddition.value
+    && itemSetResolutionOptionAvailable(pendingItemSetAddition.value, itemSetConflictChoices.value, decision.id, option.id))
 }
 
-function itemSetConflictChoiceName(conflict: ItemSetAdditionAssignment, choice: ItemSetConflictChoice): string {
-  const slot = slotConflictLabel(conflict.slotKey)
-  const current = conflict.existing?.name || 'l’objet actuellement équipé'
-  return choice === 'keep'
-    ? `Garder ${current} dans ${slot}`
-    : `Équiper ${conflict.item.name} dans ${slot} à la place de ${current}`
+function initialItemSetConflictFocus(): HTMLElement | null {
+  return itemSetConflictDialogCard.value?.querySelector<HTMLElement>('[data-item-set-ring-id], [data-item-set-option-id]:not(:disabled)') || null
+}
+
+function chooseItemSetConflict(decisionId: string, optionId: string): void {
+  const plan = pendingItemSetAddition.value
+  if (!plan) return
+  const choices = chooseItemSetResolutionOption(plan, itemSetConflictChoices.value, decisionId, optionId)
+  if (!choices) return
+  itemSetConflictChoices.value = choices
+}
+
+function chooseItemSetRing(itemId: number): void {
+  const rings = itemSetRingArbitration.value
+  if (rings) itemSetRingSelection.value = toggleItemSetRingCandidate(rings, itemSetRingSelection.value, itemId)
+}
+
+function itemSetConflictDisplayOptions(decision: ItemSetResolutionDecision): ItemSetResolutionOption[] {
+  // Presentation only: preserve C1's option identities and reservation order.
+  return [...decision.options.filter(option => option.outcome === 'EQUIP'),
+    ...decision.options.filter(option => option.outcome !== 'EQUIP')]
+}
+
+function itemSetConflictChoiceName(decision: ItemSetResolutionDecision, option: ItemSetResolutionOption): string {
+  if (option.outcome === 'KEEP') {
+    const current = decision.destinations.map(({ slotKey, existing }) =>
+      `${existing?.name || 'l’objet actuellement équipé'} dans ${replacementDestinationLabel(slotKey)}`).join(' et ')
+    return `Garder ${current} ; ne pas équiper ${decision.item.name}`
+  }
+  const destination = decision.destinations.find((entry) => entry.slotKey === option.slotKey)
+  return `Équiper ${decision.item.name} dans ${replacementDestinationLabel(option.slotKey!)} à la place de ${destination?.existing?.name || 'l’objet actuellement équipé'}`
+}
+
+interface ItemSetConflictDisplayItem {
+  item: CatalogItem
+  slotKey: string
+}
+
+function itemSetConflictOptionItems(decision: ItemSetResolutionDecision, option: ItemSetResolutionOption): ItemSetConflictDisplayItem[] {
+  return option.outcome === 'KEEP'
+    ? decision.destinations.flatMap(({ slotKey, existing }) => existing ? [{ item: existing, slotKey }] : [])
+    : [{ item: decision.item, slotKey: option.slotKey || decision.destinations[0]?.slotKey || '' }]
+}
+
+function conflictItemAccentProfile(item: CatalogItem, slotKey: string | null | undefined): AccentProfile | undefined {
+  if (!slotKey) return undefined
+  const slot = slotForKey(slotKey)
+  return slot ? slotAccentProfile(item, slotUsesIconDominantProfile(slot)) : undefined
+}
+
+function conflictItemAccentLevel(item: CatalogItem, slotKey: string | null | undefined, selected: boolean): AccentLevel | undefined {
+  return conflictItemAccentProfile(item, slotKey) ? (selected ? 'asserted' : 'tinted') : undefined
+}
+
+function itemSetRingCandidateSlotKey(candidate: ItemSetRingCandidate): string | undefined {
+  if (candidate.sourceSlot) return slotForKey(candidate.sourceSlot)?.key
+  return itemSetRingArbitration.value?.incoming.find(assignment => assignment.item.id === candidate.item.id)?.slotKey
+}
+
+function itemSetConflictOptionProfile(decision: ItemSetResolutionDecision, option: ItemSetResolutionOption): AccentProfile | undefined {
+  const displayed = itemSetConflictOptionItems(decision, option)[0]
+  return displayed ? conflictItemAccentProfile(displayed.item, displayed.slotKey) : undefined
+}
+
+function itemSetConflictOptionSetId(decision: ItemSetResolutionDecision, option: ItemSetResolutionOption): number | undefined {
+  const displayed = itemSetConflictOptionItems(decision, option)[0]
+  return displayed ? itemSetIdForItem(displayed.item) || undefined : undefined
+}
+
+function itemSetConflictOptionAccentLevel(decision: ItemSetResolutionDecision, option: ItemSetResolutionOption): AccentLevel | undefined {
+  const displayed = itemSetConflictOptionItems(decision, option)[0]
+  return displayed
+    ? conflictItemAccentLevel(displayed.item, displayed.slotKey, itemSetConflictChoices.value[decision.id] === option.id)
+    : undefined
+}
+
+function itemSetConflictOptionDetails(decision: ItemSetResolutionDecision, option: ItemSetResolutionOption): string {
+  return [itemSetConflictChoiceName(decision, option),
+    ...itemSetConflictOptionItems(decision, option).map(({ item }) => itemSetConflictAccessibleDetails(item))].join('. ')
 }
 
 function handleItemSetConflictKeyboardClick(event: MouseEvent): void {
-  // Le pointerdown partagé traite déjà les gestes pointeur afin d'empêcher le
-  // click-through. Les clics synthétisés par Enter/Espace ont detail=0.
+  // Pointerdown owns pointer gestures; Enter/Space native clicks have detail=0.
   if (event.detail !== 0) return
-  const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null
-  const slotKey = button?.dataset.itemSetConflictSlotKey
-  const choice = button?.dataset.itemSetConflictChoice
-  if (!button || !slotKey || (choice !== 'keep' && choice !== 'replace')
+  const button = event.currentTarget instanceof HTMLButtonElement ? event.currentTarget : null
+  const decisionId = button?.dataset.itemSetDecisionId
+  const optionId = button?.dataset.itemSetOptionId
+  const ringId = button?.dataset.itemSetRingId
+  if (!button || button.disabled || (!ringId && (!decisionId || !optionId))
     || !activeSurfaceStack.ownsTarget('conflicts', button)) return
   event.preventDefault()
-  chooseItemSetConflict(slotKey, choice)
+  if (ringId) chooseItemSetRing(Number(ringId))
+  else chooseItemSetConflict(decisionId!, optionId!)
 }
 
 function handleItemSetConflictPointerDown(event: PointerEvent): void {
   const target = event.target instanceof Element ? event.target : null
-  const choiceCard = target?.closest<HTMLElement>('[data-item-set-conflict-choice]')
-  if (!choiceCard) return
-  if (choiceCard.matches(':disabled')) return
-
-  const slotKey = choiceCard.dataset.itemSetConflictSlotKey
-  const choice = choiceCard.dataset.itemSetConflictChoice
-  if (!slotKey || (choice !== 'keep' && choice !== 'replace')) return
-  if (!activeSurfaceStack.guardPointer('conflicts', event)) return
-
-  // La boîte de comparaison disparaît à la validation. Traiter l'appui à sa
-  // source évite que le clic final soit interprété par le backdrop ou par la
-  // Panoplie encore visible sous elle.
+  const button = target?.closest<HTMLButtonElement>('[data-item-set-option-id], [data-item-set-ring-id]')
+  if (!button || button.disabled || event.button !== 0) return
+  const decisionId = button.dataset.itemSetDecisionId
+  const optionId = button.dataset.itemSetOptionId
+  const ringId = button.dataset.itemSetRingId
+  if ((!ringId && (!decisionId || !optionId)) || !activeSurfaceStack.guardPointer('conflicts', event)) return
   event.preventDefault()
   event.stopPropagation()
-  chooseItemSetConflict(slotKey, choice)
+  button.focus({ preventScroll: true })
+  if (ringId) chooseItemSetRing(Number(ringId))
+  else chooseItemSetConflict(decisionId!, optionId!)
 }
 
 function cancelItemSetConflictResolution(restorePanoplie = true): void {
   const source = pendingItemSetSource.value
   pendingItemSetAddition.value = null
   itemSetConflictChoices.value = {}
+  itemSetRingSelection.value = []
   pendingItemSetSource.value = null
-  itemSetDestinationChoices.value = {}
 
   if (!restorePanoplie || !source) return
   activeItemSetId.value = source.id
@@ -3804,11 +3912,11 @@ function cancelItemSetConflictResolution(restorePanoplie = true): void {
 function confirmItemSetConflictResolution(): void {
   const plan = pendingItemSetAddition.value
   if (!plan || !itemSetConflictChoicesComplete.value) return
-  applyItemSetAddition(plan, itemSetConflictChoices.value)
+  applyItemSetAddition(plan, itemSetConflictChoices.value, itemSetRingSelection.value)
 }
 
-function applyItemSetAddition(plan: ItemSetAdditionPlan, choices: Record<string, ItemSetConflictChoice>): void {
-  const outcome = resolveItemSetAddition(build.value, plan, choices)
+function applyItemSetAddition(plan: ItemSetAdditionPlan, choices: ItemSetResolutionChoices, ringSelection?: readonly number[]): void {
+  const outcome = resolveItemSetAddition(build.value, plan, choices, ringSelection)
   if (!outcome) return
   build.value = outcome.state
   finishItemSetFlow()
@@ -3844,18 +3952,16 @@ function captureEquipmentReplacementOpener(event?: Event): HTMLElement | null {
 
 function openEquipmentReplacementDialog(pending: PendingEquipmentReplacement, event?: Event): void {
   equipmentReplacementDialogOpener.value = captureEquipmentReplacementOpener(event)
-  if (searchOpen.value && !activeSlot.value && !pending.resumeItemSetAddition) hideAppTooltip()
+  if (searchOpen.value && !activeSlot.value) hideAppTooltip()
   pendingEquipmentReplacement.value = pending
 }
 
 function cancelEquipmentReplacement(): void {
-  const cancelled = pendingEquipmentReplacement.value
   const globalSearchOpener = suspendGlobalSearchForReplacement.value
     ? equipmentReplacementDialogOpener.value
     : null
   pendingEquipmentReplacement.value = null
   equipmentReplacementDialogOpener.value = null
-  if (cancelled?.resumeItemSetAddition) itemSetDestinationChoices.value = {}
   if (globalSearchOpener) void nextTick(() => {
     if (!searchOpen.value || activeSlot.value || !globalSearchOpener.isConnected) return
     const root = searchWorkspace.value?.$el as HTMLElement | undefined
@@ -3880,16 +3986,6 @@ function equipItemInSlot(item: CatalogItem, slotKey: string): void {
 function chooseEquipmentReplacement(slotKey: string): void {
   const pending = pendingEquipmentReplacement.value
   if (!pending || !pending.candidates.some((candidate) => candidate.slot.key === slotKey)) return
-  if (pending.resumeItemSetAddition) {
-    itemSetDestinationChoices.value = { ...itemSetDestinationChoices.value, [String(pending.item.id)]: slotKey }
-    pendingEquipmentReplacement.value = null
-    equipmentReplacementDialogOpener.value = null
-    // Replace contributes only the chosen destination to the pending panoply
-    // plan; the Build is committed after any remaining Conflicts decisions.
-    void nextTick(() => addSelectedItemSetItems())
-    return
-  }
-
   equipItemInSlot(pending.item, slotKey)
   cancelEquipmentReplacement()
 }
@@ -3904,7 +4000,7 @@ function equipItem(item: CatalogItem, preferredSlotKey = activeSlotKey.value, in
         return existing ? [{ slot, existing }] : []
       })
       if (candidates.length) {
-        openEquipmentReplacementDialog({ item, candidates, resumeItemSetAddition: false }, initiatingEvent)
+        openEquipmentReplacementDialog({ item, candidates }, initiatingEvent)
         return
       }
     }
@@ -5539,7 +5635,7 @@ watch([
     } },
     { id: 'conflicts', root: conflictsRoot, options: {
       opener: activeItemSetDialogCard.value?.querySelector<HTMLElement>('[aria-label="Fermer la panoplie"]') || itemSetFlowOpener.value,
-      initialFocus: () => itemSetConflictDialogCard.value?.querySelector<HTMLElement>('[data-item-set-conflict-choice="keep"]') || null,
+      initialFocus: () => initialItemSetConflictFocus(),
       ownedRoots: [() => itemSetConflictDialogCard.value?.closest<HTMLElement>('.item-set-conflict-dialog') || null],
       closeOnEscape: true, closeOnOutsidePointer: true, onRequestClose: () => cancelItemSetConflictResolution(),
     } },
@@ -5575,6 +5671,7 @@ onMounted(async () => {
   window.addEventListener('keydown', dismissPassiveTooltipOnEscape, true)
   window.addEventListener('keyup', releasePassiveTooltipEscape, true)
   window.addEventListener('resize', scheduleActiveItemSetPieceLayout, { passive: true })
+  window.addEventListener('resize', scheduleConflictLayout, { passive: true })
   void document.fonts?.ready.then(scheduleActiveItemSetPieceLayout)
   setBonusResizeObserver = new ResizeObserver(scheduleSetBonusMeasurement)
   observeSetBonusCards()
@@ -5641,6 +5738,8 @@ onBeforeUnmount(() => {
   activeSurfaceStack.dispose()
   window.removeEventListener('keydown', markSharedKeyboardModalityBeforeActiveSurfaceRouting, true)
   window.removeEventListener('resize', scheduleActiveItemSetPieceLayout)
+  window.removeEventListener('resize', scheduleConflictLayout)
+  if (conflictLayoutFrame) cancelAnimationFrame(conflictLayoutFrame)
   if (activeItemSetPieceLayoutFrame) cancelAnimationFrame(activeItemSetPieceLayoutFrame)
   window.removeEventListener('keydown', dismissPassiveTooltipOnEscape, true)
   window.removeEventListener('keyup', releasePassiveTooltipEscape, true)
@@ -6971,175 +7070,83 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="pendingItemSetAddition" class="item-set-conflict-backdrop" aria-hidden="true"></div>
-    <div v-if="pendingItemSetAddition" class="item-set-conflict-dialog" :style="itemSetConflictDialogStyle" role="presentation" @pointerdown.capture="handleItemSetConflictPointerDown" @click.self="guardSurfaceBackdrop('conflicts', $event, cancelItemSetConflictResolution)">
-      <section ref="itemSetConflictDialogCard" class="item-set-conflict-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="itemSetConflictDialogStyle" role="dialog" aria-modal="true" aria-label="Choisir quel item garder" @click.stop>
-        <header class="item-set-conflict-head">
-          <DcFrostPanel as="div" :surface="false" class="item-set-conflict-title">
+    <div v-if="pendingItemSetAddition" class="item-set-conflict-dialog dc-geometry-context" :class="{ 'conflicts-measured': conflictLayout }" :style="[itemSetConflictDialogStyle, uiGeometryStyle]" role="presentation" @pointerdown.capture="handleItemSetConflictPointerDown" @click.self="guardSurfaceBackdrop('conflicts', $event, cancelItemSetConflictResolution)">
+      <DcOverlayDialog :ref="setConflictDialogRoot" class="conflicts-panel" :data-set-id="pendingItemSetSource?.id" data-dc-overlay-plane="contextual" role="dialog" aria-modal="true" aria-label="Choisir quel item garder" style="--dc-surface-radius: var(--dc-radius-envelope)" @click.stop>
+        <header class="conflicts-header">
+          <DcFrostPanel as="div" :surface="false" class="conflicts-title" aria-label="Choisir quel item garder" style="--dc-surface-radius: var(--dc-radius-internal)">
             <h2>Choisir quel item garder</h2>
           </DcFrostPanel>
-          <DcQuasarActionAdapter class="item-set-dialog-close" dense flat icon="close" aria-label="Annuler l'ajout de la panoplie" @click="cancelItemSetConflictResolution" />
+          <div class="conflicts-header-actions">
+            <DcQuasarActionAdapter class="conflicts-confirm" density="dense" dense flat icon="check" aria-label="Confirmer la sélection" tooltip="Confirmer la sélection" style="--dc-surface-radius: var(--dc-radius-internal)" :disable="!itemSetConflictChoicesComplete" @click="confirmItemSetConflictResolution" />
+            <DcQuasarActionAdapter class="conflicts-close" density="dense" dense flat icon="close" aria-label="Annuler l'ajout de la panoplie" tooltip="Annuler l'ajout de la panoplie" style="--dc-surface-radius: var(--dc-radius-internal)" @click="cancelItemSetConflictResolution" />
+          </div>
         </header>
-        <div class="item-set-conflict-list">
-          <article v-for="conflict in itemSetAdditionConflicts" :key="conflict.slotKey" class="item-set-conflict-row">
-            <div class="item-set-conflict-options" role="group" :aria-label="`Choix pour ${slotConflictLabel(conflict.slotKey)}`">
-              <button
-                class="equipment-choice-card item-set-conflict-option frost-subpanel frost-item-card"
-                :class="{ selected: itemSetConflictChoices[conflict.slotKey] === 'keep', legendary: Boolean(conflict.existing && isLegendaryItem(conflict.existing)) }"
-                type="button"
-                :aria-pressed="itemSetConflictChoices[conflict.slotKey] === 'keep'"
-                :aria-label="itemSetConflictChoiceName(conflict, 'keep')"
-                :aria-describedby="itemSetConflictDetailsId(conflict.slotKey, 'keep', conflict.existing!.id)"
-                @click="handleItemSetConflictKeyboardClick"
-                data-item-set-conflict-choice="keep"
-                :data-item-set-conflict-slot-key="conflict.slotKey"
-              >
-                <header>
-                  <strong class="equipment-choice-name">{{ conflict.existing?.name }}</strong>
-                  <small class="equipment-choice-set" :class="{ placeholder: !conflict.existing || !itemSetName(conflict.existing) }">{{ conflict.existing && itemSetName(conflict.existing) || '\u00a0' }}</small>
-                  <span class="equipment-choice-identity">
-                    <img v-if="conflict.existing && imageUrl(conflict.existing)" :src="imageUrl(conflict.existing)" alt="">
-                    <span v-else class="image-fallback">{{ conflict.existing?.name.slice(0, 1) || '?' }}</span>
-                    <span class="equipment-choice-meta">
-                      <span>Niveau {{ conflict.existing?.level || '?' }}</span>
-                      <span>{{ conflict.existing?.type_name || conflict.existing?.raw_type }}</span>
-                    </span>
-                  </span>
-                </header>
-                <span class="item-set-conflict-details-sr-only" :id="itemSetConflictDetailsId(conflict.slotKey, 'keep', conflict.existing!.id)">{{ itemSetConflictAccessibleDetails(conflict.existing!) }}</span>
-                <section v-if="conflict.existing && itemWeaponInformation(conflict.existing).length" class="equipment-weapon-information">
-                  <span class="equipment-effects-title">Informations</span>
-                  <span v-for="info in itemWeaponInformation(conflict.existing)" :key="`${conflict.slotKey}-keep-info-${info.id}`" class="equipment-weapon-info-row">
-                    <span v-if="info.label">{{ info.label }}</span>
-                    <strong>{{ info.value }}</strong>
-                  </span>
-                </section>
-                <section v-if="conflict.existing && itemWeaponEffects(conflict.existing).length" class="equipment-effects equipment-weapon-effects">
-                  <span class="equipment-effects-title">Dégâts et effets d'arme</span>
-                  <span v-for="effect in itemWeaponEffects(conflict.existing)" :key="`${conflict.slotKey}-keep-weapon-${effect.id}`" class="equipment-effect-row weapon-effect-row" :class="`tone-${effect.tone}`">
-                    <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
-                    <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
-                    <strong>{{ effect.value }}</strong>
-                    <span>{{ effect.label }}</span>
-                  </span>
-                </section>
-                <section v-if="conflict.existing && itemVisibleEffects(conflict.existing).length" class="equipment-effects">
-                  <span class="equipment-effects-title">Effets</span>
-                  <span v-for="effect in itemVisibleEffects(conflict.existing)" :key="`${conflict.slotKey}-keep-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`" class="equipment-effect-row" :class="`tone-${effectTone(effect)}`">
-                    <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
-                    <span v-else class="stat-dot"></span>
-                    <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
-                    <span>{{ effectDisplayName(effect) }}</span>
-                  </span>
-                </section>
-                <ItemSpellModifierList v-if="conflict.existing" :modifiers="itemSpellModifiers(conflict.existing)" />
-                <section v-if="conflict.existing && itemSpecialEffects(conflict.existing).length" class="equipment-special-effects">
-                  <span class="equipment-effects-title">Effets spéciaux</span>
-                  <span v-for="special in itemSpecialEffects(conflict.existing)" :key="`${conflict.slotKey}-keep-special-${special.id}`" class="equipment-special-effect-row">
-                    <q-icon name="auto_awesome" />
-                    <span>{{ special.description }}</span>
-                  </span>
-                </section>
-                <section v-if="conflict.existing && itemConditions(conflict.existing)" class="equipment-conditions" :class="itemPreviewConditionClass(conflict.existing)">
-                  <span class="equipment-effects-title">Conditions</span>
-                  <template v-if="itemPreviewConditionRows(conflict.existing).length">
-                    <template v-for="condition in itemPreviewConditionRows(conflict.existing)" :key="`${conflict.slotKey}-keep-condition-${condition.id}`">
-                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied === true, failed: condition.satisfied === false }">
-                        <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
-                        <q-icon v-else name="rule" />
-                        <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                        <small>({{ condition.actual === null ? '?' : formatEffectNumber(condition.actual) }})</small>
-                      </span>
-                      <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
-                    </template>
-                  </template>
-                  <span v-else class="equipment-condition-row condition-unknown">
-                    <q-icon name="rule" />
-                    <span>Condition spéciale</span>
-                    <small>{{ itemConditions(conflict.existing) }}</small>
-                  </span>
-                </section>
-              </button>
-              <button
-                class="equipment-choice-card item-set-conflict-option frost-subpanel frost-item-card"
-                :class="{ selected: itemSetConflictChoices[conflict.slotKey] === 'replace', legendary: isLegendaryItem(conflict.item) }"
-                type="button"
-                :aria-pressed="itemSetConflictChoices[conflict.slotKey] === 'replace'"
-                :aria-label="itemSetConflictChoiceName(conflict, 'replace')"
-                :aria-describedby="itemSetConflictDetailsId(conflict.slotKey, 'replace', conflict.item.id)"
-                @click="handleItemSetConflictKeyboardClick"
-                data-item-set-conflict-choice="replace"
-                :data-item-set-conflict-slot-key="conflict.slotKey"
-              >
-                <header>
-                  <strong class="equipment-choice-name">{{ conflict.item.name }}</strong>
-                  <small class="equipment-choice-set" :class="{ placeholder: !itemSetName(conflict.item) }">{{ itemSetName(conflict.item) || '\u00a0' }}</small>
-                  <span class="equipment-choice-identity">
-                    <img v-if="imageUrl(conflict.item)" :src="imageUrl(conflict.item)" alt="">
-                    <span v-else class="image-fallback">{{ conflict.item.name.slice(0, 1) }}</span>
-                    <span class="equipment-choice-meta">
-                      <span>Niveau {{ conflict.item.level || '?' }}</span>
-                      <span>{{ conflict.item.type_name || conflict.item.raw_type }}</span>
-                    </span>
-                  </span>
-                </header>
-                <span class="item-set-conflict-details-sr-only" :id="itemSetConflictDetailsId(conflict.slotKey, 'replace', conflict.item.id)">{{ itemSetConflictAccessibleDetails(conflict.item) }}</span>
-                <section v-if="itemWeaponInformation(conflict.item).length" class="equipment-weapon-information">
-                  <span class="equipment-effects-title">Informations</span>
-                  <span v-for="info in itemWeaponInformation(conflict.item)" :key="`${conflict.slotKey}-replace-info-${info.id}`" class="equipment-weapon-info-row">
-                    <span v-if="info.label">{{ info.label }}</span>
-                    <strong>{{ info.value }}</strong>
-                  </span>
-                </section>
-                <section v-if="itemWeaponEffects(conflict.item).length" class="equipment-effects equipment-weapon-effects">
-                  <span class="equipment-effects-title">Dégâts et effets d'arme</span>
-                  <span v-for="effect in itemWeaponEffects(conflict.item)" :key="`${conflict.slotKey}-replace-weapon-${effect.id}`" class="equipment-effect-row weapon-effect-row" :class="`tone-${effect.tone}`">
-                    <img v-if="effect.iconFile && overviewIconUrl(effect.iconFile)" class="effect-stat-icon" :src="overviewIconUrl(effect.iconFile)" alt="">
-                    <q-icon v-else-if="effect.materialIcon" class="weapon-effect-icon" :name="effect.materialIcon" />
-                    <strong>{{ effect.value }}</strong>
-                    <span>{{ effect.label }}</span>
-                  </span>
-                </section>
-                <section v-if="itemVisibleEffects(conflict.item).length" class="equipment-effects">
-                  <span class="equipment-effects-title">Effets</span>
-                  <span v-for="effect in itemVisibleEffects(conflict.item)" :key="`${conflict.slotKey}-replace-${effect.effectId}-${effect.characteristic}-${effect.from}-${effect.to}`" class="equipment-effect-row" :class="`tone-${effectTone(effect)}`">
-                    <img v-if="effectIconUrl(effect)" class="effect-stat-icon" :src="effectIconUrl(effect)" alt="">
-                    <span v-else class="stat-dot"></span>
-                    <strong v-if="effectDisplayAmount(effect)">{{ effectDisplayAmount(effect) }}</strong>
-                    <span>{{ effectDisplayName(effect) }}</span>
-                  </span>
-                </section>
-                <ItemSpellModifierList :modifiers="itemSpellModifiers(conflict.item)" />
-                <section v-if="itemSpecialEffects(conflict.item).length" class="equipment-special-effects">
-                  <span class="equipment-effects-title">Effets spéciaux</span>
-                  <span v-for="special in itemSpecialEffects(conflict.item)" :key="`${conflict.slotKey}-replace-special-${special.id}`" class="equipment-special-effect-row">
-                    <q-icon name="auto_awesome" />
-                    <span>{{ special.description }}</span>
-                  </span>
-                </section>
-                <section v-if="itemConditions(conflict.item)" class="equipment-conditions" :class="itemPreviewConditionClass(conflict.item)">
-                  <span class="equipment-effects-title">Conditions</span>
-                  <template v-if="itemPreviewConditionRows(conflict.item).length">
-                    <template v-for="condition in itemPreviewConditionRows(conflict.item)" :key="`${conflict.slotKey}-replace-condition-${condition.id}`">
-                      <span class="equipment-condition-row" :class="{ satisfied: condition.satisfied === true, failed: condition.satisfied === false }">
-                        <img v-if="condition.iconFile && overviewIconUrl(condition.iconFile)" :src="overviewIconUrl(condition.iconFile)" alt="">
-                        <q-icon v-else name="rule" />
-                        <span class="condition-expression"><span>{{ condition.label }} {{ condition.operator }}</span> <strong>{{ formatEffectNumber(condition.expected) }}</strong></span>
-                        <small>({{ condition.actual === null ? '?' : formatEffectNumber(condition.actual) }})</small>
-                      </span>
-                      <span v-if="condition.joiner" class="equipment-condition-joiner">{{ condition.joiner }}</span>
-                    </template>
-                  </template>
-                  <span v-else class="equipment-condition-row condition-unknown">
-                    <q-icon name="rule" />
-                    <span>Condition spéciale</span>
-                    <small>{{ itemConditions(conflict.item) }}</small>
-                  </span>
-                </section>
-              </button>
+        <DcScrollArea class="conflicts-scroll" visual-cue="edge-fade" label="Choix des équipements à conserver">
+          <div class="conflicts-content">
+          <DcFrostPanel v-if="itemSetRingArbitration" as="section" :surface="false" class="item-set-conflict-row conflicts-ring-section" style="--dc-surface-radius: var(--dc-radius-internal)" role="group" aria-label="Anneaux à conserver" aria-describedby="conflicts-ring-instructions">
+            <h3 class="conflicts-group-title dc-type-heading" aria-hidden="true">Anneaux</h3>
+            <p id="conflicts-ring-instructions" class="conflicts-ring-instructions item-set-conflict-details-sr-only dc-type-body">Sélectionnez deux anneaux à conserver.</p>
+            <div class="conflicts-ring-options" :class="{ 'conflicts-ring-options--four': conflictLayout?.ringColumns === 4 }">
+              <DcColoredFrost v-for="candidate in itemSetRingDisplayCandidates" :key="candidate.item.id" as="button" radius="compact" pressable selectable
+                :profile="conflictItemAccentProfile(candidate.item, itemSetRingCandidateSlotKey(candidate))"
+                :accent-level="conflictItemAccentLevel(candidate.item, itemSetRingCandidateSlotKey(candidate), itemSetRingSelection.includes(candidate.item.id))"
+                :selected="itemSetRingSelection.includes(candidate.item.id)"
+                :data-set-id="itemSetIdForItem(candidate.item) || undefined"
+                class="conflicts-choice" type="button"
+                :aria-label="`Retenir ${candidate.item.name}${candidate.sourceSlot ? ` — équipé dans ${replacementDestinationLabel(candidate.sourceSlot)}` : ' — entrant'}`"
+                :aria-describedby="itemSetConflictDetailsId(`ring:${candidate.item.id}`)" :data-item-set-ring-id="candidate.item.id"
+                :data-item-set-ring-source-slot="candidate.sourceSlot || undefined"
+                :data-item-set-ring-slot-key="itemSetRingCandidateSlotKey(candidate)"
+                @click="handleItemSetConflictKeyboardClick">
+                <span class="item-set-conflict-details-sr-only" :id="itemSetConflictDetailsId(`ring:${candidate.item.id}`)">{{ itemSetConflictAccessibleDetails(candidate.item) }}</span>
+                <span v-if="imageUrl(candidate.item)" class="icon-slot-item conflicts-choice-icon"><img :src="imageUrl(candidate.item)" alt=""></span>
+                <DcFrostPanel v-else as="span" :surface="false" class="conflicts-choice-media-fallback dc-type-heading" style="--dc-surface-radius: var(--dc-radius-internal)" aria-hidden="true">{{ candidate.item.name.slice(0, 1) }}</DcFrostPanel>
+                <span class="item-set-piece-copy">
+                  <strong class="equipment-choice-name dc-type-heading">{{ candidate.item.name }}</strong>
+                  <span class="item-set-piece-meta dc-type-body">Niveau {{ candidate.item.level || '?' }} · {{ candidate.item.type_name || candidate.item.raw_type }}</span>
+                </span>
+              </DcColoredFrost>
             </div>
-          </article>
-        </div>
-      </section>
+          </DcFrostPanel>
+          <div class="item-set-conflict-list">
+            <DcFrostPanel v-for="conflict in itemSetAdditionConflicts" :key="conflict.id" as="article" :surface="false" class="item-set-conflict-row" style="--dc-surface-radius: var(--dc-radius-internal)" role="group" :aria-label="`Choix pour ${conflict.item.name} — ${conflict.destinations.map(destination => replacementDestinationLabel(destination.slotKey)).join(' / ')}`" :data-item-set-decision-id="conflict.id" :data-item-set-decision-type="conflict.type">
+              <!-- The group name already includes this visible slot label. -->
+              <h3 class="conflicts-group-title dc-type-heading" aria-hidden="true">{{ conflict.destinations.map(destination => replacementDestinationLabel(destination.slotKey)).join(' / ') }}</h3>
+              <div class="item-set-conflict-options">
+                <DcColoredFrost
+                  v-for="option in itemSetConflictDisplayOptions(conflict)" :key="option.id"
+                  as="button" radius="compact" pressable selectable
+                  :profile="itemSetConflictOptionProfile(conflict, option)"
+                  :accent-level="itemSetConflictOptionAccentLevel(conflict, option)"
+                  :selected="itemSetConflictChoices[conflict.id] === option.id"
+                  :data-set-id="itemSetConflictOptionSetId(conflict, option)"
+                  class="conflicts-choice"
+                  type="button"
+                  :disabled="!itemSetOptionAvailable(conflict, option)"
+                  :aria-label="itemSetConflictChoiceName(conflict, option)"
+                  :aria-describedby="itemSetConflictDetailsId(option.id)"
+                  :data-item-set-decision-id="conflict.id"
+                  :data-item-set-option-id="option.id"
+                  :data-item-set-conflict-choice="option.outcome === 'KEEP' ? 'keep' : 'replace'"
+                  :data-item-set-conflict-slot-key="option.slotKey || conflict.destinations[0]?.slotKey"
+                  @click="handleItemSetConflictKeyboardClick"
+                >
+                  <span class="item-set-conflict-details-sr-only" :id="itemSetConflictDetailsId(option.id)">{{ itemSetConflictOptionDetails(conflict, option) }}</span>
+                  <template v-for="displayed in itemSetConflictOptionItems(conflict, option)" :key="`${displayed.slotKey}:${displayed.item.id}`">
+                    <span v-if="imageUrl(displayed.item)" class="icon-slot-item conflicts-choice-icon"><img :src="imageUrl(displayed.item)" alt=""></span>
+                    <DcFrostPanel v-else as="span" :surface="false" class="conflicts-choice-media-fallback dc-type-heading" style="--dc-surface-radius: var(--dc-radius-internal)" aria-hidden="true">{{ displayed.item.name.slice(0, 1) }}</DcFrostPanel>
+                    <span class="item-set-piece-copy" :data-conflict-item-id="displayed.item.id" :data-conflict-item-slot-key="displayed.slotKey">
+                      <strong class="equipment-choice-name dc-type-heading">{{ displayed.item.name }}</strong>
+                      <span class="item-set-piece-meta dc-type-body">Niveau {{ displayed.item.level || '?' }} · {{ displayed.item.type_name || displayed.item.raw_type }}</span>
+                    </span>
+                  </template>
+                </DcColoredFrost>
+              </div>
+            </DcFrostPanel>
+          </div>
+          </div>
+        </DcScrollArea>
+      </DcOverlayDialog>
     </div>
 
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-backdrop" aria-hidden="true"></div>

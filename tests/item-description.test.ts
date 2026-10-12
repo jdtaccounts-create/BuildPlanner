@@ -73,11 +73,14 @@ test('C6 shared projection feeds Search, equipment, hover and conflict details; 
   assert.match(shared, /return \[\.\.\.describedEffects, \.\.\.linkedSpellEffects\]\.map/)
   assert.match(shared, /projectItemDescription\(effect.description, data.value\?\.items \|\| \{\}\).text/)
   assert.match(app, /specialEffects: itemSpecialEffects\(item\)/)
-  for (const consumer of ['activeSlotItem', 'slotHoverPreview.item', 'conflict.existing', 'conflict.item']) {
+  for (const consumer of ['activeSlotItem', 'slotHoverPreview.item']) {
     assert.ok(app.includes(`v-for="special in itemSpecialEffects(${consumer})"`))
   }
-  assert.equal((app.match(/v-for="special in itemSpecialEffects\(/g) || []).length, 4,
-    'Replace now uses the same SearchRichItemCard projection instead of its removed local detail rendering')
+  assert.equal((app.match(/v-for="special in itemSpecialEffects\(/g) || []).length, 2,
+    'rich consumers remain unchanged; compact Conflicts retains complete accessible details')
+  assert.match(app, /itemSpecialEffects\(item\)\.map/)
+  assert.match(app, /v-for="displayed in itemSetConflictOptionItems\(conflict, option\)"/)
+  assert.match(app, /decision\.destinations\.flatMap\(\(\{ slotKey, existing \}\) => existing \? \[\{ item: existing, slotKey \}\] : \[\]\)/)
   const card = readFileSync(new URL('../src/components/SearchRichItemCard.vue', import.meta.url), 'utf8')
   // SC2.1 only condenses named ItemSpecialEffect entries in compact Search;
   // the shared full description and all five detailed consumers remain intact.

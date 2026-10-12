@@ -50,9 +50,10 @@ test('both rich-choice hosts retain stable edge-fade and public pagination witho
 test('all migrated scroll cues delegate fade geometry to the stable package without experimental wiring', () => {
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|data-dc-experimental-edge-blur-fragment|:edge-depth|:max-blur|:edge-fade-depth|edgeDepth|maxBlur|edgeFadeDepth/)
   assert.doesNotMatch(styles, /--dc-experimental-edge-blur|--dc-scroll-edge-fade-depth/)
-  assert.equal((app.match(/visual-cue="edge-fade"/g) ?? []).length, 5)
+  assert.equal((app.match(/visual-cue="edge-fade"/g) ?? []).length, 6)
   const consumers = [...app.matchAll(/<DcScrollArea\b[^>]*visual-cue="edge-fade"[^>]*>/g)]
-  assert.equal(consumers.length, 5)
+  assert.equal(consumers.length, 6)
+  assert.ok(consumers.some(([markup]) => markup.includes('class="conflicts-scroll"')), 'Conflicts delegates overflow to the same shared edge-fade contract')
   for (const [markup] of consumers) {
     assert.doesNotMatch(markup, /viewport-tabbable|tabindex|@keydown|@focus/, 'the shared package owns viewport focus; no host compensation')
   }

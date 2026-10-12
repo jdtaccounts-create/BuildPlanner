@@ -105,7 +105,7 @@ test('covered Liquid Overlay headers use Heading and the panoply add action reus
   assert.doesNotMatch(app, /class="item-set-add-action frost-subpanel frost-action"/)
   assert.ok(BUILDPLANNER_COVERED_CONTRACTS.some((entry) => entry.consumerId === 'item-set-add-selection-action' && entry.contractId === 'frost-action'))
 
-  for (const selector of ['.build-library-head h2', '.item-set-dialog-head h2', '.equipment-replacement-title h2', '.item-set-conflict-title h2', '.condition-issues-dialog-title h2']) {
+  for (const selector of ['.build-library-head h2', '.item-set-dialog-head h2', '.equipment-replacement-title h2', '.conflicts-title h2', '.condition-issues-dialog-title h2']) {
     const rule = lastCssRule(styles, selector)
     assert.match(rule, /color: var\(--dc-gray-245-005\)/, `${selector} uses the canonical primary pigment`)
     assert.match(rule, /font: var\(--dc-type-heading\)/, `${selector} uses Heading`)
