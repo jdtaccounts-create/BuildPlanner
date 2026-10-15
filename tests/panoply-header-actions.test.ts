@@ -16,6 +16,7 @@ async function openSetFromSearch(page: Page, member: { id: number; name: string 
   await card.waitFor({ state: 'visible' })
   await card.locator('.search-rich-card__set').click()
   await page.getByRole('dialog', { name: `Panoplie ${setName}` }).waitFor({ state: 'visible' })
+  await page.waitForFunction(() => document.querySelector('.item-set-dialog-card')?.classList.contains('is-measured'))
 }
 
 test('Panoply header preserves the shared focus, tooltip, action, and content-width contracts', { timeout: 180_000 }, async () => {
@@ -75,7 +76,7 @@ test('Panoply header preserves the shared focus, tooltip, action, and content-wi
     assert.equal(await add.isEnabled(), true, 'selecting an item restores the action')
 
     const initialGeometry = await dialog.evaluate(element => {
-      const panel = element as HTMLElement
+      const panel = element.querySelector<HTMLElement>('.item-set-equipment-envelope')!
       const header = panel.querySelector<HTMLElement>('.item-set-dialog-head')!
       const controls = panel.querySelector<HTMLElement>('.item-set-dialog-controls')!
       const addButton = panel.querySelector<HTMLElement>('.item-set-dialog-add-selection')!
@@ -259,7 +260,7 @@ test('Panoply header preserves the shared focus, tooltip, action, and content-wi
       ['Bouftou', (name: string) => normalizeText(name).includes('bouftou')],
       ['Cérémoniale', (name: string) => normalizeText(name).includes('ceremoniale')],
     ] as const
-    const widthMeasurements: Array<{ name: string; dialog: number; header: number; controls: number; content: number; grid: number }> = []
+    const widthMeasurements: Array<{ name: string; dialog: number; header: number; controls: number; content: number; grid: number; insets: number; viewport: number }> = []
     for (const [label, matches] of widthTargets) {
       const witnessSet = Object.values(catalog.itemSets).find(itemSet => matches(itemSet.name))
       assert.ok(witnessSet, `the current catalog has the ${label} Panoply witness`)
@@ -268,7 +269,7 @@ test('Panoply header preserves the shared focus, tooltip, action, and content-wi
       await openSetFromSearch(page, member, witnessSet.name)
       const witnessDialog = page.getByRole('dialog', { name: `Panoplie ${witnessSet.name}` })
       widthMeasurements.push(await witnessDialog.evaluate(element => {
-        const panel = element as HTMLElement
+        const panel = element.querySelector<HTMLElement>('.item-set-equipment-envelope')!
         const head = panel.querySelector<HTMLElement>('.item-set-dialog-head')!
         const content = panel.querySelector<HTMLElement>('.item-set-dialog-content')!
         const grid = panel.querySelector<HTMLElement>('.item-set-piece-grid')!
@@ -279,11 +280,16 @@ test('Panoply header preserves the shared focus, tooltip, action, and content-wi
           controls: head.querySelector<HTMLElement>('.item-set-dialog-controls')!.getBoundingClientRect().width,
           content: content.getBoundingClientRect().width,
           grid: grid.getBoundingClientRect().width,
+          insets: Number.parseFloat(getComputedStyle(panel).paddingInlineStart) + Number.parseFloat(getComputedStyle(panel).paddingInlineEnd),
+          viewport: window.innerWidth,
         }
       }))
       const measurement = widthMeasurements.at(-1)!
       assert.ok(measurement.controls <= 72.1, `${label} compact actions stay within two controls plus their shared gap`)
-      assert.ok(measurement.header <= measurement.content + 1, `${label} header does not dictate a wider dialog than its content`)
+      const contentBox = Math.ceil(measurement.content + measurement.insets)
+      const snappedWidth = contentBox + ((measurement.viewport - contentBox) % 2)
+      assert.equal(measurement.dialog, snappedWidth, `${label} header does not widen its own envelope beyond the content's integer-centred border box`)
+      assert.equal(measurement.header, measurement.dialog - measurement.insets, `${label} actions retain the exact shared Liquid inset`)
       await witnessDialog.getByRole('button', { name: 'Fermer la panoplie' }).click()
       await witnessDialog.waitFor({ state: 'hidden' })
     }

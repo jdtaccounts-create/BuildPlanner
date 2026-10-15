@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, type ComponentPublicInstance } from 'vue'
-import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, createDcActiveSurfaceStack, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile, type DcActiveSurfaceOptions, type DcActiveSurfaceRegistration } from '@dofus-companion/ui'
+import { DcAction, DcColoredFrost, DcCompactControl, DcCompactLabeledNumber, DcCompactRack, DcContextMenu, DcField, DcFrostPanel, DcLiquidOverlay, DcMenuAction, DcOverlayDialog, DcWorkspaceOverlay, DcQuasarFieldAdapter, DcScrollArea, DcSegmentedChoice, DcTooltip, createDcActiveSurfaceStack, positionDcContextMenu, resolveDcDenseStatState, type AccentLevel, type AccentProfile, type DcActiveSurfaceOptions, type DcActiveSurfaceRegistration } from '@dofus-companion/ui'
 import { startSimpleTooltipGeometry, usesInternalRadiusContextualTooltip, usesSimpleTooltipGeometry } from './adapters/ui/simpleTooltipGeometry'
 import DcQuasarActionAdapter from './adapters/ui/DcQuasarActionAdapter.vue'
 import { Notify } from 'quasar'
@@ -53,7 +53,7 @@ import { compactItemSpellModifier, ITEM_SPELL_MODIFIER_ICON_FILES } from './comp
 import SearchQuickFilters from './components/SearchQuickFilters.vue'
 import SearchTypeFilters from './components/SearchTypeFilters.vue'
 import { readUiReferencePixels, useBuildGeometry } from './compositions/useBuildGeometry'
-import { deriveSearchCardRowGeometry } from './compositions/buildGeometry'
+import { deriveSearchCardRowGeometry, distributePixelRemainder } from './compositions/buildGeometry'
 import { cycleSearchTypeFilter, geometryQuickFilterColumns, hasCompleteQuickFilterInventory, matchesSearchTypeFilter, quickTypeFilters, searchTypeFilterState } from './compositions/searchQuickFilters'
 import { fullSearchLevelRange, clampSearchLevelRange, stepSearchLevelRange, matchesSearchLevelRange, type SearchLevelBound } from './compositions/searchLevelRange'
 import { clickCharacteristicFilter, normalizeCharacteristicFilterState, wheelCharacteristicFilter, type CharacteristicFilterState } from './compositions/characteristicFieldButton'
@@ -915,6 +915,53 @@ const activeItemSetBonusTiers = computed(() => (activeItemSet.value?.effects || 
       .sort(compareEffectsByDisplayOrder),
   }))
   .filter((tier) => tier.count >= 2 && tier.count <= activeItemSetItems.value.length && tier.effects.length))
+const activeItemSetBonusTrackValues = computed(() => activeItemSetBonusTiers.value
+  .flatMap((tier) => tier.effects.map(setBonusEffectDisplayAmount)))
+const activeItemSetBonusTrackSignature = computed(() => JSON.stringify([
+  activeItemSet.value?.id ?? null,
+  activeItemSetBonusTrackValues.value,
+]))
+const activeItemSetBonusTrackMeasurement = shallowRef<{ signature: string; width: number } | null>(null)
+const activeItemSetBonusTrackStyle = computed(() => ({
+  '--item-set-tier-value-track-width': activeItemSetBonusTrackMeasurement.value?.signature === activeItemSetBonusTrackSignature.value
+    ? `${activeItemSetBonusTrackMeasurement.value.width}px`
+    : 'max-content',
+}))
+const activeItemSetBonusTrackMeasureRoot = ref<HTMLElement | null>(null)
+let activeItemSetBonusTrackResizeObserver: ResizeObserver | undefined
+let activeItemSetBonusTrackFrame = 0
+async function measureActiveItemSetBonusTrack(): Promise<void> {
+  const signature = activeItemSetBonusTrackSignature.value
+  if (!activeItemSet.value || !activeItemSetBonusTrackValues.value.length) return
+  await document.fonts.ready
+  await nextTick()
+  if (signature !== activeItemSetBonusTrackSignature.value) return
+  const values = Array.from(activeItemSetBonusTrackMeasureRoot.value?.querySelectorAll<HTMLElement>('[data-tier-value-measure]') || [])
+  if (!values.length) return
+  const width = Math.ceil(Math.max(...values.map((value) => value.getBoundingClientRect().width)))
+  if (!Number.isFinite(width) || width < 0) return
+  if (activeItemSetBonusTrackMeasurement.value?.signature === signature
+    && activeItemSetBonusTrackMeasurement.value.width === width) return
+  activeItemSetBonusTrackMeasurement.value = { signature, width }
+}
+function scheduleActiveItemSetBonusTrackMeasurement(): void {
+  if (!activeItemSetBonusTrackSignature.value || activeItemSetBonusTrackFrame) return
+  activeItemSetBonusTrackFrame = requestAnimationFrame(() => {
+    activeItemSetBonusTrackFrame = 0
+    void measureActiveItemSetBonusTrack()
+  })
+}
+function observeActiveItemSetBonusTrackValues(): void {
+  activeItemSetBonusTrackResizeObserver?.disconnect()
+  activeItemSetBonusTrackMeasureRoot.value?.querySelectorAll<HTMLElement>('[data-tier-value-measure]')
+    .forEach((value) => activeItemSetBonusTrackResizeObserver?.observe(value))
+  scheduleActiveItemSetBonusTrackMeasurement()
+}
+watch([activeItemSetBonusTrackSignature, activeItemSetBonusTrackMeasureRoot], () => {
+  activeItemSetBonusTrackMeasurement.value = null
+  void nextTick(observeActiveItemSetBonusTrackValues)
+}, { flush: 'post' })
+watch(uiGeometryStyle, scheduleActiveItemSetBonusTrackMeasurement, { flush: 'post' })
 const activeItemSetIntrinsicSignature = computed(() => activeItemSet.value
   ? JSON.stringify([activeItemSet.value.id, activeItemSetItems.value.map(({ item, equipped }) => [item.id, item.name, item.level, item.type_name, item.raw_type, equipped])])
   : '')
@@ -924,33 +971,134 @@ const activeItemSetPieceLayout = shallowRef<{
   cardWidth: number
   columns: number
   contentWidth: number
+  envelopeWidth: number
+  minimumHeight: number
   viewportWidth: number
+  titleInlineSnap: number
 } | null>(null)
 let activeItemSetPieceLayoutFrame = 0
 const activeItemSetDialogClass = computed(() => ({
   'is-compact': activeItemSetItems.value.length <= 4 && activeItemSetBonusTiers.value.length <= 4,
-  'is-tall': activeItemSetBonusTiers.value.length > 4,
   'is-measured': activeItemSetPieceLayout.value?.signature === activeItemSetIntrinsicSignature.value,
+  'is-quantized': activeItemSetVerticalLayout.value !== null,
 }))
 const activeItemSetDialogStyle = computed(() => {
   const itemCount = Math.max(1, activeItemSetItems.value.length)
   const layout = activeItemSetPieceLayout.value?.signature === activeItemSetIntrinsicSignature.value
     ? activeItemSetPieceLayout.value
     : null
-  const longestItemName = Math.max(0, ...activeItemSetItems.value.map(({ item }) => item.name.length))
-  // Bonus tiers keep their existing sizing while their separate visual family
-  // remains deferred. This value no longer participates in piece-card width.
-  const tierCardWidth = Math.max(260, Math.min(320, Math.ceil(longestItemName * 7.2 + 110)))
   return {
     '--item-set-piece-columns': String(layout?.columns ?? Math.min(4, itemCount)),
-    '--item-set-tier-card-width': `${tierCardWidth}px`,
     ...(layout ? {
       '--item-set-piece-card-width': `${layout.cardWidth}px`,
       '--item-set-piece-intrinsic-width': `${layout.intrinsicWidth}px`,
       '--item-set-dialog-content-width': `${layout.contentWidth}px`,
+      '--item-set-equipment-width': `${layout.envelopeWidth}px`,
+      '--item-set-equipment-min-height': `${layout.minimumHeight}px`,
+      '--item-set-title-inline-snap': `${layout.titleInlineSnap}px`,
     } : {}),
   }
 })
+// Both rectangles share the viewport axis on integer CSS pixels. The extra
+// parity pixel is a geometric remainder, not padding or a new spacing role.
+function centredItemSetEnvelopeWidth(needed: number, available: number): number {
+  const viewport = Math.round(window.innerWidth)
+  let width = Math.min(Math.ceil(needed), Math.floor(available))
+  if ((viewport - width) % 2) width += width < Math.floor(available) ? 1 : -1
+  return Math.max(0, width)
+}
+const activeItemSetBonusLayoutSignature = computed(() => JSON.stringify([
+  activeItemSetBonusTrackSignature.value,
+  activeItemSetBonusTiers.value.map(tier => tier.effects.map(setBonusEffectDisplayName)),
+  uiGeometryStyle.value,
+]))
+const activeItemSetBonusLayout = shallowRef<{
+  signature: string; viewportWidth: number; cardWidth: number; columns: number; gridWidth: number
+  leadingSpace: number; trailingSpace: number; envelopeWidth: number; minimumHeight: number
+} | null>(null)
+const activeItemSetBonusEnvelopeStyle = computed(() => {
+  const layout = activeItemSetBonusLayout.value
+  return layout?.signature === activeItemSetBonusLayoutSignature.value ? {
+    '--item-set-tier-card-width': `${layout.cardWidth}px`,
+    '--item-set-tier-columns': String(layout.columns),
+    '--item-set-tier-grid-width': `${layout.gridWidth}px`,
+    '--item-set-tier-leading-space': `${layout.leadingSpace}px`,
+    '--item-set-tier-trailing-space': `${layout.trailingSpace}px`,
+    '--item-set-bonus-width': `${layout.envelopeWidth}px`,
+    '--item-set-bonus-min-height': `${layout.minimumHeight}px`,
+  } : {}
+})
+let activeItemSetBonusLayoutFrame = 0
+async function measureActiveItemSetBonusLayout(): Promise<void> {
+  const signature = activeItemSetBonusLayoutSignature.value
+  if (!activeItemSet.value) return
+  await document.fonts.ready
+  await nextTick()
+  if (signature !== activeItemSetBonusLayoutSignature.value) return
+  const current = activeItemSetBonusLayout.value
+  if (current?.signature === signature && current.viewportWidth === window.innerWidth) return
+  if (current) {
+    activeItemSetBonusLayout.value = null
+    await nextTick()
+  }
+  const owner = activeItemSetDialogCard.value
+  const host = owner?.closest<HTMLElement>('.item-set-dialog')
+  const panel = owner?.querySelector<HTMLElement>('.item-set-bonus-envelope')
+  const scroll = panel?.querySelector<HTMLElement>('.item-set-bonus-scroll')
+  const list = panel?.querySelector<HTMLElement>('.item-set-tier-list')
+  if (!host || !panel || !scroll || !list) return
+  const cards = Array.from(list.querySelectorAll<HTMLElement>('.item-set-tier'))
+  if (!cards.length) return
+  // Max-content is the preferred readable width, not a minimum safe width.
+  // Quantize upward so rounding alone never introduces extra label wrapping.
+  // Reduce columns first; wrap only if even one preferred card cannot fit.
+  // The measurement includes the actual dynamic number track and Frost inset.
+  const naturalWidths = cards.map(card => {
+    const probe = card.cloneNode(true) as HTMLElement
+    probe.setAttribute('aria-hidden', 'true')
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', width: 'max-content', maxWidth: 'none', pointerEvents: 'none' })
+    list.append(probe)
+    const width = probe.getBoundingClientRect().width
+    probe.remove()
+    return width
+  })
+  const css = getComputedStyle(panel), scrollCss = getComputedStyle(scroll), hostCss = getComputedStyle(host)
+  const inset = Number.parseFloat(css.paddingInlineStart) + Number.parseFloat(css.paddingInlineEnd)
+  const scrollInset = Number.parseFloat(scrollCss.paddingInlineStart) + Number.parseFloat(scrollCss.paddingInlineEnd)
+  const available = host.clientWidth - Number.parseFloat(hostCss.paddingInlineStart) - Number.parseFloat(hostCss.paddingInlineEnd)
+  const availableGridWidth = Math.floor(centredItemSetEnvelopeWidth(available, available) - inset - scrollInset)
+  const gap = Number.parseFloat(getComputedStyle(list).columnGap)
+  if (availableGridWidth <= 0 || !Number.isFinite(gap)) return
+  const cardWidth = Math.min(Math.ceil(Math.max(...naturalWidths)), availableGridWidth)
+  const columns = Math.min(cards.length, Math.max(1, Math.floor((availableGridWidth + gap) / (cardWidth + gap))))
+  const gridWidth = columns * cardWidth + (columns - 1) * gap
+  const envelopeWidth = centredItemSetEnvelopeWidth(gridWidth + inset + scrollInset, available)
+  // The existing integer allocator owns the centering/parity remainder. It
+  // changes only exterior space, never a card track or the canonical gap.
+  const [leadingSpace = 0, trailingSpace = 0] = distributePixelRemainder(envelopeWidth - inset - scrollInset - gridWidth, 2)
+  const card = cards[0], heading = card?.querySelector<HTMLElement>('header'), value = card?.querySelector<HTMLElement>('.item-set-tier-effect__value')
+  const cardCss = card ? getComputedStyle(card) : null
+  const minimumHeight = Math.ceil(inset + scrollInset + (heading?.getBoundingClientRect().height || 0)
+    + (value ? Number.parseFloat(getComputedStyle(value).lineHeight) : 0)
+    + (cardCss ? Number.parseFloat(cardCss.paddingBlockStart) + Number.parseFloat(cardCss.paddingBlockEnd)
+      + Number.parseFloat(cardCss.borderBlockStartWidth) + Number.parseFloat(cardCss.borderBlockEndWidth) + Number.parseFloat(cardCss.rowGap) : 0))
+  if (signature !== activeItemSetBonusLayoutSignature.value) return
+  activeItemSetBonusLayout.value = {
+    signature, viewportWidth: window.innerWidth, cardWidth, columns, gridWidth,
+    leadingSpace, trailingSpace, envelopeWidth, minimumHeight,
+  }
+}
+function scheduleActiveItemSetBonusLayout(): void {
+  if (!activeItemSet.value || activeItemSetBonusLayoutFrame) return
+  activeItemSetBonusLayoutFrame = requestAnimationFrame(() => {
+    activeItemSetBonusLayoutFrame = 0
+    void measureActiveItemSetBonusLayout()
+  })
+}
+watch([activeItemSetBonusLayoutSignature, activeItemSetBonusTrackMeasurement], () => {
+  activeItemSetBonusLayout.value = null
+  scheduleActiveItemSetBonusLayout()
+}, { flush: 'post' })
 async function measureActiveItemSetPieceLayout(): Promise<void> {
   const signature = activeItemSetIntrinsicSignature.value
   if (!signature) return
@@ -965,7 +1113,7 @@ async function measureActiveItemSetPieceLayout(): Promise<void> {
   }
 
   const overlay = document.querySelector<HTMLElement>('.item-set-dialog')
-  const panel = overlay?.querySelector<HTMLElement>('.item-set-dialog-card')
+  const panel = overlay?.querySelector<HTMLElement>('.item-set-equipment-envelope')
   const grid = panel?.querySelector<HTMLElement>('.item-set-piece-grid')
   const cards = grid ? Array.from(grid.querySelectorAll<HTMLElement>('.item-set-piece-card')) : []
   if (!overlay || !panel || !grid || !cards.length) return
@@ -985,13 +1133,26 @@ async function measureActiveItemSetPieceLayout(): Promise<void> {
 
   // The viewport is the only width constraint: if one natural card cannot fit,
   // it may ellipsize to that real available width; otherwise no text cap applies.
-  const cardWidth = Math.min(intrinsicWidth, availableGridWidth)
+  // Quantize the loaded-font intrinsic border box, not the glyphs. A card
+  // never grows to absorb the centering remainder or exceeds the viewport.
+  const cardWidth = Math.min(Math.ceil(intrinsicWidth), Math.floor(availableGridWidth))
   const columnsThatFit = Math.max(1, Math.floor((availableGridWidth + gap) / (cardWidth + gap)))
   const columns = Math.min(4, cards.length, columnsThatFit)
   const gridWidth = (columns * cardWidth) + ((columns - 1) * gap)
   const contentWidth = gridWidth + sectionInset
+  const availableEnvelopeWidth = overlay.getBoundingClientRect().width - overlayPadding
+  const envelopeWidth = centredItemSetEnvelopeWidth(contentWidth + panelInset, availableEnvelopeWidth)
+  const header = panel.querySelector<HTMLElement>('.item-set-dialog-head')!
+  const title = header.querySelector<HTMLElement>('.item-set-dialog-title')!
+  // Like the selector's round(down) centering, keep the parity remainder in
+  // empty space, not in a bordered box. Measure the actual capsule so either
+  // title/viewport parity works without resizing it or moving its neighbours.
+  const idealTitleX = (window.innerWidth - title.getBoundingClientRect().width) / 2
+  const titleInlineSnap = Math.floor(idealTitleX) - idealTitleX
+  const minimumHeight = Math.ceil(header.getBoundingClientRect().height + Number.parseFloat(panelStyle.rowGap)
+    + panelInset + Math.max(...cards.map(card => card.getBoundingClientRect().height)))
   if (signature !== activeItemSetIntrinsicSignature.value) return
-  activeItemSetPieceLayout.value = { signature, intrinsicWidth, cardWidth, columns, contentWidth, viewportWidth: window.innerWidth }
+  activeItemSetPieceLayout.value = { signature, intrinsicWidth, cardWidth, columns, contentWidth, envelopeWidth, minimumHeight, viewportWidth: window.innerWidth, titleInlineSnap }
 }
 function scheduleActiveItemSetPieceLayout(): void {
   if (!activeItemSetIntrinsicSignature.value || activeItemSetPieceLayoutFrame) return
@@ -1004,6 +1165,49 @@ watch(activeItemSetIntrinsicSignature, () => {
   activeItemSetPieceLayout.value = null
   scheduleActiveItemSetPieceLayout()
 }, { flush: 'post' })
+const activeItemSetVerticalLayout = shallowRef<{ upperHeight: number; lowerHeight: number; topSpace: number } | null>(null)
+const activeItemSetOwnerStyle = computed(() => activeItemSetVerticalLayout.value ? {
+  '--item-set-equipment-height': `${activeItemSetVerticalLayout.value.upperHeight}px`,
+  '--item-set-bonus-height': `${activeItemSetVerticalLayout.value.lowerHeight}px`,
+  '--item-set-owner-top-space': `${activeItemSetVerticalLayout.value.topSpace}px`,
+} : {})
+let activeItemSetVerticalLayoutFrame = 0
+async function measureActiveItemSetVerticalLayout(): Promise<void> {
+  // Keep the existing flex-shrink allocation, then distribute only its
+  // subpixel remainder. This does not assign a new height policy to cards.
+  activeItemSetVerticalLayout.value = null
+  await nextTick()
+  const owner = activeItemSetDialogCard.value
+  const host = owner?.closest<HTMLElement>('.item-set-dialog')
+  const upper = owner?.querySelector<HTMLElement>('.item-set-equipment-envelope')
+  const lower = owner?.querySelector<HTMLElement>('.item-set-bonus-envelope')
+  if (!host || !owner || !upper || !lower
+    || activeItemSetPieceLayout.value?.viewportWidth !== window.innerWidth
+    || activeItemSetBonusLayout.value?.viewportWidth !== window.innerWidth) return
+  const ownerCss = getComputedStyle(owner), hostCss = getComputedStyle(host)
+  const gap = Number.parseFloat(ownerCss.rowGap)
+  const available = Math.floor(host.clientHeight - Number.parseFloat(hostCss.paddingBlockStart) - Number.parseFloat(hostCss.paddingBlockEnd))
+  const actual = [upper.getBoundingClientRect().height, lower.getBoundingClientRect().height]
+  const heights = actual.map(Math.floor)
+  const total = Math.min(Math.round(actual[0]! + actual[1]!), available - gap)
+  if (total < heights[0]! + heights[1]!) return
+  const remainder = distributePixelRemainder(total - heights[0]! - heights[1]!, 2)
+  activeItemSetVerticalLayout.value = {
+    upperHeight: heights[0]! + remainder[0]!,
+    lowerHeight: heights[1]! + remainder[1]!,
+    // A spare centering pixel belongs to empty space below the composition.
+    topSpace: Math.max(0, Math.floor((available - total - gap) / 2)),
+  }
+}
+function scheduleActiveItemSetVerticalLayout(): void {
+  activeItemSetVerticalLayout.value = null
+  if (!activeItemSet.value || activeItemSetVerticalLayoutFrame) return
+  activeItemSetVerticalLayoutFrame = requestAnimationFrame(() => {
+    activeItemSetVerticalLayoutFrame = 0
+    void measureActiveItemSetVerticalLayout()
+  })
+}
+watch([activeItemSetPieceLayout, activeItemSetBonusLayout], scheduleActiveItemSetVerticalLayout, { flush: 'post' })
 const equipmentReplacementDialogStyle = computed(() => {
   const pending = pendingEquipmentReplacement.value
   if (!pending) return {}
@@ -5671,8 +5875,15 @@ onMounted(async () => {
   window.addEventListener('keydown', dismissPassiveTooltipOnEscape, true)
   window.addEventListener('keyup', releasePassiveTooltipEscape, true)
   window.addEventListener('resize', scheduleActiveItemSetPieceLayout, { passive: true })
+  window.addEventListener('resize', scheduleActiveItemSetBonusTrackMeasurement, { passive: true })
+  window.addEventListener('resize', scheduleActiveItemSetBonusLayout, { passive: true })
+  window.addEventListener('resize', scheduleActiveItemSetVerticalLayout, { passive: true })
   window.addEventListener('resize', scheduleConflictLayout, { passive: true })
   void document.fonts?.ready.then(scheduleActiveItemSetPieceLayout)
+  activeItemSetBonusTrackResizeObserver = new ResizeObserver(scheduleActiveItemSetBonusTrackMeasurement)
+  document.fonts.addEventListener('loadingdone', scheduleActiveItemSetBonusTrackMeasurement)
+  document.fonts.addEventListener('loadingerror', scheduleActiveItemSetBonusTrackMeasurement)
+  document.fonts.addEventListener('loadingdone', scheduleActiveItemSetBonusLayout)
   setBonusResizeObserver = new ResizeObserver(scheduleSetBonusMeasurement)
   observeSetBonusCards()
   await enableTauriWindowShell()
@@ -5738,9 +5949,19 @@ onBeforeUnmount(() => {
   activeSurfaceStack.dispose()
   window.removeEventListener('keydown', markSharedKeyboardModalityBeforeActiveSurfaceRouting, true)
   window.removeEventListener('resize', scheduleActiveItemSetPieceLayout)
+  window.removeEventListener('resize', scheduleActiveItemSetBonusTrackMeasurement)
+  window.removeEventListener('resize', scheduleActiveItemSetBonusLayout)
+  window.removeEventListener('resize', scheduleActiveItemSetVerticalLayout)
   window.removeEventListener('resize', scheduleConflictLayout)
   if (conflictLayoutFrame) cancelAnimationFrame(conflictLayoutFrame)
   if (activeItemSetPieceLayoutFrame) cancelAnimationFrame(activeItemSetPieceLayoutFrame)
+  if (activeItemSetVerticalLayoutFrame) cancelAnimationFrame(activeItemSetVerticalLayoutFrame)
+  if (activeItemSetBonusTrackFrame) cancelAnimationFrame(activeItemSetBonusTrackFrame)
+  if (activeItemSetBonusLayoutFrame) cancelAnimationFrame(activeItemSetBonusLayoutFrame)
+  activeItemSetBonusTrackResizeObserver?.disconnect()
+  document.fonts.removeEventListener('loadingdone', scheduleActiveItemSetBonusTrackMeasurement)
+  document.fonts.removeEventListener('loadingerror', scheduleActiveItemSetBonusTrackMeasurement)
+  document.fonts.removeEventListener('loadingdone', scheduleActiveItemSetBonusLayout)
   window.removeEventListener('keydown', dismissPassiveTooltipOnEscape, true)
   window.removeEventListener('keyup', releasePassiveTooltipEscape, true)
   hideAppTooltip()
@@ -6986,8 +7207,9 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="activeItemSet" class="item-set-backdrop" aria-hidden="true"></div>
-    <div v-if="activeItemSet" class="item-set-dialog dc-geometry-context" :class="{ 'item-set-dialog--replace-child': itemSetOpenedFromReplacement }" :style="[activeItemSetDialogStyle, uiGeometryStyle]" role="presentation" @click.self="guardSurfaceBackdrop('panoplie', $event, closeItemSet)">
-      <section ref="activeItemSetDialogCard" class="item-set-dialog-card glass-surface" data-liquid-overlay-panel :data-dc-overlay-plane="itemSetOpenedFromReplacement ? 'contextual' : undefined" data-set-palette :data-set-id="activeItemSet.id" :class="activeItemSetDialogClass" :style="activeItemSetDialogStyle" role="dialog" aria-modal="true" :aria-label="`Panoplie ${activeItemSet.name}`" @click.stop>
+    <div v-if="activeItemSet" class="item-set-dialog dc-geometry-context" :class="{ 'item-set-dialog--replace-child': itemSetOpenedFromReplacement }" :style="uiGeometryStyle" role="presentation" @click.self="guardSurfaceBackdrop('panoplie', $event, closeItemSet)">
+      <section ref="activeItemSetDialogCard" class="item-set-dialog-card" data-set-palette :data-set-id="activeItemSet.id" :class="activeItemSetDialogClass" :style="activeItemSetOwnerStyle" role="dialog" aria-modal="true" :aria-label="`Panoplie ${activeItemSet.name}`" @click.stop>
+        <DcLiquidOverlay class="item-set-equipment-envelope" :data-dc-overlay-plane="itemSetOpenedFromReplacement ? 'contextual' : undefined" :style="activeItemSetDialogStyle" style="--dc-surface-radius: var(--dc-radius-envelope)">
         <header class="item-set-dialog-head">
           <DcFrostPanel as="div" :surface="false" class="item-set-dialog-title" :aria-label="activeItemSet.name" style="--dc-surface-radius: var(--dc-radius-internal)">
             <h2>{{ activeItemSet.name }}</h2>
@@ -7009,7 +7231,7 @@ onBeforeUnmount(() => {
           </div>
         </header>
 
-        <div class="item-set-dialog-content">
+        <DcScrollArea class="item-set-dialog-content" visual-cue="edge-fade" label="Sélecteur des équipements">
           <section class="item-set-piece-section" aria-label="Pièces de la panoplie">
             <div class="item-set-piece-grid">
               <DcColoredFrost
@@ -7042,29 +7264,52 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
+        </DcScrollArea>
+        </DcLiquidOverlay>
+        <DcLiquidOverlay class="item-set-bonus-envelope" :data-dc-overlay-plane="itemSetOpenedFromReplacement ? 'contextual' : undefined" :style="activeItemSetBonusEnvelopeStyle" style="--dc-surface-radius: var(--dc-radius-envelope)">
+          <DcScrollArea class="item-set-bonus-scroll" visual-cue="rail" :gap="8" label="Paliers Bonus de panoplie">
           <aside class="item-set-bonus-section" aria-label="Bonus de panoplie">
-            <div class="item-set-tier-list">
-              <article
+            <div class="item-set-tier-value-measure" ref="activeItemSetBonusTrackMeasureRoot" aria-hidden="true">
+              <span v-for="(value, index) in activeItemSetBonusTrackValues" :key="`${activeItemSetBonusTrackSignature}-${index}`" class="dc-dense-data-value item-set-tier-effect__value" data-tier-value-measure>{{ value }}</span>
+            </div>
+            <div class="item-set-tier-list" :style="activeItemSetBonusTrackStyle">
+              <DcColoredFrost
                 v-for="tier in activeItemSetBonusTiers"
                 :key="tier.count"
-                class="item-set-tier frost-subpanel frost-item-card"
-                :class="{ active: activeItemSetSelectedCount >= tier.count, 'frost-colored': activeItemSetSelectedCount >= tier.count }"
+                as="article"
+                class="item-set-tier"
+                :class="{ active: activeItemSetSelectedCount >= tier.count, inactive: activeItemSetSelectedCount < tier.count }"
+                :profile="SET_BONUS_ACCENT_PROFILE"
+                :accent-level="activeItemSetSelectedCount >= tier.count ? 'asserted' : 'tinted'"
+                radius="compact"
                 :data-set-id="activeItemSet.id"
+                :data-bonus-tier-count="tier.count"
+                :data-bonus-tier-state="activeItemSetSelectedCount >= tier.count ? 'active' : 'inactive'"
               >
                 <header>
-                  <strong>{{ tier.count }} items</strong>
+                  <strong class="dc-dense-data-heading">{{ tier.count }} items</strong>
                 </header>
-                <span v-for="effect in tier.effects" :key="`${tier.count}-${effect.effectId}-${effect.characteristic}`" class="item-set-tier-effect" :class="`tone-${effectToneForValue(effectValue(effect))}`">
-                  <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
-                  <i v-else class="stat-dot"></i>
-                  <strong>{{ effectDisplayAmount(effect) }}</strong>
-                  <span>{{ effectDisplayName(effect) }}</span>
-                </span>
-              </article>
+                <div class="item-set-tier-effects">
+                  <span
+                    v-for="effect in tier.effects"
+                    :key="`${tier.count}-${effect.effectId}-${effect.characteristic}`"
+                    class="item-set-tier-effect"
+                    :class="`tone-${effectToneForValue(effectValue(effect))}`"
+                  >
+                    <span class="item-set-tier-effect__icon">
+                      <img v-if="effectIconUrl(effect)" :src="effectIconUrl(effect)" alt="">
+                      <span v-else class="item-set-tier-stat-fallback" aria-hidden="true">•</span>
+                    </span>
+                    <strong class="dc-dense-data-value item-set-tier-effect__value">{{ setBonusEffectDisplayAmount(effect) }}</strong>
+                    <b class="dc-dense-data-label item-set-tier-effect__label">{{ setBonusEffectDisplayName(effect) }}</b>
+                  </span>
+                </div>
+              </DcColoredFrost>
               <p v-if="!activeItemSetBonusTiers.length" class="empty-state compact">Aucun bonus de panoplie disponible.</p>
             </div>
           </aside>
-        </div>
+          </DcScrollArea>
+        </DcLiquidOverlay>
 
       </section>
     </div>

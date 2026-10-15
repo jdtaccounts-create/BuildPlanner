@@ -233,6 +233,12 @@ test('Panoplie transfer and direct unified Conflicts share ownership, isolate ch
         }))
         throw new Error(`direct unified Conflicts did not reach Conflicts: ${JSON.stringify(diagnostic)}; ${String(error)}`)
       })
+      await page.waitForFunction(() => document.querySelectorAll('.dc-liquid-overlay-depth-veil').length === 3)
+      const planes = await page.evaluate(async () => {
+        const { BuildPlannerLiquidAdapter } = await import('/src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
+        return new BuildPlannerLiquidAdapter().measureOverlaySurfaces().map(surface => surface.overlayPlane)
+      })
+      assert.deepEqual(planes, ['base', 'base', 'contextual'], 'Conflicts does not move either Panoplie lens out of its base plane')
       assert.equal(await replace.count(), 0, 'Replace unregisters during handoff')
       await focusedInside(page, conflicts)
       await confinedTabs(page, conflicts)

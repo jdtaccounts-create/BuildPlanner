@@ -1,9 +1,156 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 12 octobre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 15 octobre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Panoplie — Bonus accepté, parité du titre,14 octobre.** Décision humaine
+  appliquée : largeur commune `ceil(max(max-content))` avec les fontes réelles,
+  colonnes explicites suivant le budget du viewport, adaptation de la largeur
+  Liquid inférieure et reliquat distribué hors grille par l'allocateur existant.
+  Plancher148 retiré, pas de nouveau minimum arbitraire ; stretch naturel égal
+  par rangée conservé. Bouftou :135/180/267 aux projections1920/2560/3840,
+  6+1 cartes de135 à1024 ; Ankarton à1024 préfère5+2 de155 sans compression.
+  Rail/couloir, deux lentilles, sélecteur supérieur et métier inchangés.
+  Construction et preuves : [contrat §4.3](docs/PANOPLIE_COMPOSITION_CONTRACT.md#43-construction-entière-autorisée--décision-l6).
+  La géométrie Bonus L6 a été acceptée visuellement par l'humain après sa
+  réalisation : `HUMAN_BONUS_GRID_QA = ACCEPTED`. L'audit indépendant a ensuite
+  identifié le titre à demi-pixel aux largeurs impaires. Correctif borné :
+  origine du titre arrondie vers le bas, au plus0,5px du centre idéal, sans
+  changer sa taille, les boutons, les deux Liquid ou la grille Bonus ; même
+  politique que le centrage entier du sélecteur. Preuves finales PASS :11/11
+  ciblés,455/455 canoniques à quatre workers (+1 garde de parité, aucun retrait
+  ni skip), build/typecheck et tous les validateurs PASS, dette651/dynamique34.
+  Acceptation humaine finale confirmée le15 octobre :
+  `HUMAN_PANOPLIE_VISUAL_QA = ACCEPTED`, `TITLE_FIX_VISUAL_QA = ACCEPTED`.
+  Gate final du15 octobre : `PRE_COMMIT_COMPLIANCE = READY`, après revue des
+  13 fichiers,11/11 ciblés et455/455 canoniques frais à quatre workers, sans
+  échec ni skip ; build/typecheck et validateurs PASS. Publication toujours en
+  attente. NEXT : attendre une autorisation Git humaine fraîche, sans staging implicite.
+  La proposition shared reste NON APPROUVÉE/NON APPLIQUÉE. Cette clôture concerne
+  uniquement Panoplie, pas l'application entière ; deux Liquid, Bonus et rail conservés.
+  Les entrées Panoplie plus anciennes ci-dessous restent historiques et sont
+  supersédées par ce statut, y compris leurs anciens PENDING et NEXT.
+  Validation avant ce correctif :51/51 ciblés (4 Panoplie +47 voisins),
+  454/454 canoniques à quatre workers, zéro skip/retry ; build/typecheck, validate/strict zéro erreur,
+  boundaries, gouvernance et diff-check PASS. Dette651/dynamique34 inchangés.
+  Historique du14 octobre avant cette acceptation : QA acquise pour le rendu
+  précédant le snap, `TITLE_FIX_VISUAL_QA = PENDING`, gate `NOT_READY`.
+
+- **Historique supersédé par L6 — arrêt conditionnel du14 octobre.** Le rendu
+  courant est accepté humainement et les hauteurs égales par rangée via stretch
+  sont explicitement confirmées. Certification technique globale toujours
+  ouverte. L'audit de148 retrouve sa première présence dans le snapshot initial,
+  sans justification de capacité approuvée. Son remplacement n'est pas neutre :
+  Bouftou1920 grille1084→993 avec largeur commune dérivée135 ; à1024 une
+  stratégie plus wrappée peut changer6+1→7 sur une ligne. De plus, à3840,
+  quantifier dans le budget actuel à266 fait passer la hauteur390→426 ;267
+  conserve le wrap mais nécessite une enveloppe1984 au lieu1978. **Arrêt avant
+  tout changement produit**, conformément au mandat. NEXT : arbitrer largeur
+  dérivée du contenu/adaptation de l'enveloppe basse contre conservation des
+  dimensions/wrap, puis implémenter la quantification et tester. Deux Liquid,
+  scroll, grille et travail non publié intégralement préservés. Voir le
+  [contrat §4.2](docs/PANOPLIE_COMPOSITION_CONTRACT.md#42-mandat-géométrique-bonus--arrêt-conditionnel-sans-changement-produit).
+  `HUMAN_VISUAL_QA = ACCEPTED_FOR_PREVIOUS_RENDER`,
+  `FINAL_GEOMETRY_QA = PENDING_IF_RENDER_CHANGED`,
+  `PRE_COMMIT_COMPLIANCE = NOT_READY`. Proposition shared toujours non approuvée.
+  Validation du travail préservé :30/30 ciblés,454/454 canoniques à quatre
+  workers sans skip, build/typecheck et validateurs PASS ; fractions non fermées.
+
+- **Historique avant la QA ci-dessus — intégration locale du rail inférieur,
+  14 octobre.** Réutilisation
+  des contrats existants, pas d'extension shared : réserve Liquid E seule puis
+  couloir physique S du scroll, selon le modèle rail FM certifié et le template
+  Liquid partagé. Le cumul I+S est retiré uniquement du bas ; borne de contenu
+  alignée sur E+S. Bord→première carte basse17/20/25→9/9/9 à1920/2560/3840,
+  et17→9 à1280/1024, sombre/clair. Le haut garde son inset9/12/17 et son modèle
+  edge-fade ; grille, ordre et tracks Bonus inchangés. Voir le
+  [ledger et les preuves](docs/PANOPLIE_COMPOSITION_CONTRACT.md#41-réutilisation-des-contrats-de-scroll-existants--14-octobre).
+  Le Bonus passif conserve Tab, PageDown/End/Home, pouce4 dans couloir8,
+  sans réservation conditionnelle ni shift lors de l'overflow. Le groupe se
+  recentre naturellement après réduction du bas ; deux lentilles préservées.
+  La courbe intérieure du scroll est dérivée du rayon enveloppe moins E pour
+  préserver les quatre coins du ring canonique, sans nouvelle recette de focus.
+  NEXT : décisions de distribution/largeur/stretch des tracks Bonus puis QA
+  humaine ; les fractions restent un sujet distinct. Proposition shared §7
+  toujours **NON APPROUVÉE**, aucun changement partagé/roadmap ni publication.
+  Validation :77 ciblés distincts,454/454 canoniques à quatre workers sans skip,
+  build/typecheck et validateurs PASS ; Tauri/HMR ouverts, staging vide.
+  `HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED`, `BONUS_GRID_LAYOUT_QA = NOT_STARTED`,
+  `PRE_COMMIT_COMPLIANCE = NOT_READY`.
+
+- **Historique — contrat de construction, audit initial du14 octobre.**
+  [Spécification locale](docs/PANOPLIE_COMPOSITION_CONTRACT.md) : autorités
+  existantes, registre OWNER/AUTHORITY/TOKEN/règle/invariant/assertion et
+  proposition documentaire partagée §5.1, **non approuvée/non appliquée**.
+  Mesures fraîches sombre/clair : bord→carte haute9/12/17 contre basse17/20/25
+  à1920/2560/3840. Le bas cumule l'inset Liquid avec le padding fixe8 du scroll
+  rail ; sections/grilles n'ajoutent pas de padding. B/D/E valent8/11/16.
+  Le cumul est prouvé ; la conclusion initiale d'arbitrage est remplacée par
+  la vérification des références certifiées et le correctif borné ci-dessus.
+  Les fractions Bonus restent une violation de l'invariant entier, indépendamment
+  du scroll. Le NEXT de cet audit est remplacé ci-dessus ; les décisions
+  de grille/largeur/stretch restent ouvertes ; ne pas traiter les tests
+  verts comme une certification de construction. Aucun code/test/shared/roadmap
+  changé dans cet audit ; travail non publié préservé.
+  `HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED`, `BONUS_GRID_LAYOUT_QA = NOT_STARTED`,
+  `PRE_COMMIT_COMPLIANCE = NOT_READY`.
+
+- **Panoplie — corrections de fondation bornées, 13 octobre 2026.** Le gap
+  actif Bonus consomme maintenant `--dc-space-content` :8/11/16 px à1920/2560/
+  3840. Le nom et les métadonnées du seul sélecteur Panoplie consomment les
+  pigments principal/secondaire partagés, sans migration de Conflicts. Les
+  largeurs intrinsèques des équipements et la capsule du titre sont quantifiées ;
+  le reste de centrage demeure dans l'espace vide. Le budget vertical flex
+  existant est quantifié après mesure, avec le répartiteur de restes existant,
+  sans hauteur imposée aux cartes. Bouftou et quatre témoins atypiques passent
+  les mesures titre/sélecteur/enveloppes aux cinq viewports en sombre/clair.
+  **PARTIAL :** les cartes Bonus `auto-fit / 1fr` restent fractionnaires à2560/
+  3840 (Bouftou179,921875/266,234375 px). Leur correction exige une décision de
+  distribution/largeur, expressément différée ; aucun nouveau layout n'est
+  choisi. Deux lentilles, largeurs indépendantes, données et piste numérique
+  commune sont préservées. Le test rendu ajouté contrôle les autorités partagées,
+  leur câblage, les fontes réellement peintes et les boîtes entières corrigées ;
+  il mesure les fractions Bonus restantes sans les déclarer conformes.
+  `HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED`, `BONUS_GRID_LAYOUT_QA = NOT_STARTED`,
+  `PRE_COMMIT_COMPLIANCE = NOT_READY`. NEXT : choix explicite de quantification
+  des tracks Bonus puis QA humaine, sans toucher au plancher148, au stretch,
+  au blur modal10 ou aux styles dormants dans cette passe. Voir les preuves et
+  limites dans le statut frontend ; aucune promotion de contrat EXPERIMENTAL.
+  Validation finale :72 ciblés distincts et453/453 canoniques à quatre workers,
+  sans ignoré ; +1 test de fondation depuis452. Build/typecheck et validators
+  passent, zéro erreur stricte ; le compteur dynamique33→34 provient seulement
+  du binding de quantification du propriétaire modal. Tauri/HMR sont ouverts,
+  shared et roadmap inchangés ; aucun staging/commit/push.
+
+- **Panoplie — deux enveloppes Liquid, propriétaire modal unique, 13 octobre
+  2026.** Le parent neutre conserve `activeItemSetDialogCard`, l'inscription
+  `panoplie` et les handlers existants. Deux `DcLiquidOverlay` sœurs portent
+  séparément header/actions/sélecteur et paliers Bonus, avec leurs rectangles,
+  rayons enveloppe18 et voiles optiques ; un seul backdrop modal demeure.
+  Focus, fermeture et retour depuis Conflicts restent unifiés. Les largeurs
+  sont calculées indépendamment et centrées sur l'axe du viewport avec un snap
+  entier ; aucun calcul Bonus ne dépend des noms ou largeurs d'équipements.
+  Les enveloppes restent fixes et leurs contenus défilent dans des viewports
+  bornés ; le Bonus passif emploie le rail partagé accessible au clavier.
+  Cartes Frost, données, états et piste numérique dynamique sont préservés.
+  L'algorithme `auto-fit` Bonus demeure : sa nouvelle largeur intrinsèque
+  permet naturellement sept paliers Bouftou sur une ligne à1920, au lieu du
+  6+1 lié au sélecteur. Aucun plafond artificiel ne rétablit cette distribution.
+  La grille finale reste à décider après inspection humaine ; les variantes
+  compactes mesurent leurs propres libellés Bonus plutôt qu'une estimation
+  issue des noms d'items. Pattern local BuildPlanner, sans nouvelle API/règle
+  partagée ni promotion STABLE/COVERED. `HUMAN_MULTI_LIQUID_PANOPLIE_QA =
+  PENDING`, `HUMAN_BONUS_TIER_CARD_QA = PENDING` et `BONUS_GRID_LAYOUT_QA =
+  NOT_STARTED`. NEXT local : inspecter proportions, séparation, alignement et
+  scroll dans Tauri avant toute décision de grille Bonus. Ciblés61/61 et shared
+  Liquid/active-surface29/29 ; suite finale452/452 à quatre workers, sans
+  timeout/retry/exclusion ajouté. Le premier449/452 concernait trois anciennes
+  gardes header/inventaire adaptées ; le nouvel unique test rendu explique
+  451→452. L'incident historique450/451 n'est pas déclaré résolu. Build/typecheck
+  et validate/strict/frontières/gouvernance/diff-check passent. Tauri/HMR laissés
+  ouverts ; aucun staging/commit/push. Voir le statut frontend.
 
 - **Conflicts — remplacement rapide et sélection collective d'anneaux,
   9 octobre 2026.** Le plan unifié C1 et sa fondation générale à N options
@@ -122,7 +269,24 @@
   largeur intrinsèque maximale du groupe, sans être étirées par le dialogue ;
   seul le nombre de colonnes se réduit si cette largeur ne tient plus dans le
   viewport. Search reste COMPOSITION COVERED ; Conflicts visuel reste hors de
-  cette validation Panoplie.
+  cette validation Panoplie. **Actualisation du 12 octobre — bonus/stats de
+  panoplie dans la modale :** nouvelle famille implémentée et vérifiée
+  techniquement dans un navigateur isolé (états retenu/non retenu, thème sombre
+  et clair, cinq viewports et témoin à libellés longs) ; les seuils et leurs
+  données restent inchangés, sans troncature ; l'ancien conteneur produit le
+  témoin Bouftou 6+1. La composition consomme `DcColoredFrost` passif, rayon interne
+  10 px et rôles typographiques/denses partagés. `DcDenseStatLine` n'est pas
+  utilisé car son contrat tronque le libellé résiduel ; la ligne locale garde
+  les mêmes pistes/métriques partagées et autorise le retour à la ligne. QA
+  humaine Tauri encore **PENDING** : aucune acceptation ni promotion COVERED de
+  cette famille n'est revendiquée ; `DEFERRED_VISUAL_FAMILY` reste ouvert.
+  Décision locale validée le 12 octobre : les lignes numériques partagent une
+  piste unique calculée par la plus large valeur réellement rendue parmi tous
+  les paliers de la Panoplie courante, conformément au §7.1 du Design System.
+  La mesure DOM réutilise formatter et typo chargée/projetée ; Bouftou passe de
+  capacity-4 fixe36 px à17 px au viewport1920, sans imposer sa piste aux autres
+  Panoplies. Les autres compositions capacity-4 ne changent pas. QA humaine de
+  cette adaptation dynamique encore **PENDING**.
 
 - **Conflicts — rollback visuel sélectif, 5 octobre 2026.** Le rendu a été
   restauré au HEAD `3dc3ca556b48f3fa00ed919deeb3016b156819f7` après rejet de

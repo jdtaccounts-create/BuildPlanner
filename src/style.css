@@ -1533,18 +1533,30 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-dialog-card {
-  width: fit-content;
-  max-width: calc(100vw - 48px);
-  max-height: min(900px, calc(100vh - 28px));
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--item-set-modal-inset));
+  max-height: calc(100dvh - 2 * var(--item-set-modal-inset));
   min-height: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  overflow: hidden;
-  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dc-space-panel);
 }
 
-.item-set-dialog-card.is-tall {
-  min-height: min(500px, calc(100vh - 28px));
+/* Quantize only the measured flex allocation and its empty centering space. */
+.item-set-dialog-card.is-quantized {
+  align-self: start;
+  margin-block-start: var(--item-set-owner-top-space);
+}
+
+.item-set-dialog-card.is-quantized > .item-set-equipment-envelope {
+  height: var(--item-set-equipment-height);
+  flex-shrink: 0;
+}
+
+.item-set-dialog-card.is-quantized > .item-set-bonus-envelope {
+  height: var(--item-set-bonus-height);
+  flex-shrink: 0;
 }
 
 .item-set-conflict-dialog {
@@ -1901,7 +1913,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-piece-copy__name {
-  color: var(--text);
+  color: var(--dc-gray-245-005);
 }
 
 .item-set-piece-meta {
@@ -1915,6 +1927,11 @@ input[type='number']::-webkit-outer-spin-button {
   flex: 0 1 auto;
 }
 
+/* Only the Panoplie selector is migrated; Conflicts retains its own contract. */
+.item-set-equipment-envelope .item-set-piece-meta {
+  color: var(--dc-gray-165-045);
+}
+
 .item-set-piece-meta__state {
   flex: 0 0 auto;
 }
@@ -1922,72 +1939,92 @@ input[type='number']::-webkit-outer-spin-button {
 .item-set-tier-list {
   padding: 2px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  grid-template-columns: repeat(var(--item-set-tier-columns, 1), var(--item-set-tier-card-width, max-content));
   align-items: stretch;
   gap: 9px;
 }
 
-.item-set-dialog-card.is-compact .item-set-tier-list {
-  grid-template-columns: repeat(auto-fit, var(--item-set-tier-card-width));
-  justify-content: center;
-}
-
 .item-set-tier {
+  box-sizing: border-box;
   min-width: 0;
-  padding: 10px;
+  padding: var(--dc-space-panel);
   display: grid;
   align-content: start;
   grid-auto-rows: min-content;
-  gap: 6px;
-  border: 1px solid var(--stroke);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--item) 82%, transparent);
-  opacity: .58;
-  transition: border-color .16s ease, background .16s ease, opacity .16s ease;
+  row-gap: var(--dc-space-content);
 }
 
-.item-set-tier.active.set-accent {
-  border-color: color-mix(in srgb, var(--set-accent) 78%, var(--stroke));
-  background: color-mix(in srgb, var(--set-accent) 8%, var(--item));
-  opacity: 1;
+.item-set-tier-effects {
+  min-width: 0;
+  display: grid;
+  row-gap: var(--dc-dense-row-gap);
+}
+
+.item-set-tier-value-measure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  width: max-content;
+  height: 0;
+  overflow: visible;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.item-set-tier-value-measure > span {
+  flex: 0 0 auto;
+  width: max-content;
 }
 
 .item-set-tier > header {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  color: var(--set-accent, var(--muted));
-  font-size: 12px;
-  font-weight: 900;
-  text-align: center;
 }
 
 .item-set-tier-effect {
   min-width: 0;
   display: grid;
-  grid-template-columns: 17px auto minmax(0, 1fr);
-  align-items: center;
-  gap: 5px;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 750;
+  grid-template-columns: var(--dc-data-icon-track-size-dense) var(--item-set-tier-value-track-width, max-content) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--dc-dense-inline-gap);
 }
 
-.item-set-tier-effect img,
-.item-set-tier-effect .stat-dot {
-  width: 16px;
-  height: 16px;
+.item-set-tier-effect__icon {
+  width: var(--dc-data-icon-track-size-dense);
+  height: var(--dc-data-icon-track-size-dense);
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.item-set-tier-effect__icon > img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
-.item-set-tier-effect strong {
-  color: #84e35b;
-  font-variant-numeric: tabular-nums;
+.item-set-tier-effect__value {
+  min-width: 0;
+  text-align: right;
+  white-space: nowrap;
 }
 
-.item-set-tier-effect.tone-negative strong {
-  color: var(--danger, #ff4d5f);
+.item-set-tier-effect__label {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.item-set-tier-stat-fallback {
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-data);
+}
+
+.item-set-tier .tone-negative .item-set-tier-effect__value {
+  color: var(--dc-data-state-negative);
 }
 
 .sync-card {
@@ -6180,14 +6217,14 @@ input[type='number']::-webkit-outer-spin-button {
   }
 
   .item-set-dialog-card {
-    width: 100%;
-    max-height: calc(100vh - 28px);
+    width: max-content;
+    max-height: calc(100dvh - 2 * var(--item-set-modal-inset));
     min-height: 0;
   }
 
   .item-set-dialog-content {
     grid-template-columns: minmax(0, 1fr);
-    overflow-y: auto;
+    overflow: hidden;
   }
 
   .item-set-piece-section,
@@ -6747,44 +6784,13 @@ input[type='number']::-webkit-outer-spin-button {
 
 .item-set-tier-list {
   padding: 0;
-  gap: var(--space-8);
-}
-
-.item-set-tier {
-  padding: var(--space-8);
-  opacity: 1;
-}
-
-.item-set-tier.frost-item-card.frost-colored {
-  --frost-color: var(--set-accent, rgb(179 165 255));
-  border-color: color-mix(in srgb, var(--frost-color) 76%, white 24%) !important;
-  background:
-    /* Le foyer s'adapte à la carte : même densité sur une pièce basse ou un
-       palier haut, sans transformer l'une en bande dorée et l'autre en tache. */
-    radial-gradient(ellipse 92% 120% at 50% 50%, color-mix(in srgb, var(--frost-color) 15%, transparent), transparent 73%),
-    var(--frost-surface) !important;
-  box-shadow: 0 4px 11px rgba(0, 0, 0, .11) !important;
-}
-
-/* Un bonus actif est exactement le même état qu'une pièce sélectionnée :
-   même pigment Frost sélectionné sous la même couleur de panoplie. */
-.item-set-tier.frost-item-card.active.frost-colored {
-  --frost-surface: var(--frost-selected-surface) !important;
-}
-
-:root[data-theme='light'] .item-set-tier.frost-item-card.frost-colored {
-  border-color: color-mix(in srgb, var(--frost-color) 64%, rgba(29, 29, 31, .34)) !important;
-  background:
-    radial-gradient(ellipse 92% 120% at 50% 50%, color-mix(in srgb, var(--frost-color) 12%, transparent), transparent 73%),
-    var(--frost-surface) !important;
-  box-shadow: 0 4px 11px rgba(32, 42, 54, .08) !important;
+  gap: var(--dc-space-content);
 }
 
 /* Fenêtre de panoplie --------------------------------------------------------
-   Même architecture que la Bibliothèque : une seule lentille Liquid Glass
-   temporaire, puis des enfants Frost de premier niveau. Cela élimine le
-   Frost-sur-Frost qui assombrissait les cartes et les séparateurs qui
-   découpaient artificiellement la fenêtre. */
+   Un propriétaire modal neutre, deux enveloppes Liquid sœurs et des enfants
+   Frost de premier niveau. Le renderer possède leurs voiles optiques ; ce
+   backdrop conserve uniquement la scène modale plein écran existante. */
 .item-set-backdrop {
   position: fixed;
   /* Même pile de rendu que la Bibliothèque : fond flouté sous la couche
@@ -6798,8 +6804,9 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-dialog {
+  --item-set-modal-inset: 24px;
   z-index: 85;
-  padding: 24px;
+  padding: var(--item-set-modal-inset);
   background: transparent;
   backdrop-filter: none;
 }
@@ -6810,25 +6817,67 @@ input[type='number']::-webkit-outer-spin-button {
   z-index: calc(var(--bp-liquid-contextual-content) + 1);
 }
 
-.item-set-dialog-card.glass-surface {
-  width: fit-content;
-  max-width: calc(100vw - 48px);
+.dc-liquid-overlay.item-set-equipment-envelope,
+.dc-liquid-overlay.item-set-bonus-envelope {
+  max-width: calc(100vw - 2 * var(--item-set-modal-inset));
+  flex: 0 1 auto;
+}
+
+.dc-liquid-overlay.item-set-equipment-envelope {
   padding: var(--dc-liquid-content-inset);
+  width: fit-content;
+  min-width: min(var(--item-set-equipment-width, 0px), calc(100vw - 2 * var(--item-set-modal-inset)));
+  min-height: var(--item-set-equipment-min-height, 0px);
+  display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--dc-space-panel);
-  border: 0 !important;
-  border-radius: var(--dc-radius-envelope);
-  background: transparent;
-  box-shadow: none;
 }
 
-.item-set-dialog-card.glass-surface .item-set-dialog-content {
+.item-set-equipment-envelope .item-set-dialog-content {
   width: var(--item-set-dialog-content-width, max-content);
-  grid-template-columns: max-content;
+  max-width: 100%;
+  justify-self: start;
+  /* Leave an odd centering pixel in the empty trailing space, never in a
+     bordered card. The Liquid envelope itself keeps the viewport axis. */
+  margin-inline-start: round(down, calc((100% - var(--item-set-dialog-content-width, 100%)) / 2), 1px);
 }
 
-.item-set-dialog-card.glass-surface .item-set-piece-section {
+.item-set-equipment-envelope .item-set-piece-section {
   width: max-content;
+}
+
+.dc-liquid-overlay.item-set-bonus-envelope {
+  /* Headerless rail composition: Liquid owns only its optical edge reserve;
+     DcScrollArea owns the existing content inset, as in the shared dialog
+     template and the certified global FM rail. Do not add panel spacing. */
+  padding: var(--dc-liquid-edge-reserve);
+  width: var(--item-set-bonus-width, max-content);
+  min-height: var(--item-set-bonus-min-height, 0px);
+  display: flex;
+  flex-direction: column;
+}
+
+.item-set-bonus-scroll {
+  width: 100%;
+  min-height: 0;
+  /* Concentric inner clipping curve, not a new surface-radius role: keep the
+     shared inward rail focus rim inside the parent Liquid at all four corners. */
+  border-radius: calc(var(--dc-radius-envelope) - var(--dc-liquid-edge-reserve));
+}
+
+.item-set-bonus-scroll .dc-scroll-area__content {
+  min-width: 0;
+  min-height: 0;
+  width: max-content;
+  max-width: 100%;
+}
+
+/* Explicit integer tracks belong to Bonus content. Centering remainders live
+   outside the grid, independently of the existing Liquid/rail insets. */
+.item-set-bonus-envelope .item-set-tier-list {
+  width: var(--item-set-tier-grid-width, max-content);
+  margin-inline: var(--item-set-tier-leading-space, 0px) var(--item-set-tier-trailing-space, 0px);
+  max-width: calc(100vw - 2 * var(--item-set-modal-inset) - 2 * var(--dc-liquid-edge-reserve) - 2 * var(--dc-scroll-gap));
 }
 
 .item-set-dialog-head {
@@ -6842,7 +6891,11 @@ input[type='number']::-webkit-outer-spin-button {
 
 .item-set-dialog-title {
   grid-column: 2;
-  width: fit-content;
+  /* The centered capsule follows the existing even intrinsic-box policy. */
+  width: calc-size(max-content, round(up, size, 2px));
+  /* Snap only its painted position; neighbouring grid tracks stay unchanged. */
+  position: relative;
+  inset-inline-start: var(--item-set-title-inline-snap, 0px);
   height: var(--dc-action-control-size);
   min-width: 0;
   max-width: 100%;
@@ -6886,8 +6939,7 @@ input[type='number']::-webkit-outer-spin-button {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--dc-space-panel);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .item-set-piece-section,
@@ -6898,7 +6950,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .item-set-bonus-section {
-  overflow-y: auto;
+  overflow: visible;
 }
 
 /* Les cartes sont sur le Liquid Glass, jamais dans un autre Frost : elles
@@ -7202,26 +7254,14 @@ input[type='number']::-webkit-outer-spin-button {
   border: 0;
 }
 
-.item-set-dialog-card.glass-surface .frost-item-card.selected:not(.legendary),
-.item-set-dialog-card.glass-surface .item-set-tier.frost-item-card.active:not(.legendary) {
+.item-set-dialog-card.glass-surface .frost-item-card.selected:not(.legendary) {
   --frost-surface: var(--frost-base) !important;
   background-color: var(--frost-base) !important;
 }
 
-.item-set-tier.frost-item-card.frost-colored {
-  background:
-    radial-gradient(ellipse 92% 120% at 50% 50%, color-mix(in srgb, var(--frost-color) 15%, transparent), transparent 73%),
-    var(--frost-surface) !important;
-}
-
 @media (max-width: 720px) {
   .item-set-dialog {
-    padding: var(--dc-space-panel);
-  }
-
-  .item-set-dialog-card.glass-surface {
-    width: 100%;
-    max-height: calc(100vh - 28px);
+    --item-set-modal-inset: var(--dc-space-panel);
   }
 
   .item-set-dialog-title {
@@ -7229,9 +7269,6 @@ input[type='number']::-webkit-outer-spin-button {
     max-width: calc(100vw - 224px);
   }
 
-  .item-set-dialog-content {
-    overflow-y: auto;
-  }
 }
 
 /* Composition métier BuildPlanner : les primitives possèdent la matière ;

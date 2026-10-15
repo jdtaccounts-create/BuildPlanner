@@ -14,7 +14,9 @@ test('Conditions consumes stable edge-fade while global forgemagie keeps its can
   assert.match(app, /<DcScrollArea class="condition-issues-list" visual-cue="edge-fade" label="Liste des problèmes de conditions">/)
   assert.match(app, /<DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8" :viewport-tabbable="false" label="Bonus de forgemagie globale">/)
   assert.match(app, /<DcScrollArea class="conflicts-scroll" visual-cue="edge-fade" label="Choix des équipements à conserver">/)
-  assert.equal((app.match(/<DcScrollArea/g) ?? []).length, 7)
+  assert.match(app, /<DcScrollArea class="item-set-dialog-content" visual-cue="edge-fade" label="Sélecteur des équipements">/)
+  assert.match(app, /<DcScrollArea class="item-set-bonus-scroll" visual-cue="rail" :gap="8" label="Paliers Bonus de panoplie">/)
+  assert.equal((app.match(/<DcScrollArea/g) ?? []).length, 9)
   const styles = read('src/style.css')
   const conditions = styles.match(/\.condition-issues-list \{[\s\S]*?\n\}/)?.[0] ?? ''
   assert.doesNotMatch(conditions, /padding|width|mask|filter|scrollbar/)

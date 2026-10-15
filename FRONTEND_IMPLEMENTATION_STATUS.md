@@ -1438,10 +1438,320 @@ bornée acquise le 26 septembre, sans promouvoir les futures surfaces riches.
 | Famille | Statut | Faits et prochaine étape |
 | --- | --- | --- |
 | Search global / choix / filtres, hors Search Item Card certifiée | COMPOSITION COVERED | SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED. Frontière globale/par slot actuelle aux références 1920/2560/3840 ; registre de composition et scrolls, descendants Item Card non dupliqués. Géométrie, 27 catégories tri-state, Niveau/Reset/suivi MAX et icônes restent implémentés/validés humainement ; ancien panneau avancé supprimé. Au 25 septembre 2026, minima de caractéristiques bornés en entiers à ±4 000 sur toutes les mutations prises en charge ; le contrôle est un bouton sans saisie texte/paste. Hunter `effect:795` et Niveau restent distincts. `−4 000` tient dans la piste Compact actuelle sans élargissement. L'hôte de tooltip passive garde l'ouverture pendant le survol/focus du déclencheur ou le survol de surface ; Échap ferme et supprime la réouverture jusqu'à sortie réelle puis rentrée. Le focus partagé DcCompactControl est vérifié dans les consumers réels (catégorie, Niveau, Reset), sombre/clair × neutre/sélectionné, sans workaround local. La réserve statique locale de 2 px autour de Niveau/Reset évite le clipping du focus ; l'humain a accepté visuellement ces deux contrôles dans Tauri le 25 septembre, uniquement pour cette correction. La fermeture clavier rend le focus à l'origine réelle (champ global / contrôle de slot). Le bouton clear porte le nom français Quasar canonique « Effacer » via le pack `fr`, sans patch DOM. Le chargement initial attend l'inventaire complet ; une requête Search précoce est conservée sans calcul avec des filtres incomplets. La grammaire Search approuvée sépare les segments par virgule : un tag implicite n'est reconnu que si le segment normalisé entier correspond à un tag. Le texte libre sans virgule, comme « coiffe pa », reste intact ; le filtre mixte s'écrit « coiffe, pa ». Les tags isolés restent des filtres et les noms/alias complets exacts gardent priorité avant segmentation. Après le correctif pointeur d'Info Arme, l'humain a confirmé que l'infobulle simple dans une carte Search est visible ; aucun jugement visuel plus large n'est revendiqué pour cette occurrence. Revue humaine ciblée du 26 septembre : les icônes de filtre Search en thème clair examinées sont acceptables pour l'instant dans cette frontière ; aucune retouche ni nouveau seuil produit n'est décidé et aucune certification WCAG/non-textuelle n'est revendiquée. Les mesures read-only du même jour restent des observations, pas un critère de conformité. Certification bornée acquise le 26 septembre 2026 ; les refontes Replace, Conflicts et tooltips riches sont hors périmètre et ne sont pas des prérequis. Thème historique transitoire, futur chrome commun distinct. |
-| Carte compacte Panoplie — sélection des pièces | PASS_WITH_DEFERRED_BONUS | `HUMAN_PANOPLIE_QA = ACCEPTED` sur la version actuelle, y compris le média partagé 48 px et Search recâblé sans delta. Une seule surface bouton native consomme `DcColoredFrost` / Focus partagé ; rayon interne 10 px, Heading14/900/20 pour le nom, Body12/500/18 pour niveau/type et statut « Équipé » en ligne. L'image et sa piste consomment `--bp-geo-s48`, dont la référence vient de `--dc-item-media-primary-size-48` et dont la projection vaut 48/64/96 px à 1920/2560/3840 ; le gap image/texte et la grille utilisent `--dc-space-content`. La hauteur est intrinsèque au contenu, 66 px au témoin de référence, sans hauteur/min-height locale. La capsule Heading mesure 32 px, largeur intrinsèque et rayon interne 10 ; le header et les actions utilisent les contrats partagés sans hauteur historique 34/40. L'inset du header suit celui du panneau (9 px à 1920), puis 8 px jusqu'au contenu, sans double gap. Chaque groupe de pièces partage sa largeur intrinsèque maximale mesurée ; le dialogue suit la grille sans l'étirer, et le nombre de colonnes diminue seulement si nécessaire pour tenir dans le viewport. Le navigateur sombre/clair vérifie sélection, focus sans déplacement, nom accessible complet et responsive. Les actions sont 32×32 avec icônes 20 px ; le focus partagé est visible, le X n'affiche pas de tooltip à l'ouverture et les tooltips apparaissent au survol. « Ajouter la sélection » est icon-only. L'enveloppe Liquid et le plan contextual sont conformes. **Bonus/stats reste DEFERRED_VISUAL_FAMILY** et n'est pas promu ; Conflicts visuel reste hors de cette validation Panoplie. Ce statut ne définit pas une carte universelle.
+| Fenêtre Panoplie — sélecteur et paliers Bonus, périmètre audité | PASS | `HUMAN_PANOPLIE_VISUAL_QA = ACCEPTED`, `TITLE_FIX_VISUAL_QA = ACCEPTED`, confirmés le15 octobre. Deux Liquid indépendants, rôles explicites18/10, grille Bonus quantifiée et largeurs issues du contenu, stretch naturel, piste numérique commune, scroll rail conforme et titre quantifié. Preuves techniques et interactions conservées ; aucun défaut résiduel connu sur ce périmètre. `PRE_COMMIT_COMPLIANCE = READY` ; publication en attente d'une autorisation Git fraîche. Ni l'application entière ni les contrats shared EXPERIMENTAL ne sont promus. Voir la clôture datée ci-dessous. |
+| Carte compacte Panoplie — sélection des pièces (historique) | PASS_WITH_DEFERRED_BONUS (validation antérieure) | `HUMAN_PANOPLIE_QA = ACCEPTED` sur la version antérieure aux changements du13 octobre, y compris le média partagé 48 px et Search recâblé sans delta. Cette QA ne couvrait pas les corrections de fondation/composition du13 octobre : `HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED`, à cette date ; voir la clôture du15 octobre ci-dessous. Une seule surface bouton native consomme `DcColoredFrost` / Focus partagé ; rayon interne 10 px, Heading14/900/20 pour le nom, Body12/500/18 pour niveau/type et statut « Équipé » en ligne. L'image et sa piste consomment `--bp-geo-s48`, dont la référence vient de `--dc-item-media-primary-size-48` et dont la projection vaut 48/64/96 px à 1920/2560/3840 ; le gap image/texte et la grille utilisent `--dc-space-content`. La hauteur est intrinsèque au contenu, 66 px au témoin de référence, sans hauteur/min-height locale. La capsule Heading mesure 32 px, largeur intrinsèque et rayon interne 10 ; le header et les actions utilisent les contrats partagés sans hauteur historique 34/40. L'inset du header suit celui du panneau (9 px à 1920), puis 8 px jusqu'au contenu, sans double gap. Chaque groupe de pièces partage sa largeur intrinsèque maximale mesurée ; le dialogue suit la grille sans l'étirer, et le nombre de colonnes diminue seulement si nécessaire pour tenir dans le viewport. Le navigateur sombre/clair vérifie sélection, focus sans déplacement, nom accessible complet et responsive. Les actions sont 32×32 avec icônes 20 px ; le focus partagé est visible, le X n'affiche pas de tooltip à l'ouverture et les tooltips apparaissent au survol. « Ajouter la sélection » est icon-only. L'enveloppe Liquid et le plan contextual sont conformes. **Bonus/stats reste DEFERRED_VISUAL_FAMILY** et n'est pas promu ; Conflicts visuel reste hors de cette validation Panoplie. Ce statut ne définit pas une carte universelle.
 | Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après la certification du périmètre Search actuel, sans solution UI prédéfinie. Dans Replace par slot, la destination canonique est persistante dans le prepend Search ; les catégories visibles sont disponibles uniquement si au moins un objet de l'offre courante passe `slot.accepts()`, sinon elles sont muettes, annoncées indisponibles et non cyclables. Reset conserve le slot actif ; la garde d'acceptation du domaine reste finale. Ce jalon mécanique ne certifie pas le visuel Replace : ownership R3A consommé dans la chaîne Search/Replace/Panoplie/Conflicts, conformité visuelle R3 toujours ouverte. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
 | Library — composition produit | NON COVERED | Futur chantier produit ; ses primitives/occurrences certifiées ne couvrent pas la composition par analogie. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |
+
+**Actualisation du 12 octobre — cartes bonus/stats dans la modale Panoplie :**
+implémentées et techniquement vérifiées dans un navigateur isolé (données et
+seuils inchangés, états retenu/non retenu, sombre/clair à 1920/2560/3840/1280/
+1024, témoin Bouftou 6+1 dans l'ancien conteneur et panoplie à libellés longs sans troncature).
+`DcColoredFrost` passif, rayon interne 10 px et rôles typographiques/denses
+partagés. `DcDenseStatLine` est écarté car son contrat ellipsise le libellé
+résiduel ; la ligne locale conserve les pistes/métriques partagées et permet le
+retour à la ligne. Le 12 octobre, la piste fixe capacity-4 de36 px a été
+remplacée localement par une largeur mesurée dans le DOM selon le §7.1 : une
+piste commune au maximum des valeurs de tous les paliers de la Panoplie ouverte.
+Bouftou mesure17 px à1920 et regagne19 px de largeur résiduelle par libellé ;
+les grandes valeurs déterminent leur propre piste et les autres consumers
+capacity-4 restent inchangés. Le fallback `max-content` évite le rognage avant
+mesure des fontes. QA humaine Tauri de la famille et de cette adaptation
+dynamique = **PENDING** ; elle demeure `DEFERRED_VISUAL_FAMILY`, sans acceptation
+ni promotion `COVERED`.
+
+**13 octobre — MULTIPLE LIQUID ENVELOPES / SINGLE MODAL OWNER (local).**
+La modale Panoplie emploie un parent neutre et deux `DcLiquidOverlay` sœurs :
+header/actions/sélecteur en haut, paliers Bonus en bas. Le parent conserve
+`activeItemSetDialogCard`, le rôle dialog et l'unique inscription `panoplie` ;
+il ne porte plus de marqueur Liquid et ne crée aucune troisième lentille.
+Chaque enveloppe choisit explicitement le rayon18 et possède un rectangle et
+un voile optique propres. Un seul backdrop modal, un seul parcours X/Escape/
+clic extérieur et une seule restauration du focus demeurent. Les deux lentilles
+utilisent le plan base, ou toutes deux le plan contextual pour l'ouverture
+depuis Replace ; aucun renderer/canvas supplémentaire n'est créé.
+
+Le sélecteur conserve ses cartes et sa mesure intrinsèque, désormais rattachée
+à l'enveloppe haute. La largeur basse provient d'une mesure isolée de la grille
+Bonus avec ses vrais libellés/fontes ; elle ne consomme ni les dimensions des
+équipements ni `--item-set-dialog-content-width`. Le snap pair/impair des
+rectangles distribue uniquement le reste géométrique requis pour leur axe
+commun sur pixels CSS entiers. L'inset Liquid et le spacing structurel existants
+séparent les enveloppes. Aucun matériau, couleur, token ou API partagé n'est ajouté.
+
+L'algorithme Bonus `auto-fit` et l'ordre DOM sont conservés. Bouftou passe
+indirectement de6+1 à sept paliers sur une ligne à1920 parce que son besoin
+intrinsèque tient dans le viewport ; conserver6+1 exigerait un nouveau plafond
+de composition, qui n'est pas introduit. La variante compacte conserve son
+auto-fit mais mesure son track depuis le contenu Bonus plutôt que depuis les
+noms d'équipements. Cette adaptation provisoire ne décide pas la grille finale.
+Le Frost passif et la piste numérique commune de tous les paliers restent
+ceux de la refonte non publiée ci-dessus.
+
+Les lentilles ne défilent pas derrière un clip externe. Le contenu du sélecteur
+emploie le scroll partagé edge-fade avec ses descendants focusables ; le Bonus
+passif utilise le rail gap8, son viewport Tab et ses commandes Page/Home/End.
+Les hauteurs minimales sont dérivées du header et d'une carte de sélection,
+ou du heading et d'une ligne dense Bonus, avec leurs vrais insets. Les contenus
+se partagent le budget du viewport et gardent des scrolls internes distincts,
+sans scroll supplémentaire du parent logique. L'adaptateur existant découvre
+deux surfaces Panoplie dans son budget global de six ; les workflows imbriqués
+doivent conserver cette limite.
+
+Vérification du13 octobre : dix configurations sombre/clair à1920/2560/3840/
+1280/1024, deux lentilles réellement peintes et deux voiles, rayon18, axe commun
+et aucun débordement horizontal. Le readback du vrai canvas contrôle RGBA nul
+entre les lentilles et hors forme ; aucun renderer de test n'est substitué.
+Le scroll Bonus passif est parcouru par Tab et Page/Home, sans mouvement de sa
+lentille. Noms longs, nombreux paliers, contexte Replace, actions, Escape/X,
+clic extérieur, ajout et retour de Conflicts sont couverts. Les piles Replace
+ou Conflicts avec Panoplie restent à trois lentilles dans le budget existant.
+Ciblés BuildPlanner53/53, puis les huit gardes header/scroll adaptées8/8 ;
+Liquid/active-surface shared29/29. Premier run canonique449/452 : trois gardes
+de l'ancienne enveloppe/inventaire scroll ; elles sont adaptées à la nouvelle
+architecture, dont le budget exact d'arrondi du header. Run final452/452,
+zéro ignoré, quatre workers ; le +1 depuis451 est le nouveau test rendu
+multi-enveloppes. Aucun timeout/retry/exclusion ajouté et aucune assertion
+métier retirée. L'ancien incident450/451 n'est pas déclaré diagnostiqué par
+cette réussite. Build/typecheck et validate/strict (zéro erreur), frontières,
+gouvernance et diff-check passent ; aucun changement UI partagé ou roadmap.
+
+Statut : composition locale techniquement vérifiée, sans promotion partagée
+ni nouvelle certification Panoplie. La QA Panoplie antérieure porte sur ses
+cartes/sélecteur et sa composition précédente, pas sur ces deux enveloppes.
+`HUMAN_MULTI_LIQUID_PANOPLIE_QA = PENDING` ;
+`HUMAN_BONUS_TIER_CARD_QA = PENDING` ; `BONUS_GRID_LAYOUT_QA = NOT_STARTED`.
+Search COMPOSITION COVERED et les statuts Replace/Conflicts ne changent pas.
+
+**13 octobre — correctifs de fondation après contre-audit, PARTIAL.**
+Le gap actif de la grille Bonus utilise `--dc-space-content`, projeté8/11/16 px
+à1920/2560/3840 (8 px aux viewports1280/1024), et non le legacy `--space-8`.
+Le nom du sélecteur consomme `--dc-gray-245-005` (245 sombre/5 clair) et ses
+métadonnées `--dc-gray-165-045` (165 sombre/45 clair) ; le sélecteur de cette
+seconde règle est borné à l'enveloppe Panoplie pour préserver Conflicts.
+
+La coque équipement arrondit vers le haut le besoin intrinsèque chargé, limité
+au budget réel entier du viewport ; elle n'absorbe pas le reste de centrage.
+Le titre utilise le snap intrinsèque pair déjà présent dans les compositions
+centrées du dépôt. Un éventuel pixel horizontal reste dans l'espace vide
+terminal. Après le flex-shrink existant, le répartiteur de restes entier du
+projet quantifie les seules hauteurs d'enveloppes ; le centrage vertical place
+un éventuel pixel vide en bas. Cette adaptation géométrique ne change ni les
+cartes égales ni leur hauteur intrinsèque, ni la politique de répartition Bonus.
+Les axes horizontaux des deux enveloppes restent ceux du viewport.
+
+Mesures réelles sombre/clair aux cinq viewports : Bouftou a des cartes
+équipement236/319/470 px à1920/2560/3840 et une capsule146/196/288 px ; x/y/
+largeur/hauteur sont entiers. Les40 contrôles supplémentaires Abraknyde,
+Ankarton, Ben le Ripate et Kwak de Flammes passent pour ces coques et les
+enveloppes, y compris les budgets verticaux contraints. Les pistes numériques
+restent mesurées par Panoplie (témoins17/22/34 px à1920), sans libellé coupé.
+Le nouveau test compare aux fondations partagées hors contexte local, perturbe
+temporairement les rôles pour vérifier le câblage, et contrôle par CDP les fontes
+effectivement peintes : Roboto-Black, Roboto-Medium et Roboto-Bold.
+
+**Écart ouvert, non masqué par les tests verts :** les coques Bonus `1fr`
+restent fractionnaires à2560/3840 : Bouftou179,921875/266,234375 px, écarts de
+largeur au pixel le plus proche0,078125/0,234375 px et d'origine jusqu'à0,46875 px.
+Le test rendu rapporte ces mesures comme `UNRESOLVED_BONUS_GRID_GEOMETRY`, sans
+tolérance qui les certifierait. Des tracks égaux entiers exigeraient une décision
+sur la largeur du budget ou la distribution des restes. Ce sous-problème est
+arrêté conformément au mandat : pas de nouvelle règle de grille, pas de
+modification du plancher148, du stretch/hauteurs égales, des sept paliers sur
+une ligne ni du blur modal10. Ces sujets demeurent UNRESOLVED / DEFERRED /
+GRID DECISION ; aucun matériau/API/token partagé n'est modifié.
+
+`HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED` ;
+`BONUS_GRID_LAYOUT_QA = NOT_STARTED` ; `PRE_COMMIT_COMPLIANCE = NOT_READY`.
+Aucune certification globale Panoplie ou promotion du shared EXPERIMENTAL.
+Validation finale de cette correction :72 tests ciblés distincts passent
+(groupe66/66 et groupe Panoplie/header/Replace9/9, trois tests communs) ;
+suite canonique453/453 à quatre workers, zéro échec/ignoré. Le +1 depuis452
+est la nouvelle garde de fondation ; aucun test n'est retiré. Les anciennes
+gardes de largeur brute/capsule sont adaptées au snap entier autorisé, sans
+tolérance supplémentaire ; le test CDP vérifie les vrais noms PostScript.
+Build/typecheck, validate/strict, frontières, gouvernance et diff-check passent.
+Strict :0 erreur,651 signalements legacy et34 styles dynamiques ; le +1
+depuis650/33 est le binding géométrique borné du propriétaire modal, sans
+matériau local ni changement de baseline/allowlist. Aucune instabilité
+intermittente n'est observée dans les validations finales. Tauri/HMR restent
+ouverts ; shared et roadmap sont inchangés, staging vide.
+
+**14 octobre — audit de construction et spécification, sans correction UI.**
+Le [contrat de composition Panoplie](docs/PANOPLIE_COMPOSITION_CONTRACT.md)
+sépare les autorités déjà normatives, leurs violations, les comportements
+existants non décidés et les choix humains ouverts. Il porte le DOM attendu,
+le registre des propriétaires/règles/assertions, les budgets géométriques et
+les tests indépendants à ajouter après arbitrage. Aucune carte universelle
+n'est inférée du contrat partagé `item-card` EXPERIMENTAL.
+
+Bouftou mesuré à1920/2560/3840/1280/1024 dans les deux thèmes, fontes réelles
+chargées et GaneshGL confirmé : A inline9/12/17, A block49/66/97 ; C inline/
+block17/20/25. Le surplus inférieur vient exactement du padding8 fixe de
+`DcScrollArea rail` ajouté à l'inset Liquid9/12/17 ; les sections/grilles ont
+padding0. B/D/E (cartes équipement, cartes Bonus, deux lentilles) valent
+8/11/16. Le pixel entier de centrage du sélecteur à2560 est dans l'espace
+droit, pas dans ses cartes. Les cartes Bonus restent fractionnaires à2560/
+3840 ; gap conforme ne signifie pas construction conforme.
+
+Le cumul de deux réservations est établi, pas l'autorisation de supprimer
+l'une d'elles : l'intégration du couloir à ce layout personnalisé demeure
+à décider. Le texte générique proposé pour le DS §5.1 et son renvoi §8 restent
+**NON APPROUVÉS**, conservés uniquement dans la spécification locale.
+Le shared est inchangé. Colonnes finales, largeur/plancher148, ligne incomplète,
+stretch et blur modal10 ne sont ni décidés ni modifiés ici.
+
+Six captures desktop inspectées et dix configurations DOM mesurées ; un owner,
+deux lentilles, un backdrop, pas de framework overlay ni pageerror pendant les
+mesures. Sept404 de ressources stats/sorts hors des cartes sont signalées au
+chargement initial. Preuve navigateur isolée, pas QA humaine/WebView2.
+Pas de nouveau test durable ni de suite produit relancée : cette passe propose
+les tests de construction sans modifier code ou tests. Les453/453 antérieurs
+ne sont pas réutilisés comme preuve de cet audit. Les statuts restent
+`HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED`, `BONUS_GRID_LAYOUT_QA = NOT_STARTED`,
+`PRE_COMMIT_COMPLIANCE = NOT_READY`.
+
+**14 octobre — intégration locale du rail Bonus Panoplie, contrats existants.**
+La vérification du modèle FM globale **COMPOSITION COVERED**, du template
+Liquid partagé et des preuves Conditions/Bonus Pano remplace la conclusion
+initiale d'arbitrage du couloir ci-dessus. Conditions et Bonus latéraux sont
+certifiés **edge-fade** : ils ne justifient ni de supprimer le rail inférieur,
+ni de recopier leur exception clavier passive. La fondation `scroll-geometry`
+place le pouce dans l'inset disponible ; la FM réserve son bord mais aucun
+padding supplémentaire avant le couloir. Le template Liquid réserve E seul.
+
+Le bas Panoplie réutilise ce modèle : padding Liquid E, couloir S inchangé,
+borne de contenu E+S. Avant E+q(P)+S17/20/25 ; après E+S9/9/9 à1920/2560/3840
+et9 à1280/1024, dans les deux thèmes. Tous les wrappers intermédiaires gardent
+padding/marge/bord0. Le haut conserve ses dimensions, cartes et inset9/12/17 ;
+le groupe modal se recentre après réduction du bas. La grille Bonus, ses gaps,
+sa piste numérique commune et ses fractions restent inchangés.
+
+Garde rendue indépendante des seules règles locales : tokens publics, mesure
+du rail FM réel, ledger de l'ascendance, rejet de l'ancien cumul réinjecté dans
+le navigateur. Aux dix configurations, no-overflow puis overflow éphémère :
+pouce4 centré2/2, même viewport/cartes/Liquid, Tab réel, PageDown/End/Home et
+focus partagé sombre/clair sans mouvement. La courbe intérieure du scroll
+dérive18−E=17 pour conserver les quatre coins du ring dans le clip Liquid ;
+ce n'est ni un troisième rôle de rayon ni une recette locale de focus.
+Les tests existants gardent la
+preuve des deux lentilles WebGL/voiles et du propriétaire modal unique.
+Le [contrat local §4.1](docs/PANOPLIE_COMPOSITION_CONTRACT.md#41-réutilisation-des-contrats-de-scroll-existants--14-octobre)
+porte les contributions, dimensions et références. La proposition d'extension
+shared §7 reste **NON APPROUVÉE** et n'est pas utilisée comme autorité.
+Pas de nouvelle règle, token, API, primitive ou correction shared. Les choix
+de grille et les fractions Bonus restent ouverts. QA navigateur isolée, pas
+acceptation humaine ni certification Panoplie :
+`HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED`, `PRE_COMMIT_COMPLIANCE = NOT_READY`.
+
+Validation finale de cette intégration :77 tests ciblés distincts, dont les
+cinq gardes Panoplie/Liquid rejouées5/5 après les derniers ajustements ; suite
+canonique `npm test` à **quatre workers :454/454**, aucun skip (453 existants
+et une garde d'intégration rendue). Build/typecheck, validate/strict zéro erreur,
+boundaries, gouvernance et diff-check PASS. Dette651/dynamique34 inchangés,
+aucune baseline/allowlist modifiée. Tauri existant reçoit le CSS par HMR et
+reste ouvert, sans contrôle du bureau. Shared/roadmap inchangés, staging vide.
+
+**14 octobre — QA acquise et audit de grille Bonus, arrêt avant modification.**
+Cette actualisation remplace le statut de QA non acquise du paragraphe précédent.
+L'humain accepte le rendu Panoplie actuel et confirme les hauteurs égales par
+rangée. Stretch est conforme à cette décision, avec hauteur naturelle maximale,
+comme dans Search/Replace ; aucune hauteur fixe n'est introduite. Bouftou et
+quatre témoins (Ankarton2500, Abraknyde négatif, Kwak pourcentage et Ben le Ripate)
+sont mesurés aux cinq viewports en sombre/clair ; les40 configurations atypiques
+confirment la hauteur maximale par rangée, sans débordement horizontal d'effet.
+
+La grille reste techniquement fractionnaire. Le retrait de148 n'est pas neutre :
+le maximum intrinsèque Bouftou vaut134,625 à1920, quantifié135, grille1084→993.
+À1024, choisir une capacité autorisant davantage de wrap peut changer6+1→7.
+À3840, sept tracks266 dans le budget1960 donnent2 px de reliquat mais font
+passer la hauteur390→426 ; sept tracks267 exigeraient une enveloppe1984 au
+lieu1978. Le mandat interdit ce changement de composition sans arbitrage :
+**aucun code produit ni test durable modifié dans cette passe**. Le minimum148
+provient du snapshot initial `da57ded`, sans justification spécifique retrouvée ;
+il n'est pas déclaré interdit ni promu en fondation. Son remplacement reste
+BLOCKED, et la quantification attend le même arbitrage de largeur.
+
+Les références, budgets et alternatives sont dans le
+[contrat local §4.2](docs/PANOPLIE_COMPOSITION_CONTRACT.md#42-mandat-géométrique-bonus--arrêt-conditionnel-sans-changement-produit).
+Shared, roadmap, deux Liquid, rail et toutes les autres compositions restent
+inchangés. La proposition d'extension shared reste non approuvée.
+`HUMAN_VISUAL_QA = ACCEPTED_FOR_PREVIOUS_RENDER`,
+`FINAL_GEOMETRY_QA = PENDING_IF_RENDER_CHANGED`,
+`PRE_COMMIT_COMPLIANCE = NOT_READY`. Ce constat n'est pas une certification
+technique globale Panoplie.
+
+Validation sur le delta préservé :30/30 ciblés et454/454 canoniques, quatre
+workers, zéro skip ; build/typecheck, validate/strict zéro erreur, boundaries,
+gouvernance et diff-check PASS. Ces succès protègent le travail existant, ils
+ne ferment pas les fractions explicitement diagnostiquées ni l'arbitrage §4.2.
+
+**14 octobre — décision suivante : grille Bonus entière, largeur dérivée du contenu.**
+L'arbitrage précédent est levé explicitement. `measureActiveItemSetBonusLayout`
+mesure le maximum `max-content` après chargement des fontes et le quantifie par
+excès ; le minimum technique n'est pas une largeur préférée de lisibilité.
+Le budget réel détermine les colonnes avant toute contrainte de wrap. Le148 et
+les tracks `1fr/auto-fit` disparaissent de cette famille uniquement. Le Liquid
+inférieur s'ajuste ; `distributePixelRemainder` alloue la parité aux espaces
+extérieurs, jamais aux cartes ou aux gaps projetés. Stretch naturel conservé.
+
+Bouftou sombre/clair :135×196 à1920/1280,180×260 à2560,267×390 à3840 ;1024
+donne6+1 de135×196. Largeurs Liquid :1012/1344/1984/1012/868. Ankarton à1024
+donne5+2 de155, sans le wrap supplémentaire du budget historique. Le rail garde
+sa réserve E1 + S8 ; un reliquat extérieur début1 ajoute seulement un pixel
+jusqu'à la première carte, pas un inset ni un couloir. Deux lentilles, accès
+clavier, fontes, pigments, états et métier conservés. Les tests rendent les
+entiers x/y/w/h obligatoires, avec oracle de contenu, budget et hauteur naturelle.
+Voir le [contrat local §4.3](docs/PANOPLIE_COMPOSITION_CONTRACT.md#43-construction-entière-autorisée--décision-l6).
+La géométrie Bonus L6 a ensuite été inspectée et acceptée humainement :
+`HUMAN_BONUS_GRID_QA = ACCEPTED`. Cette acceptation précède le seul correctif
+de parité du titre décrit ci-dessous ; elle n'est plus en attente.
+Aucun statut global promu ; proposition shared NON APPROUVÉE/NON APPLIQUÉE,
+shared et roadmap inchangés.
+Validation de L6 avant correctif du titre :51/51 ciblés,454/454 canoniques à quatre workers, zéro
+skip/retry/exclusion ; build/typecheck et validateurs PASS, dette651/dynamique34
+inchangés. Tauri existant reçoit App/CSS par HMR et reste ouvert pour inspection.
+
+**14 octobre — parité du titre après audit indépendant.** L'audit du delta
+complet confirme les autres contrats sur les témoins couverts mais découvre
+une origine fractionnaire de la capsule aux viewports impairs (887,5 à1921,
+1182,5 à2561,439,5 à1025). Sa largeur intrinsèque paire et le centrage idéal
+produisaient ces demi-pixels. La mesure existante du sélecteur fournit
+maintenant un décalage de position du titre seulement :
+`floor((viewportWidth - titleWidth) / 2) - (viewportWidth - titleWidth) / 2`.
+Comme le `round(down)` du sélecteur, le reste demeure dans l'espace vide ; la
+distance au centre idéal ne dépasse pas0,5px. Taille, fonte, rayon, boutons,
+deux enveloppes, Bonus et rail sont inchangés. Le test rendu couvre les deux
+parités du conteneur et une capsule impaire de fixture, les fontes réellement
+peintes, les boîtes finales et les retours pair→impair→pair.
+**Historique du14 octobre, avant l'acceptation finale du15 :**
+`HUMAN_PANOPLIE_VISUAL_QA = ACCEPTED_FOR_PREVIOUS_RENDER`,
+`TITLE_FIX_VISUAL_QA = PENDING`, `PRE_COMMIT_COMPLIANCE = NOT_READY`.
+Validation technique finale :11/11 ciblés,455/455 canoniques à quatre workers,
+zéro échec/skip ;454 existants +1 garde de parité, aucun test retiré. Build/
+typecheck, UI validate/strict (zéro erreur), boundaries, gouvernance et diff-check
+PASS ; dette651/dynamique34. Mesures indépendantes sur huit tailles distinctes,
+deux thèmes et retours pairs : positions entières, taille et voisins conservés,
+aucun clipping du titre, Roboto Black réellement chargé. Sept404 initiaux
+préexistants, aucun pageerror dans le parcours mesuré. Pas d'acceptation humaine
+du titre corrigé revendiquée ; NEXT dans PROJECT_STATE. Aucun contrat shared
+ni statut EXPERIMENTAL n'est promu. UI/roadmap inchangés, Tauri/HMR ouverts.
+
+**15 octobre — acceptation humaine finale Panoplie et du titre quantifié.**
+`HUMAN_PANOPLIE_VISUAL_QA = ACCEPTED`, `TITLE_FIX_VISUAL_QA = ACCEPTED`.
+Les deux Liquid indépendants, la grille Bonus entière, le scroll conforme et
+le titre quantifié sont acceptés sur le périmètre Panoplie déjà audité ; aucune
+violation résiduelle connue n'y est signalée. Le gate final a revu les13 fichiers,
+y compris les deux nouveaux :11/11 ciblés et455/455 canoniques frais à quatre
+workers, zéro échec/skip. Build/typecheck, UI validate/strict (zéro erreur),
+boundaries, gouvernance et diff-check PASS ; dette651/dynamique34. Aucun code
+produit ni test n'a changé pendant ce gate. `PRE_COMMIT_COMPLIANCE = READY`.
+Publication en attente d'une autorisation Git fraîche ; aucun
+staging implicite. L'application entière n'est pas certifiée par cette clôture.
+La proposition d'extension shared reste NON APPROUVÉE et NON APPLIQUÉE.
+Les PENDING et limites Panoplie des actualisations datées précédentes restent
+des faits historiques, supersédés par cette clôture sur le périmètre audité.
 
 L'ancien `DcExperimentalEdgeBlurScrollArea` demeure EXPERIMENTAL / DEPRECATION
 CANDIDATE dans le package, pas dans le runtime BuildPlanner : zéro import,

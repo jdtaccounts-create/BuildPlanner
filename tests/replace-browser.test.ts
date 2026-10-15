@@ -248,6 +248,14 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
     const beforeSetAction = await persistedState(page)
     await destinationSetButton.click()
     const panoplyCardDialog = page.getByRole('dialog', { name: `Panoplie ${catalog.itemSets[String(setId)]!.name}` })
+    await page.waitForFunction(() => document.querySelectorAll('.dc-liquid-overlay-depth-veil').length === 3)
+    const childPlanes = await panoplyCardDialog.locator('[data-liquid-overlay-panel]').evaluateAll(panels => panels.map(panel => panel.getAttribute('data-dc-overlay-plane')))
+    assert.deepEqual(childPlanes, ['contextual', 'contextual'], 'both Panoplie envelopes retain the Replace child plane')
+    const liquidBudget = await page.evaluate(async () => {
+      const { BuildPlannerLiquidAdapter } = await import('/src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
+      return new BuildPlannerLiquidAdapter().measureOverlaySurfaces().map(surface => surface.overlayPlane)
+    })
+    assert.deepEqual(liquidBudget, ['contextual', 'contextual', 'contextual'], 'Replace plus two Panoplie lenses stay within the existing six-surface budget')
     await panoplyCardDialog.waitFor({ state: 'visible' })
     assert.deepEqual(await persistedState(page), beforeSetAction, 'the card panoply action does not select or replace its destination')
 
@@ -272,7 +280,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
         const image = card.querySelector<HTMLElement>(':scope > img, :scope > .image-fallback')!
       const metadata = card.querySelector<HTMLElement>('.item-set-piece-meta')!
       const metadataState = metadata.querySelector<HTMLElement>('.item-set-piece-meta__state')
-      const dialog = card.closest<HTMLElement>('.item-set-dialog-card')!
+      const dialog = card.closest<HTMLElement>('.item-set-equipment-envelope')!
       const header = dialog.querySelector<HTMLElement>('.item-set-dialog-head')!
       const controls = header.querySelector<HTMLElement>('.item-set-dialog-controls')!
       const title = header.querySelector<HTMLElement>('.item-set-dialog-title')!
@@ -356,7 +364,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
       assert.equal(measured.closeHasSharedDensity, true)
       assert.equal(measured.overlayPlane, 'contextual')
       assert.ok(measured.intrinsicWidth > 0)
-      assert.equal(measured.commonCardWidth, measured.intrinsicWidth, 'the real group maximum owns the shared card width when it fits')
+      assert.equal(measured.commonCardWidth, Math.ceil(measured.intrinsicWidth), 'the loaded-font group maximum is quantized into an integer border box when it fits')
       assert.ok(measured.cardWidths.every(width => width === measured.commonCardWidth), 'every card in the active Panoply has the same width')
       assert.equal(measured.gridGap, 8)
       assert.ok(Math.abs(measured.gridWidth - (measured.gridColumns * measured.commonCardWidth + (measured.gridColumns - 1) * measured.gridGap)) < 0.1)
@@ -375,7 +383,7 @@ test('Replace preserves same-ID state, contains dialog focus, cancels safely, ap
       await page.waitForFunction((expected) => getComputedStyle(document.querySelector('.item-set-dialog')!).getPropertyValue('--dc-item-media-primary-size-48').trim() === `${expected}px`, media)
       const responsive = await neutralPiece.evaluate(element => {
         const card = element as HTMLElement
-        const dialog = card.closest<HTMLElement>('.item-set-dialog-card')!
+        const dialog = card.closest<HTMLElement>('.item-set-equipment-envelope')!
         const grid = card.parentElement!
         const image = card.querySelector<HTMLElement>(':scope > img, :scope > .image-fallback')!
         const title = dialog.querySelector<HTMLElement>('.item-set-dialog-title')!
@@ -1249,7 +1257,7 @@ test('Panoply piece cards use one measured intrinsic group width across responsi
         await dialog.waitFor({ state: 'visible' })
         await page.waitForFunction(() => document.querySelector('.item-set-dialog-card')?.classList.contains('is-measured'))
         const metrics = await dialog.evaluate(element => {
-          const panel = element as HTMLElement
+          const panel = element.querySelector<HTMLElement>('.item-set-equipment-envelope')!
           const grid = panel.querySelector<HTMLElement>('.item-set-piece-grid')!
           const cards = Array.from(panel.querySelectorAll<HTMLElement>('.item-set-piece-card'))
           const style = getComputedStyle(panel)
@@ -1275,7 +1283,7 @@ test('Panoply piece cards use one measured intrinsic group width across responsi
         })
         assert.equal(metrics.cardCount, fixture.items.length, `${viewport.width}: fixture reflects all compatible piece cards`)
         assert.ok(metrics.cardWidths.every(width => Math.abs(width - metrics.common) < 0.1), `${viewport.width}: ${fixture.itemSet.name} cards share an identical width`)
-        assert.ok(Math.abs(metrics.common - metrics.intrinsic) < 0.1, `${viewport.width}: actual viewport has room for the natural group maximum`)
+        assert.equal(metrics.common, Math.ceil(metrics.intrinsic), `${viewport.width}: natural group maximum is quantized, not stretched`)
         assert.equal(metrics.media, `${viewport.media}px`, `${viewport.width}: the shared 48px media reference remains projected`)
         assert.ok(metrics.columns <= Math.min(4, fixture.items.length))
         assert.ok(Math.abs(metrics.gridWidth - (metrics.columns * metrics.common + (metrics.columns - 1) * metrics.gap)) < 0.1,

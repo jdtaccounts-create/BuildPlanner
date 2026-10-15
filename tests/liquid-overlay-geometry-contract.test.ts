@@ -12,7 +12,15 @@ test('legacy Liquid overlays keep one border-box and close-action geometry', () 
   assert.match(styles, /\.build-library-card\[data-liquid-overlay-panel\]\s*\{[\s\S]*?border: 0;/)
   assert.match(styles, /\.build-library-card\[data-liquid-overlay-panel\]\s*\{[\s\S]*?padding: var\(--dc-liquid-content-inset\)/)
   assert.match(styles, /\.clear-build-menu-card\.dc-liquid-overlay\s*\{[\s\S]*?padding: var\(--dc-liquid-content-inset\)/)
-  assert.match(styles, /\.item-set-dialog-card\.glass-surface\s*\{[\s\S]*?border: 0 !important;/)
+  assert.match(app, /<DcLiquidOverlay class="item-set-equipment-envelope"/)
+  assert.match(app, /<DcLiquidOverlay class="item-set-bonus-envelope"/)
+  const panoplieEnvelopes = styles.match(/\.dc-liquid-overlay\.item-set-equipment-envelope,\s*\.dc-liquid-overlay\.item-set-bonus-envelope\s*\{([^}]*)\}/)?.[1]
+  assert.ok(panoplieEnvelopes, 'both Panoplie rectangles consume the shared Liquid primitive')
+  const upperPanoplie = styles.match(/^\.dc-liquid-overlay\.item-set-equipment-envelope\s*\{([^}]*)\}/m)?.[1] ?? ''
+  const lowerPanoplie = [...styles.matchAll(/^\.dc-liquid-overlay\.item-set-bonus-envelope\s*\{([^}]*)\}/gm)].at(-1)?.[1] ?? ''
+  assert.match(upperPanoplie, /padding: var\(--dc-liquid-content-inset\)/)
+  assert.match(lowerPanoplie, /padding: var\(--dc-liquid-edge-reserve\)/)
+  assert.doesNotMatch(panoplieEnvelopes, /border(?:-radius)?:|background:|box-shadow:/)
   assert.match(app, /<DcOverlayDialog :ref="setConflictDialogRoot" class="conflicts-panel"/)
   const conflictsLayout = styles.match(/\.dc-liquid-overlay\.dc-overlay-dialog\.conflicts-panel\s*\{([^}]*)\}/)?.[1]
   assert.ok(conflictsLayout, 'Conflicts consumes the shared overlay with bounded layout only')
