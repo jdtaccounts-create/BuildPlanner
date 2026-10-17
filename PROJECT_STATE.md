@@ -1,9 +1,43 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 15 octobre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 17 octobre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
+
+- **Replace — certification bornée du chooser,17 octobre 2026.** Seul le
+  chooser depuis Search globale (deux anneaux ou six Dofus/Trophées) est
+  `REPLACE_CHOOSER_COMPOSITION = COMPOSITION COVERED`, C=0/D=0 ; les B de
+  projection, grille, positionnement et inset sont documentés.
+  Le registre relie sa coque au `liquid-overlay` stable et sa fermeture au
+  `frost-action` stable ; SearchRichItemCard réutilise son ownership certifié,
+  sans promouvoir `item-card` expérimental. Racine unique, contexte overlay,
+  18 px, header/capsule/X32 px, inset contenu9 px, géométries, parcours clavier,
+  annulation/application, stack active et transferts restent vérifiés. La
+  comparaison Edge155/GaneshGL/DPR1 donne24/24 parités avant/après ; le header32
+  a déjà reçu l'acceptation humaine. Cela ne constitue pas de QA native Tauri.
+  La limitation optique du renderer partagé reste différée et non bloquante.
+  `REPLACE_STATUS = EXPERIMENTAL / DEFERRED ; REPLACE_COMPOSITION = NOT
+  COVERED` pour Replace global, dont `.equipped-slot-details` legacy, Conflicts
+  et futures surfaces sont explicitement exclus. Validation finale : ciblés
+  20/20, Forgemagie9/9, suite canonique458/458 à quatre workers,
+  build/typecheck, validate, strict, boundaries, gouvernance et diff-check PASS ;
+  zéro erreur stricte,650 dettes legacy signalées et34 styles dynamiques.
+  NEXT : gate pré-commit seulement ; aucun staging, commit ou push n'est
+  autorisé par cette passe. Shared et roadmap inchangés.
+
+- **Budgets Liquid — recâblage local sans delta de rendu,15 octobre.** Les
+  quatre compensations de `buildGeometry.css` créditent désormais la réserve
+  Liquid E ; la propre bordure Frost M des cartes Bonus reste indépendante.
+  Le budget extérieur B et sa relation `B - E` sont formalisés dans
+  [BUILD_GEOMETRY](docs/BUILD_GEOMETRY.md#budget-extérieur-possédé-par-la-composition--formalisation-du-15-octobre-2026),
+  sans redéfinir l'inset partagé `E + P`. Parité sombre/clair aux trois
+  projections, garde rendue E≠M,77/77 ciblés et validations PASS. Shared et
+  roadmap inchangés ; dette de commentaire shared1+14=15 signalée seulement.
+  Les corrections Replace non publiées sont préservées ; la QA humaine du
+  header compact32 est ACCEPTED, sans clôturer la conformité globale de la
+  fiche équipée legacy. Aucun nouveau COVERED. NEXT : audit de clôture borné
+  du delta Replace conservé, sans opération Git implicite.
 
 - **Panoplie — Bonus accepté, parité du titre,14 octobre.** Décision humaine
   appliquée : largeur commune `ceil(max(max-content))` avec les fontes réelles,

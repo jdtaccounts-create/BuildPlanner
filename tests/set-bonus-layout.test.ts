@@ -210,7 +210,7 @@ test('both set-bonus occurrences share the canonical radius and dense inline gap
   }
   assert.doesNotMatch(cssRule('.set-bonus-card'), /\b(?:border|border-radius|background|box-shadow)\s*:/)
   assert.equal((app.match(/class="dc-dense-stat-line" data-dense-stat-line-icon-track="dense" data-dense-stat-line-value-capacity="capacity-4"/g) || []).length, 2)
-  assert.match(geometryRule('.character-layout'), /padding-inline:\s*calc\(var\(--bp-geo-center-inset-left\) - var\(--dc-material-border-width\)\) calc\(var\(--bp-geo-center-inset-right\) - var\(--dc-material-border-width\)\);/)
+  assert.match(geometryRule('.character-layout'), /padding-inline:\s*calc\(var\(--bp-geo-center-inset-left\) - var\(--dc-liquid-edge-reserve\)\) calc\(var\(--bp-geo-center-inset-right\) - var\(--dc-liquid-edge-reserve\)\);/)
   assert.doesNotMatch(cssRule('.character-layout'), /var\(--scroll-edge\)/)
   assert.doesNotMatch(cssRule('.character-stage'), /padding-bottom:\s*var\(--dc-space-panel\);/)
 })

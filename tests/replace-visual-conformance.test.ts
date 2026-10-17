@@ -32,6 +32,10 @@ async function openDestinationDialog(page: Page, item: CatalogItem): Promise<voi
 }
 
 async function verifyDestinationLayout(page: Page, count: number, incomingId: number, width: number, height: number, label: string) {
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  })
   await page.waitForFunction(() => {
     const dialog = document.querySelector<HTMLElement>('.equipment-replacement-card')
     if (!dialog || dialog.getBoundingClientRect().height <= 0) return false
@@ -90,6 +94,39 @@ async function verifyDestinationLayout(page: Page, count: number, incomingId: nu
     const searchHeadingStyle = getComputedStyle(searchHeading)
     const replacementHeadingStyle = getComputedStyle(replacementHeading)
     const result = {
+      titleIntrinsicWidth: (() => {
+        const previous = title.style.width
+        title.style.width = 'max-content'
+        const width = title.getBoundingClientRect().width
+        title.style.width = previous
+        return width
+      })(),
+      borderedBoxes: [dialog, ...dialog.querySelectorAll<HTMLElement>('.dc-frost-panel, .dc-frost-action')].map(element => {
+        const box = element.getBoundingClientRect()
+        return { className: element.className, x: box.x, y: box.y, width: box.width, height: box.height }
+      }),
+      headerGapSource: (() => {
+        const previous = head.style.getPropertyValue('--dc-space-content')
+        const priority = head.style.getPropertyPriority('--dc-space-content')
+        head.style.setProperty('--dc-space-content', '9px')
+        const changed = getComputedStyle(head).columnGap
+        if (previous) head.style.setProperty('--dc-space-content', previous, priority)
+        else head.style.removeProperty('--dc-space-content')
+        return changed
+      })(),
+      headerHeightSource: (() => {
+        const previous = dialog.style.getPropertyValue('--dc-action-control-size')
+        const priority = dialog.style.getPropertyPriority('--dc-action-control-size')
+        dialog.style.setProperty('--dc-action-control-size', '36px')
+        const changed = {
+          row: getComputedStyle(dialog).gridTemplateRows.split(/\s+/)[0],
+          minimum: getComputedStyle(head).minHeight,
+          title: getComputedStyle(title).height,
+        }
+        if (previous) dialog.style.setProperty('--dc-action-control-size', previous, priority)
+        else dialog.style.removeProperty('--dc-action-control-size')
+        return changed
+      })(),
       count: groups.length,
       labels: groups.map(group => group.getAttribute('aria-label') || ''),
       visibleSlotNames: groups.map(group => group.innerText),
@@ -148,8 +185,14 @@ async function verifyDestinationLayout(page: Page, count: number, incomingId: nu
         dialogAccessibleName: dialog.getAttribute('aria-label'),
         minimumUsefulWidth: title.getBoundingClientRect().width + close.getBoundingClientRect().width + (2 * Number.parseFloat(getComputedStyle(head).columnGap)),
         childCount: head.children.length,
+        height: head.getBoundingClientRect().height,
+        sharedActionSize: getComputedStyle(head).getPropertyValue('--dc-action-control-size').trim(),
         titleHeight: title.getBoundingClientRect().height,
         titleWidth: title.getBoundingClientRect().width,
+        titleVerticalOffset: title.getBoundingClientRect().y - head.getBoundingClientRect().y,
+        closeVerticalOffset: close.getBoundingClientRect().y - head.getBoundingClientRect().y,
+        headingVerticalCenterOffset: heading.getBoundingClientRect().y + heading.getBoundingClientRect().height / 2
+          - (title.getBoundingClientRect().y + title.getBoundingClientRect().height / 2),
         headingOverflow: heading.scrollWidth > heading.clientWidth + 1,
         headingLines: Math.round(heading.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(heading).lineHeight)),
         titleClass: title.className,
@@ -256,6 +299,10 @@ test('Replace renders the SearchRichItemCard family in guarded 2/6 rows with Sea
   const replacementEnd = css.indexOf('.item-set-conflict-backdrop', replacementStart)
   assert.ok(replacementStart >= 0 && replacementEnd > replacementStart, 'Replace assertions remain bounded to its own CSS')
   const replacementCss = css.slice(replacementStart, replacementEnd)
+  assert.match(appSource, /<DcLiquidOverlay :ref="setEquipmentReplacementDialogRoot" class="equipment-replacement-card"/,
+    'the chooser uses the public primitive rather than a hand-written renderer marker')
+  assert.doesNotMatch(appSource, /<section[^>]*equipment-replacement-card/)
+  assert.doesNotMatch(replacementCss, /equipment-replacement-card\.glass-surface/)
   const replacementBackdropRule = replacementCss.match(/\.equipment-replacement-backdrop\s*\{([^}]*)\}/)?.[1]
   assert.ok(replacementBackdropRule, 'Replace retains its dedicated full-screen backdrop layer')
   assert.match(replacementBackdropRule, /backdrop-filter:\s*blur\(10px\)/,
@@ -319,12 +366,37 @@ test('Replace renders the SearchRichItemCard family in guarded 2/6 rows with Sea
       const errors: string[] = []
       page.on('pageerror', error => errors.push(error.message))
       await openDestinationDialog(page, scenario.item)
-      for (const [width, height] of [[1920, 1080], [2560, 1440], [3840, 2160]]) {
+      for (const [width, height] of [[1920, 1080], [1921, 1081], [2560, 1440], [2561, 1441], [3840, 2160], [3841, 2161]]) {
         await page.setViewportSize({ width, height })
         await page.waitForFunction(expectedWidth => getComputedStyle(document.querySelector('.app-shell')!).getPropertyValue('--bp-geo-width').trim() === `${expectedWidth}px`, width)
         for (const theme of ['dark', 'light'] as const) {
           await page.evaluate(value => { document.documentElement.dataset.theme = value }, theme)
           const result = await verifyDestinationLayout(page, scenario.count, scenario.item.id, width, height, `${scenario.label}/${width}/${theme}`)
+          const primitive = await page.locator('.equipment-replacement-card').evaluate(element => ({
+            tag: element.tagName,
+            shared: element.classList.contains('dc-liquid-overlay'),
+            legacy: element.classList.contains('glass-surface'),
+            composition: (element as HTMLElement).dataset.liquidComposition,
+            role: element.getAttribute('role'),
+            modal: element.getAttribute('aria-modal'),
+          }))
+          assert.deepEqual(primitive, { tag: 'SECTION', shared: true, legacy: false, composition: 'overlay', role: 'dialog', modal: 'true' },
+            `${result.label}: the real shared section owns the Liquid shell without an extra wrapper`)
+          const registered = await page.evaluate(async () => {
+            const { BuildPlannerLiquidAdapter } = await import('/src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
+            const root = document.querySelector('.equipment-replacement-card')!
+            return new BuildPlannerLiquidAdapter().measureScene().overlaySurfaces
+              .filter(surface => surface.key === root)
+              .map(surface => ({ plane: surface.overlayPlane, radius: surface.radius, rect: surface.rect }))
+          })
+          assert.equal(registered.length, 1, `${result.label}: the actual adapter registers the chooser exactly once`)
+          assert.equal(registered[0]!.plane, 'contextual', `${result.label}: the primitive keeps the contextual pass`)
+          assert.equal(registered[0]!.radius, 18, `${result.label}: DOM and renderer share the envelope radius`)
+          assert.deepEqual(registered[0]!.rect, {
+            x: result.dialog.x, y: result.dialog.y, width: result.dialog.width, height: result.dialog.height,
+          }, `${result.label}: the adapter measures the real primitive DOM rectangle`)
+          assert.equal(await page.locator(`.dc-liquid-overlay-depth-veil[data-liquid-veil-for="${result.contour.replaceLiquidVeil.id}"]`).count(), 1,
+            `${result.label}: no duplicate veil is created for the shared shell`)
           assert.equal(result.count, scenario.count, `${result.label}: exact supported destination count`)
           assert.equal(result.hasInternalScrollHost, false, `${result.label}: no internal scroll host`)
           assert.deepEqual(result.row.tracks, (await page.locator('.search-choice-workspace .search-choice-grid').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(/\s+/).filter(Boolean).map(value => Number.parseFloat(value)))).slice(0, scenario.count * 2 - 1), `${result.label}: exact prefix of Search card and spacer tracks`)
@@ -334,10 +406,27 @@ test('Replace renders the SearchRichItemCard family in guarded 2/6 rows with Sea
           assert.ok(result.labels.every(value => value.includes('Destination à remplacer') && value.includes(scenario.item.name)), `${result.label}: nonvisual destination context is supplied to each choice group`)
           assert.ok(result.visibleSlotNames.every(value => !value.includes('Destination à remplacer') && !value.includes('Anneau 1') && !value.includes('Anneau 2') && !value.includes('Dofus 1')), `${result.label}: no visible slot label was added to the Search card`)
           radius(result.outerRadius, '18px', result.label)
+          for (const box of result.borderedBoxes) {
+            for (const property of ['x', 'y', 'width', 'height'] as const) {
+              assert.equal(Number.isInteger(box[property]), true, `${result.label}: ${box.className} ${property} is an integer CSS pixel`)
+            }
+          }
+          assert.equal(result.dialog.x, Math.floor((width - result.dialog.width) / 2), `${result.label}: odd horizontal remainder stays outside the Liquid border`)
+          assert.equal(result.dialog.y, Math.floor((height - result.dialog.height) / 2), `${result.label}: odd vertical remainder stays outside the Liquid border`)
+          assert.ok(Math.abs(result.contour.titleSurface.bounds.x + (result.contour.titleSurface.bounds.right - result.contour.titleSurface.bounds.x) / 2
+            - (result.dialog.x + result.dialog.width / 2)) <= .5, `${result.label}: the caption remains optically centered`)
+          assert.equal(result.headerGapSource, '9px', `${result.label}: the header gap consumes the shared functional-content token`)
+          assert.equal(result.contour.titleSurface.bounds.right - result.contour.titleSurface.bounds.x, Math.ceil(result.titleIntrinsicWidth), `${result.label}: title width is the loaded-font intrinsic width rounded up, not an invented fixed width`)
           radius(result.header.titleRadius, '10px', `${result.label} title`)
           radius(result.header.closeRadius, '10px', `${result.label} close`)
           assert.equal(result.header.childCount, 2, `${result.label}: invariant title/close header structure`)
-          assert.equal(result.header.titleHeight, 34, `${result.label}: header title box remains the existing 34px role`)
+          assert.equal(result.header.sharedActionSize, '32px', `${result.label}: the public compact command metric is 32px`)
+          assert.deepEqual(result.headerHeightSource, { row: '36px', minimum: '36px', title: '36px' }, `${result.label}: Grid row, header constraint and caption consume the shared command metric`)
+          assert.equal(result.header.height, 32, `${result.label}: header uses the shared compact command height`)
+          assert.equal(result.header.titleHeight, 32, `${result.label}: caption uses the shared compact command height`)
+          assert.equal(result.header.titleVerticalOffset, 0, `${result.label}: caption fills the header vertically`)
+          assert.equal(result.header.closeVerticalOffset, 0, `${result.label}: close aligns with the compact caption`)
+          assert.equal(result.header.headingVerticalCenterOffset, 0, `${result.label}: Heading remains vertically centered`)
           assert.equal(result.header.closeWidth, 32, `${result.label}: canonical close width`)
           assert.equal(result.header.closeHeight, 32, `${result.label}: canonical close height`)
           assert.equal(result.header.headingOverflow, false, `${result.label}: title remains untruncated on one line`)
@@ -424,7 +513,7 @@ test('Replace renders the SearchRichItemCard family in guarded 2/6 rows with Sea
           assert.equal(result.referenceContour.boxShadow, 'none', `${result.label}: canonical Search contour has no local shadow`)
           assert.equal(result.referenceContour.backgroundColor, 'rgba(0, 0, 0, 0)', `${result.label}: canonical Search surface keeps transparent CSS fill`)
           assert.deepEqual(result.cardRadii, Array(scenario.count).fill('10px'), `${result.label}: shared Search cards remain internal 10px surfaces`)
-          assert.equal(result.cardWidthFromReplace, [192, 256, 384][[1920, 2560, 3840].indexOf(width)], `${result.label}: Replace card uses projected Search width`)
+          assert.equal(result.cardWidthFromReplace, Math.round(192 * width / 1920), `${result.label}: Replace card uses projected Search width`)
           assert.equal(result.cardWidthFromSearch, result.cardWidthFromReplace, `${result.label}: current Search result and destination card widths match`)
           assert.equal(result.componentParity.sourceRootClass, result.componentParity.replaceRootClass, `${result.label}: same SearchRichItemCard root family`)
           assert.equal(result.componentParity.sourceSurfaceClass, result.componentParity.replaceSurfaceClass, `${result.label}: same shared Frost action family`)
@@ -462,6 +551,39 @@ test('Replace renders the SearchRichItemCard family in guarded 2/6 rows with Sea
           }
         }
       }
+      // A content/font-metric change must remeasure the actual caption, not
+      // freeze its first loaded width or start a ResizeObserver feedback loop.
+      const titleHeading = page.locator('.equipment-replacement-title h2')
+      const originalTitle = await titleHeading.textContent()
+      const originalTitleWidth = await page.locator('.equipment-replacement-title').evaluate(el => el.getBoundingClientRect().width)
+      const originalCards = await page.locator('.equipment-replacement-destination .search-rich-card').evaluateAll(elements => elements.map(el => {
+        const box = el.getBoundingClientRect()
+        return { x: box.x, y: box.y, width: box.width, height: box.height }
+      }))
+      await titleHeading.evaluate(el => { el.textContent += ' M' })
+      await page.waitForFunction(oldWidth => {
+        const title = document.querySelector('.equipment-replacement-title')!.getBoundingClientRect()
+        return title.width > oldWidth && [title.x, title.y, title.width, title.height].every(Number.isInteger)
+      }, originalTitleWidth)
+      assert.deepEqual(await page.locator('.equipment-replacement-destination .search-rich-card').evaluateAll(elements => elements.map(el => {
+        const box = el.getBoundingClientRect()
+        return { x: box.x, y: box.y, width: box.width, height: box.height }
+      })), originalCards, `${scenario.label}: caption remeasurement never resizes or moves Search cards`)
+      await titleHeading.evaluate((el, text) => { el.textContent = text }, originalTitle)
+      await page.waitForFunction(expected => document.querySelector('.equipment-replacement-title')!.getBoundingClientRect().width === expected, originalTitleWidth)
+      const settledWrites = await page.evaluateHandle(() => {
+        const state = { changes: 0 }
+        const root = document.querySelector('.equipment-replacement-card')!
+        const observer = new MutationObserver(records => { state.changes += records.filter(record => record.target === root).length })
+        observer.observe(root, { attributes: true, attributeFilter: ['class', 'style'] })
+        return { state, observer }
+      })
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 8; frame++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+      })
+      assert.equal(await settledWrites.evaluate(value => value.state.changes), 0, `${scenario.label}: settled geometry has no observer-driven remeasurement loop`)
+      await settledWrites.evaluate(value => value.observer.disconnect())
+      await settledWrites.dispose()
       assert.deepEqual(errors, [], `${scenario.label}: no runtime error`)
       await page.context().close()
       pages.pop()

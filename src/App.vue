@@ -173,7 +173,16 @@ function setConflictDialogRoot(element: Element | ComponentPublicInstance | null
 }
 const pendingEquipmentReplacement = ref<PendingEquipmentReplacement | null>(null)
 const equipmentReplacementDialogCard = ref<HTMLElement | null>(null)
+function setEquipmentReplacementDialogRoot(element: Element | ComponentPublicInstance | null): void {
+  const root = element && '$el' in element ? element.$el : element
+  equipmentReplacementDialogCard.value = root instanceof HTMLElement ? root : null
+}
 const equipmentReplacementDialogHeight = ref<number | null>(null)
+const equipmentReplacementLayout = shallowRef<{ left: number; top: number; width: number; titleWidth: number; headerTracks: string } | null>(null)
+let equipmentReplacementLayoutFrame = 0
+let equipmentReplacementLayoutRevision = 0
+let equipmentReplacementContentObserver: ResizeObserver | undefined
+const equipmentReplacementContentSizes = new Map<Element, string>()
 const equipmentReplacementDialogOpener = shallowRef<HTMLElement | null>(null)
 const itemSetFlowOpener = shallowRef<HTMLElement | null>(null)
 // One interaction authority for the app. These handles only bind Vue roots to
@@ -1219,6 +1228,11 @@ const equipmentReplacementDialogStyle = computed(() => {
     '--equipment-replacement-grid-template': row.gridTemplateColumns,
     '--equipment-replacement-safe-inset': `${margin}px`,
     '--equipment-replacement-dialog-height': equipmentReplacementDialogHeight.value ? `${equipmentReplacementDialogHeight.value}px` : undefined,
+    '--equipment-replacement-left': equipmentReplacementLayout.value ? `${equipmentReplacementLayout.value.left}px` : undefined,
+    '--equipment-replacement-top': equipmentReplacementLayout.value ? `${equipmentReplacementLayout.value.top}px` : undefined,
+    '--equipment-replacement-width': equipmentReplacementLayout.value ? `${equipmentReplacementLayout.value.width}px` : undefined,
+    '--equipment-replacement-title-width': equipmentReplacementLayout.value ? `${equipmentReplacementLayout.value.titleWidth}px` : undefined,
+    '--equipment-replacement-header-tracks': equipmentReplacementLayout.value?.headerTracks,
   }
 })
 // All choices are first rendered at max-content with their actual shared font.
@@ -3903,34 +3917,78 @@ function finishItemSetFlow(): void {
   })
 }
 
-/* La fenêtre de remplacement est elle aussi centrée par une grille. On aligne
-   donc sa hauteur sur la parité du viewport pour que ses deux bords optiques
-   restent sur des coordonnées entières, sans faux double liseré. */
+/* Keep loaded-font intrinsic sizes; only empty centering space absorbs odd
+   pixels, as in Conflicts/Panoplie. Cards and Search tracks are never resized. */
 async function snapEquipmentReplacementDialogToPixels(): Promise<void> {
+  const pending = pendingEquipmentReplacement.value
+  const revision = ++equipmentReplacementLayoutRevision
+  if (!pending) return
+  await document.fonts.ready
+  if (revision !== equipmentReplacementLayoutRevision || pendingEquipmentReplacement.value !== pending) return
+  equipmentReplacementLayout.value = null
+  equipmentReplacementDialogHeight.value = null
   await nextTick()
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
   const card = equipmentReplacementDialogCard.value
-  if (!card || !pendingEquipmentReplacement.value) return
-  const measuredHeight = card.getBoundingClientRect().height
+  if (!card || revision !== equipmentReplacementLayoutRevision || pendingEquipmentReplacement.value !== pending) return
+  const header = card.querySelector<HTMLElement>('.equipment-replacement-head')!
+  const title = card.querySelector<HTMLElement>('.equipment-replacement-title')!
+  const measured = card.getBoundingClientRect()
+  const width = Math.ceil(measured.width)
+  const titleWidth = Math.ceil(title.getBoundingClientRect().width)
+  const gap = Number.parseFloat(getComputedStyle(header).columnGap)
+  const headerWidth = Math.round(header.getBoundingClientRect().width + width - measured.width)
+  const emptyWidth = headerWidth - titleWidth - 2 * gap
+  if (!Number.isInteger(emptyWidth) || emptyWidth < 0) return
+  // Phase 1 leaves an unavoidable extra pixel on the trailing side: floor
+  // centering, at most half a pixel from the ideal, without fractional tracks.
+  const [leading, trailing] = distributePixelRemainder(emptyWidth, 2, 1)
+  const measuredHeight = measured.height
   let snappedHeight = Math.ceil(measuredHeight)
   if (snappedHeight % 2 !== Math.round(window.innerHeight) % 2) snappedHeight += 1
   if (Math.abs(measuredHeight - snappedHeight) > .01) equipmentReplacementDialogHeight.value = snappedHeight
+  equipmentReplacementLayout.value = {
+    left: Math.floor((window.innerWidth - width) / 2),
+    top: Math.floor((window.innerHeight - snappedHeight) / 2),
+    width, titleWidth, headerTracks: `${leading}px ${titleWidth}px ${trailing}px`,
+  }
+  await nextTick()
+  if (revision !== equipmentReplacementLayoutRevision || pendingEquipmentReplacement.value !== pending) return
+  for (const element of equipmentReplacementContentSizes.keys()) {
+    const rect = element.getBoundingClientRect()
+    equipmentReplacementContentSizes.set(element, `${rect.width}:${rect.height}`)
+  }
 }
 
-
-
+function scheduleEquipmentReplacementLayout(): void {
+  if (!pendingEquipmentReplacement.value || equipmentReplacementLayoutFrame) return
+  equipmentReplacementLayoutFrame = requestAnimationFrame(() => {
+    equipmentReplacementLayoutFrame = 0
+    void snapEquipmentReplacementDialogToPixels()
+  })
+}
 watch(pendingEquipmentReplacement, async (pending) => {
+  equipmentReplacementLayoutRevision++
+  cancelAnimationFrame(equipmentReplacementLayoutFrame)
+  equipmentReplacementLayoutFrame = 0
+  equipmentReplacementContentObserver?.disconnect()
+  equipmentReplacementContentSizes.clear()
+  equipmentReplacementLayout.value = null
   equipmentReplacementDialogHeight.value = null
   if (!pending) return
   await nextTick()
   if (pendingEquipmentReplacement.value !== pending) return
-  void snapEquipmentReplacementDialogToPixels()
-})
-
-watch(() => buildGeometryStyle.value['--bp-geo-width'], () => {
-  if (!pendingEquipmentReplacement.value) return
-  equipmentReplacementDialogHeight.value = null
-  void snapEquipmentReplacementDialogToPixels()
+  equipmentReplacementContentObserver = new ResizeObserver(entries => {
+    if (entries.some(({ target }) => {
+      const rect = target.getBoundingClientRect()
+      return equipmentReplacementContentSizes.get(target) !== `${rect.width}:${rect.height}`
+    })) scheduleEquipmentReplacementLayout()
+  })
+  const card = equipmentReplacementDialogCard.value
+  for (const element of card?.querySelectorAll<HTMLElement>('.equipment-replacement-title h2, .equipment-replacement-options') || []) {
+    equipmentReplacementContentSizes.set(element, '')
+    equipmentReplacementContentObserver.observe(element)
+  }
+  scheduleEquipmentReplacementLayout()
 })
 
 watch(pendingItemSetAddition, (pending) => {
@@ -5879,6 +5937,8 @@ onMounted(async () => {
   window.addEventListener('resize', scheduleActiveItemSetBonusLayout, { passive: true })
   window.addEventListener('resize', scheduleActiveItemSetVerticalLayout, { passive: true })
   window.addEventListener('resize', scheduleConflictLayout, { passive: true })
+  window.addEventListener('resize', scheduleEquipmentReplacementLayout, { passive: true })
+  document.fonts.addEventListener('loadingdone', scheduleEquipmentReplacementLayout)
   void document.fonts?.ready.then(scheduleActiveItemSetPieceLayout)
   activeItemSetBonusTrackResizeObserver = new ResizeObserver(scheduleActiveItemSetBonusTrackMeasurement)
   document.fonts.addEventListener('loadingdone', scheduleActiveItemSetBonusTrackMeasurement)
@@ -5947,6 +6007,12 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   activeSurfaceStack.dispose()
+  equipmentReplacementLayoutRevision++
+  cancelAnimationFrame(equipmentReplacementLayoutFrame)
+  equipmentReplacementContentObserver?.disconnect()
+  equipmentReplacementContentSizes.clear()
+  window.removeEventListener('resize', scheduleEquipmentReplacementLayout)
+  document.fonts.removeEventListener('loadingdone', scheduleEquipmentReplacementLayout)
   window.removeEventListener('keydown', markSharedKeyboardModalityBeforeActiveSurfaceRouting, true)
   window.removeEventListener('resize', scheduleActiveItemSetPieceLayout)
   window.removeEventListener('resize', scheduleActiveItemSetBonusTrackMeasurement)
@@ -6241,6 +6307,7 @@ onBeforeUnmount(() => {
                 <span v-else class="image-fallback">{{ activeSlotItem.name.slice(0, 1) }}</span>
                 <div>
                   <strong>{{ activeSlotItem.name }}</strong>
+                  <!-- Keep the legacy visual host; emulate native Space-on-release until its separate migration. -->
                   <small
                     v-if="itemSetName(activeSlotItem)"
                     class="set-link"
@@ -6248,6 +6315,8 @@ onBeforeUnmount(() => {
                     tabindex="0"
                     @click.stop="openItemSet(activeSlotItem.item_set_id, $event)"
                     @keydown.enter.stop.prevent="openItemSet(activeSlotItem.item_set_id, $event)"
+                    @keydown.space.stop.prevent
+                    @keyup.space.stop.prevent="openItemSet(activeSlotItem.item_set_id, $event)"
                   >{{ itemSetName(activeSlotItem) }}</small>
                   <span>Niveau {{ activeSlotItem.level || '?' }} · {{ activeSlotItem.type_name || activeSlotItem.raw_type }}</span>
                 </div>
@@ -7396,7 +7465,7 @@ onBeforeUnmount(() => {
 
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-backdrop" aria-hidden="true"></div>
     <div v-if="pendingEquipmentReplacement" class="equipment-replacement-dialog" :style="equipmentReplacementDialogStyle" role="presentation" @click.self="guardSurfaceBackdrop('replace', $event, cancelEquipmentReplacement)">
-      <section ref="equipmentReplacementDialogCard" class="equipment-replacement-card glass-surface" data-liquid-overlay-panel data-dc-overlay-plane="contextual" :style="{ ...equipmentReplacementDialogStyle, '--dc-surface-radius': 'var(--dc-radius-envelope)' }" role="dialog" aria-modal="true" aria-label="Quel item remplacer ?" @click.stop>
+      <DcLiquidOverlay :ref="setEquipmentReplacementDialogRoot" class="equipment-replacement-card" :class="{ 'equipment-replacement-card--measured': equipmentReplacementLayout }" data-dc-overlay-plane="contextual" :style="{ ...equipmentReplacementDialogStyle, '--dc-surface-radius': 'var(--dc-radius-envelope)' }" role="dialog" aria-modal="true" aria-label="Quel item remplacer ?" @click.stop>
         <header class="equipment-replacement-head">
           <DcFrostPanel as="div" :surface="false" class="equipment-replacement-title" style="--dc-surface-radius: var(--dc-radius-internal)">
             <h2>Quel item remplacer ?</h2>
@@ -7423,7 +7492,7 @@ onBeforeUnmount(() => {
             />
           </div>
         </div>
-      </section>
+      </DcLiquidOverlay>
     </div>
 
     <div v-if="syncVisible" class="sync-dialog catalog-sync-dialog">

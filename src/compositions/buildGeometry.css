@@ -13,8 +13,8 @@
   gap: var(--bp-geo-gap);
 }
 .app-shell .build-panel {
-  /* Credit the unscaled physical rim in the owned vertical outer inset too. */
-  padding-block: calc(var(--bp-geo-s1) - var(--dc-material-border-width));
+  /* Owned outer budget B includes this panel's Liquid edge E: padding = B - E. */
+  padding-block: calc(var(--bp-geo-s1) - var(--dc-liquid-edge-reserve));
 }
 .app-shell .build-panel > .build-search-row {
   padding: var(--dc-space-panel) var(--dc-space-panel);
@@ -38,11 +38,12 @@
 }
 .app-shell :is(.characteristic-panel-content, .stats-list) {
   padding-block: var(--dc-space-panel);
-  padding-inline: calc(var(--bp-geo-side-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-side-inset-right) - var(--dc-material-border-width));
+  padding-inline: calc(var(--bp-geo-side-inset-left) - var(--dc-liquid-edge-reserve)) calc(var(--bp-geo-side-inset-right) - var(--dc-liquid-edge-reserve));
   gap: var(--dc-space-panel);
 }
 .app-shell .global-forgemagie-panel {
-  margin-inline: calc(var(--bp-geo-side-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-side-inset-right) - var(--dc-material-border-width));
+  /* This margin credits the parent Liquid edge, not this panel's own Frost border. */
+  margin-inline: calc(var(--bp-geo-side-inset-left) - var(--dc-liquid-edge-reserve)) calc(var(--bp-geo-side-inset-right) - var(--dc-liquid-edge-reserve));
   margin-bottom: var(--dc-space-panel);
 }
 .app-shell .quick-exotic-panel {
@@ -68,7 +69,7 @@
 /* Explicit spacer tracks replace fractional or uniform CSS gaps. Existing
    DOM/order/row topology remains: bonus | six slots | bonus. */
 .app-shell .character-layout {
-  padding-inline: calc(var(--bp-geo-center-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-center-inset-right) - var(--dc-material-border-width));
+  padding-inline: calc(var(--bp-geo-center-inset-left) - var(--dc-liquid-edge-reserve)) calc(var(--bp-geo-center-inset-right) - var(--dc-liquid-edge-reserve));
   grid-template-columns: var(--bp-geo-center-tracks);
   column-gap: 0;
   justify-content: start;
@@ -90,6 +91,7 @@
 .app-shell .dofus-slot-row > :nth-child(5) { grid-column: 9; }
 .app-shell .dofus-slot-row > :nth-child(6) { grid-column: 11; }
 .app-shell .set-bonus-card {
+  /* Independent outer budget inside this card's own physical Frost border. */
   padding: calc(var(--bp-geo-bonus-inset-left) - var(--dc-material-border-width)) calc(var(--bp-geo-bonus-inset-right) - var(--dc-material-border-width));
 }
 .app-shell .set-bonus-items {

@@ -28,6 +28,96 @@ les références de fichiers externes sont exprimées sans chemin propre au post
 - Border/rim/réserve 1, rayons, shaders, blur/fade, ombres, pigments et focus
   ne sont pas projetés. Aucun contrat matière n'a été élargi.
 
+## Budget extérieur possédé par la composition — formalisation du 15 octobre 2026
+
+Certaines compositions BuildPlanner possèdent un **budget extérieur B**, mesuré
+depuis le border-box du panneau jusqu'au border-box du contenu. Ce budget inclut
+l'arête physique déjà réservée par la coque Liquid du panneau ou d'un ancêtre :
+`E = --dc-liquid-edge-reserve`. Le padding utile (ou la marge d'un enfant)
+vaut alors `B - E`, pour conserver exactement `E + (B - E) = B`.
+À la référence, un budget latéral de8 donne donc `1 + 7 = 8`, sans `7px` fixe.
+La réserve reste physique/non projetée ; B provient de la quantification et de
+la distribution des remainders de `buildGeometry.ts`, pas d'un matériau.
+
+C'est une **adaptation locale justifiée**, pas une règle universelle
+Structural/Overlay. Elle ne redéfinit ni `--dc-space-panel`, ni
+`--dc-liquid-structural-inset`, ni le défaut partagé `E + P` (1+8=9 à référence).
+Elle ne s'applique qu'aux budgets explicitement possédés ci-dessous ; elle
+n'autorise aucune compensation automatique sur les autres surfaces Liquid.
+
+| Consumer / axe | Budget B | Arête créditée / calcul |
+|---|---|---|
+| `.build-panel`, vertical | `--bp-geo-s1` | Propre arête Liquid ; padding `B - E` |
+| `.characteristic-panel-content`, `.stats-list`, horizontal | `--bp-geo-side-inset-left/right` | Arête du panneau Liquid latéral ; padding `B - E` |
+| `.global-forgemagie-panel`, horizontal | Mêmes budgets latéraux | Arête du parent Liquid ; marge `B - E`, **pas** sa propre bordure Frost |
+| `.character-layout`, horizontal | `--bp-geo-center-inset-left/right` | Arête du panneau Liquid central ; padding `B - E` |
+| `.set-bonus-card`, deux axes | `--bp-geo-bonus-inset-left/right` | Propre bordure Frost `M = --dc-material-border-width` ; padding `B - M` conservé |
+
+La compensation Frost demeure indépendante : E et M valent actuellement1px,
+mais ne sont ni des alias ni des responsabilités interchangeables. Les quatre
+règles Liquid ont été recâblées de M vers E, sans nouvelle valeur physique.
+Les espacements verticaux des statistiques restent P, sans soustraction.
+
+**Provenance et acceptation :** [V0, « Algèbre et boîtes »](../research/frontend-audit/EXPERIMENTAL_GEOMETRY_V0_2026-09-10.md#algèbre-et-boîtes)
+définit les dimensions border-box et le partage8−1 ;
+[V3, « Implémentation bornée » et « Mesures réelles »](../research/frontend-audit/EXPERIMENTAL_GEOMETRY_V3_2026-09-11.md#implémentation-bornée)
+prouve explicitement bord parent1 + padding7 =8. Ces rapports sont historiques,
+pas des flags runtime. Leur canonicalisation et l'acceptation humaine des
+anciens consumers affectés sont consignées ici dans « Consumers » et
+« Validation finale » (checkpoint `648f9d29938776a2aecc1f7f10000d3b476d904d`).
+La présente formalisation conserve cette géométrie acceptée, sans promotion.
+
+**Overlays et scrolls :** leurs responsabilités restent distinctes. Replace
+et Conflicts utilisent leur inset de contenu `E + P` ; le sélecteur supérieur
+Panoplie aussi. Le Liquid inférieur Panoplie réserve E et délègue le couloir8
+physique à son `DcScrollArea` rail. Conditions réserve E au template, P au
+header et à sa composition de contenu ; son edge-fade n'ajoute aucun couloir.
+Ni la présence de Liquid, ni le positionnement overlay ne déterminent seuls
+le propriétaire ou la projection de ces espaces.
+
+Gardes actives : `tests/build-geometry.test.ts` vérifie la fermeture entière et
+l'indépendance E/M avec des valeurs volontairement différentes, en sombre et
+clair ; `dense-data-panels-contract.test.ts` et `set-bonus-layout.test.ts`
+protègent les sources des axes concernés. Les contrats Overlay/Conditions
+restent protégés séparément, sans migration de leurs insets.
+
+Preuve comparative du15 octobre, navigateur isolé, DPR1, sombre/clair :
+30 états avant et30 après (Structural, Replace, Conflicts, Panoplie, Conditions
+aux trois projections), zéro écart de boîtes, padding, marges, bords ou rayons.
+Un A/B non persistant sur la même page montée confirme aussi l'identité des
+styles calculés, fonds et ombres compris, aux six configurations. Deux relevés
+initiaux de fond Bonus différaient entre chargements ; cet écart n'est pas
+attribué au recâblage : le témoin A/B à état constant est strictement identique.
+Les surcharges de test sont retirées après mesure.
+
+| Mesure, avant = après (px) | 1920 | 2560 | 3840 |
+|---|---:|---:|---:|
+| Largeurs panneaux gauche / centre / droit |416 /1048 /416|555 /1396 /555|832 /2096 /832|
+| Padding horizontal stats / marge FM |7|10|15|
+| Distance extérieure Liquid → contenu stats / FM |8|11|16|
+| Padding horizontal grille centrale |7|9|15|
+| Distance extérieure Liquid → Bonus latéral |8|10|16|
+| Padding propre carte Bonus Frost |7|10|15|
+| Padding vertical panneau central |0|0|1|
+| Replace : inset de contenu non projeté |9|9|9|
+| Conflicts / Panoplie supérieur : inset de contenu projeté |9|12|17|
+| Panoplie inférieur : réserve Liquid + couloir rail |1+8|1+8|1+8|
+| Conditions : réserve template + espace du header |1+8|1+8|1+8|
+
+La différence10/11 du centre à2560 provient des remainders, pas d'un nouveau
+spacing. L'origine du premier palier Panoplie peut ajouter0/1px de centrage
+entier hors grille ; ce reliquat ne devient pas un inset matériel. Les tests
+ciblés Geometry/Liquid/Conditions/Bonus et voisins Replace/Panoplie passent
+77/77 à quatre workers ; la suite globale n'est pas rejouée dans cette passe
+de provenance à rendu inchangé. Build/typecheck et validate/strict (zéro
+erreur), boundaries, gouvernance et diff-check passent ; dette651/dynamique34
+préexistants inchangés. Aucune nouvelle QA optique native ni promotion globale.
+
+Dette shared hors de cette passe : le commentaire de `src/materials/liquid.css`
+mentionne encore1+14=15. Une correction documentaire séparée vers le défaut
+actuel1+8=9 est nécessaire ; elle ne doit ni généraliser B−E, ni créer de règle
+physique. Le package partagé, ses tokens et ses contrats sont inchangés ici.
+
 ## Référence, quantification et remainders
 
 `scale = max(1920, round(viewportWidth)) / 1920`.

@@ -963,12 +963,19 @@ test('global Search is suspended as one surface during destination choice and re
     })
     assert.equal(measuredLiquid.overlays.some(surface => surface.className.toString().includes('search-choice-workspace')), false,
       'the suspended Search Liquid lens is absent from the measured overlay composition')
-    assert.equal(measuredLiquid.overlays.some(surface => surface.className.toString().includes('equipment-replacement-card')), true,
+    assert.equal(measuredLiquid.overlays.filter(surface => surface.className.toString().includes('equipment-replacement-card')).length, 1,
       'Replace remains the sole Search/Replace overlay lens in the measured composition')
     assert.equal(measuredLiquid.suspendedSceneKeys, 0, 'no structural or overlay Liquid surface under Search remains measured')
 
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
+    const closedReplacementSurfaces = await page.evaluate(async () => {
+      const { BuildPlannerLiquidAdapter } = await import('/src/adapters/liquid/BuildPlannerLiquidAdapter.ts')
+      return new BuildPlannerLiquidAdapter().measureScene().overlaySurfaces.filter(surface =>
+        (surface.key as HTMLElement).classList.contains('equipment-replacement-card'),
+      ).length
+    })
+    assert.equal(closedReplacementSurfaces, 0, 'closing Replace leaves no stale Liquid root registered')
     await page.waitForFunction(() => document.querySelector('.search-choice-workspace')?.classList.contains('bp-search-surface-suspended') !== true)
     assert.equal(await searchRoot.isVisible(), true, 'Escape restores the global Search workspace immediately')
     assert.deepEqual(await captureSearchState(), beforeWithScroll,

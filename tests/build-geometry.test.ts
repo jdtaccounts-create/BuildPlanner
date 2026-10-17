@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core'
 import { DC_GEOMETRY_METRIC_PROPERTIES } from '@dofus-companion/ui'
 import { deriveBuildGeometry as derive, distributePixelRemainder } from '../src/compositions/buildGeometry'
 import { projectUiGeometry, type UiGeometryReference } from '../src/compositions/useBuildGeometry'
-import { sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
+import { geometryFixtureCss, sharedItemMediaPrimaryReference } from './helpers/buildGeometryFixture'
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const geometry = read('src/compositions/buildGeometry.css')
 const sum = (values: number[]) => values.reduce((a,b)=>a+b,0)
@@ -110,7 +110,7 @@ test('Canonical CSS renders integer topology, homologous boxes, capacity and uns
     const bonus = (side: string) => `<aside class="set-bonus-host ${side}"><article class="set-bonus-card dc-frost-panel dc-frost-colored"><header><h3>Panoplie du Sanctuaire des Jardins éternels</h3></header><div class="set-bonus-items">${'<div class="set-bonus-item dc-frost-panel dc-frost-colored"></div>'.repeat(4)}</div></article></aside>`
     await page.setContent(`<style>${read('node_modules/quasar/dist/quasar.css')}\n${fontCss}\n${read('src/style.css')}\n${ui}\n${geometry}\n${buttonCss}</style>
       <div class="app-shell dc-geometry-context"><main class="build-workspace">
-      <aside class="build-left-panel"></aside><section class="build-panel glass-surface"><header></header><div></div>
+      <aside class="build-left-panel"></aside><section class="build-panel glass-surface" data-liquid-panel><header></header><div></div>
       <div class="character-stage"><div class="character-layout">${bonus('left')}${bonus('right')}<section class="character-center"></section></div></div><footer></footer>
       </section><aside class="build-right-panel"></aside>
       <section class="search-choice-workspace" style="position:absolute;inset:0"><div class="search-choice-workspace__inset">
@@ -171,4 +171,77 @@ test('Canonical CSS renders integer topology, homologous boxes, capacity and uns
       assert.ok(result.typography.every(t => Number.isInteger(t.height)), JSON.stringify(result.typography))
     }
   }finally{await browser.close()}
+})
+
+test('owned Liquid budgets credit E independently from the actual Frost border M', async () => {
+  const require = createRequire(import.meta.url)
+  const ui = readFileSync(require.resolve('@dofus-companion/ui/styles.css'), 'utf8')
+  const rule = (selector: string) => geometry.slice(geometry.indexOf(selector + ' {')).split('}')[0]!
+  for (const selector of ['.app-shell .build-panel', '.app-shell :is(.characteristic-panel-content, .stats-list)', '.app-shell .global-forgemagie-panel', '.app-shell .character-layout']) {
+    assert.match(rule(selector), /var\(--dc-liquid-edge-reserve\)/, selector)
+    assert.doesNotMatch(rule(selector), /--dc-material-border-width|\b7px\b/, selector)
+  }
+  assert.match(rule('.app-shell .set-bonus-card'), /var\(--dc-material-border-width\)/)
+  assert.doesNotMatch(rule('.app-shell .set-bonus-card'), /--dc-liquid-edge-reserve|\b7px\b/)
+
+  // At 3840 the real vertical budget is 2px: both E=1 and E=2 are valid,
+  // without negative padding/clamping concealing a provenance error.
+  const g = derive(3840, sharedItemMediaPrimaryReference)
+  const browser = await chromium.launch({ channel: 'msedge', headless: true })
+  try {
+    const page = await browser.newPage({ viewport: { width: 3840, height: 2080 } })
+    await page.setContent(`<style>${read('node_modules/quasar/dist/quasar.css')}\n${read('src/style.css')}\n${ui}\n${geometryFixtureCss(3840)}</style>
+      <div class="app-shell dc-geometry-context"><main class="build-workspace">
+        <aside class="stats-panel build-left-panel glass-surface" data-liquid-panel><div class="characteristic-panel-content"><div class="stat-group dc-frost-panel"></div></div></aside>
+        <section class="build-panel glass-surface" data-liquid-panel><header></header><div></div><div class="character-stage"><div class="character-layout">
+          <aside class="set-bonus-host left"><article class="set-bonus-card dc-frost-panel"><div class="set-bonus-items">${'<div class="set-bonus-item dc-frost-panel"></div>'.repeat(4)}</div></article></aside>
+          <aside class="set-bonus-host right"></aside><section class="character-center"></section>
+        </div></div><footer></footer></section>
+        <aside class="stats-panel build-right-panel glass-surface" data-liquid-panel><div class="stats-list"><div class="stat-group dc-frost-panel"></div></div><div class="global-forgemagie-panel dc-frost-panel"></div></aside>
+      </main></div>`)
+    await page.evaluate('window.__name = fn => fn')
+    for (const theme of ['dark', 'light']) for (const [edge, frost] of [[1, 1], [2, 1], [1, 2], [2, 3]]) {
+      await page.locator('html').evaluate((root, { theme, edge, frost }) => {
+        root.className = `dc-theme-${theme}`
+        root.style.setProperty('--dc-liquid-edge-reserve', `${edge}px`)
+        root.style.setProperty('--dc-material-border-width', `${frost}px`)
+      }, { theme, edge: edge!, frost: frost! })
+      const result = await page.evaluate(() => {
+        const el = (selector: string) => document.querySelector<HTMLElement>(selector)!
+        const box = (selector: string) => el(selector).getBoundingClientRect()
+        const style = (selector: string) => getComputedStyle(el(selector))
+        const inline = (selector: string, kind: 'padding' | 'margin') => {
+          const s = style(selector)
+          return [parseFloat(s[`${kind}Left`]), parseFloat(s[`${kind}Right`])]
+        }
+        const center = box('.build-panel'), left = box('.build-left-panel'), right = box('.build-right-panel')
+        const bonus = box('.set-bonus-card'), minis = [...document.querySelectorAll('.set-bonus-item')].map(e => e.getBoundingClientRect())
+        return {
+          liquidBorders: ['.build-left-panel', '.build-panel', '.build-right-panel'].map(s => parseFloat(style(s).borderLeftWidth)),
+          vertical: [parseFloat(style('.build-panel').paddingTop), parseFloat(style('.build-panel').paddingBottom)],
+          statsPadding: ['.characteristic-panel-content', '.stats-list'].map(s => inline(s, 'padding')),
+          fmMargin: inline('.global-forgemagie-panel', 'margin'),
+          centerPadding: inline('.character-layout', 'padding'),
+          frostBorders: ['.stat-group', '.global-forgemagie-panel', '.set-bonus-card'].map(s => parseFloat(style(s).borderLeftWidth)),
+          bonusPadding: inline('.set-bonus-card', 'padding'),
+          renderedSideInsets: [box('.characteristic-panel-content > .stat-group').x - left.x, box('.stats-list > .stat-group').x - right.x, box('.global-forgemagie-panel').x - right.x],
+          renderedCenterInsets: [box('.set-bonus-host.left').x - center.x, center.right - box('.set-bonus-host.right').right],
+          renderedBonusInsets: [minis[0]!.x - bonus.x, bonus.right - minis[3]!.right],
+        }
+      })
+      const context = JSON.stringify({ theme, edge, frost, result })
+      assert.deepEqual(result.liquidBorders, [edge, edge, edge], context)
+      assert.deepEqual(result.vertical, Array(2).fill(parseFloat(g.variables['--bp-geo-s1']!) - edge!), context)
+      assert.deepEqual(result.statsPadding, Array(2).fill(g.sideInsets.map(b => b - edge!)), context)
+      assert.deepEqual(result.fmMargin, g.sideInsets.map(b => b - edge!), context)
+      assert.deepEqual(result.centerPadding, [g.centerSpaces[0]! - edge!, g.centerSpaces[8]! - edge!], context)
+      assert.deepEqual(result.frostBorders, [frost, frost, frost], context)
+      assert.deepEqual(result.bonusPadding, [g.bonusSpaces[0]! - frost!, g.bonusSpaces[4]! - frost!], context)
+      assert.deepEqual(result.renderedSideInsets, Array(3).fill(g.sideInsets[0]), context)
+      assert.deepEqual(result.renderedCenterInsets, [g.centerSpaces[0], g.centerSpaces[8]], context)
+      assert.deepEqual(result.renderedBonusInsets, [g.bonusSpaces[0], g.bonusSpaces[4]], context)
+    }
+  } finally {
+    await browser.close()
+  }
 })

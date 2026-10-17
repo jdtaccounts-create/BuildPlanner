@@ -9,7 +9,9 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
   // Search globale / par slot : COMPOSITION COVERED sur l'arbre actuel audité.
   // Ownership par composition, sans réenregistrer les descendants Item Card
   // ni le portal de tooltips simples déjà certifiés. Les B métier restent
-  // locaux justifiés ; Replace, Conflicts, surfaces riches et Library exclus.
+  // locaux justifiés ; Replace global (dont sa fiche équipée legacy), Conflicts,
+  // surfaces riches et Library exclus. Le chooser Replace autonome est certifié
+  // séparément par ses occurrences Liquid Overlay et action ci-dessous.
   {
     consumerId: 'search-slot-workspace',
     contractId: 'workspace-overlay',
@@ -248,5 +250,20 @@ export const BUILDPLANNER_COVERED_CONTRACTS = [
     contractId: 'scroll-area',
     sourceFile: 'src/App.vue',
     marker: '<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">',
+  },
+  // Seul le chooser de destination depuis Search globale est COMPOSITION
+  // COVERED. SearchRichItemCard garde son ownership certifié existant ; le
+  // contrat expérimental partagé item-card n'est pas promu ici.
+  {
+    consumerId: 'replace-destination-chooser-shell',
+    contractId: 'liquid-overlay',
+    sourceFile: 'src/App.vue',
+    marker: '<DcLiquidOverlay :ref="setEquipmentReplacementDialogRoot" class="equipment-replacement-card"',
+  },
+  {
+    consumerId: 'replace-destination-chooser-close-action',
+    contractId: 'frost-action',
+    sourceFile: 'src/App.vue',
+    marker: '<DcQuasarActionAdapter class="item-set-dialog-close" density="dense" flat icon="close" aria-label="Annuler le remplacement"',
   },
 ] as const

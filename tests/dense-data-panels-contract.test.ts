@@ -198,7 +198,7 @@ test('lateral Frost hosts and sibling separation consume the structural spacing 
   const geometry = readFileSync(resolve(projectRoot, 'src/compositions/buildGeometry.css'), 'utf8')
   const rule = cssRule(geometry, '.app-shell :is(.characteristic-panel-content, .stats-list)')
   assert.match(rule, /padding-block:\s*var\(--dc-space-panel\);/)
-  assert.match(rule, /padding-inline:\s*calc\(var\(--bp-geo-side-inset-left\) - var\(--dc-material-border-width\)\) calc\(var\(--bp-geo-side-inset-right\) - var\(--dc-material-border-width\)\);/)
+  assert.match(rule, /padding-inline:\s*calc\(var\(--bp-geo-side-inset-left\) - var\(--dc-liquid-edge-reserve\)\) calc\(var\(--bp-geo-side-inset-right\) - var\(--dc-liquid-edge-reserve\)\);/)
   assert.match(rule, /gap:\s*var\(--dc-space-panel\);/)
 })
 

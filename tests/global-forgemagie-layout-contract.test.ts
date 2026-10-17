@@ -38,7 +38,7 @@ test('global forgemagie gives its canonical inset and overflow to DcScrollArea',
   assert.match(section, /<DcScrollArea ref="globalForgemagieScrollArea" class="global-forgemagie-scroll" axis="vertical" :gap="8"/)
   assert.match(section, /v-if="!globalForgemagieBonuses\.length"[\s\S]*?<div v-else class="global-forgemagie-list"/)
   const geometry = readFileSync(resolve(projectRoot, 'src/compositions/buildGeometry.css'), 'utf8')
-  assert.match(geometry, /\.app-shell \.global-forgemagie-panel \{\s*margin-inline: calc\(var\(--bp-geo-side-inset-left\) - var\(--dc-material-border-width\)\) calc\(var\(--bp-geo-side-inset-right\) - var\(--dc-material-border-width\)\);\s*margin-bottom: var\(--dc-space-panel\);/)
+  assert.match(geometry, /\.app-shell \.global-forgemagie-panel \{\s*(?:\/\*[^]*?\*\/\s*)?margin-inline: calc\(var\(--bp-geo-side-inset-left\) - var\(--dc-liquid-edge-reserve\)\) calc\(var\(--bp-geo-side-inset-right\) - var\(--dc-liquid-edge-reserve\)\);\s*margin-bottom: var\(--dc-space-panel\);/)
   assert.match(panel, /padding:\s*0;/)
   assert.match(scrollContent, /display:\s*grid;/)
   assert.match(scrollContent, /grid-template-rows:\s*minmax\(0, 1fr\);/)

@@ -362,6 +362,76 @@ sans certification d'une nouvelle composition.
 **Conflicts n'est ni couvert ni certifié. Search reste COMPOSITION
 COVERED ; Replace reste EXPERIMENTAL / DEFERRED.**
 
+### Replace / budgets Liquid — précision bornée du15 octobre 2026
+
+La QA humaine du header Replace compacté à32px est **ACCEPTED**. Son
+alignement à `--dc-action-control-size`, sa quantification et ses corrections
+clavier non publiées sont conservés. Cela ne certifie pas la fiche équipée
+legacy ni Replace globalement ; aucun statut COVERED n'est promu ici.
+Le recâblage des quatre budgets Liquid locaux vers leur réserve propre E,
+sans changer la compensation Frost M, est décrit dans
+[BUILD_GEOMETRY](docs/BUILD_GEOMETRY.md#budget-extérieur-possédé-par-la-composition--formalisation-du-15-octobre-2026).
+Parité avant/après sombre/clair aux1920/2560/3840 et garde E≠M : PASS ;
+Geometry/Liquid/Conditions/Bonus et voisins Replace/Panoplie77/77, validations
+PASS. Package partagé et contrats Overlay inchangés, aucune nouvelle QA
+visuelle générale revendiquée.
+
+### Replace — chooser autonome certifié,17 octobre 2026
+
+Le chooser autonome deux/six destinations consomme directement la primitive
+publique `DcLiquidOverlay`, sans substituer le template `DcOverlayDialog`.
+Sa racine reste une seule `section.equipment-replacement-card.dc-liquid-overlay`,
+sur le plan contextual, avec rôle dialog/modal et nom accessible inchangés.
+`setEquipmentReplacementDialogRoot` conserve seulement l'HTMLElement réel ou
+null ; la remesure, les observers et la stack active gardent leur cycle de vie.
+Le marqueur manuel et la classe legacy `glass-surface` sont retirés de cette
+occurrence. Bordure, rayon, fond, ombre et overflow appartiennent à la primitive ;
+la composition garde dimensions, Grid, limites viewport et padding de contenu
+`--dc-liquid-content-inset`, soit9px ici, pas le seul défaut d'arête1px.
+
+Preuve comparative isolée, Edge155/GaneshGL confirmé/DPR1 :24 configurations
+deux/six × sombre/clair ×1920/1921/2560/2561/3840/3841. Avant/après identiques
+sur les boîtes, pistes, styles mesurés de coque/header/cartes et rayon18 ;
+header/capsule/fermeture32, capsule et actions internes10 conservés. Les premières
+mesures non stabilisées échantillonnaient la transition d'ombre du titre à des
+instants différents ; le comparatif final attend sa fin, sans changement produit.
+Le témoin avant rejoue uniquement l'ancienne coque dans le serveur isolé, sans
+restauration ni écriture des sources. Backdrop modal accepté et voile partagé
+restent inchangés ; aucune nouvelle QA optique native n'est revendiquée.
+
+Gardes durables : `liquid-overlay-geometry-contract.test.ts` exige la primitive
+et l'absence de recette matérielle locale ; `replace-visual-conformance.test.ts`
+vérifie son DOM réel, le rectangle/rayon/plan de l'unique surface mesurée par
+l'adaptateur, l'unique voile, les fontes et les géométries entières ;
+`replace-browser.test.ts` vérifie aussi l'absence de racine enregistrée après
+fermeture. Les parcours clavier, application/annulation, suspension/restauration
+Search et transferts Panoplie/Conflicts restent protégés par les tests existants.
+`REPLACE_CHOOSER_COMPOSITION = COMPOSITION COVERED` : aucun C ni D ne subsiste dans cette
+frontière. Les contrats stables `liquid-overlay` et `frost-action` possèdent
+respectivement la coque et la fermeture ; les adaptations locales de projection,
+positionnement, grille et inset sont les B documentés dans BUILD_GEOMETRY et
+les tests. Son ownership partagé enregistré est limité à ces deux contrats.
+Les SearchRichItemCard et descendants réutilisent leur ownership certifié déjà
+établi ; aucun contrat expérimental `item-card` n'est promu. Ciblés20/20,
+Forgemagie9/9, suite canonique finale458/458 à quatre workers. Le premier run
+sur l'état précédent était456/457 ; son unique échec était une garde de test
+qui ne tolérait pas le commentaire explicatif du budget `B - E`. La garde
+vérifie toujours les deux insets et tolère ce commentaire. Aucun test, timeout
+ou retry n'est supprimé ou relâché. Dette legacy651→650 par retrait du marqueur
+manuel ; dynamique34 inchangé, zéro erreur stricte.
+
+Frontière certifiée : coque contextual
+`.equipment-replacement-card`, header/capsule/fermeture, rangée de deux/six
+`.equipment-replacement-destination` et réutilisation des `SearchRichItemCard`
+avec leurs descendants déjà certifiés, plus les parcours de la stack active.
+La QA humaine du header32 reste ACCEPTED. Le navigateur Edge/GaneshGL a vérifié
+la parité avant/après dans24 configurations ; cette preuve n'est pas une QA
+native Tauri. La limitation optique partagée reste différée et non bloquante.
+Replace global reste **EXPERIMENTAL / DEFERRED ; REPLACE_COMPOSITION = NOT
+COVERED** : `.equipped-slot-details` legacy, le workflow Replace complet,
+Conflicts et les surfaces futures ne sont pas certifiés par ce jalon. Shared,
+dépendance, renderer et roadmap inchangés ; aucun staging/commit/push.
+
 ### Replace — R2 mécanique et accessibilité, 27 septembre 2026
 
 **REPLACE_R2 = IMPLEMENTED / TECHNICALLY VALIDATED.** Le flux produit existant
@@ -1298,6 +1368,7 @@ DOCUMENTATION_DRIFT_PENDING OUI.
 | Composition BuildPlanner | Statut actuel | Preuves BuildPlanner |
 | --- | --- | --- |
 | Search Item Card — Search globale et par slot | COMPOSITION COVERED | Décision humaine du14 septembre2026 ; A11/B10/C0/D0, PASS_WITH_LOCAL_JUSTIFICATIONS. Carte et descendants participants : S1, Weapon Info, effets d'arme, Conditions, ItemSpecialEffect, rendu724,616 modificateurs, séparateurs, interactions/accessibilité et tooltips simples Search. UI `b297138a073cc1f00c1fdf026fdffdcfc375d1fa`, géométrie tooltip entière ; typo compacte SC1 et autres B restent locaux justifiés. `search-compact-card.test.ts`, `search-rich-choice.test.ts`, `item-spell-modifiers.test.ts`, `simple-tooltip-geometry.test.ts` ; [audit final](research/frontend-audit/SEARCH_RICH_ITEM_CARD_CONTRACT_AUDIT_2026-09-07.md#search-item-card--composition-covered-14-septembre-2026). Ne certifie ni Search global ni les consumers dérivés. |
+| Replace — chooser autonome de destination depuis Search globale (2 anneaux / 6 Dofus-Trophées) | COMPOSITION COVERED | Frontière limitée au chooser ; A stable (`liquid-overlay`, `frost-action`, SearchRichItemCard déjà certifiée), B local justifié (projection/positionnement, grille, inset et backdrop documentés), C=0, D=0. `replace-destination-chooser-shell` consomme `liquid-overlay`, la fermeture `frost-action`; aucun contrat expérimental `item-card` n'est promu. Parité navigateur avant/après 24 configurations, tests `replace-visual-conformance.test.ts`, `replace-browser.test.ts`, `liquid-overlay-geometry-contract.test.ts`, `active-surface-consumption.test.ts` et garde `ui-runtime-certification.test.ts`. Header32 accepté par l'humain ; pas de QA native Tauri revendiquée pour cette migration. |
 | Stats principales et secondaires | COMPOSITION COVERED | DOM réel `icône → valeur → libellé` via `dense-stat-line` dense/capacity-5, certifié avec le package Git UI `42294db`. `overview-frost-panels`, `four-dense-stat-readouts`, `dense-data-panels-contract.test.ts` |
 | Allocation | COMPOSITION COVERED | Seul le premier triplet consomme `dense-stat-line` roomy/capacity-5, validé humainement ; bonus équipement, Base et Parcho restent inchangés. `characteristic-allocation-*`, `compact-control-contract.test.ts`, `field-contract.test.ts` |
 | Tags actifs | COMPOSITION COVERED | `active-build-tags-*`, `compact-control-contract.test.ts` |
@@ -1307,8 +1378,9 @@ DOCUMENTATION_DRIFT_PENDING OUI.
 | Bonus Pano | COMPOSITION COVERED | D1–D5 et C1–C3 fermés, **C=0 / D=0**. UI `623e6d09c71f19ef6c7ef5657d14b30b1626c049` : matériaux/états, dense-stat-line dense/capacity-4, typo/pigments, grayscale image seule, timing160ms/ease, bullet et initiale discrets, edge-fade stable A. Dimensions40/32/202, grille4, hosts/LPT, wrap/hauteur intrinsèque, métier, initiale et padding3 restent B. Registre `bonus-pano-cards`, `bonus-pano-item-shells`, `bonus-pano-stat-lines`, `bonus-pano-scroll-left/right`; `set-bonus-layout.test.ts`, `ui-runtime-certification.test.ts` et [audit complet](research/frontend-audit/BONUS_PANO_AUDIT_2026-08-30.md). L'attribution générique du validateur distingue l'img filtré de sa coque sans filtre; strict vert, sans exception ni nouveau rendu. |
 
 Ces statuts décrivent le périmètre explicitement enregistré et testé, pas tous
-les voisins visuels de `App.vue`. Les détails d'audit restent dans les tests et
-les sources citées ; aucune baseline COVERED n'est actuellement nécessaire.
+les voisins visuels de `App.vue`. Le chooser Replace a un ownership borné,
+distinct du statut global Replace et de ses surfaces legacy ; les détails
+d'audit restent dans les tests et les sources citées.
 
 **Actualisation ciblée Bonus Pano — 7 septembre 2026 :** UI
 `11f730d56fcc864c8c827f1058fb87ecfedfd560`, package/lock/installation concordants.
@@ -1440,7 +1512,7 @@ bornée acquise le 26 septembre, sans promouvoir les futures surfaces riches.
 | Search global / choix / filtres, hors Search Item Card certifiée | COMPOSITION COVERED | SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED. Frontière globale/par slot actuelle aux références 1920/2560/3840 ; registre de composition et scrolls, descendants Item Card non dupliqués. Géométrie, 27 catégories tri-state, Niveau/Reset/suivi MAX et icônes restent implémentés/validés humainement ; ancien panneau avancé supprimé. Au 25 septembre 2026, minima de caractéristiques bornés en entiers à ±4 000 sur toutes les mutations prises en charge ; le contrôle est un bouton sans saisie texte/paste. Hunter `effect:795` et Niveau restent distincts. `−4 000` tient dans la piste Compact actuelle sans élargissement. L'hôte de tooltip passive garde l'ouverture pendant le survol/focus du déclencheur ou le survol de surface ; Échap ferme et supprime la réouverture jusqu'à sortie réelle puis rentrée. Le focus partagé DcCompactControl est vérifié dans les consumers réels (catégorie, Niveau, Reset), sombre/clair × neutre/sélectionné, sans workaround local. La réserve statique locale de 2 px autour de Niveau/Reset évite le clipping du focus ; l'humain a accepté visuellement ces deux contrôles dans Tauri le 25 septembre, uniquement pour cette correction. La fermeture clavier rend le focus à l'origine réelle (champ global / contrôle de slot). Le bouton clear porte le nom français Quasar canonique « Effacer » via le pack `fr`, sans patch DOM. Le chargement initial attend l'inventaire complet ; une requête Search précoce est conservée sans calcul avec des filtres incomplets. La grammaire Search approuvée sépare les segments par virgule : un tag implicite n'est reconnu que si le segment normalisé entier correspond à un tag. Le texte libre sans virgule, comme « coiffe pa », reste intact ; le filtre mixte s'écrit « coiffe, pa ». Les tags isolés restent des filtres et les noms/alias complets exacts gardent priorité avant segmentation. Après le correctif pointeur d'Info Arme, l'humain a confirmé que l'infobulle simple dans une carte Search est visible ; aucun jugement visuel plus large n'est revendiqué pour cette occurrence. Revue humaine ciblée du 26 septembre : les icônes de filtre Search en thème clair examinées sont acceptables pour l'instant dans cette frontière ; aucune retouche ni nouveau seuil produit n'est décidé et aucune certification WCAG/non-textuelle n'est revendiquée. Les mesures read-only du même jour restent des observations, pas un critère de conformité. Certification bornée acquise le 26 septembre 2026 ; les refontes Replace, Conflicts et tooltips riches sont hors périmètre et ne sont pas des prérequis. Thème historique transitoire, futur chrome commun distinct. |
 | Fenêtre Panoplie — sélecteur et paliers Bonus, périmètre audité | PASS | `HUMAN_PANOPLIE_VISUAL_QA = ACCEPTED`, `TITLE_FIX_VISUAL_QA = ACCEPTED`, confirmés le15 octobre. Deux Liquid indépendants, rôles explicites18/10, grille Bonus quantifiée et largeurs issues du contenu, stretch naturel, piste numérique commune, scroll rail conforme et titre quantifié. Preuves techniques et interactions conservées ; aucun défaut résiduel connu sur ce périmètre. `PRE_COMMIT_COMPLIANCE = READY` ; publication en attente d'une autorisation Git fraîche. Ni l'application entière ni les contrats shared EXPERIMENTAL ne sont promus. Voir la clôture datée ci-dessous. |
 | Carte compacte Panoplie — sélection des pièces (historique) | PASS_WITH_DEFERRED_BONUS (validation antérieure) | `HUMAN_PANOPLIE_QA = ACCEPTED` sur la version antérieure aux changements du13 octobre, y compris le média partagé 48 px et Search recâblé sans delta. Cette QA ne couvrait pas les corrections de fondation/composition du13 octobre : `HUMAN_PANOPLIE_VISUAL_QA = NOT_ACCEPTED`, à cette date ; voir la clôture du15 octobre ci-dessous. Une seule surface bouton native consomme `DcColoredFrost` / Focus partagé ; rayon interne 10 px, Heading14/900/20 pour le nom, Body12/500/18 pour niveau/type et statut « Équipé » en ligne. L'image et sa piste consomment `--bp-geo-s48`, dont la référence vient de `--dc-item-media-primary-size-48` et dont la projection vaut 48/64/96 px à 1920/2560/3840 ; le gap image/texte et la grille utilisent `--dc-space-content`. La hauteur est intrinsèque au contenu, 66 px au témoin de référence, sans hauteur/min-height locale. La capsule Heading mesure 32 px, largeur intrinsèque et rayon interne 10 ; le header et les actions utilisent les contrats partagés sans hauteur historique 34/40. L'inset du header suit celui du panneau (9 px à 1920), puis 8 px jusqu'au contenu, sans double gap. Chaque groupe de pièces partage sa largeur intrinsèque maximale mesurée ; le dialogue suit la grille sans l'étirer, et le nombre de colonnes diminue seulement si nécessaire pour tenir dans le viewport. Le navigateur sombre/clair vérifie sélection, focus sans déplacement, nom accessible complet et responsive. Les actions sont 32×32 avec icônes 20 px ; le focus partagé est visible, le X n'affiche pas de tooltip à l'ouverture et les tooltips apparaissent au survol. « Ajouter la sélection » est icon-only. L'enveloppe Liquid et le plan contextual sont conformes. **Bonus/stats reste DEFERRED_VISUAL_FAMILY** et n'est pas promu ; Conflicts visuel reste hors de cette validation Panoplie. Ce statut ne définit pas une carte universelle.
-| Fiches/cartes dérivées, menus, conflits/remplacements et tooltips riches | EXPERIMENTAL / DEFERRED | Remplacer, Conflits et tooltips riches/surfaces dérivées : refontes futures distinctes après la certification du périmètre Search actuel, sans solution UI prédéfinie. Dans Replace par slot, la destination canonique est persistante dans le prepend Search ; les catégories visibles sont disponibles uniquement si au moins un objet de l'offre courante passe `slot.accepts()`, sinon elles sont muettes, annoncées indisponibles et non cyclables. Reset conserve le slot actif ; la garde d'acceptation du domaine reste finale. Ce jalon mécanique ne certifie pas le visuel Replace : ownership R3A consommé dans la chaîne Search/Replace/Panoplie/Conflicts, conformité visuelle R3 toujours ouverte. Consumers hors de ces périmètres toujours différés ; aucune couverture par analogie ni promotion du contrat commun `item-card`. |
+| Replace global et fiche équipée legacy ; fiches/cartes dérivées, menus, Conflicts et tooltips riches | EXPERIMENTAL / DEFERRED | `REPLACE_STATUS = EXPERIMENTAL / DEFERRED ; REPLACE_COMPOSITION = NOT COVERED`. Le chooser autonome depuis Search globale a sa ligne de couverture distincte ci-dessus ; cela ne couvre ni `.equipped-slot-details`, ni le workflow Replace complet, ni Conflicts, ni une future surface riche. Replace par slot conserve sa destination dans Search et les filtres de compatibilité ; cette preuve fonctionnelle n'élargit pas la frontière couverte. Aucune promotion par analogie ni du contrat partagé expérimental `item-card`. |
 | Library — composition produit | NON COVERED | Futur chantier produit ; ses primitives/occurrences certifiées ne couvrent pas la composition par analogie. |
 | Responsive global et minima de fenêtre | DEFERRED | Ne pas les dériver automatiquement de la clôture Bonus Pano; ils exigent leur propre audit et décision humaine. |
 

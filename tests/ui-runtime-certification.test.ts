@@ -54,6 +54,25 @@ test('each BuildPlanner occurrence already marked COVERED points to the common c
   }
 })
 
+test('only the autonomous Replace destination chooser owns bounded COMPOSITION COVERED status', () => {
+  const replace = BUILDPLANNER_COVERED_CONTRACTS.filter(({ consumerId }) => consumerId.startsWith('replace-destination-chooser-'))
+  assert.deepEqual(replace.map(({ consumerId, contractId }) => [consumerId, contractId]), [
+    ['replace-destination-chooser-shell', 'liquid-overlay'],
+    ['replace-destination-chooser-close-action', 'frost-action'],
+  ])
+  const stableIds = new Set(RUNTIME_CERTIFICATION_MATRIX.map(({ componentId }) => componentId))
+  for (const { contractId } of replace) assert.ok(stableIds.has(contractId), `${contractId} is a stable runtime contract`)
+  assert.doesNotMatch(replace.map(({ contractId }) => contractId).join(' '), /item-card/)
+
+  const app = read('src/App.vue')
+  for (const occurrence of replace) assert.equal(app.split(occurrence.marker).length - 1, 1, occurrence.consumerId)
+  const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
+  assert.match(status, /^\| Replace — chooser autonome de destination depuis Search globale \(2 anneaux \/ 6 Dofus-Trophées\) \| COMPOSITION COVERED \|/m)
+  assert.match(status, /REPLACE_CHOOSER_COMPOSITION = COMPOSITION COVERED/)
+  assert.match(status, /REPLACE_COMPOSITION = NOT COVERED/)
+  assert.match(status, /^\| Replace global et fiche équipée legacy ; fiches\/cartes dérivées, menus, Conflicts et tooltips riches \| EXPERIMENTAL \/ DEFERRED \|/m)
+})
+
 test('Conditions keeps its existing COVERED identities after stable edge-fade recertification', () => {
   const conditions = BUILDPLANNER_COVERED_CONTRACTS.filter((entry) => entry.consumerId.startsWith('character-condition-issues-'))
   assert.deepEqual(conditions.map(({ consumerId, contractId }) => [consumerId, contractId]), [
@@ -133,7 +152,7 @@ test('bounded Search owns both workspaces and scrolls without duplicating cards 
   const status = read('FRONTEND_IMPLEMENTATION_STATUS.md')
   assertSearchCoverageScope(status)
   assert.match(status, /SEARCH_CERTIFICATION_EXCLUSIONS = Replace ; Conflicts ; rich\/complementary surfaces ; Library ; responsive outside 1920\/2560\/3840 ; unrelated consumers/)
-  assert.match(status, /\| Fiches\/cartes dérivées, menus, conflits\/remplacements et tooltips riches \| EXPERIMENTAL \/ DEFERRED \|/)
+  assert.match(status, /^\| Replace global et fiche équipée legacy ; fiches\/cartes dérivées, menus, Conflicts et tooltips riches \| EXPERIMENTAL \/ DEFERRED \|/m)
   assert.match(status, /\| Library — composition produit \| NON COVERED \|/)
   assert.equal(status.split('\n').filter((line) => line.startsWith('| Search Item Card — Search globale et par slot |')).length, 1)
 })
