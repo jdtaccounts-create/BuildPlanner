@@ -33,12 +33,13 @@
   dynamiques après retrait de l'ancien indicateur inline ; aucune revue visuelle
   humaine n'est revendiquée. Le workflow
   `.github/workflows/windows-ci.yml` compile le frontend puis le binaire Windows
-  sans paquet. GitHub Actions échoue actuellement dans `npm ci` parce que le
-  runner ne peut pas lire `DofusCompanionUI`, qui reste privé. La dépendance UI
-  stable reste épinglée à `91c56a8` via HTTPS et SpellZone à son commit audité via
-  HTTPS. Aucune release n'a été créée. `NEXT` : relancer la CI quand les
-  dépendances privées seront publiques ou qu'un jeton de lecture inter-dépôts
-  sera configuré.
+  sans paquet. Il utilise maintenant le secret Actions
+  DOFUSCOMPANION_UI_READ_TOKEN si la référence UI reste privée, et donne une
+  erreur explicite s’il manque. Le secret doit avoir Contents: Read sur le seul
+  dépôt DofusCompanionUI; configure-le aussi dans BuildPlanner et les autres
+  dépôts consommateurs. La dépendance UI stable reste épinglée à 91c56a8 et
+  SpellZone à son commit audité. Aucune release n'a été créée. NEXT : ajouter
+  le secret et relancer la CI Windows.
 
 - **Replace — certification bornée du chooser,17 octobre 2026.** État frontend
   conservé du checkpoint précédent ; il n'a pas été réaudité dans la migration
