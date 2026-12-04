@@ -32,14 +32,22 @@
   `D:\GitHub\BuildPlanner`. L'audit UI compte649 dettes legacy et33 styles
   dynamiques après retrait de l'ancien indicateur inline ; aucune revue visuelle
   humaine n'est revendiquée. Le workflow
-  `.github/workflows/windows-ci.yml` compile le frontend puis le binaire Windows
-  sans paquet. Il utilise maintenant le secret Actions
-  DOFUSCOMPANION_UI_READ_TOKEN si la référence UI reste privée, et donne une
-  erreur explicite s’il manque. Le secret doit avoir Contents: Read sur le seul
-  dépôt DofusCompanionUI; configure-le aussi dans BuildPlanner et les autres
-  dépôts consommateurs. La dépendance UI stable reste épinglée à 91c56a8 et
-  SpellZone à son commit audité. Aucune release n'a été créée. NEXT : ajouter
-  le secret et relancer la CI Windows.
+  `.github/workflows/windows-ci.yml` utilise le secret Actions
+  DOFUSCOMPANION_UI_READ_TOKEN pour la dépendance privée, puis construit un
+  installateur Windows NSIS et le conserve 30 jours comme artefact CI.
+  `src-tauri/tauri.ci.conf.json` désactive uniquement la génération des
+  artefacts d'auto-update signés pour ce paquet d'essai : il ne valide donc pas
+  l'auto-update. Le succès Windows CI antérieur construisait sans paquet et ne
+  fournissait pas d'installateur. La dépendance UI stable reste épinglée à
+  91c56a8 et SpellZone à son commit audité. Aucune release BuildPlanner n'a été
+  créée. Sur ce delta : YAML du workflow, JSON Tauri et `git diff --check`
+  valides ; `ui:boundaries` passe et `ui:validate:strict` rapporte 0 erreur.
+  `governance:check` reste bloqué par sa racine Windows codée en dur
+  (`D:\GitHub\BuildPlanner`) alors que le checkout Cloud autorisé est sous
+  `/workspace`. Le nouvel installateur n'a pas encore été construit sur runner
+  Windows. NEXT : après l'audit du delta et une autorisation Git fraîche,
+  publier le workflow, puis confirmer et récupérer l'artefact NSIS du prochain
+  Windows CI.
 
 - **Replace — certification bornée du chooser,17 octobre 2026.** État frontend
   conservé du checkpoint précédent ; il n'a pas été réaudité dans la migration
