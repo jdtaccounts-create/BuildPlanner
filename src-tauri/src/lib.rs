@@ -1,13 +1,3 @@
-mod dofus_companion_sync;
-
-use tauri::Emitter;
-
-#[derive(serde::Serialize)]
-struct HttpTextResponse {
-    body: String,
-    content_length: Option<u64>,
-}
-
 #[derive(serde::Serialize)]
 struct CachedImage {
     item_id: u32,
@@ -73,7 +63,15 @@ fn is_process_running(pid: u32) -> bool {
 }
 
 fn shared_data_dir() -> Result<std::path::PathBuf, String> {
-    dofus_companion_sync::shared_data_dir()
+    let local_app_data = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("USERPROFILE")
+                .map(std::path::PathBuf::from)
+                .map(|path| path.join("AppData").join("Local"))
+        })
+        .ok_or_else(|| "Dossier AppData local introuvable".to_string())?;
+    Ok(local_app_data.join("DofusCompanionData"))
 }
 
 fn shared_json_path(key: &str) -> Result<std::path::PathBuf, String> {
@@ -99,13 +97,20 @@ fn shared_json_path(key: &str) -> Result<std::path::PathBuf, String> {
         "sync-manifest" => ["catalog", "sync-manifest.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
+        _ => return Err("Clé de données commune non autorisée".to_string()),
+    };
+    Ok(shared_data_dir()?.join(relative))
+}
+
+fn legacy_buildplanner_json_path(key: &str) -> Result<std::path::PathBuf, String> {
+    let relative = match key {
         "spell-applied-buffs" => ["buildplanner", "spell-applied-buffs.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
         "spell-applied-build-modifiers" => ["buildplanner", "spell-applied-build-modifiers.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
-        _ => return Err("Clé de données commune non autorisée".to_string()),
+        _ => return Err("Clé de préférence BuildPlanner non autorisée".to_string()),
     };
     Ok(shared_data_dir()?.join(relative))
 }
@@ -147,23 +152,9 @@ fn shared_lock_path() -> Result<std::path::PathBuf, String> {
     Ok(shared_data_dir()?.join("sync.lock"))
 }
 
-fn cleanup_tmp_files(dir: &std::path::Path) -> Result<(), String> {
-    if !dir.exists() {
-        return Ok(());
-    }
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        if path.extension().and_then(|value| value.to_str()) == Some("tmp") {
-            let _ = std::fs::remove_file(path);
-        }
-    }
-    Ok(())
-}
-
 fn write_file_safely(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-        cleanup_tmp_files(parent)?;
     }
     let tmp_path = path.with_extension(format!("{}.tmp", std::process::id()));
     std::fs::write(&tmp_path, bytes).map_err(|error| error.to_string())?;
@@ -210,31 +201,14 @@ fn read_shared_json(key: String) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-fn write_shared_json(key: String, value: String) -> Result<(), String> {
-    let path = shared_json_path(&key)?;
-    write_file_safely(&path, value.as_bytes())
-}
-
-#[tauri::command]
-fn list_shared_image_ids() -> Result<Vec<u32>, String> {
-    let dir = shared_data_dir()?.join("images").join("items");
-    if !dir.exists() {
-        return Ok(Vec::new());
+fn read_legacy_buildplanner_json(key: String) -> Result<Option<String>, String> {
+    let path = legacy_buildplanner_json_path(&key)?;
+    if !path.is_file() {
+        return Ok(None);
     }
-    let mut ids = Vec::new();
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let entry = entry.map_err(|error| error.to_string())?;
-        let path = entry.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("png") {
-            continue;
-        }
-        if let Some(stem) = path.file_stem().and_then(|value| value.to_str()) {
-            if let Ok(id) = stem.parse::<u32>() {
-                ids.push(id);
-            }
-        }
-    }
-    Ok(ids)
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -253,31 +227,6 @@ fn read_shared_images(item_ids: Vec<u32>) -> Result<Vec<CachedImage>, String> {
 }
 
 #[tauri::command]
-fn write_shared_image(item_id: u32, bytes: Vec<u8>) -> Result<(), String> {
-    let path = shared_image_path(item_id)?;
-    write_file_safely(&path, &bytes)
-}
-
-#[tauri::command]
-fn list_shared_characteristic_icons() -> Result<Vec<String>, String> {
-    let dir = shared_data_dir()?.join("icons").join("characteristics");
-    if !dir.exists() {
-        return Ok(Vec::new());
-    }
-    let mut files = Vec::new();
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("png") {
-            continue;
-        }
-        if let Some(name) = path.file_name().and_then(|value| value.to_str()) {
-            files.push(name.to_string());
-        }
-    }
-    Ok(files)
-}
-
-#[tauri::command]
 fn read_shared_characteristic_icons(files: Vec<String>) -> Result<Vec<CachedAsset>, String> {
     let mut rows = Vec::new();
     for file in files {
@@ -291,12 +240,6 @@ fn read_shared_characteristic_icons(files: Vec<String>) -> Result<Vec<CachedAsse
         }
     }
     Ok(rows)
-}
-
-#[tauri::command]
-fn write_shared_characteristic_icon(file: String, bytes: Vec<u8>) -> Result<(), String> {
-    let path = shared_characteristic_icon_path(&file)?;
-    write_file_safely(&path, &bytes)
 }
 
 #[tauri::command]
@@ -332,43 +275,6 @@ fn read_shared_effect_icons(files: Vec<String>) -> Result<Vec<CachedAsset>, Stri
         }
     }
     Ok(rows)
-}
-
-#[tauri::command]
-fn clear_shared_images() -> Result<(), String> {
-    let dir = shared_data_dir()?.join("images").join("items");
-    if dir.exists() {
-        std::fs::remove_dir_all(&dir).map_err(|error| error.to_string())?;
-    }
-    std::fs::create_dir_all(dir).map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-fn prune_shared_images(valid_item_ids: Vec<u32>) -> Result<usize, String> {
-    let dir = shared_data_dir()?.join("images").join("items");
-    if !dir.exists() {
-        return Ok(0);
-    }
-    let valid: std::collections::HashSet<u32> = valid_item_ids.into_iter().collect();
-    let mut removed = 0;
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("png") {
-            continue;
-        }
-        let Some(id) = path
-            .file_stem()
-            .and_then(|value| value.to_str())
-            .and_then(|value| value.parse::<u32>().ok())
-        else {
-            continue;
-        };
-        if !valid.contains(&id) {
-            std::fs::remove_file(path).map_err(|error| error.to_string())?;
-            removed += 1;
-        }
-    }
-    Ok(removed)
 }
 
 #[tauri::command]
@@ -437,49 +343,6 @@ fn release_shared_sync_lock() -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn run_shared_sync_engine(
-    app: tauri::AppHandle,
-    app_name: String,
-    force: Option<bool>,
-) -> Result<(), String> {
-    let engine = dofus_companion_sync::ensure_engine(&app).await?;
-    tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-        dofus_companion_sync::run_engine(engine, app_name, force.unwrap_or(false), move |line| {
-            let _ = app.emit("shared-sync-event", line);
-        })
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn http_get(url: String) -> Result<String, String> {
-    let response = reqwest::get(url)
-        .await
-        .map_err(|error| error.to_string())?
-        .error_for_status()
-        .map_err(|error| error.to_string())?;
-
-    response.text().await.map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-async fn http_get_with_metadata(url: String) -> Result<HttpTextResponse, String> {
-    let response = reqwest::get(url)
-        .await
-        .map_err(|error| error.to_string())?
-        .error_for_status()
-        .map_err(|error| error.to_string())?;
-    let content_length = response.content_length();
-    let body = response.text().await.map_err(|error| error.to_string())?;
-
-    Ok(HttpTextResponse {
-        body,
-        content_length,
-    })
-}
-
-#[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://dofusdb.fr/database/") {
         return Err("URL externe non autorisée".to_string());
@@ -534,28 +397,19 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            http_get,
-            http_get_with_metadata,
             open_external_url,
             read_clipboard,
             shared_data_path,
             read_shared_json,
-            write_shared_json,
-            list_shared_image_ids,
+            read_legacy_buildplanner_json,
             read_shared_images,
-            write_shared_image,
-            list_shared_characteristic_icons,
             read_shared_characteristic_icons,
-            write_shared_characteristic_icon,
             list_shared_effect_icons,
             read_shared_effect_icons,
-            clear_shared_images,
-            prune_shared_images,
             read_shared_sync_lock,
             acquire_shared_sync_lock,
             heartbeat_shared_sync_lock,
             release_shared_sync_lock,
-            run_shared_sync_engine
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

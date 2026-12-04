@@ -55,7 +55,7 @@ test('Search delays fixed filter geometry until its existing inventory is comple
   const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
   const app = read('src/App.vue')
   const inventory = app.slice(app.indexOf('const itemSearchQuickFilterColumns ='), app.indexOf('const itemSearchQuickTypes ='))
-  const loader = app.slice(app.indexOf('async function reloadLocalData()'), app.indexOf('async function synchronizeCatalogIfNeeded()'))
+  const loader = app.slice(app.indexOf('async function reloadLocalData()'), app.indexOf('function imageUrl('))
   assert.match(inventory, /if \(!data\.value \|\| !hasCompleteQuickFilterInventory\(filters\)\) return \[\]/)
   assert.match(inventory, /geometryQuickFilterColumns\(filters\)/)
   assert.doesNotMatch(inventory, /actionPoints/)

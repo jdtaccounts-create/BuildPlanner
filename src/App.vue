@@ -65,7 +65,6 @@ import { deriveConditionIssueColumns, deriveConditionIssueGridLayout } from './c
 import { packMeasuredSetBonusCards } from './compositions/setBonusLayout'
 // Temporary D1 comparison; disabled unless explicitly requested by the DEV process.
 import { bonusSurfaceComparisonEnabled } from './dev/bonusPanoSurfaceComparison'
-import { checkCatalogStatus, ESTIMATED_IMAGE_BYTES, type SyncEndpoint, type SyncProgressEvent } from './data/sync'
 import {
   acquireSharedSyncLock,
   heartbeatSharedSyncLock,
@@ -75,6 +74,7 @@ import {
   loadBuildLibraryWorkspace,
   loadPlannerState,
   loadSharedJson,
+  loadBuildPlannerSetting,
   readSharedSyncLock,
   releaseSharedSyncLock,
   saveBuildLibraryWorkspace,
@@ -251,9 +251,6 @@ let tauriAppWindow: TauriWindow | undefined
 let slotHoverPreviewTimer: number | undefined
 
 const quantityFormatter = new Intl.NumberFormat('fr-FR')
-const byteFormatter = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
-const FORCE_FULL_SYNC_KEY = 'buildplanner-force-full-sync'
-const FORCE_FULL_SYNC_PARAM = 'forceFullSync'
 const EXTERNAL_SYNC_IDLE_CONFIRM_MS = 3500
 const GLOBAL_SEARCH_BATCH_SIZE = 72
 
@@ -439,8 +436,6 @@ const BUILD_LIBRARY_BUDGET_FILTERS: Array<{
   { key: 'legendary', label: 'Légendaire', included: { label: 'Avec objet légendaire', iconFile: 'budget-legendary.png' }, excluded: { label: 'Sans objet légendaire', iconFile: 'budget-no-legendary.png' } },
 ]
 
-type SyncTaskKey = SyncEndpoint | 'effects' | 'images' | 'statIcons'
-
 interface MeshVertex {
   pos: { x: number; y: number }
   uv: { x: number; y: number }
@@ -478,15 +473,6 @@ interface CharacterMeshData {
   triangles: number[]
   graphics: MeshPart[]
   firstFrame?: MeshFrameRecord[]
-}
-
-interface SyncTaskState {
-  key: SyncTaskKey
-  label: string
-  done: number
-  total: number
-  bytesDone: number
-  bytesTotal?: number
 }
 
 interface OverviewStat {
@@ -562,35 +548,8 @@ interface ConditionIssueDialogEntry extends EquippedConditionIssue {
   dialogKey: string
 }
 
-const syncTaskOrder: SyncTaskKey[] = ['items', 'recipes', 'itemSets', 'characteristics', 'effects', 'images', 'statIcons']
-const syncTaskLabels: Record<SyncTaskKey, string> = {
-  items: 'Items',
-  recipes: 'Recettes',
-  itemSets: 'Panoplies',
-  characteristics: 'Stats',
-  effects: 'Effets spéciaux',
-  images: 'Images',
-  statIcons: 'Icônes stats',
-}
-
-function createSyncTasks(): Record<SyncTaskKey, SyncTaskState> {
-  return Object.fromEntries(syncTaskOrder.map((key) => [key, {
-    key,
-    label: syncTaskLabels[key],
-    done: 0,
-    total: 0,
-    bytesDone: 0,
-  }])) as Record<SyncTaskKey, SyncTaskState>
-}
-
 const syncVisible = ref(false)
-const syncExternalWait = ref(false)
-const syncPhase = ref('Vérification des données DofusDB...')
-const syncStartedAt = ref(Date.now())
-const syncUpdatedAt = ref(Date.now())
-const syncMeasuredSpeed = ref(0)
-const syncTasks = ref<Record<SyncTaskKey, SyncTaskState>>(createSyncTasks())
-let syncSpeedSamples: Array<{ at: number; bytesDone: number }> = []
+const syncPhase = ref('')
 let syncHideTimer: number | undefined
 let experimentalCharacterMesh: CharacterMeshData | null = null
 let experimentalCharacterAtlas: HTMLImageElement | null = null
@@ -1933,54 +1892,6 @@ function replacementDestinationLabel(slot: BuildSlot | string): string {
   if (dofusMatch) return `Dofus ${dofusMatch[1]}`
   return buildSlot.label
 }
-const syncRows = computed(() => {
-  const rows = syncTaskOrder.map((key) => syncTasks.value[key])
-  return syncVisible.value ? rows : rows.filter((task) => task.total > 0 || task.done > 0)
-})
-const syncTotals = computed(() => {
-  const rows = syncRows.value
-  const estimatedBytesTotal = rows.reduce((total, task) => total + estimatedTaskBytesTotal(task), 0)
-  return {
-    done: rows.reduce((total, task) => total + task.done, 0),
-    total: rows.reduce((total, task) => total + task.total, 0),
-    bytesDone: rows.reduce((total, task) => total + task.bytesDone, 0),
-    bytesTotal: rows.reduce((total, task) => total + (task.bytesTotal || 0), 0),
-    estimatedBytesTotal,
-  }
-})
-const syncPercent = computed(() => {
-  const countPercent = syncTotals.value.total > 0
-    ? Math.min(100, Math.round((syncTotals.value.done / syncTotals.value.total) * 100))
-    : 0
-  if (syncTotals.value.estimatedBytesTotal > 0) {
-    const bytePercent = Math.min(100, Math.round((syncTotals.value.bytesDone / syncTotals.value.estimatedBytesTotal) * 100))
-    return Math.max(countPercent, bytePercent)
-  }
-  return countPercent
-})
-const syncEta = computed(() => {
-  const speed = syncMeasuredSpeed.value
-  const estimatedRemainingBytes = Math.max(0, syncTotals.value.estimatedBytesTotal - syncTotals.value.bytesDone)
-  if (speed > 0 && estimatedRemainingBytes > 0) return formatDuration(estimatedRemainingBytes / speed)
-  const done = syncTotals.value.done
-  const total = syncTotals.value.total
-  const elapsedSeconds = Math.max(1, (Date.now() - syncStartedAt.value) / 1000)
-  if (done > 0 && total > done) return formatDuration((elapsedSeconds / done) * (total - done))
-  return 'en estimation'
-})
-const syncDownloadDetails = computed(() => {
-  const bytesDone = syncTotals.value.bytesDone
-  const estimatedTotal = syncTotals.value.estimatedBytesTotal
-  const allProcessed = syncTotals.value.total > 0 && syncTotals.value.done >= syncTotals.value.total
-  const remaining = Math.max(0, estimatedTotal - bytesDone)
-  return [
-    { label: 'Total', value: estimatedTotal ? `${allProcessed || estimatedTotal <= bytesDone ? '' : '~'}${formatBytes(Math.max(estimatedTotal, bytesDone))}` : 'en estimation' },
-    { label: 'Restant', value: allProcessed ? '0 o' : (estimatedTotal ? `~${formatBytes(remaining)}` : 'en estimation') },
-    { label: 'Vitesse', value: syncMeasuredSpeed.value > 0 ? `${formatBytes(syncMeasuredSpeed.value)}/s` : 'en estimation' },
-    { label: 'Temps restant', value: allProcessed ? '0 s' : syncEta.value },
-  ]
-})
-
 function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 }
@@ -2085,24 +1996,6 @@ function isSmokeMode(): boolean {
     return sessionStorage.getItem('buildplanner-smoke-mode') === '1'
   } catch {
     return false
-  }
-}
-
-function isForceFullSyncRequested(): boolean {
-  const url = new URL(window.location.href)
-  return url.searchParams.has(FORCE_FULL_SYNC_PARAM) || localStorage.getItem(FORCE_FULL_SYNC_KEY) === '1'
-}
-
-function clearForceFullSyncRequest(): void {
-  try {
-    localStorage.removeItem(FORCE_FULL_SYNC_KEY)
-  } catch {
-    // Best effort only.
-  }
-  const url = new URL(window.location.href)
-  if (url.searchParams.has(FORCE_FULL_SYNC_PARAM)) {
-    url.searchParams.delete(FORCE_FULL_SYNC_PARAM)
-    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
   }
 }
 
@@ -3500,153 +3393,29 @@ function slotHasConditionIssues(slotKey: BuildSlot['key']): boolean {
   return conditionIssuesBySlot.value.has(slotKey)
 }
 
-function formatBytes(value: number): string {
-  const bytes = Math.max(0, Number(value) || 0)
-  if (bytes < 1024) return `${Math.round(bytes)} o`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${byteFormatter.format(kb)} Ko`
-  const mb = kb / 1024
-  if (mb < 1024) return `${byteFormatter.format(mb)} Mo`
-  return `${byteFormatter.format(mb / 1024)} Go`
-}
-
-function formatDuration(seconds: number): string {
-  const safe = Math.max(0, Math.round(Number(seconds) || 0))
-  if (safe < 60) return `~${safe} s`
-  const minutes = Math.floor(safe / 60)
-  const rest = safe % 60
-  if (minutes < 60) return `~${minutes} min ${rest} s`
-  const hours = Math.floor(minutes / 60)
-  return `~${hours} h ${minutes % 60} min`
-}
-
-function estimatedTaskBytesTotal(task: SyncTaskState): number {
-  if (task.key === 'images') {
-    const averageEstimate = task.total * ESTIMATED_IMAGE_BYTES
-    if (task.bytesDone > 0 && task.done > 0) return Math.max(task.bytesDone, (task.bytesDone / task.done) * task.total, averageEstimate)
-    return Math.max(task.bytesDone, task.bytesTotal || 0, averageEstimate)
-  }
-  return Math.max(task.bytesDone, task.bytesTotal || 0)
-}
-
-function resetSyncProgress(phase: string): void {
+function beginSharedDataWait(lock: SharedSyncLock): void {
   if (syncHideTimer) {
     window.clearTimeout(syncHideTimer)
     syncHideTimer = undefined
   }
-  syncTasks.value = createSyncTasks()
-  syncStartedAt.value = Date.now()
-  syncUpdatedAt.value = Date.now()
-  syncMeasuredSpeed.value = 0
-  syncExternalWait.value = false
-  syncSpeedSamples = [{ at: syncStartedAt.value, bytesDone: 0 }]
-  syncPhase.value = phase
+  syncPhase.value = externalSyncMessage(lock)
   syncVisible.value = true
 }
 
-function completeSyncProgress(phase: string, hideDelay = 900): void {
+function completeSharedDataWait(phase: string, hideDelay = 900): void {
   syncPhase.value = phase
-  syncUpdatedAt.value = Date.now()
   if (syncHideTimer) window.clearTimeout(syncHideTimer)
   syncHideTimer = window.setTimeout(() => {
     syncVisible.value = false
-    syncExternalWait.value = false
     syncHideTimer = undefined
   }, hideDelay)
 }
 
-function updateSyncTask(key: SyncTaskKey, patch: Partial<Omit<SyncTaskState, 'key' | 'label'>>): void {
-  syncTasks.value = { ...syncTasks.value, [key]: { ...syncTasks.value[key], ...patch } }
-  syncUpdatedAt.value = Date.now()
-  recordSyncSpeedSample()
-}
-
-function recordSyncSpeedSample(): void {
-  const now = Date.now()
-  const bytesDone = syncTotals.value.bytesDone
-  syncSpeedSamples.push({ at: now, bytesDone })
-  syncSpeedSamples = syncSpeedSamples.filter((sample) => now - sample.at <= 15_000)
-  const first = syncSpeedSamples[0]
-  const last = syncSpeedSamples[syncSpeedSamples.length - 1]
-  if (!first || !last || last.at <= first.at || last.bytesDone <= first.bytesDone) {
-    syncMeasuredSpeed.value = 0
-    return
-  }
-  syncMeasuredSpeed.value = (last.bytesDone - first.bytesDone) / ((last.at - first.at) / 1000)
-}
-
-function handleSyncProgress(event: SyncProgressEvent): void {
-  if (event.kind === 'message') {
-    syncPhase.value = event.message
-    status.value = event.message
-    syncUpdatedAt.value = Date.now()
-    return
-  }
-  if (event.kind === 'endpoint') {
-    if (event.endpoint in syncTasks.value) {
-      updateSyncTask(event.endpoint as SyncTaskKey, { done: event.done, total: event.total, bytesDone: event.bytesDone })
-    }
-    return
-  }
-  if (event.kind === 'images') {
-    updateSyncTask('images', { done: event.done, total: event.total, bytesDone: event.bytesDone, bytesTotal: event.bytesTotal })
-    return
-  }
-  updateSyncTask('statIcons', { done: event.done, total: event.total, bytesDone: event.bytesDone, bytesTotal: event.bytesTotal })
-}
-
-function seedSharedSyncStatus(event: any): void {
-  const remote = event.remote || {}
-  if (remote.items?.total) updateSyncTask('items', { done: 0, total: Number(remote.items.total), bytesDone: 0 })
-  if (remote.recipes?.total) updateSyncTask('recipes', { done: 0, total: Number(remote.recipes.total), bytesDone: 0 })
-  if (remote.itemSets?.total) updateSyncTask('itemSets', { done: 0, total: Number(remote.itemSets.total), bytesDone: 0 })
-  if (remote.characteristics?.total) updateSyncTask('characteristics', { done: 0, total: Number(remote.characteristics.total), bytesDone: 0 })
-  if (remote.effects?.total) updateSyncTask('effects', { done: 0, total: Number(remote.effects.total), bytesDone: 0 })
-  if (event.missingImages) updateSyncTask('images', { done: 0, total: Number(event.missingImages), bytesDone: 0, bytesTotal: Number(event.missingImages) * ESTIMATED_IMAGE_BYTES })
-  if (event.missingStatIcons) updateSyncTask('statIcons', { done: 0, total: Number(event.missingStatIcons), bytesDone: 0 })
-  status.value = event.needsSync ? `Mise à jour disponible : ${(event.labels || []).join(', ')}` : 'Base Dofus commune déjà synchronisée'
-}
-
-function handleSharedSyncEnginePayload(payload: string): void {
-  const event = JSON.parse(payload)
-  if (event.kind === 'status') {
-    seedSharedSyncStatus(event)
-    return
-  }
-  if (event.kind === 'complete') {
-    status.value = event.changed ? 'Base Dofus commune synchronisée' : 'Base Dofus commune déjà synchronisée'
-    return
-  }
-  if (event.kind === 'error') {
-    status.value = `Synchronisation impossible : ${event.message}`
-    return
-  }
-  if (event.kind === 'message' || event.kind === 'endpoint' || event.kind === 'images' || event.kind === 'statIcons') {
-    handleSyncProgress(event as SyncProgressEvent)
-  }
-}
-
-async function runSharedSyncEngine(appName: string, force: boolean): Promise<void> {
-  const [{ invoke }, { listen }] = await Promise.all([
-    import('@tauri-apps/api/core'),
-    import('@tauri-apps/api/event'),
-  ])
-  const unlisten = await listen<string>('shared-sync-event', (event) => {
-    try {
-      handleSharedSyncEnginePayload(event.payload)
-    } catch (error) {
-      console.error('[BuildPlanner] shared sync event parse failed', error, event.payload)
-    }
-  })
-  try {
-    await invoke('run_shared_sync_engine', { appName, force })
-  } finally {
-    unlisten()
-  }
-}
-
 function catalogLoadedStatus(): string {
   if (!data.value) return 'Catalogue indisponible'
+  if (data.value.metadata?.shared_sync_state === 'bootstrap' || !Object.keys(data.value.items).length) {
+    return 'Base commune indisponible. Lancez DofusCompanion pour la synchroniser.'
+  }
   return `${formatQuantity(Object.keys(data.value.items).length)} items, ${formatQuantity(Object.keys(data.value.itemSets).length)} panoplies et ${formatQuantity(characteristics.value.length)} stats chargés`
 }
 
@@ -3739,11 +3508,6 @@ async function ensureVisibleEffectIconUrls(): Promise<void> {
   cachedEffectIconUrls.value = next
 }
 
-async function waitForSyncDialogPaint(): Promise<void> {
-  await nextTick()
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-}
-
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
@@ -3754,22 +3518,20 @@ function externalSyncMessage(lock: SharedSyncLock): string {
 }
 
 async function waitForExternalSharedSync(lock: SharedSyncLock): Promise<void> {
-  resetSyncProgress(externalSyncMessage(lock))
-  syncExternalWait.value = true
+  beginSharedDataWait(lock)
   status.value = externalSyncMessage(lock)
-  await waitForSyncDialogPaint()
   let activeLock: SharedSyncLock | null = lock
   while (activeLock) {
     syncPhase.value = externalSyncMessage(activeLock)
     await sleep(2000)
     activeLock = await readSharedSyncLock().catch(() => null)
     if (!activeLock) {
-      syncPhase.value = 'Synchronisation commune presque terminée...'
+  syncPhase.value = 'La mise à jour des données communes est presque terminée…'
       await sleep(EXTERNAL_SYNC_IDLE_CONFIRM_MS)
       activeLock = await readSharedSyncLock().catch(() => null)
     }
   }
-  syncPhase.value = 'Synchronisation commune terminée, vérification locale...'
+  syncPhase.value = 'Rechargement des données communes…'
   await reloadLocalData()
 }
 
@@ -3777,7 +3539,7 @@ async function waitForStartupSharedSync(): Promise<boolean> {
   const lock = await readSharedSyncLock().catch(() => null)
   if (!lock) return false
   await waitForExternalSharedSync(lock)
-  completeSyncProgress('Synchronisation commune terminée')
+  completeSharedDataWait('Données communes rechargées.')
   return true
 }
 
@@ -3796,38 +3558,6 @@ async function reloadLocalData(): Promise<void> {
     ensureVisibleCachedImageUrls(),
     ensureVisibleStatIconUrls(),
   ])
-}
-
-async function synchronizeCatalogIfNeeded(): Promise<void> {
-  if (!isTauriRuntime()) {
-    status.value = catalogLoadedStatus()
-    return
-  }
-  if (!data.value) return
-  const force = isForceFullSyncRequested()
-  try {
-    if (!force) {
-      const info = await checkCatalogStatus(data.value)
-      const effectsMissing = effectDefinitions.value.length === 0
-      if (!info.needsSync && !effectsMissing) {
-        status.value = catalogLoadedStatus()
-        return
-      }
-      status.value = effectsMissing
-        ? 'Mise à jour disponible : effets spéciaux'
-        : `Mise à jour disponible : ${info.labels.join(', ')}`
-    }
-    resetSyncProgress(force ? 'Synchronisation complète forcée...' : 'Synchronisation de la base Dofus commune...')
-    await waitForSyncDialogPaint()
-    await runSharedSyncEngine('BuildPlanner', force)
-    await reloadLocalData()
-    status.value = catalogLoadedStatus()
-    completeSyncProgress(force ? 'Synchronisation complète terminée' : 'Données synchronisées')
-    if (force) clearForceFullSyncRequest()
-  } catch (error) {
-    status.value = `Synchronisation impossible : ${String(error)}`
-    completeSyncProgress('Synchronisation impossible, données locales conservées', 1600)
-  }
 }
 
 function imageUrl(item?: CatalogItem | null): string {
@@ -5987,7 +5717,7 @@ onMounted(async () => {
   try {
     const loadedFromSharedSync = !bonusSurfaceComparisonEnabled && !isSmokeMode() && await waitForStartupSharedSync()
     if (!loadedFromSharedSync || !data.value) await reloadLocalData()
-    setAppliedBuildModifiers(await loadSharedJson<AppliedBuildModifier[]>('spell-applied-build-modifiers').catch(() => []))
+    setAppliedBuildModifiers(await loadBuildPlannerSetting<AppliedBuildModifier[]>('spell-applied-build-modifiers').catch(() => []))
     await Promise.all([ensureVisibleCachedImageUrls(), ensureVisibleStatIconUrls(), ensureVisibleEffectIconUrls()])
     status.value = catalogLoadedStatus()
   } catch (error) {
@@ -5996,7 +5726,6 @@ onMounted(async () => {
     loading.value = false
   }
   if (!bonusSurfaceComparisonEnabled) {
-    if (!isSmokeMode()) await synchronizeCatalogIfNeeded()
     await checkAppUpdate()
   }
   await nextTick()
@@ -7499,29 +7228,11 @@ onBeforeUnmount(() => {
       <section class="sync-card sync-progress-card frost-subpanel frost-overlay" data-frost-surface role="status" aria-live="polite">
         <header class="sync-progress-head">
           <div>
-            <span>Synchronisation des données DofusDB</span>
+            <span>Mise à jour des données communes</span>
             <h2>{{ syncPhase }}</h2>
           </div>
-          <strong v-if="!syncExternalWait">{{ syncPercent }}%</strong>
         </header>
-        <template v-if="!syncExternalWait">
-          <div class="sync-progress-track">
-            <span :style="{ width: `${syncPercent}%` }"></span>
-          </div>
-          <div class="sync-progress-rows">
-            <div v-for="task in syncRows" :key="task.key" class="sync-progress-row">
-              <span>{{ task.label }}</span>
-              <strong>{{ formatQuantity(task.done) }} / {{ formatQuantity(task.total) }}</strong>
-            </div>
-          </div>
-          <div class="sync-progress-details" aria-label="Détails du téléchargement">
-            <span v-for="detail in syncDownloadDetails" :key="detail.label">
-              {{ detail.label }} :
-              <strong>{{ detail.value }}</strong>
-            </span>
-          </div>
-        </template>
-        <p v-else>Cette app attend que la synchronisation commune se termine.</p>
+        <p>BuildPlanner attend que le launcher termine cette mise à jour avant de lire les données.</p>
       </section>
     </div>
 

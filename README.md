@@ -9,18 +9,26 @@ BuildPlanner est une application desktop communautaire, gratuite et non officiel
 - Calcul des caractéristiques avec les jets maximums par défaut.
 - Prise en compte simple des bonus de panoplie actifs.
 - Icônes d'items et de caractéristiques chargées depuis `%LOCALAPPDATA%\DofusCompanionData`, sans fallback distant pendant l'utilisation normale.
-- Synchronisation commune DofusDB via `DofusCompanionSync`.
+- Lecture des données communes gérées par le launcher DofusCompanion.
 - Updater Tauri signé avec une clé propre à BuildPlanner.
 
 ## Base commune
 
-BuildPlanner utilise la même base locale partagée que les autres apps de la famille:
+BuildPlanner lit la même base locale que les autres apps de la famille:
 
 ```text
 %LOCALAPPDATA%\DofusCompanionData
 ```
 
-Au démarrage, l'application vérifie cette base et lance le moteur commun uniquement si une mise à jour est nécessaire. Un simple check silencieux ne doit pas flouter ni bloquer l'interface.
+Le launcher DofusCompanion vérifie et met à jour cette base avant d'ouvrir ses
+applications. BuildPlanner ne lance plus son propre moteur Sync et ne réécrit
+pas le catalogue partagé. Si l'application est ouverte directement et que la
+base est absente, lancez DofusCompanion pour la synchroniser.
+
+Les préférences du simulateur de sorts sont enregistrées dans le stockage local
+de BuildPlanner. À la première ouverture après cette migration, d'anciens
+fichiers de préférences sont copiés en lecture seule depuis le dossier commun;
+les anciens fichiers ne sont pas supprimés.
 
 ## Limites MVP
 
@@ -56,8 +64,9 @@ Quatre est retenu pour la marge de navigation et la moindre contention,
 pas uniquement pour la vitesse. La concurrence automatique du Node installé
 dépend de `availableParallelism() - 1` ; elle n'est pas un budget navigateur.
 La limite explicite reste identique en local et pour un futur appel CI à
-`npm test`. Aucun workflow CI n'est actuellement versionné ; ces mesures ne
-constituent pas une validation CI, ni une garantie pour toutes les machines.
+`npm test`. La CI Windows vérifie le build frontend et compile Tauri sans
+exécuter cette suite ni créer de bundle. Ces mesures ne constituent pas une
+validation CI de la suite complète, ni une garantie pour toutes les machines.
 
 Les serveurs Vite restent propres aux fixtures/tests, avec leur setup/teardown
 existant ; aucune mutualisation ni préparation nouvelle n'est nécessaire dans

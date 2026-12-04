@@ -10,16 +10,22 @@ const app = read('src/App.vue')
 const spellSimulator = read('src/components/SpellSimulator.vue')
 const rust = read('src-tauri/src/lib.rs')
 
-test('every literal shared JSON key used by BuildPlanner is explicitly allowed by Tauri', () => {
-  const source = `${app}\n${spellSimulator}\n${read('src/data/sync.ts')}`
-  const keys = [...source.matchAll(/(?:load|save)SharedJson(?:<[^;]+?>)?\(\s*'([^']+)'/g)].map((match) => match[1])
-  assert.ok(keys.includes('spell-applied-buffs'))
-  assert.ok(keys.includes('spell-applied-build-modifiers'))
+test('only central catalog keys use the shared JSON reader', () => {
+  const source = `${app}\n${spellSimulator}`
+  const keys = [...source.matchAll(/loadSharedJson(?:<[^;]+?>)?\(\s*'([^']+)'/g)].map((match) => match[1])
+  assert.deepEqual([...new Set(keys)].sort(), ['characteristics', 'effects'])
   for (const key of new Set(keys)) assert.match(rust, new RegExp(`"${key}"\\s*=>`), `Tauri shared_json_path must allow ${key}`)
   assert.match(rust, /_ => return Err\("Clé de données commune non autorisée"\.to_string\(\)\)/)
+  assert.doesNotMatch(rust, /write_shared_json/)
+  assert.doesNotMatch(rust, /fn http_get/)
 })
 
-test('spell and buff snapshots use deterministic BuildPlanner paths in the Tauri allowlist', () => {
+test('spell and buff snapshots are stored locally and migrate old shared files read-only', () => {
+  const storage = read('src/data/storage.ts')
+  assert.match(spellSimulator, /saveBuildPlannerSetting\('spell-applied-buffs'/)
+  assert.match(spellSimulator, /saveBuildPlannerSetting\('spell-applied-build-modifiers'/)
+  assert.match(storage, /await save\(key, value\)/)
+  assert.match(storage, /read_legacy_buildplanner_json/)
   assert.match(rust, /"spell-applied-buffs"\s*=>\s*\["buildplanner",\s*"spell-applied-buffs\.json"\]/)
   assert.match(rust, /"spell-applied-build-modifiers"\s*=>\s*\["buildplanner",\s*"spell-applied-build-modifiers\.json"\]/)
 })
@@ -30,7 +36,7 @@ test('an unavailable optional buff snapshot cannot disconnect the spell catalogu
     spellSimulator.indexOf('const build: BuildState', spellSimulator.indexOf('const [catalog, characteristics, spells')),
   )
   assert.match(loadBlock, /loadSpellCatalog\(\)/)
-  assert.match(loadBlock, /loadSharedJson<string\[\] \| Record<string, number>>\('spell-applied-buffs'\)\.catch\(\(\) => null\)/)
+  assert.match(loadBlock, /loadBuildPlannerSetting<string\[\] \| Record<string, number>>\('spell-applied-buffs'\)\.catch\(\(\) => null\)/)
 })
 
 test('the generated spell catalogue still exposes every class and its complete spell pairs', async () => {

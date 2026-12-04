@@ -6,6 +6,16 @@ const DB_VERSION = 2
 const STORE_NAME = 'json'
 const IMAGE_STORE_NAME = 'images'
 export const BUILD_LIBRARY_STORAGE_KEY = 'buildplanner-library-workspace'
+const BUILDPLANNER_SETTING_KEYS = new Set(['spell-applied-buffs', 'spell-applied-build-modifiers'])
+const SHARED_JSON_KEYS = new Set([
+  'catalog',
+  'failed-images',
+  'characteristics',
+  'effects',
+  'characteristic-icons',
+  'characteristic-icon-aliases',
+  'sync-manifest',
+])
 
 type SharedImageRow = {
   item_id: number
@@ -50,10 +60,6 @@ async function invokeShared<T>(command: string, args?: Record<string, unknown>):
 
 function bytesToBlob(bytes: number[]): Blob {
   return new Blob([new Uint8Array(bytes)], { type: 'image/png' })
-}
-
-async function blobToBytes(blob: Blob): Promise<number[]> {
-  return Array.from(new Uint8Array(await blob.arrayBuffer()))
 }
 
 async function loadDevSharedJson<T>(key: string): Promise<T | null> {
@@ -127,23 +133,13 @@ async function save<T>(key: string, value: T): Promise<void> {
   })
 }
 
-export async function saveStoredCatalog(data: CatalogData): Promise<void> {
-  if (isTauriRuntime()) {
-    await invokeShared('write_shared_json', { key: 'catalog', value: JSON.stringify(data) })
-    return
-  }
-  await save('catalog', data)
-}
-
-export async function saveSharedJson(key: string, value: unknown): Promise<void> {
-  if (isTauriRuntime()) {
-    await invokeShared('write_shared_json', { key, value: JSON.stringify(value) })
-    return
-  }
+export async function saveBuildPlannerSetting(key: string, value: unknown): Promise<void> {
+  if (!BUILDPLANNER_SETTING_KEYS.has(key)) throw new Error('Clé de préférence BuildPlanner non autorisée')
   await save(key, value)
 }
 
 export async function loadSharedJson<T>(key: string): Promise<T | null> {
+  if (!SHARED_JSON_KEYS.has(key)) throw new Error('Clé de données communes non autorisée')
   if (isTauriRuntime()) {
     const text = await invokeShared<string | null>('read_shared_json', { key })
     return text ? JSON.parse(text) as T : null
@@ -151,6 +147,18 @@ export async function loadSharedJson<T>(key: string): Promise<T | null> {
   const devValue = await loadDevSharedJson<T>(key)
   if (devValue) return devValue
   return load<T>(key)
+}
+
+export async function loadBuildPlannerSetting<T>(key: string): Promise<T | null> {
+  if (!BUILDPLANNER_SETTING_KEYS.has(key)) throw new Error('Clé de préférence BuildPlanner non autorisée')
+  const stored = await load<T>(key)
+  if (stored !== null || !isTauriRuntime()) return stored
+
+  const text = await invokeShared<string | null>('read_legacy_buildplanner_json', { key })
+  if (!text) return null
+  const value = JSON.parse(text) as T
+  await save(key, value)
+  return value
 }
 
 export async function loadStoredCatalog(): Promise<CatalogData | null> {
@@ -161,29 +169,6 @@ export async function loadStoredCatalog(): Promise<CatalogData | null> {
   const devValue = await loadDevSharedJson<CatalogData>('catalog')
   if (devValue) return devValue
   return load('catalog')
-}
-
-export interface FailedCachedImage {
-  itemId: number
-  source: string
-  failedAt: string
-  reason?: string
-}
-
-export async function loadFailedCachedImages(): Promise<FailedCachedImage[] | null> {
-  if (isTauriRuntime()) {
-    const text = await invokeShared<string | null>('read_shared_json', { key: 'failed-images' })
-    return text ? JSON.parse(text) as FailedCachedImage[] : null
-  }
-  return load('failed-images')
-}
-
-export async function saveFailedCachedImages(rows: FailedCachedImage[]): Promise<void> {
-  if (isTauriRuntime()) {
-    await invokeShared('write_shared_json', { key: 'failed-images', value: JSON.stringify(rows) })
-    return
-  }
-  await save('failed-images', rows)
 }
 
 export async function loadCachedImagesForIds(itemIds: Iterable<number>): Promise<Array<{ itemId: number; blob: Blob }>> {
@@ -222,37 +207,6 @@ export async function loadCachedImagesForIds(itemIds: Iterable<number>): Promise
   })
 }
 
-export async function loadCachedImageIds(): Promise<number[]> {
-  if (isTauriRuntime()) return invokeShared<number[]>('list_shared_image_ids')
-  const database = await openDatabase()
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(IMAGE_STORE_NAME, 'readonly')
-    const request = transaction.objectStore(IMAGE_STORE_NAME).getAllKeys()
-    request.onsuccess = () => resolve(request.result.map(Number))
-    request.onerror = () => reject(request.error)
-    transaction.oncomplete = () => database.close()
-  })
-}
-
-export async function saveCachedImage(itemId: number, blob: Blob): Promise<void> {
-  if (isTauriRuntime()) {
-    await invokeShared('write_shared_image', { itemId, bytes: await blobToBytes(blob) })
-    return
-  }
-  const database = await openDatabase()
-  await new Promise<void>((resolve, reject) => {
-    const transaction = database.transaction(IMAGE_STORE_NAME, 'readwrite')
-    transaction.objectStore(IMAGE_STORE_NAME).put(blob, itemId)
-    transaction.oncomplete = () => { database.close(); resolve() }
-    transaction.onerror = () => reject(transaction.error)
-  })
-}
-
-export async function loadCharacteristicIconFiles(): Promise<string[]> {
-  if (isTauriRuntime()) return invokeShared<string[]>('list_shared_characteristic_icons')
-  return []
-}
-
 export async function loadCharacteristicIcons(files: Iterable<string>): Promise<Array<{ file: string; blob: Blob }>> {
   const uniqueFiles = [...new Set([...files].filter(Boolean))]
   if (!uniqueFiles.length) return []
@@ -267,12 +221,6 @@ export async function loadCharacteristicIcons(files: Iterable<string>): Promise<
   return rows.filter((row): row is { file: string; blob: Blob } => Boolean(row))
 }
 
-export async function saveCharacteristicIcon(file: string, blob: Blob): Promise<void> {
-  if (isTauriRuntime()) {
-    await invokeShared('write_shared_characteristic_icon', { file, bytes: await blobToBytes(blob) })
-  }
-}
-
 export async function loadEffectIcons(files: Iterable<string>): Promise<Array<{ file: string; blob: Blob }>> {
   const uniqueFiles = [...new Set([...files].filter(Boolean))]
   if (!uniqueFiles.length) return []
@@ -285,46 +233,6 @@ export async function loadEffectIcons(files: Iterable<string>): Promise<Array<{ 
     return blob ? { file, blob } : null
   }))
   return rows.filter((row): row is { file: string; blob: Blob } => Boolean(row))
-}
-
-export async function clearCachedImages(): Promise<void> {
-  if (isTauriRuntime()) {
-    await invokeShared('clear_shared_images')
-    return
-  }
-  const database = await openDatabase()
-  await new Promise<void>((resolve, reject) => {
-    const transaction = database.transaction(IMAGE_STORE_NAME, 'readwrite')
-    transaction.objectStore(IMAGE_STORE_NAME).clear()
-    transaction.oncomplete = () => { database.close(); resolve() }
-    transaction.onerror = () => reject(transaction.error)
-  })
-}
-
-export async function pruneCachedImages(validItemIds: Iterable<number>): Promise<number> {
-  const valid = new Set([...validItemIds].map(Number).filter(Number.isFinite))
-  if (isTauriRuntime()) {
-    return invokeShared<number>('prune_shared_images', { validItemIds: [...valid] })
-  }
-  const database = await openDatabase()
-  return new Promise((resolve, reject) => {
-    const transaction = database.transaction(IMAGE_STORE_NAME, 'readwrite')
-    const store = transaction.objectStore(IMAGE_STORE_NAME)
-    const request = store.getAllKeys()
-    let removed = 0
-    request.onsuccess = () => {
-      for (const key of request.result) {
-        const itemId = Number(key)
-        if (!valid.has(itemId)) {
-          store.delete(key)
-          removed += 1
-        }
-      }
-    }
-    request.onerror = () => reject(request.error)
-    transaction.oncomplete = () => { database.close(); resolve(removed) }
-    transaction.onerror = () => reject(transaction.error)
-  })
 }
 
 export async function loadPlannerState(): Promise<BuildState | null> {

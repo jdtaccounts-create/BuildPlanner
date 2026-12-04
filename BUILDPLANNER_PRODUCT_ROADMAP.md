@@ -4,6 +4,16 @@
 >
 > Elle synthétise l’ordre produit et renvoie vers les sources spécialisées. Elle ne crée ni statut ni engagement absent de ces sources.
 
+## Décision humaine de chantier — 4 décembre 2026
+
+Le mandat explicite de la session DofusCompanion autorise la fondation du
+launcher et la migration progressive de ses consommateurs depuis leurs versions
+GitHub. Cette tâche précède le nouvel ordre historique de la section 2 pour le
+seul périmètre Sync/base commune. Elle ne change ni les priorités frontend de
+BuildPlanner, ni sa roadmap produit au-delà du retrait de son writer Sync, et ne
+vaut pas autorisation de commit, push ou release. Voir le point de reprise
+courant dans [PROJECT_STATE.md](PROJECT_STATE.md).
+
 ## 1. Rôle du document
 
 Cette roadmap porte l'ordre produit global, les phases et les priorités. Le point de reprise et le **NEXT actif** appartiennent à [PROJECT_STATE.md](PROJECT_STATE.md). Les détails fonctionnels, techniques et visuels restent dans leurs sources spécialisées. Elle ne remplace pas le design system, le frontend playbook, IMPLEMENTATION_STATUS.md, les rulebooks/checklists ou les briefings détaillés.

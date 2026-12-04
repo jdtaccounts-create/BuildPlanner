@@ -13,7 +13,13 @@ import { loadCatalogData } from '../data/repository'
 import { loadSpellCatalog } from '../data/spellCatalog'
 import { SPELL_BUFF_CATALOG } from '../data/spellBuffCatalog'
 import { summonProfileForMonster, type SummonProfile } from '../data/summonCatalog'
-import { loadCachedImagesForIds, loadEffectIcons, loadSharedJson, saveSharedJson } from '../data/storage'
+import {
+  loadBuildPlannerSetting,
+  loadCachedImagesForIds,
+  loadEffectIcons,
+  loadSharedJson,
+  saveBuildPlannerSetting,
+} from '../data/storage'
 import { calculateSpellDamageRange, type SpellDamageElement } from '../domain/spellDamage'
 
 const emit = defineEmits<{ close: [] }>()
@@ -2167,14 +2173,14 @@ function buffApplicationMaximum(entry: BuffLibraryEntry): number {
 function persistAppliedBuffs(): void {
   // Vue exposes a reactive proxy. Keep the shared snapshot cloneable by
   // serialising a plain object.
-  void saveSharedJson('spell-applied-buffs', { ...appliedBuffCounts.value }).catch((error) => {
+  void saveBuildPlannerSetting('spell-applied-buffs', { ...appliedBuffCounts.value }).catch((error) => {
     console.error('Impossible de sauvegarder les buffs appliqués.', error)
   })
 }
 
 function publishAppliedBuildModifiers(modifiers: AppliedBuildModifier[]): void {
   const snapshot = modifiers.map((modifier) => ({ ...modifier }))
-  void saveSharedJson('spell-applied-build-modifiers', snapshot).catch((error) => {
+  void saveBuildPlannerSetting('spell-applied-build-modifiers', snapshot).catch((error) => {
     console.error('Impossible de sauvegarder les modificateurs de build.', error)
   })
   window.dispatchEvent(new CustomEvent<AppliedBuildModifier[]>('buildplanner:applied-buffs-change', { detail: snapshot }))
@@ -2260,7 +2266,7 @@ onMounted(async () => {
       loadEffectIcons(DAMAGE_ICON_FILES),
       loadEffectIcons(BUFF_ICON_FILES),
       // A missing optional snapshot must never disconnect the spell catalogue.
-      loadSharedJson<string[] | Record<string, number>>('spell-applied-buffs').catch(() => null),
+      loadBuildPlannerSetting<string[] | Record<string, number>>('spell-applied-buffs').catch(() => null),
     ])
     const build: BuildState = props.build || createEmptyBuildState()
     activeBuild.value = build
