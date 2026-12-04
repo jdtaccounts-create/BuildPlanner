@@ -1,12 +1,58 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 17 octobre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 4 décembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Reprise immédiate
 
-- **Replace — certification bornée du chooser,17 octobre 2026.** Seul le
-  chooser depuis Search globale (deux anneaux ou six Dofus/Trophées) est
+- **Migration des données communes vers DofusCompanion — terminée localement,
+  4 décembre
+  2026.** Le travail part exclusivement du commit GitHub
+  `5449c50934118d4b06e76877c01faccb8c35b0ad`, dans un worktree isolé sur la
+  branche `codex/dofuscompanion-data-owner`, désormais poussée sur le dépôt GitHub existant. Le checkout Windows contenant d'éventuels
+  changements non publiés n'a pas été modifié. La synchronisation DofusDB
+  déclenchée par BuildPlanner, son vérificateur de fraîcheur et son updater
+  embarqué pour Sync ont été retirés. BuildPlanner continue à lire les fichiers
+  existants sous `%LOCALAPPDATA%\DofusCompanionData`, à attendre un verrou actif
+  avant la lecture et à garder ses données propres localement. La réparation de
+  chemins d'images se fait uniquement en mémoire ; les commandes Rust
+  n'autorisent plus BuildPlanner à écrire dans le dossier commun. Les
+  préférences du simulateur sont enregistrées dans l'IndexedDB locale. Les
+  anciens fichiers de préférences dans `buildplanner/` sont copiés une fois
+  par lecture seule, sans être supprimés. Les quêtes, builds et releases ne
+  sont pas modifiés.
+  Validations locales : build frontend PASS ; suite ciblée historique 11/11 et
+  contrat de stockage 4/4 ; `rustfmt --check`, `cargo metadata --no-deps`,
+  UI strict (0 erreur), UI boundaries et `git diff --check` PASS.
+  `npm test` complet dépend d'Edge Windows et n'a pas pu être validé ici :
+  plusieurs tests navigateur ne trouvent pas le binaire Edge requis.
+  `cargo check` Windows MSVC reste bloqué avant le code de l'app, faute de
+  `lib.exe`. `governance:check` et
+  `agent:startup` signalent la racine Cloud (`/workspace/...`) au lieu de
+  `D:\GitHub\BuildPlanner`. L'audit UI compte649 dettes legacy et33 styles
+  dynamiques après retrait de l'ancien indicateur inline ; aucune revue visuelle
+  humaine n'est revendiquée. Le workflow
+  `.github/workflows/windows-ci.yml` utilise le secret Actions
+  DOFUSCOMPANION_UI_READ_TOKEN pour la dépendance privée, puis construit un
+  installateur Windows NSIS et le conserve 30 jours comme artefact CI.
+  `src-tauri/tauri.ci.conf.json` désactive uniquement la génération des
+  artefacts d'auto-update signés pour ce paquet d'essai : il ne valide donc pas
+  l'auto-update. Le succès Windows CI antérieur construisait sans paquet et ne
+  fournissait pas d'installateur. La dépendance UI stable reste épinglée à
+  91c56a8 et SpellZone à son commit audité. Aucune release BuildPlanner n'a été
+  créée. Sur ce delta : YAML du workflow, JSON Tauri et `git diff --check`
+  valides ; `ui:boundaries` passe et `ui:validate:strict` rapporte 0 erreur.
+  `governance:check` reste bloqué par sa racine Windows codée en dur
+  (`D:\GitHub\BuildPlanner`) alors que le checkout Cloud autorisé est sous
+  `/workspace`. Le nouvel installateur n'a pas encore été construit sur runner
+  Windows. NEXT : après l'audit du delta et une autorisation Git fraîche,
+  publier le workflow, puis confirmer et récupérer l'artefact NSIS du prochain
+  Windows CI.
+
+- **Replace — certification bornée du chooser,17 octobre 2026.** État frontend
+  conservé du checkpoint précédent ; il n'a pas été réaudité dans la migration
+  des données communes ci-dessus. Seul le chooser depuis Search globale
+  (deux anneaux ou six Dofus/Trophées) est
   `REPLACE_CHOOSER_COMPOSITION = COMPOSITION COVERED`, C=0/D=0 ; les B de
   projection, grille, positionnement et inset sont documentés.
   Le registre relie sa coque au `liquid-overlay` stable et sa fermeture au

@@ -4,6 +4,17 @@
 > statut du package commun `STABLE` reste exclusivement dans DofusCompanionUI ;
 > son `IMPLEMENTATION_STATUS.md` ne contient ni notre roadmap ni nos COVERED.
 
+## Données communes — migration vers le launcher, 4 décembre 2026
+
+BuildPlanner ne lance plus son propre Sync. Au démarrage, il attend seulement
+qu'un verrou `sync.lock` actif soit libéré avant de lire les données ; le
+message d'attente réutilise la surface locale déjà présente. Cette suppression
+du progrès de Sync ne constitue pas un audit visuel, une certification
+`COVERED` ou une modification du design system. Aucune QA visuelle humaine
+n'est revendiquée pour cette petite surface d'attente. La mention historique
+« sync/update restent hors migration » dans R3A décrivait la passe visuelle de
+Replace, pas le propriétaire fonctionnel des données communes.
+
 ## Search — promotion formelle de la composition bornée, 26 septembre 2026
 
 **SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED.**
