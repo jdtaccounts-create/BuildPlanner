@@ -9,7 +9,7 @@
   4 décembre
   2026.** Le travail part exclusivement du commit GitHub
   `5449c50934118d4b06e76877c01faccb8c35b0ad`, dans un worktree isolé sur la
-  branche locale `codex/dofuscompanion-data-owner`. Le checkout Windows contenant d'éventuels
+  branche `codex/dofuscompanion-data-owner`, désormais poussée sur le dépôt GitHub existant. Le checkout Windows contenant d'éventuels
   changements non publiés n'a pas été modifié. La synchronisation DofusDB
   déclenchée par BuildPlanner, son vérificateur de fraîcheur et son updater
   embarqué pour Sync ont été retirés. BuildPlanner continue à lire les fichiers
@@ -33,10 +33,12 @@
   dynamiques après retrait de l'ancien indicateur inline ; aucune revue visuelle
   humaine n'est revendiquée. Le workflow
   `.github/workflows/windows-ci.yml` compile le frontend puis le binaire Windows
-  sans paquet ; il n'a pas encore été exécuté par GitHub Actions. Aucun
-  commit/push/release. `NEXT` : exécuter la CI Windows après la future poussée
-  autorisée de cette branche; aucun changement Git distant n'est inclus dans ce
-  travail.
+  sans paquet. GitHub Actions échoue actuellement dans `npm ci` parce que le
+  runner ne peut pas lire `DofusCompanionUI`, qui reste privé. La dépendance UI
+  stable reste épinglée à `91c56a8` via HTTPS et SpellZone à son commit audité via
+  HTTPS. Aucune release n'a été créée. `NEXT` : relancer la CI quand les
+  dépendances privées seront publiques ou qu'un jeton de lecture inter-dépôts
+  sera configuré.
 
 - **Replace — certification bornée du chooser,17 octobre 2026.** État frontend
   conservé du checkpoint précédent ; il n'a pas été réaudité dans la migration

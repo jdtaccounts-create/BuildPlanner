@@ -227,8 +227,8 @@ test('Bonus hosts reserve the canonical panel inset outside the scroll while the
   const stageMarkup = sourceRegion(app, '<div class="character-stage">', '      </section>\n\n      <aside class="stats-panel')
   const measure = sourceRegion(app, 'function measureSetBonusCards()', 'function scheduleSetBonusMeasurement()')
 
-  assert.match(packageJson, /"@dofus-companion\/ui":\s*"github:jdtaccounts-create\/DofusCompanionUI#91c56a8dc7eb675af34ddf34f70c7f6c9e5dde57"/)
-  assert.match(packageLock, /"resolved":\s*"git\+ssh:\/\/git@github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#91c56a8dc7eb675af34ddf34f70c7f6c9e5dde57"/)
+  assert.match(packageJson, /"@dofus-companion\/ui":\s*"git\+https:\/\/github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#91c56a8dc7eb675af34ddf34f70c7f6c9e5dde57"/)
+  assert.match(packageLock, /"resolved":\s*"git\+https:\/\/github\.com\/jdtaccounts-create\/DofusCompanionUI\.git#91c56a8dc7eb675af34ddf34f70c7f6c9e5dde57"/)
   assert.doesNotMatch(app, /DcExperimentalEdgeBlurScrollArea|@dofus-companion\/ui\/experimental|:edge-depth|:max-blur|:edge-fade-depth/)
   assert.match(app, /<div class="set-bonus-host left dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie gauche" visual-cue="edge-fade">\s*<aside v-if="leftSetBonusCards\.length" class="set-bonus-stack left"/)
   assert.match(app, /<div class="set-bonus-host right dc-geometry-context" :style="uiGeometryStyle">\s*<DcScrollArea class="set-bonus-scroll-viewport" label="Bonus de panoplie droite" visual-cue="edge-fade">\s*<aside v-if="rightSetBonusCards\.length" class="set-bonus-stack right"/)
@@ -564,7 +564,7 @@ test('reparenting restores only the lost card focus by identity after render wit
 })
 
 test('Phase 2 consumes the published shared 48px media metric without changing Search projection', () => {
-  const sharedPin = 'github:jdtaccounts-create/DofusCompanionUI#91c56a8dc7eb675af34ddf34f70c7f6c9e5dde57'
+  const sharedPin = 'git+https://github.com/jdtaccounts-create/DofusCompanionUI.git#91c56a8dc7eb675af34ddf34f70c7f6c9e5dde57'
   const metric = '--dc-item-media-primary-size-48'
   const sharedReference = sharedUiCss.match(new RegExp(`${metric}:\\s*([0-9.]+)px`))
   assert.ok(sharedReference, 'the pinned shared stylesheet exposes the media reference')
