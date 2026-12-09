@@ -35,28 +35,25 @@
   `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
-- **Auto-update BuildPlanner :** aucun manifeste stable signé n'est encore
-  publié. Les préversions historiques `buildplanner-17` et `buildplanner-19`
-  contiennent uniquement un installateur non signé en version `0.1.0` et ne
-  sont pas compatibles avec le launcher. La tentative de tag `v0.1.0`
-  (workflow `48387086757`) a échoué pendant la lecture du `package-lock.json`,
-  puis `v0.1.1` (workflow `48389837057`) pendant celle du `Cargo.lock`; aucun
-  build ni aucune Release n'a été créé. Une validation Node partagée dans
-  `scripts/validate-release-version.mjs` contrôle maintenant ces versions en
-  CI et avant publication. La première version stable devient `0.1.2` afin
-  d'être détectée comme mise à jour des installateurs `0.1.0`. Elle exige le
-  secret Actions `TAURI_SIGNING_PRIVATE_KEY` correspondant à la clé publique
-  déjà configurée. L'utilisateur a confirmé l'avoir ajouté; l'API GitHub
-  accessible depuis cet environnement refuse la lecture des métadonnées des
-  secrets (403), donc sa présence distante reste non vérifiée par outil.
+- **Auto-update BuildPlanner :** la première release stable signée `v0.1.2`
+  a été publiée le 9 décembre 2026 depuis le commit `bc264cd`; le workflow
+  `48394441235` a réussi après ajout du secret Actions
+  `TAURI_SIGNING_PRIVATE_KEY`. Elle contient l'installateur NSIS et sa
+  signature, le MSI et `latest.json`; le manifeste stable servi par GitHub
+  indique `0.1.2` et contient la signature updater. Les préversions historiques
+  `buildplanner-17` et `buildplanner-19` restent non signées en version `0.1.0`.
+  Les tentatives de tags `v0.1.0` (`48387086757`) et `v0.1.1`
+  (`48389837057`) ont échoué pendant leur validation de versions, sans créer de
+  release. Le validateur Node partagé `scripts/validate-release-version.mjs`
+  contrôle maintenant les métadonnées en CI et avant publication.
 - **État de validation :** `npm run build` passe. Le sidecar et le rendu n’ont
   pas encore été exécutés sur un client Dofus Windows réel depuis Cloud; aucun
   résultat visuel humain n’est revendiqué. La fenêtre cloud ne contient pas les
   assets du client à tester.
-- **Prochaines étapes :** publier la première release stable signée `0.1.2`,
-  puis vérifier
-  l’installation et l’auto-update sur Windows. Continuer ensuite les essais du
-  renderer :
+- **Prochaines étapes :** installer `v0.1.2` sur Windows et vérifier le
+  lancement ainsi que l'auto-update par le launcher. Le build signé et le
+  manifeste sont publiés, mais ces parcours n'ont pas encore été testés sur le
+  poste Windows de l'utilisateur. Continuer ensuite les essais du renderer :
   vérifier qu’un bundle CI Windows contient bien le
   sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec
   Dofus, résoudre les mappings manquants, faire revoir l’éditeur d’apparence,
