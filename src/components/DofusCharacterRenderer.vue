@@ -1,41 +1,305 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { createCharacterRenderRequest, type CharacterGender } from '../domain/characterAppearance'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { DcFrostPanel } from '@dofus-companion/ui'
+import type { DataConfig, Directions, DofusSprite, SpritePlayback } from 'd3-ts-renderer'
+import { createCharacterRenderRequest, type CharacterAppearanceSelection, type CharacterGender, type CharacterRenderRequest } from '../domain/characterAppearance'
 
 const props = withDefaults(defineProps<{
   classKey: string
   gender: CharacterGender
   orientation: number
+  animation?: 'AnimStatique' | 'AnimMarche'
   equipmentItemIds?: readonly number[]
+  appearanceItemIds?: readonly number[]
+  appearance?: CharacterAppearanceSelection
   mountItemId?: number | null
   fallbackSrc: string
   alt: string
 }>(), {
   equipmentItemIds: () => [],
+  animation: 'AnimStatique',
   mountItemId: null,
 })
 
-/**
- * This is the single integration seam for the future licensed WebGL adapter.
- * Until then, the existing lightweight 2D portrait remains intentionally
- * visible.  `renderRequest` already contains an offline game Look and a
- * cache-safe key, so the build UI does not need to change again later.
- */
-const renderRequest = computed(() => createCharacterRenderRequest({
-  classKey: props.classKey,
-  gender: props.gender,
-  orientation: props.orientation,
-  equipmentItemIds: props.equipmentItemIds,
-  mountItemId: props.mountItemId,
-}))
+const canvas = ref<HTMLCanvasElement | null>(null)
+const canvasEpoch = ref(0)
+const renderState = ref<'fallback' | 'loading' | '3d' | 'error'>('fallback')
+const renderError = ref('')
+const renderNotice = ref('')
+const renderRequest = ref(createRequest())
+let playback: SpritePlayback | null = null
+let sprite: DofusSprite | null = null
+let activeLook = ''
+let activeSourceKey = ''
+let activeOrientation = -1
+let activeAnimation: 'AnimStatique' | 'AnimMarche' | '' = ''
+let renderGeneration = 0
+let configuredSourceKey = ''
+let renderQueue: Promise<void> = Promise.resolve()
+let rendererCanvas: HTMLCanvasElement | null = null
+let rendererCanvasContextAttempted = false
+let disposed = false
+
+function createRequest() {
+  return createCharacterRenderRequest({
+    classKey: props.classKey,
+    gender: props.gender,
+    orientation: props.orientation,
+    equipmentItemIds: props.equipmentItemIds,
+    appearanceItemIds: props.appearanceItemIds,
+    appearance: props.appearance,
+    mountItemId: props.mountItemId,
+  })
+}
+
+type RendererSource = Pick<DataConfig, 'strategy' | 'basePath'>
+
+function collectLookResources(lookString: string): { boneIds: number[]; skinIds: number[] } {
+  const bones = new Set<number>()
+  const skins = new Set<number>()
+  const lookPattern = /\{(\d+)\|([^|}]*)\|/g
+  for (const match of lookString.matchAll(lookPattern)) {
+    const boneId = Number(match[1])
+    if (Number.isSafeInteger(boneId) && boneId > 0) bones.add(boneId)
+    for (const value of match[2]!.split(',')) {
+      const skinId = Number(value)
+      if (Number.isSafeInteger(skinId) && skinId > 0) skins.add(skinId)
+    }
+  }
+  return { boneIds: [...bones], skinIds: [...skins] }
+}
+
+async function resolveRendererSource(lookString: string): Promise<RendererSource | null> {
+  const liveExtractUrl = import.meta.env.VITE_DOFUS_RENDERER_LIVE_EXTRACT_URL?.trim()
+  if (import.meta.env.DEV && liveExtractUrl) {
+    return { strategy: 'LE', basePath: liveExtractUrl }
+  }
+
+  if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return null
+  const { convertFileSrc, invoke } = await import('@tauri-apps/api/core')
+  const assetsPath = await invoke<string | null>(
+    'prepare_character_renderer_assets',
+    collectLookResources(lookString),
+  )
+  if (!assetsPath) return null
+  return {
+    strategy: 'url',
+    basePath: `${convertFileSrc(assetsPath).replace(/\/?$/, '/')}`,
+  }
+}
+
+function loseCanvasContext(): void {
+  const element = rendererCanvas
+  if (!element || !rendererCanvasContextAttempted) return
+  const context = element.getContext('webgl2') || element.getContext('webgl')
+  context?.getExtension('WEBGL_lose_context')?.loseContext()
+  rendererCanvas = null
+  rendererCanvasContextAttempted = false
+}
+
+async function discardCurrentRenderer(recreateCanvas: boolean): Promise<void> {
+  playback?.stop()
+  playback = null
+  loseCanvasContext()
+  sprite = null
+  activeLook = ''
+  activeSourceKey = ''
+  activeOrientation = -1
+  activeAnimation = ''
+  if (recreateCanvas && !disposed) {
+    canvasEpoch.value += 1
+    await nextTick()
+  }
+}
+
+function isTauriRuntime(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+}
+
+function scheduleRender(): void {
+  if (disposed) return
+  const generation = ++renderGeneration
+  const request = createRequest()
+  renderRequest.value = request
+  renderQueue = renderQueue.then(
+    () => renderCharacter(generation, request),
+    () => renderCharacter(generation, request),
+  )
+}
+
+async function renderCharacter(generation: number, request: CharacterRenderRequest): Promise<void> {
+  if (generation !== renderGeneration) return
+  const lookString = request.mountedLook || request.baseLook
+  if (!lookString) {
+    await discardCurrentRenderer(Boolean(sprite))
+    renderState.value = 'fallback'
+    renderNotice.value = ''
+    return
+  }
+
+  const direction = Math.max(0, Math.min(7, request.orientation)) as Directions
+  const animation = props.animation || 'AnimStatique'
+  if (playback && sprite && activeLook === lookString && activeSourceKey
+    && activeOrientation === direction && activeAnimation === animation) return
+  if (playback && sprite && activeLook === lookString && activeSourceKey) {
+    try {
+      await playback.play(sprite, {
+        animName: animation,
+        direction,
+        scale: 2.25,
+        audio: false,
+      })
+      if (generation !== renderGeneration) return
+      activeOrientation = direction
+      activeAnimation = animation
+      renderState.value = '3d'
+    } catch (error) {
+      renderError.value = error instanceof Error ? error.message : String(error)
+      renderNotice.value = 'Le changement d’orientation du modèle 3D a échoué.'
+      await discardCurrentRenderer(true)
+      renderState.value = 'error'
+    }
+    return
+  }
+
+  renderState.value = 'loading'
+  renderError.value = ''
+  renderNotice.value = 'Préparation du rendu 3D…'
+  try {
+    const source = await resolveRendererSource(lookString)
+    if (generation !== renderGeneration) return
+    if (!source) {
+      await discardCurrentRenderer(Boolean(sprite))
+      renderState.value = 'fallback'
+      renderNotice.value = isTauriRuntime()
+        ? 'Ressources du client Dofus introuvables. Le portrait 2D reste affiché.'
+        : ''
+      return
+    }
+
+    const renderer = await import('d3-ts-renderer')
+    if (generation !== renderGeneration) return
+    const parsedLook = renderer.Look.fromString(lookString)
+
+    const sourceKey = `${source.strategy}:${source.basePath}`
+    if (configuredSourceKey !== sourceKey) {
+      await discardCurrentRenderer(true)
+      if (generation !== renderGeneration) return
+      renderer.configure({ ...source, enableAudio: false })
+      configuredSourceKey = sourceKey
+    }
+
+    if (playback && sprite && activeSourceKey === sourceKey) {
+      await playback.replaceLook(parsedLook, {
+        animName: animation,
+        direction,
+        scale: 2.25,
+        audio: false,
+      })
+      if (generation !== renderGeneration) {
+        await discardCurrentRenderer(true)
+        return
+      }
+    } else {
+      const element = canvas.value
+      if (!element) return
+      rendererCanvas = element
+      rendererCanvasContextAttempted = true
+      const nextSprite = await renderer.DofusSprite.create(parsedLook, element)
+      if (generation !== renderGeneration) {
+        await discardCurrentRenderer(true)
+        return
+      }
+      const nextPlayback = new renderer.SpritePlayback()
+      sprite = nextSprite
+      playback = nextPlayback
+      await nextPlayback.play(nextSprite, {
+        animName: animation,
+        direction,
+        scale: 2.25,
+        audio: false,
+      })
+      if (generation !== renderGeneration) {
+        await discardCurrentRenderer(true)
+        return
+      }
+    }
+
+    if (generation !== renderGeneration) return
+    activeLook = lookString
+    activeSourceKey = sourceKey
+    activeOrientation = direction
+    activeAnimation = animation
+    renderState.value = '3d'
+    renderNotice.value = ''
+  } catch (error) {
+    if (generation !== renderGeneration) {
+      await discardCurrentRenderer(true)
+      return
+    }
+    renderError.value = error instanceof Error ? error.message : String(error)
+    renderNotice.value = 'Le rendu 3D a échoué. Le portrait 2D reste affiché.'
+    await discardCurrentRenderer(true)
+    renderState.value = 'error'
+  }
+}
+
+watch(() => JSON.stringify([
+  props.classKey,
+  props.gender,
+  props.orientation,
+  props.animation,
+  props.mountItemId,
+  props.equipmentItemIds || [],
+  props.appearanceItemIds || [],
+  props.appearance || {},
+]), scheduleRender)
+
+onMounted(scheduleRender)
+
+onBeforeUnmount(() => {
+  disposed = true
+  renderGeneration += 1
+  playback?.stop()
+  playback = null
+  loseCanvasContext()
+  sprite = null
+})
 </script>
 
 <template>
-  <img
-    class="portrait-model renderstate-preview"
-    :src="fallbackSrc"
-    :alt="alt"
+  <div
+    class="character-render-layer"
     :data-character-render-key="renderRequest.cacheKey"
     :data-character-look="renderRequest.mountedLook || renderRequest.baseLook || undefined"
+    :data-character-skins="renderRequest.equipmentSkinIds.join(',') || undefined"
+    :data-character-render-status="renderState"
+    :title="renderState === 'error' ? renderError : undefined"
   >
+    <img
+      v-if="renderState !== '3d'"
+      class="portrait-model renderstate-preview"
+      :src="fallbackSrc"
+      :alt="alt"
+    >
+    <canvas
+      ref="canvas"
+      :key="canvasEpoch"
+      class="portrait-canvas dofus-character-canvas"
+      :class="{ 'is-ready': renderState === '3d' }"
+      role="img"
+      :aria-hidden="renderState !== '3d' ? 'true' : undefined"
+      :aria-label="alt"
+    />
+    <DcFrostPanel
+      v-if="renderNotice"
+      as="div"
+      class="character-render-status"
+      role="status"
+      :aria-live="renderState === 'error' ? 'assertive' : 'polite'"
+      :title="renderError || undefined"
+    >
+      {{ renderNotice }}
+    </DcFrostPanel>
+  </div>
 </template>

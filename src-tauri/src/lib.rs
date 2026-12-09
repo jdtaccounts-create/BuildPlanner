@@ -1,3 +1,5 @@
+use tauri::Manager;
+
 #[derive(serde::Serialize)]
 struct CachedImage {
     item_id: u32,
@@ -26,6 +28,8 @@ struct SharedSyncLockStatus {
 }
 
 const SHARED_LOCK_STALE_MS: u64 = 2 * 60 * 1000;
+#[cfg(target_os = "windows")]
+static CHARACTER_RENDERER_PREPARE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn now_millis() -> Result<u64, String> {
     std::time::SystemTime::now()
@@ -187,6 +191,118 @@ fn is_lock_fresh(lock: &SharedSyncLock, now: u64) -> bool {
 #[tauri::command]
 fn shared_data_path() -> Result<String, String> {
     Ok(shared_data_dir()?.to_string_lossy().to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn validate_renderer_ids(ids: &[u32], label: &str) -> Result<Vec<u32>, String> {
+    if ids.len() > 256 {
+        return Err(format!("Trop d’IDs {label} pour préparer le rendu."));
+    }
+    let mut unique = ids.to_vec();
+    unique.sort_unstable();
+    unique.dedup();
+    Ok(unique)
+}
+
+fn prepare_character_renderer_assets_sync(
+    app: tauri::AppHandle,
+    bone_ids: Vec<u32>,
+    skin_ids: Vec<u32>,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let _guard = CHARACTER_RENDERER_PREPARE_LOCK
+            .lock()
+            .map_err(|error| error.to_string())?;
+        let bone_ids = validate_renderer_ids(&bone_ids, "d’os")?;
+        let skin_ids = validate_renderer_ids(&skin_ids, "de skins")?;
+        let local_app_data = std::env::var_os("LOCALAPPDATA")
+            .map(std::path::PathBuf::from)
+            .ok_or_else(|| "Dossier AppData local introuvable".to_string())?;
+        let game_root = local_app_data.join("Ankama").join("Dofus-dofus3");
+        let game_content = game_root
+            .join("Dofus_Data")
+            .join("StreamingAssets")
+            .join("Content");
+        if !game_content.join("Data").is_dir() {
+            return Ok(None);
+        }
+
+        let resource = app
+            .path()
+            .resolve(
+                "character-renderer-extractor.exe",
+                tauri::path::BaseDirectory::Resource,
+            )
+            .map_err(|error| error.to_string())?;
+        if !resource.is_file() {
+            return Ok(None);
+        }
+
+        let output_root = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|error| error.to_string())?
+            .join("character-renderer");
+        std::fs::create_dir_all(&output_root).map_err(|error| error.to_string())?;
+        let bones = bone_ids
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let skins = skin_ids
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let output = std::process::Command::new(resource)
+            .arg("--client")
+            .arg(&game_root)
+            .arg("--output")
+            .arg(&output_root)
+            .arg("--bones")
+            .arg(bones)
+            .arg("--skins")
+            .arg(skins)
+            .output()
+            .map_err(|error| format!("Impossible de lancer l’extracteur de rendu : {error}"))?;
+        if !output.status.success() {
+            let detail = String::from_utf8_lossy(&output.stderr);
+            return Err(if detail.trim().is_empty() {
+                "L’extraction des ressources du rendu a échoué.".to_string()
+            } else {
+                detail.trim().to_string()
+            });
+        }
+
+        let asset_root = output_root.join("Dofus_Data").join("StreamingAssets");
+        if !asset_root
+            .join("Content/Data/skinslotsrulesdataroot.json")
+            .is_file()
+        {
+            return Err("L’extracteur n’a pas préparé les données de skins du rendu.".to_string());
+        }
+        Ok(Some(asset_root.to_string_lossy().to_string()))
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, bone_ids, skin_ids);
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+async fn prepare_character_renderer_assets(
+    app: tauri::AppHandle,
+    bone_ids: Vec<u32>,
+    skin_ids: Vec<u32>,
+) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        prepare_character_renderer_assets_sync(app, bone_ids, skin_ids)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -400,6 +516,7 @@ pub fn run() {
             open_external_url,
             read_clipboard,
             shared_data_path,
+            prepare_character_renderer_assets,
             read_shared_json,
             read_legacy_buildplanner_json,
             read_shared_images,

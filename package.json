@@ -25,6 +25,7 @@
     "@tauri-apps/api": "^2.11.0",
     "@tauri-apps/plugin-process": "^2.3.1",
     "@tauri-apps/plugin-updater": "^2.10.1",
+    "d3-ts-renderer": "github:PyDofus/d3-ts-renderer#d24424114854e8eddcddba0bf349486c052a8f68",
     "quasar": "^2.19.3",
     "spellzone": "git+https://github.com/DofusDB/SpellZone.git#25430619bf47d1ae48e552911889f76d64bba100",
     "vue": "^3.5.12"

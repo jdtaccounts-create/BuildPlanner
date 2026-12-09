@@ -1,7 +1,42 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 4 décembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 9 décembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
+
+## Focus courant — Reprise du renderer de personnage
+
+- **Phase 3 rouverte le 9 décembre 2026.** Le composant `DofusCharacterRenderer`
+  charge désormais `d3-ts-renderer` à la demande, conserve le portrait 2D en
+  repli et peut transmettre Looks équipés/montés, orientations et postures
+  `Repos / Marche`. Les skins combinent maintenant 1 603 associations mesurées
+  d’objets cosmétiques (`1 606` skins, dont trois multi-skins) et 803 objets de
+  la carte de fallback Wembie; la carte inclut les deux références POC
+  `25379` et `15242`. Le rendu connaît aussi 242 familiers et 272 apparences de
+  monture JondoEmu, plus 53 familiers Wembie. Les variantes d’objets vivants et
+  les armes restent à intégrer; les autres IDs non recensés sont signalés.
+- L’éditeur d’apparence permet désormais de choisir le corps, le visage et les
+  six couleurs; ces choix suivent le build sauvegardé et ses liens de partage.
+  Les surfaces sont encore `EXPERIMENTAL / NOT COVERED`; le champ de couleur
+  passe par `DcField type=color`, usage non couvert explicitement par son contrat.
+- Le sélecteur de posture est également `EXPERIMENTAL / NOT COVERED`; il utilise
+  le segment commun mais cette occurrence n’a pas été revue visuellement. Le
+  choix `Marche` revient automatiquement à la posture statique si le client ne
+  fournit pas cette animation.
+- Un extracteur Windows UnityPy, empaqueté par le workflow CI, prépare dans le
+  cache local de BuildPlanner les datacenters, bones et skins tirés de
+  l’installation Dofus de l’utilisateur. L’installeur de test CI l’inclut via
+  `tauri.ci.conf.json`; `tauri.conf.json` l’inclut également pour les builds
+  normaux. Les deux configurations embarquent aussi les licences tierces.
+- **État de validation :** `npm run build` passe. Le sidecar et le rendu n’ont
+  pas encore été exécutés sur un client Dofus Windows réel depuis Cloud; aucun
+  résultat visuel humain n’est revendiqué. La fenêtre cloud ne contient pas les
+  assets du client à tester.
+- **Prochaines étapes :** vérifier qu’un bundle CI Windows contient bien le
+  sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec
+  Dofus, résoudre les mappings manquants, faire revoir l’éditeur d’apparence,
+  puis mesurer le coût mémoire et le temps de rendu. Détails :
+  [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md) et
+  [research/dofus-renderer-poc/README.md](research/dofus-renderer-poc/README.md).
 
 ## Reprise immédiate
 

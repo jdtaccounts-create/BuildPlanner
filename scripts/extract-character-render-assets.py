@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Extract only the Dofus 3 character resources requested by BuildPlanner.
+
+The input is the player's installed client. Nothing from the client is bundled
+with the application or sent over the network. The output follows the folder
+layout consumed by d3-ts-renderer.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+from pathlib import Path
+from typing import Any
+
+import UnityPy
+from UnityPy.export.Texture2DConverter import get_image_from_texture2d
+
+
+EXTRACTOR_SCHEMA = 1
+DATA_ROOTS = (
+    "bodiesdataroot",
+    "breedsdataroot",
+    "skinslotsrulesdataroot",
+)
+ID_LIST = re.compile(r"^[0-9]+(?:,[0-9]+)*$")
+BONE_NAME = re.compile(r"^(?:[0-9]+|1-static)$")
+
+
+def parse_ids(value: str, label: str) -> list[int]:
+    if not value:
+        return []
+    if not ID_LIST.fullmatch(value):
+        raise ValueError(f"Liste d’IDs {label} invalide.")
+    return sorted({int(part) for part in value.split(",") if int(part) > 0})
+
+
+def release_version(client_root: Path) -> str:
+    release_file = client_root / ".release.infos.json"
+    if not release_file.is_file():
+        return "unknown"
+    try:
+        release = json.loads(release_file.read_text(encoding="utf-8"))
+        value = str(release.get("release", "unknown"))
+        return re.sub(r"[^A-Za-z0-9._-]", "_", value)[:80] or "unknown"
+    except (OSError, ValueError, TypeError):
+        return "unknown"
+
+
+def data_bundle_root(client_root: Path) -> Path:
+    return client_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Data"
+
+
+def json_default(value: Any) -> Any:
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return list(value)
+    if hasattr(value, "tolist"):
+        return value.tolist()
+    if hasattr(value, "item"):
+        return value.item()
+    raise TypeError(f"Type Unity non sérialisable : {type(value).__name__}")
+
+
+def resolve_datacenter_references(value: Any, references: dict[int, Any], active: frozenset[int] = frozenset()) -> Any:
+    """Turn Unity managed references and serialized key/value maps into JSON."""
+    if isinstance(value, dict):
+        if set(value) == {"rid"}:
+            rid = int(value["rid"])
+            if rid in active or rid not in references:
+                return None
+            return resolve_datacenter_references(references[rid], references, active | {rid})
+        if len(value) == 2 and "m_keys" in value and "m_values" in value:
+            keys = value["m_keys"]
+            values = value["m_values"]
+            return {
+                str(key): resolve_datacenter_references(item, references, active)
+                for key, item in zip(keys, values, strict=True)
+            }
+        return {
+            str(key): resolve_datacenter_references(item, references, active)
+            for key, item in value.items()
+            if key != "references"
+        }
+    if isinstance(value, list):
+        return [resolve_datacenter_references(item, references, active) for item in value]
+    return value
+
+
+def extract_datacenter(client_root: Path, output_root: Path, stem: str) -> None:
+    data_dir = data_bundle_root(client_root)
+    bundle = data_dir / f"data_assets_{stem}.asset.bundle"
+    if not bundle.is_file():
+        raise FileNotFoundError(f"Bundle Dofus manquant : {bundle.name}")
+
+    inputs = [str(bundle)]
+    monoscript = next(data_dir.glob("*monoscripts.bundle"), None)
+    if monoscript is not None:
+        inputs.append(str(monoscript))
+    environment = UnityPy.load(*inputs)
+    root = next(iter(environment.container.values())).deref().parse_as_dict()
+    raw_references = root.get("references", {}).get("RefIds", [])
+    references = {
+        int(entry["rid"]): entry["data"]
+        for entry in raw_references
+        if isinstance(entry, dict) and entry.get("rid") is not None and isinstance(entry.get("data"), dict)
+    }
+    resolved = resolve_datacenter_references(root, references)
+    destination = output_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Data" / f"{stem}.json"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(resolved, separators=(",", ":"), default=json_default), encoding="utf-8")
+
+
+def container_asset(environment: Any, name: str) -> Any:
+    key = f"{name.lower()}.asset"
+    pointer = environment.container.get(key)
+    if pointer is None:
+        raise FileNotFoundError(f"Asset {key} introuvable dans le bundle.")
+    return pointer.deref()
+
+
+def get_file_by_path_id(files: Any, path_id: Any) -> Any:
+    if path_id in files:
+        return files[path_id]
+    try:
+        return files.get(int(path_id))
+    except (TypeError, ValueError):
+        return None
+
+
+def extract_skin_object(skin_object: Any, destination: Path) -> None:
+    skin_data = skin_object.parse_as_dict()
+    destination.mkdir(parents=True, exist_ok=True)
+    for index, texture_ref in enumerate(skin_data.get("textures", [])):
+        path_id = texture_ref.get("m_PathID")
+        if not path_id:
+            continue
+        texture_reader = get_file_by_path_id(skin_object.assets_file.files, path_id)
+        if texture_reader is None:
+            continue
+        texture = texture_reader.read()
+        image = get_image_from_texture2d(texture, False)
+        image.save(destination / f"{index}.png")
+
+    skin_data.pop("m_GameObject", None)
+    skin_data.pop("m_Script", None)
+    for texture_ref in skin_data.get("textures", []):
+        texture_ref.pop("m_PathID", None)
+    (destination / "skin.json").write_text(
+        json.dumps(skin_data, separators=(",", ":"), default=json_default),
+        encoding="utf-8",
+    )
+
+
+def extract_bone(client_root: Path, output_root: Path, requested_name: str) -> None:
+    name = requested_name.lower()
+    if not BONE_NAME.fullmatch(name):
+        raise ValueError(f"Nom d’os invalide : {requested_name}")
+    destination = output_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Characters" / "Bones" / name
+    if (destination / "bone.json").is_file() and (destination / "skin.json").is_file():
+        return
+
+    bundle = client_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Characters" / "Bones" / f"bones_assets_bone_{name}.bundle"
+    if not bundle.is_file():
+        raise FileNotFoundError(f"Bundle d’os Dofus manquant : {bundle.name}")
+    environment = UnityPy.load(str(bundle))
+    bone_object = container_asset(environment, name)
+    bone_data = bone_object.parse_as_dict()
+    bone_asset_id = bone_data.get("boneAsset", {}).get("m_PathID")
+    if not bone_asset_id:
+        raise ValueError(f"Le squelette {name} ne référence pas de skin.")
+    bone_skin = get_file_by_path_id(environment.assets[0].files, bone_asset_id)
+    if bone_skin is None:
+        raise ValueError(f"Le skin du squelette {name} est introuvable.")
+
+    destination.mkdir(parents=True, exist_ok=True)
+    extract_skin_object(bone_skin, destination)
+    for animation in bone_data.get("animations", []):
+        animation_name = str(animation.get("name", ""))
+        data_bytes = animation.pop("dataBytes", None)
+        if animation_name and data_bytes is not None:
+            (destination / f"{animation_name}.dat").write_bytes(bytes(data_bytes))
+        animation.pop("data", None)
+    for graphic in bone_data.get("graphics", []):
+        graphic.pop("asset", None)
+    bone_data.pop("m_GameObject", None)
+    bone_data.pop("m_Script", None)
+    bone_data.pop("boneAsset", None)
+    (destination / "bone.json").write_text(
+        json.dumps(bone_data, separators=(",", ":"), default=json_default),
+        encoding="utf-8",
+    )
+
+
+def extract_skin(client_root: Path, output_root: Path, skin_id: int) -> None:
+    destination = output_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Characters" / "Skins" / str(skin_id)
+    if (destination / "skin.json").is_file():
+        return
+    bundle = client_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Characters" / "Skins" / f"skins_assets_skin_{skin_id}.bundle"
+    if not bundle.is_file():
+        # Items can reference unavailable or retired skins. The renderer already
+        # treats missing equipment skins as optional, so keep the base Look usable.
+        return
+    environment = UnityPy.load(str(bundle))
+    skin_object = container_asset(environment, str(skin_id))
+    extract_skin_object(skin_object, destination)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--client", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--bones", default="")
+    parser.add_argument("--skins", default="")
+    arguments = parser.parse_args()
+
+    client_root = arguments.client.resolve()
+    output_root = arguments.output.resolve()
+    if not data_bundle_root(client_root).is_dir():
+        raise FileNotFoundError("Le client Dofus 3 installé est introuvable.")
+    bone_ids = parse_ids(arguments.bones, "d’os")
+    skin_ids = parse_ids(arguments.skins, "de skins")
+
+    marker = output_root / "renderer-extractor-version.json"
+    version = release_version(client_root)
+    previous: dict[str, Any] = {}
+    if marker.is_file():
+        try:
+            previous = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            previous = {}
+    if previous.get("schema") != EXTRACTOR_SCHEMA or previous.get("gameRelease") != version:
+        shutil.rmtree(output_root / "Dofus_Data", ignore_errors=True)
+
+    for stem in DATA_ROOTS:
+        target = output_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Data" / f"{stem}.json"
+        if not target.is_file():
+            extract_datacenter(client_root, output_root, stem)
+
+    for bone_id in bone_ids:
+        extract_bone(client_root, output_root, "1-static" if bone_id == 1 else str(bone_id))
+    for skin_id in skin_ids:
+        extract_skin(client_root, output_root, skin_id)
+
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(json.dumps({"schema": EXTRACTOR_SCHEMA, "gameRelease": version}), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

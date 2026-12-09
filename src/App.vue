@@ -40,11 +40,13 @@ import { createItemSpellReferenceIndex, hasItemSpellModifiers, projectItemSpellM
 import { characteristicLabel } from './domain/characteristicLabels'
 import { characteristicLabelWithUnit, denseCharacteristicUsesPercent } from './domain/characteristicUnits'
 import { characteristicSearchAliases } from './domain/characteristicSearchAliases'
+import { characterAppearanceOptions, mountLookSeed, unmappedCharacterAppearanceItemIds, type CharacterAppearanceSelection } from './domain/characterAppearance'
 import { createBuildSharePayload, decodeBuildShare, encodeBuildShare, type BuildSharePayload } from './domain/share'
 import type { AllocatableCharacteristic, BuildLibraryWorkspace, BuildState, BuildTagId, CatalogData, CatalogItem, Characteristic, EffectDefinition, ExoticBonus, ItemEffect, ItemSpecialEffect, SavedBuild } from './domain/types'
 import { loadCatalogData } from './data/repository'
 import { loadSpellCatalog } from './data/spellCatalog'
 import DofusCharacterRenderer from './components/DofusCharacterRenderer.vue'
+import CharacterAppearanceEditor from './components/CharacterAppearanceEditor.vue'
 import LiquidGlassLayer from './components/LiquidGlassLayer.vue'
 import SpellSimulator from './components/SpellSimulator.vue'
 import SearchRichItemCard from './components/SearchRichItemCard.vue'
@@ -1835,10 +1837,28 @@ const activeCharacterClass = computed(() => CHARACTER_CLASSES.find((row) => row.
 const activeCharacterGender = computed<'male' | 'female'>(() => build.value.gender === 'female' ? 'female' : 'male')
 const DEFAULT_CHARACTER_ORIENTATION = 1
 const activeCharacterOrientation = computed(() => CHARACTER_ORIENTATIONS.includes(build.value.orientation as any) ? build.value.orientation as number : DEFAULT_CHARACTER_ORIENTATION)
+const CHARACTER_ANIMATION_OPTIONS = [
+  { value: 'AnimStatique', label: 'Repos', accent: 'var(--dc-legendary-cyan)' },
+  { value: 'AnimMarche', label: 'Marche', accent: 'var(--dc-legendary-cyan)' },
+]
+const characterAnimation = ref<'AnimStatique' | 'AnimMarche'>('AnimStatique')
 const useExperimentalCharacterRenderer = computed(() => false)
+const activeCharacterAppearanceOptions = computed(() => characterAppearanceOptions(activeCharacterClass.value.key, activeCharacterGender.value))
 const characterPortraitPath = computed(() => characterRenderPath(activeCharacterClass.value.id, activeCharacterGender.value, activeCharacterOrientation.value))
 const characterEquipmentIds = computed(() => Object.values(build.value.slots)
   .filter((itemId): itemId is number => Number.isInteger(itemId) && Number(itemId) > 0))
+const characterAppearanceItemIds = computed(() => {
+  const cosmeticSlots = ['hat', 'cloak', 'shield']
+  const itemIds = cosmeticSlots
+    .map((key) => build.value.slots[key])
+    .filter((itemId): itemId is number => Number.isInteger(itemId) && Number(itemId) > 0)
+  const companionItemId = build.value.slots.pet
+  if (Number.isInteger(companionItemId) && Number(companionItemId) > 0 && !mountLookSeed(Number(companionItemId))) {
+    itemIds.push(Number(companionItemId))
+  }
+  return itemIds
+})
+const characterAppearanceUnmappedItemIds = computed(() => unmappedCharacterAppearanceItemIds(characterAppearanceItemIds.value))
 const characterMountItemId = computed(() => build.value.slots.pet || null)
 const leftCharacterSlots = computed(() => LEFT_CHARACTER_SLOT_KEYS.map((key) => slotForKey(key)).filter((slot): slot is BuildSlot => Boolean(slot)))
 const rightCharacterSlots = computed(() => RIGHT_CHARACTER_SLOT_KEYS.map((key) => slotForKey(key)).filter((slot): slot is BuildSlot => Boolean(slot)))
@@ -4840,12 +4860,20 @@ function closeContextualMenuOnEscape(event: KeyboardEvent): void {
 }
 
 function setCharacterClass(classKey: string): void {
-  build.value = { ...build.value, classKey }
+  build.value = { ...build.value, classKey, characterAppearance: undefined }
 }
 
 function setCharacterGender(gender: string): void {
   if (gender !== 'male' && gender !== 'female') return
-  build.value = { ...build.value, gender }
+  build.value = { ...build.value, gender, characterAppearance: undefined }
+}
+
+function setCharacterAppearance(appearance: CharacterAppearanceSelection): void {
+  build.value = { ...build.value, characterAppearance: appearance }
+}
+
+function setCharacterAnimation(value: unknown): void {
+  if (value === 'AnimStatique' || value === 'AnimMarche') characterAnimation.value = value
 }
 
 function rotateCharacter(step: -1 | 1): void {
@@ -6398,6 +6426,13 @@ onBeforeUnmount(() => {
                   <img class="portrait-backdrop-platform" src="/character-assets/inventory-backdrop/character-platform.png" alt="">
                 </div>
                 <div class="portrait-halo"></div>
+                <DcSegmentedChoice
+                  class="character-animation-choice"
+                  :model-value="characterAnimation"
+                  :options="CHARACTER_ANIMATION_OPTIONS"
+                  aria-label="Animation du personnage"
+                  @update:model-value="setCharacterAnimation"
+                />
                 <button
                   class="portrait-rotate previous"
                   type="button"
@@ -6418,12 +6453,22 @@ onBeforeUnmount(() => {
                   :class-key="activeCharacterClass.key"
                   :gender="activeCharacterGender"
                   :orientation="activeCharacterOrientation"
+                  :animation="characterAnimation"
                   :equipment-item-ids="characterEquipmentIds"
+                  :appearance-item-ids="characterAppearanceItemIds"
+                  :appearance="build.characterAppearance"
                   :mount-item-id="characterMountItemId"
                   :fallback-src="characterPortraitPath"
                   :alt="`${activeCharacterClass.label} ${activeCharacterGender === 'female' ? 'femme' : 'homme'}`"
                 />
               </div>
+              <CharacterAppearanceEditor
+                v-if="activeCharacterAppearanceOptions"
+                :options="activeCharacterAppearanceOptions"
+                :model-value="build.characterAppearance"
+                :unmapped-item-ids="characterAppearanceUnmappedItemIds"
+                @update:model-value="setCharacterAppearance"
+              />
             </section>
 
             <div class="character-slots right">
