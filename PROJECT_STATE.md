@@ -39,19 +39,22 @@
   publié. Les préversions historiques `buildplanner-17` et `buildplanner-19`
   contiennent uniquement un installateur non signé en version `0.1.0` et ne
   sont pas compatibles avec le launcher. La tentative de tag `v0.1.0`
-  (workflow `48387086757`) a échoué pendant la validation PowerShell du
-  `package-lock.json`; aucun build ni aucune Release n'a été créé. Le correctif
-  utilise `ConvertFrom-Json -AsHashtable`; la première version stable devient
-  `0.1.1` pour être détectée comme mise à jour des installateurs `0.1.0`. Elle
-  exige le secret Actions `TAURI_SIGNING_PRIVATE_KEY` correspondant à la clé
-  publique déjà configurée; son existence distante n'a pas pu être vérifiée
-  depuis cet environnement.
+  (workflow `48387086757`) a échoué pendant la lecture du `package-lock.json`,
+  puis `v0.1.1` (workflow `48389837057`) pendant celle du `Cargo.lock`; aucun
+  build ni aucune Release n'a été créé. Une validation Node partagée dans
+  `scripts/validate-release-version.mjs` contrôle maintenant ces versions en
+  CI et avant publication. La première version stable devient `0.1.2` afin
+  d'être détectée comme mise à jour des installateurs `0.1.0`. Elle exige le
+  secret Actions `TAURI_SIGNING_PRIVATE_KEY` correspondant à la clé publique
+  déjà configurée. L'utilisateur a confirmé l'avoir ajouté; l'API GitHub
+  accessible depuis cet environnement refuse la lecture des métadonnées des
+  secrets (403), donc sa présence distante reste non vérifiée par outil.
 - **État de validation :** `npm run build` passe. Le sidecar et le rendu n’ont
   pas encore été exécutés sur un client Dofus Windows réel depuis Cloud; aucun
   résultat visuel humain n’est revendiqué. La fenêtre cloud ne contient pas les
   assets du client à tester.
-- **Prochaines étapes :** publier la première release stable signée `0.1.1`
-  après disponibilité du secret updater BuildPlanner, puis vérifier
+- **Prochaines étapes :** publier la première release stable signée `0.1.2`,
+  puis vérifier
   l’installation et l’auto-update sur Windows. Continuer ensuite les essais du
   renderer :
   vérifier qu’un bundle CI Windows contient bien le

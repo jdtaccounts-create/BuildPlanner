@@ -6,15 +6,17 @@
 chaque pull request et lancement manuel. Il conserve son installateur comme
 artefact Actions pendant 30 jours pour les contrôles du dépôt. Cet artefact
 n'est pas une Release GitHub et n'est pas proposé comme mise à jour aux
-utilisateurs.
+utilisateurs. Il vérifie aussi la cohérence des versions via
+`scripts/validate-release-version.mjs` avant le build.
 
 ## Publication utilisable par le launcher
 
 `.github/workflows/release.yml` publie une Release GitHub stable quand un tag
 `v*` est poussé. Avant chaque publication, les versions de `package.json`,
 `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` et
-`src-tauri/tauri.conf.json` doivent correspondre au tag, par exemple `v0.1.1`
-pour la version `0.1.1`. Le workflow vérifie ces cinq fichiers.
+`src-tauri/tauri.conf.json` doivent correspondre au tag, par exemple `v0.1.2`
+pour la version `0.1.2`. Le workflow relance la même validation Node et vérifie
+que le tag correspond à la version.
 
 Le workflow construit les installateurs Windows NSIS et MSI, signe l'installateur
 NSIS, génère `latest.json`, puis publie les fichiers dans une Release stable.
@@ -29,9 +31,10 @@ Ne jamais commiter ni afficher la clé privée, et ne pas réutiliser celle d'un
 autre application. Le workflow s'arrête avant le build si le secret principal
 est absent.
 
-Pour publier un changement prêt à être essayé, mettre à jour les trois versions,
-créer un tag correspondant, puis le pousser. Le workflow produit alors la
-Release stable complète; les pushes sans tag ne créent aucune Release.
+Pour publier un changement prêt à être essayé, aligner la version dans les
+cinq fichiers indiqués ci-dessus, créer le tag correspondant, puis le pousser.
+Le workflow produit alors la Release stable complète; les pushes sans tag ne
+créent aucune Release.
 
 ## Limites
 

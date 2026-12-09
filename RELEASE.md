@@ -15,8 +15,8 @@ du registre DofusCompanion doivent continuer à correspondre.
 Le workflow `.github/workflows/release.yml` crée une Release GitHub stable et
 signée quand un tag de version est poussé. Avant le tag, garder identiques les
 versions de `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`,
-`src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Pour la version `0.1.1`,
-le tag attendu est `v0.1.1`.
+`src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Pour la version `0.1.2`,
+le tag attendu est `v0.1.2`.
 
 Dans les secrets Actions du dépôt BuildPlanner, `TAURI_SIGNING_PRIVATE_KEY`
 doit contenir la clé privée BuildPlanner correspondante. Le secret facultatif

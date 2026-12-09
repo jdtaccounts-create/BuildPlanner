@@ -18,43 +18,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
       - name: Validate release tag and application versions
-        shell: pwsh
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          $tauriConfig = Get-Content 'src-tauri/tauri.conf.json' -Raw | ConvertFrom-Json -AsHashtable
-          $package = Get-Content 'package.json' -Raw | ConvertFrom-Json -AsHashtable
-          $packageLock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
-          $tauriVersion = $tauriConfig.version
-          $packageVersion = $package.version
-          $packageLockVersion = $packageLock.version
-          $cargoVersion = $null
-          $insidePackage = $false
-          foreach ($line in Get-Content 'src-tauri/Cargo.toml') {
-            if ($line -match '^\[package\]') {
-              $insidePackage = $true
-              continue
-            }
-            if ($insidePackage -and $line -match '^\[') { break }
-            if ($insidePackage -and $line -match '^version\s*=\s*"([^"]+)"') {
-              $cargoVersion = $Matches[1]
-              break
-            }
-          }
-          $cargoLock = Get-Content 'src-tauri/Cargo.lock' -Raw
-          $cargoLockMatch = [regex]::Match($cargoLock, '(?m)^name = "buildplanner"\r?\nversion = "([^"]+)"$')
-
-          if (-not $cargoVersion -or -not $cargoLockMatch.Success) {
-            throw 'Could not read the Cargo package or lockfile version.'
-          }
-          $cargoLockVersion = $cargoLockMatch.Groups[1].Value
-          if ($tauriVersion -ne $packageVersion -or $tauriVersion -ne $packageLockVersion -or $tauriVersion -ne $cargoVersion -or $tauriVersion -ne $cargoLockVersion) {
-            throw "Version mismatch: Tauri=$tauriVersion, package.json=$packageVersion, package-lock.json=$packageLockVersion, Cargo.toml=$cargoVersion, Cargo.lock=$cargoLockVersion."
-          }
-          if ($env:RELEASE_TAG -ne "v$tauriVersion") {
-            throw "Release tag $env:RELEASE_TAG must match the application version v$tauriVersion."
-          }
+        run: node scripts/validate-release-version.mjs
 
       - name: Check updater signing key
         shell: pwsh
@@ -64,12 +37,6 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
             throw 'Set the TAURI_SIGNING_PRIVATE_KEY Actions secret to the BuildPlanner updater private key before publishing a release.'
           }
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
 
       - name: Set up Rust for Windows MSVC
         uses: dtolnay/rust-toolchain@stable
