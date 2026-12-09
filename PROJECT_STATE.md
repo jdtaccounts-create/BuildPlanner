@@ -33,6 +33,11 @@
   avec `contents: write`; aucune clé PAT nouvelle n'est requise. Les PR et les
   exécutions manuelles gardent seulement leur artefact CI.
   Détails et limites dans [docs/RELEASES.md](docs/RELEASES.md).
+- **Première Release de test vérifiée :** commit `860ead78`, exécution Windows
+  CI `48373397093` réussie; la préversion contient
+  `BuildPlanner_0.1.0_x64-setup.exe` :
+  [télécharger depuis GitHub](https://github.com/jdtaccounts-create/BuildPlanner/releases/tag/buildplanner-17-860ead78a7845c8fd826f5b9572d4e62a3339838).
+  L'installateur reste non signé et l'auto-update Tauri est désactivé.
 - **État de validation :** `npm run build` passe. Le sidecar et le rendu n’ont
   pas encore été exécutés sur un client Dofus Windows réel depuis Cloud; aucun
   résultat visuel humain n’est revendiqué. La fenêtre cloud ne contient pas les
@@ -81,16 +86,18 @@
   `src-tauri/tauri.ci.conf.json` désactive uniquement la génération des
   artefacts d'auto-update signés pour ce paquet d'essai : il ne valide donc pas
   l'auto-update. Le succès Windows CI antérieur construisait sans paquet et ne
-  fournissait pas d'installateur. La dépendance UI stable reste épinglée à
-  91c56a8 et SpellZone à son commit audité. Aucune release BuildPlanner n'a été
-  créée à ce checkpoint. La nouvelle publication reste une préversion
-  non signée; elle ne rend pas les mises à jour automatiques disponibles.
+  fournissait pas d'installateur avant la reprise renderer. La dépendance UI
+  stable reste épinglée à 91c56a8 et SpellZone à son commit audité. Aucun
+  release BuildPlanner n'avait été créée au checkpoint du 4 décembre.
+  Depuis, le commit `860ead78` a activé la publication automatique et
+  l'exécution Windows CI `48373397093` a réussi : la
+  [préversion `buildplanner-17`](https://github.com/jdtaccounts-create/BuildPlanner/releases/tag/buildplanner-17-860ead78a7845c8fd826f5b9572d4e62a3339838)
+  contient l'installateur NSIS non signé. L'auto-update n'est pas activé.
   Sur ce delta : YAML du workflow, JSON Tauri et `git diff --check` valides ;
   `ui:boundaries` passe et `ui:validate:strict` rapporte 0 erreur.
-  Le workflow de release modifié n'a pas encore été poussé ni
-  exécuté. NEXT : après l'audit du delta et une autorisation Git fraîche,
-  pousser la configuration, déclencher le premier build de release sur la
-  branche de travail et vérifier la préversion créée.
+  Le workflow de release a été poussé et son premier build validé. NEXT :
+  installer cette préversion sur un poste Windows avec Dofus, vérifier
+  l'extraction des assets et le rendu, puis poursuivre les mappings manquants.
 
 - **Replace — certification bornée du chooser,17 octobre 2026.** État frontend
   conservé du checkpoint précédent ; il n'a pas été réaudité dans la migration
