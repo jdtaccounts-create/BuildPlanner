@@ -4216,6 +4216,97 @@ input[type='number']::-webkit-outer-spin-button {
   overflow: visible;
 }
 
+.character-appearance-editor {
+  position: absolute;
+  top: var(--dc-space-panel);
+  right: var(--dc-space-panel);
+  z-index: 6;
+}
+
+.character-appearance-panel {
+  position: absolute;
+  top: calc(var(--dc-control-compact-height) + var(--dc-space-content));
+  right: 0;
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--dc-space-panel);
+  width: min(280px, calc(100vw - (2 * var(--dc-space-panel))));
+  padding: var(--dc-space-panel);
+}
+
+.character-appearance-panel-header,
+.character-appearance-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dc-space-content);
+}
+
+.character-appearance-panel-header h2,
+.character-appearance-colors legend {
+  margin: 0;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-heading);
+}
+
+.character-appearance-choice {
+  display: grid;
+  gap: var(--dc-space-content);
+}
+
+.character-appearance-label,
+.character-appearance-color span {
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-body);
+}
+
+.character-appearance-stepper output {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-compact);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.character-appearance-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-content);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.character-appearance-colors legend {
+  margin-bottom: var(--dc-space-content);
+}
+
+.character-appearance-color {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dc-space-content);
+}
+
+.character-appearance-color-picker {
+  width: 48px;
+  min-width: 48px;
+}
+
+.character-appearance-coverage {
+  margin: 0;
+  color: var(--dc-gray-165-045);
+  font: var(--dc-type-body);
+}
+
+.character-appearance-reset {
+  justify-self: start;
+}
+
 .inline-build-name {
   width: min(290px, calc(100% - (var(--scroll-edge) * 2)));
   min-width: 0;
@@ -5378,6 +5469,14 @@ input[type='number']::-webkit-outer-spin-button {
   z-index: 1;
 }
 
+.character-animation-choice {
+  position: absolute;
+  top: var(--dc-space-panel);
+  left: var(--dc-space-panel);
+  z-index: 4;
+  width: min(164px, calc(100% - 2 * var(--dc-space-panel)));
+}
+
 .portrait-rotate {
   position: absolute;
   top: 50%;
@@ -5441,6 +5540,36 @@ input[type='number']::-webkit-outer-spin-button {
   width: calc(100% - 20px);
   height: calc(100% - 32px);
   filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .30));
+}
+
+.character-render-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.dofus-character-canvas {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity .16s ease;
+}
+
+.dofus-character-canvas.is-ready {
+  opacity: 1;
+}
+
+.character-render-status {
+  position: absolute;
+  right: var(--dc-space-panel);
+  bottom: var(--dc-space-panel);
+  left: var(--dc-space-panel);
+  z-index: 4;
+  box-sizing: border-box;
+  padding: var(--dc-space-content);
+  color: var(--dc-gray-245-005);
+  font: var(--dc-type-body);
+  text-align: center;
 }
 
 .dofus-slot-row {

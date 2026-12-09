@@ -69,6 +69,13 @@ function compactState(state: BuildState): Record<string, unknown> {
   if (normalized.classKey !== empty.classKey) compact.c = normalized.classKey
   if (normalized.gender !== empty.gender) compact.g = normalized.gender
   if (normalized.orientation !== empty.orientation) compact.o = normalized.orientation
+  if (normalized.characterAppearance) {
+    const appearance: Record<string, unknown> = {}
+    if (normalized.characterAppearance.bodyId !== undefined) appearance.b = normalized.characterAppearance.bodyId
+    if (normalized.characterAppearance.headId !== undefined) appearance.h = normalized.characterAppearance.headId
+    if (normalized.characterAppearance.colors !== undefined) appearance.c = normalized.characterAppearance.colors
+    if (Object.keys(appearance).length) compact.v = appearance
+  }
   const allocation = recordDifferences(normalized.characteristicAllocation, empty.characteristicAllocation)
   const scroll = recordDifferences(normalized.characteristicScroll, empty.characteristicScroll)
   const exotics = recordDifferences(normalized.exoticBonuses, empty.exoticBonuses)
@@ -82,12 +89,18 @@ function compactState(state: BuildState): Record<string, unknown> {
 function expandedCompactState(source: unknown): BuildState {
   if (!source || typeof source !== 'object') return createEmptyBuildState()
   const compact = source as Record<string, unknown>
+  const appearance = compact.v && typeof compact.v === 'object' ? compact.v as Record<string, unknown> : undefined
   return normalizeBuildState({
     slots: compact.s as BuildState['slots'],
     characterLevel: compact.l as number | undefined,
     classKey: compact.c as string | undefined,
     gender: compact.g as BuildState['gender'],
     orientation: compact.o as number | undefined,
+    characterAppearance: appearance ? {
+      bodyId: appearance.b as number | undefined,
+      headId: appearance.h as number | undefined,
+      colors: Array.isArray(appearance.c) ? appearance.c as number[] : undefined,
+    } : undefined,
     characteristicAllocation: compact.a as BuildState['characteristicAllocation'],
     characteristicScroll: compact.p as BuildState['characteristicScroll'],
     exoticBonuses: compact.e as BuildState['exoticBonuses'],

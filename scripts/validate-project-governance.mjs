@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
+import { getBuildPlannerRootMode, getExpectedBuildPlannerRootDescription } from './buildplanner-root.mjs'
 
-const expectedRoot = 'D:\\GitHub\\BuildPlanner'
 const packageName = '@dofus-companion/ui'
 const root = resolve(import.meta.dirname, '..')
 const requiredDocuments = [
@@ -32,10 +32,6 @@ function command(commandName, args, cwd) {
   }
 }
 
-function sameWindowsPath(left, right) {
-  return resolve(left).replaceAll('\\', '/').toLowerCase() === resolve(right).replaceAll('\\', '/').toLowerCase()
-}
-
 function isLocalReference(value) {
   return /^(?:workspace:|file:|link:|packages[\\/])/i.test(value ?? '')
 }
@@ -59,7 +55,8 @@ function internalMarkdownTargets(path, source) {
 }
 
 const gitRoot = command('git', ['rev-parse', '--show-toplevel'], root)
-if (!gitRoot || !sameWindowsPath(gitRoot, expectedRoot)) fail(`git root must be ${expectedRoot}; got ${gitRoot ?? '(unavailable)'}`)
+const rootMode = gitRoot ? getBuildPlannerRootMode(gitRoot) : null
+if (!rootMode) fail(`git root must be ${getExpectedBuildPlannerRootDescription()}; got ${gitRoot ?? '(unavailable)'}`)
 
 for (const document of requiredDocuments) {
   if (!existsSync(resolve(root, document))) fail(`missing required document: ${document}`)
@@ -165,6 +162,7 @@ if (existsSync(viteConfigPath) && /VITE_BONUS_PANO_SURFACE_COMPARISON/.test(read
 
 console.log('BuildPlanner governance check (deterministic only)')
 console.log(`ROOT: ${root}`)
+console.log(`ROOT_MODE: ${rootMode ?? '(unverified)'}`)
 console.log(`UI_DEPENDENCY: ${dependency ?? '(missing)'}`)
 console.log(`UI_SHA: ${packageSha ?? '(missing)'}`)
 for (const warning of warnings) console.warn(`WARNING: ${warning}`)

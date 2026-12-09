@@ -4,6 +4,51 @@
 > statut du package commun `STABLE` reste exclusivement dans DofusCompanionUI ;
 > son `IMPLEMENTATION_STATUS.md` ne contient ni notre roadmap ni nos COVERED.
 
+## Visualiseur de personnage — expérimental, 9 décembre 2026
+
+`DofusCharacterRenderer` charge le renderer WebGL local à la demande et conserve
+le portrait 2D en fallback. `CharacterAppearanceEditor` propose le corps, le
+visage et les six couleurs Dofus; ces valeurs sont enregistrées avec le build et
+transportées dans le lien de partage. Le choix de posture `Repos / Marche` et
+les huit orientations pilotent le renderer; une animation de marche absente est
+remplacée par la pose statique par le moteur. Les objets d’apparence résolus à
+partir de cartes MIT locales sont ajoutés au Look. Le mapping combine 1 603 IDs
+cosmétiques JondoEmu (1 606 skins, dont trois multi-skins), 803 fallbacks
+Wembie, 242 familiers JondoEmu, 53 familiers Wembie et 272 Looks de monture
+JondoEmu. Les mesures JondoEmu viennent de captures client 3.6.10.10; elles
+n’ont pas encore été validées visuellement contre le client actuel.
+
+Les objets inconnus restent signalés dans l’éditeur. Le serveur ne change pas
+le Look pour une arme; elle n’est donc pas dessinée par ce renderer. Les objets
+vivants nécessitent un choix de variante que le build ne conserve pas encore.
+
+`CHARACTER_RENDERER_STATUS = EXPERIMENTAL / NOT COVERED` et
+`CHARACTER_APPEARANCE_EDITOR_STATUS = EXPERIMENTAL / NOT COVERED`.
+`CHARACTER_ANIMATION_SELECTOR_STATUS = EXPERIMENTAL / NOT COVERED`. Le renderer,
+le cache de ressources et ces occurrences n’ont pas été exécutés sur Windows
+avec un client Dofus réel depuis Cloud. L’éditeur compose `DcFrostPanel`,
+`DcAction` et `DcField`; cependant, son usage de `DcField type="color"` n’est
+pas décrit par le contrat commun, qui couvre Search, texte et nombre dense.
+Cette adaptation reste **D — DÉCISION HUMAINE REQUISE**, sans déclaration de
+conformité. Le sélecteur d’animation utilise `DcSegmentedChoice`; cette
+occurrence applicative n’a pas reçu de revue visuelle humaine.
+
+Le layout applicatif ne crée aucun token ni recette de matériau. Aucun
+composant ou token commun n’a été ajouté à DofusCompanionUI pour ce chantier.
+Une revue visuelle humaine et une validation native restent nécessaires avant
+toute promotion.
+
+## Données communes — migration vers le launcher, 4 décembre 2026
+
+BuildPlanner ne lance plus son propre Sync. Au démarrage, il attend seulement
+qu'un verrou `sync.lock` actif soit libéré avant de lire les données ; le
+message d'attente réutilise la surface locale déjà présente. Cette suppression
+du progrès de Sync ne constitue pas un audit visuel, une certification
+`COVERED` ou une modification du design system. Aucune QA visuelle humaine
+n'est revendiquée pour cette petite surface d'attente. La mention historique
+« sync/update restent hors migration » dans R3A décrivait la passe visuelle de
+Replace, pas le propriétaire fonctionnel des données communes.
+
 ## Search — promotion formelle de la composition bornée, 26 septembre 2026
 
 **SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED.**

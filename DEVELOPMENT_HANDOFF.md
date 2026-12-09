@@ -251,10 +251,10 @@ mais ne pas l'étendre avant le POC `d3-ts-renderer`.
    montures. Pour le régénérer, utiliser l’environnement Python déjà employé
    par le POC :
    `uv --directory <clone d3-ts-renderer> run python D:/GitHub/BuildPlanner/scripts/generate-character-appearance-catalog.py`.
-7. Le rendu 3D/animé reste désactivé jusqu’à la reprise volontaire de la
-   Phase 3 définie dans `BUILDPLANNER_PRODUCT_ROADMAP.md`. Ne pas activer le
-   relais Vite du POC dans le produit : l’association visuelle des équipements
-   doit être générée localement et versionnée.
+7. **État historique au 8 août 2026, remplacé le 9 décembre :** le rendu 3D/animé
+   n’était pas encore activé dans le produit. Le relais Vite du POC reste exclu
+   du produit ; l’association visuelle utilisée par celui-ci doit être locale
+   et versionnée.
 8. Audit supplémentaire du client à la version présente : sur 21 748 objets,
    1 049 portent un `appearanceId`, mais seulement deux correspondent
    directement aux 182 enregistrements de `AppearancesDataRoot`. Les trois
@@ -264,10 +264,42 @@ mais ne pas l'étendre avant le POC `d3-ts-renderer`.
    ni champ de licence générale ; l’autorisation explicite pour l’usage
    BuildPlanner est toutefois documentée au point 4 et ne doit pas être
    extrapolée.
-9. La demande publiée par `jdtaccounts-create` le 8 août 2026 a reçu une
-   réponse positive dans https://github.com/PyDofus/d3-ts-renderer/issues/2.
-   Conserver le renderer dans le POC jusqu’à la Phase 3 : la priorité produit,
-   et non une réponse de licence en attente, motive ce report.
+9. **État historique au 8 août 2026, remplacé le 9 décembre :** la demande
+   publiée par `jdtaccounts-create` a reçu une réponse positive dans
+   https://github.com/PyDofus/d3-ts-renderer/issues/2. Le report de
+   l’intégration tenait à l’ordre produit de l’époque, pas à une licence en
+   attente. La reprise produit est documentée ci-dessous.
 
 Ne pas repartir sur AssetRipper, BepInEx, doduda ou une reconstruction Unity
 complète sans échec documenté de cette piste principale.
+
+## Reprise de la Phase 3 — 9 décembre 2026
+
+La Phase 3 a été explicitement rouverte par l’utilisateur. Le composant produit
+charge maintenant le renderer WebGL à la demande; le workflow Windows fabrique
+un sidecar UnityPy qui extrait les fichiers demandés depuis le client Dofus
+local. Aucun asset Dofus n’est redistribué et aucune API Barbofus/Souff n’est
+appelée par le produit.
+
+Les associations locales combinent maintenant la table MIT Wembie (803 objets,
+dont `14076 → 2512`) et les tables MIT JondoEmu: 1 603 IDs cosmétiques
+(1 606 skins, dont trois multi-skins), 242 familiers et 272 Looks de monture.
+JondoEmu couvre `25379 → 4253` et `15242 → 3004`. Ses mesures sont documentées
+pour le client 3.6.10.10 et restent à valider visuellement contre le client
+actuel. Les tables Wembie complètent le recensement avec 53 familiers
+supplémentaires. Les cartes et licences sont suivies dans `src/data/external/`.
+
+Les captures JondoEmu établissent que les armes ne modifient pas le Look
+transmis par le serveur; le renderer ne les dessine donc pas. Les objets vivants
+restent à traiter, car leur skin et leur slot dépendent de la variante choisie.
+
+L’éditeur de corps, visage et six couleurs est maintenant branché au build et
+aux liens de partage. L’interface n’a pas reçu de validation visuelle humaine;
+son usage de `DcField type=color` n’est pas explicitement certifié par le
+contrat commun.
+
+Le build frontend passe. Le sidecar, les données UnityPy et le chargement via le
+protocole asset Tauri restent à vérifier sur un véritable Windows avec Dofus
+installé. L’extracteur est maintenant déclaré dans la configuration Tauri
+normale et construit par le workflow CI avant le paquet de test. Aucun workflow
+de release signé n’existe encore. Aucun test visuel humain n’a été effectué.

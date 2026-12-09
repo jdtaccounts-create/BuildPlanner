@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "BuildPlanner",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "identifier": "fr.moufle.buildplanner",
   "build": {
     "frontendDist": "../dist",
@@ -26,17 +26,25 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$APPLOCALDATA/character-renderer/**"]
+      }
     }
   },
   "bundle": {
     "active": true,
     "createUpdaterArtifacts": true,
     "targets": "all",
-    "resources": [
-      "resources/dofus-companion-sync.exe",
-      "resources/dofus-companion-sync.manifest.json"
-    ],
+    "resources": {
+      "resources/character-renderer-extractor.exe": "character-renderer-extractor.exe",
+      "../NOTICE.md": "NOTICE.md",
+      "../src/data/external/LICENSE-dofus-forge-MIT.txt": "licenses/LICENSE-dofus-forge-MIT.txt",
+      "../src/data/external/LICENSE-JondoEmu-MIT.txt": "licenses/LICENSE-JondoEmu-MIT.txt",
+      "../licenses/UnityPy-MIT.txt": "licenses/UnityPy-MIT.txt",
+      "../licenses/PyInstaller-COPYING.txt": "licenses/PyInstaller-COPYING.txt"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

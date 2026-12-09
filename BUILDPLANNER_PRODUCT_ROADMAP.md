@@ -4,17 +4,27 @@
 >
 > Elle synthétise l’ordre produit et renvoie vers les sources spécialisées. Elle ne crée ni statut ni engagement absent de ces sources.
 
+## Décision humaine de chantier — 4 décembre 2026
+
+Le mandat explicite de la session DofusCompanion autorise la fondation du
+launcher et la migration progressive de ses consommateurs depuis leurs versions
+GitHub. Cette tâche précède le nouvel ordre historique de la section 2 pour le
+seul périmètre Sync/base commune. Elle ne change ni les priorités frontend de
+BuildPlanner, ni sa roadmap produit au-delà du retrait de son writer Sync, et ne
+vaut pas autorisation de commit, push ou release. Voir le point de reprise
+courant dans [PROJECT_STATE.md](PROJECT_STATE.md).
+
 ## 1. Rôle du document
 
 Cette roadmap porte l'ordre produit global, les phases et les priorités. Le point de reprise et le **NEXT actif** appartiennent à [PROJECT_STATE.md](PROJECT_STATE.md). Les détails fonctionnels, techniques et visuels restent dans leurs sources spécialisées. Elle ne remplace pas le design system, le frontend playbook, IMPLEMENTATION_STATUS.md, les rulebooks/checklists ou les briefings détaillés.
 
 ## 2. Priorité globale
 
-1. **Phase 1 — frontend, active :** mener les refontes UX/produit bornées ci-dessous, puis terminer la conformité frontend de BuildPlanner selon le [frontend playbook](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md), le design system et son registre communs, puis son statut d'occurrences [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md). Le [status UI](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md) décrit uniquement le package commun.
+1. **Phase 1 — frontend, incomplète :** mener les refontes UX/produit bornées ci-dessous, puis terminer la conformité frontend de BuildPlanner selon le [frontend playbook](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/DOFUS_APP_FRONTEND_PLAYBOOK.md), le design system et son registre communs, puis son statut d'occurrences [FRONTEND_IMPLEMENTATION_STATUS.md](FRONTEND_IMPLEMENTATION_STATUS.md). Le [status UI](https://github.com/jdtaccounts-create/DofusCompanionUI/blob/master/docs/IMPLEMENTATION_STATUS.md) décrit uniquement le package commun.
 2. **Phase 2 — finition fonctionnelle :** une fois le frontend déclaré conforme selon sa définition de DONE, terminer les travaux combat, sorts, dégâts et zones encore ouverts.
-3. **Phase 3 — renderer personnage :** reprendre ensuite le renderer 3D animé des personnages.
+3. **Phase 3 — renderer personnage :** ordre initial après les phases 1 et 2, rouvert le 9 décembre 2026 à la demande explicite de l’utilisateur. Le renderer est le chantier actif jusqu’à validation de son socle Windows et des contrôles d’apparence.
 
-Le renderer personnage n’est pas concurrent de la conformité frontend ni de la finition fonctionnelle.
+La reprise explicite de la Phase 3 suspend temporairement l’ordre initial ; elle ne clôture ni la conformité frontend ni la finition fonctionnelle.
 
 **Lecture historique du bloc Sync ci-dessous :** le « prochain chantier Bonus
 Pano » décrit la reprise décidée le 30 août, pas le NEXT actuel. Ce bloc humain
@@ -175,13 +185,28 @@ exceptions acceptées, dettes volontairement différées et validation humaine
 finale. Décider explicitement alors si la Phase 1 peut être déclarée terminée,
 avant toute ouverture de la Phase 2.
 
-## 6. Renderer personnage — Phase 3 / Deferred
+## 6. Renderer personnage — Phase 3 / In progress
 
-Un POC isolé existe déjà : Look local, pose statique, huit directions, équipement de démonstration et monture. Les détails techniques restent dans [research/dofus-renderer-poc/README.md](research/dofus-renderer-poc/README.md).
+La Phase 3 a été rouverte le 9 décembre 2026. Le POC isolé avait déjà validé un Look local, une pose statique animée, huit directions, un équipement de démonstration et une monture. Les nouveaux raccords au produit sont suivis dans [research/dofus-renderer-poc/README.md](research/dofus-renderer-poc/README.md).
 
-La permission écrite pour l’usage BuildPlanner décrit dans [l’issue #2](https://github.com/PyDofus/d3-ts-renderer/issues/2) a été obtenue : le mainteneur souff a répondu « Yes you can use it. ». Cette permission couvre l’application desktop non commerciale, locale, sans redistribution des assets client ni appel runtime à un service de rendu distant, tels que décrits dans l’issue. Le dépôt d3-ts-renderer ne possède toutefois pas encore de licence générale explicite ; cette permission spécifique ne vaut ni licence générale ni autorisation pour d’autres usages.
+### Réalisé dans cette reprise
 
-Le chantier est **DEFERRED** uniquement par ordre produit volontaire : frontend → finition fonctionnelle → renderer personnage. Les travaux restant, à reprendre seulement en Phase 3, sont le mapping local objet/familier/monture vers skins et les mesures d’assets, cache, mémoire et coût des canvases.
+- `DofusCharacterRenderer` charge maintenant le renderer WebGL à la demande, conserve le portrait 2D en repli et pilote direction, Look équipé et Look monté.
+- L’éditeur d’apparence permet de choisir le corps, le visage et chacune des six couleurs. Les choix sont conservés avec le build et inclus dans ses liens de partage. Cette occurrence reste expérimentale et sans validation visuelle humaine.
+- Le sélecteur de posture `Repos / Marche` pilote `AnimStatique` / `AnimMarche`; le moteur revient à la pose statique si l’animation demandée manque. Cette occurrence reste expérimentale et sans validation visuelle humaine.
+- Le Look peut recevoir des skins locaux depuis les tables JondoEmu `skins`, `pets` et `mounts` sous MIT : 1 603 IDs cosmétiques, 1 606 skins, 242 familiers et 272 montures. Le mapping Wembie (803 objets) reste en fallback et inclut `14076 → 2512`. Les associations JondoEmu couvrent les deux références POC `25379 → 4253` et `15242 → 3004`.
+- Un extracteur Windows Python/UnityPy, empaqueté par le workflow CI, extrait les bones, skins et trois datacenters requis depuis le client Dofus installé. Les assets restent dans le cache local BuildPlanner; ils ne sont pas redistribués et ne sont pas envoyés à un service distant.
+- L’adaptateur utilise `d3-ts-renderer` épinglé à `d24424114854e8eddcddba0bf349486c052a8f68`. La permission du mainteneur dans [l’issue #2](https://github.com/PyDofus/d3-ts-renderer/issues/2) couvre l’usage local non commercial décrit pour BuildPlanner. Le dépôt n’a toujours pas de licence générale.
+
+### À faire et à vérifier
+
+- Les cartes d’apparence JondoEmu ont été mesurées sur captures de la version 3.6.10.10; le rendu visuel avec le client Dofus actuel reste à confirmer. La source avertit aussi que 37 captures de bouclier sans différence ont reçu la skin 1256, partagée par 39 boucliers. Les armes n’ajoutent aucun champ au Look serveur et ne sont pas dessinées par le renderer. Les variantes d’objets vivants ne sont pas intégrées, car leur peau et leur emplacement dépendent de la variante choisie. Les familiers/montiliers absents des cartes locales restent sans rendu.
+- Le nouvel extracteur et le rendu n’ont pas encore été exécutés sur un client Dofus réel depuis cet environnement Cloud. Le build frontend passe, mais la sortie visuelle et le chargement via le protocole asset Tauri restent à confirmer sur Windows.
+- L’extracteur est déclaré dans `tauri.conf.json` pour les paquets normaux; le workflow CI le fabrique avant le bundle Windows. Chaque push de branche publie une préversion GitHub non signée contenant l’installateur; les pull requests ne publient qu'un artefact CI. Les artefacts d’auto-update Tauri restent désactivés dans la configuration CI; voir [la procédure de release](docs/RELEASES.md).
+- Il reste à vérifier les poses/directions, sélecteurs de tête/corps/couleurs, montures, cohérence des skins, temps de première extraction, cache, mémoire et plusieurs canvases.
+- L’éditeur d’apparence utilise `DcFrostPanel`, `DcAction` et `DcField type=color`; cette dernière projection n’est pas explicitement certifiée par le contrat `DcField`. L’occurrence complète reste **EXPERIMENTAL / NOT COVERED** jusqu’à revue.
+
+La Phase 3 reste **IN PROGRESS**. Aucun niveau de parité Barbofus n’est revendiqué tant que la couverture des objets et la validation Windows ne sont pas terminées.
 
 ## 7. Recherche et travaux différés
 
@@ -189,7 +214,7 @@ Le chantier est **DEFERRED** uniquement par ordre produit volontaire : frontend 
 - **Consumers dérivés hors des périmètres refondus : DEFERRED.** Leur proximité avec une carte certifiée ne leur donne aucune couverture implicite.
 - **DOCUMENTATION_DRIFT_PENDING = OUI** tant que la roadmap locale, incluant les modifications humaines conservées et ce recalage, n'est pas checkpointée sous autorisation humaine fraîche. L'ancien NEXT Bonus Pano du bloc Sync est explicitement historique, pas une priorité courante.
 - **Liquid Glass avancé : RECHERCHE / DEFERRED.** SDF, raffinements optiques, blur multipass, Fresnel, morphing et WebGPU du [briefing Liquid Glass](research/liquid-glass/lab/docs/briefing-liquid-glass.md) ne sont pas un prérequis pour terminer BuildPlanner. Les contrats canoniques actuels restent la référence jusqu’à l’ouverture explicite d’un chantier technique dédié.
-- **Skin Studio : intention / idéation.** Les données de corps, visages et palettes sont préparées, mais aucun périmètre produit n’est validé.
+- **Skin Studio : première version en cours.** Le périmètre initial couvre corps, visages et six couleurs; contrôles branchés au build, encore à valider visuellement et sur un client Windows réel.
 - Les portails Eliotrope, réseaux de bombes Roublard, logiques Écaflip très contextuelles et l’API Barbofus restent volontairement différés selon [ROADMAP.md](ROADMAP.md).
 
 ## 8. Documents sources et autorité

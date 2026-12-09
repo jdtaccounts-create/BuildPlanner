@@ -2,6 +2,7 @@ import { compactText, normalizeText } from './catalog'
 import { CLASS_EQUIPMENT_SEARCH_ALIASES } from './equipmentSearchAliases'
 import { isEquipmentOfferExcluded } from './equipmentOfferPolicy'
 import type { AllocatableCharacteristic, BuildState, CatalogData, CatalogItem, Characteristic, ExoticBonus, ItemEffect, ItemSet } from './types'
+import { normalizeCharacterAppearance } from './characterAppearance'
 
 export interface BuildSlot {
   key: string
@@ -233,6 +234,7 @@ function normalizeCharacterLevel(value: unknown): number {
 export function normalizeBuildState(state: BuildState | null | undefined): BuildState {
   const empty = createEmptyBuildState()
   const gender = state?.gender === 'female' ? 'female' : 'male'
+  const classKey = typeof state?.classKey === 'string' && state.classKey ? state.classKey : (empty.classKey || 'iop')
   const orientation = Number.isInteger(Number(state?.orientation)) && Number(state?.orientation) >= 0 && Number(state?.orientation) <= 7
     ? Number(state?.orientation)
     : empty.orientation
@@ -247,9 +249,10 @@ export function normalizeBuildState(state: BuildState | null | undefined): Build
       ]
     })),
     characterLevel: normalizeCharacterLevel(state?.characterLevel ?? empty.characterLevel),
-    classKey: typeof state?.classKey === 'string' && state.classKey ? state.classKey : empty.classKey,
+    classKey,
     gender,
     orientation,
+    characterAppearance: normalizeCharacterAppearance(classKey, gender, state?.characterAppearance),
     characteristicAllocation: normalizeCharacteristicValues(state?.characteristicAllocation),
     characteristicScroll: normalizeCharacteristicValues(state?.characteristicScroll, 100),
     exoticBonuses: normalizeExoticBonuses(state?.exoticBonuses),
