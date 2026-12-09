@@ -27,22 +27,28 @@
   l’installation Dofus de l’utilisateur. L’installeur de test CI l’inclut via
   `tauri.ci.conf.json`; `tauri.conf.json` l’inclut également pour les builds
   normaux. Les deux configurations embarquent aussi les licences tierces.
-- Le workflow `.github/workflows/windows-ci.yml` ajoute une publication
-  automatique d'une préversion GitHub à chaque push de branche, y compris les
-  branches `codex/...`. Le job de release utilise le `GITHUB_TOKEN` intégré
-  avec `contents: write`; aucune clé PAT nouvelle n'est requise. Les PR et les
-  exécutions manuelles gardent seulement leur artefact CI.
-  Détails et limites dans [docs/RELEASES.md](docs/RELEASES.md).
-- **Première Release de test vérifiée :** commit `860ead78`, exécution Windows
-  CI `48373397093` réussie; la préversion contient
-  `BuildPlanner_0.1.0_x64-setup.exe` :
-  [télécharger depuis GitHub](https://github.com/jdtaccounts-create/BuildPlanner/releases/tag/buildplanner-17-860ead78a7845c8fd826f5b9572d4e62a3339838).
-  L'installateur reste non signé et l'auto-update Tauri est désactivé.
+- Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
+  temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
+  Release GitHub. Le workflow `.github/workflows/release.yml` publie une
+  Release stable signée sur un tag `v*` correspondant aux versions de
+  `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`,
+  `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
+  sa signature et `latest.json` pour le launcher.
+  Détails dans [docs/RELEASES.md](docs/RELEASES.md).
+- **Auto-update BuildPlanner :** aucun manifeste stable signé n'est encore
+  publié. Les préversions historiques `buildplanner-17` et `buildplanner-19`
+  contiennent uniquement un installateur non signé et ne sont pas compatibles
+  avec le launcher. La première Release stable exige le secret Actions
+  `TAURI_SIGNING_PRIVATE_KEY` correspondant à la clé publique déjà configurée;
+  son existence distante n'a pas pu être vérifiée depuis cet environnement.
 - **État de validation :** `npm run build` passe. Le sidecar et le rendu n’ont
   pas encore été exécutés sur un client Dofus Windows réel depuis Cloud; aucun
   résultat visuel humain n’est revendiqué. La fenêtre cloud ne contient pas les
   assets du client à tester.
-- **Prochaines étapes :** vérifier qu’un bundle CI Windows contient bien le
+- **Prochaines étapes :** publier la première release stable signée après
+  disponibilité du secret updater BuildPlanner, puis vérifier l’installation
+  et l’auto-update sur Windows. Continuer ensuite les essais du renderer :
+  vérifier qu’un bundle CI Windows contient bien le
   sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec
   Dofus, résoudre les mappings manquants, faire revoir l’éditeur d’apparence,
   puis mesurer le coût mémoire et le temps de rendu. Détails :

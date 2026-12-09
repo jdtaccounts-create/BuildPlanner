@@ -14,7 +14,7 @@ if (!fs.existsSync(sigPath)) throw new Error(`Signature introuvable: ${sigPath}`
 
 const latest = {
   version,
-  notes: process.env.RELEASE_NOTES || 'Première version publique de BuildPlanner.',
+  notes: process.env.RELEASE_NOTES || 'Mise à jour stable de BuildPlanner.',
   pub_date: new Date().toISOString(),
   platforms: {
     'windows-x86_64': {

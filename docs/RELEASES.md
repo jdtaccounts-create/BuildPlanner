@@ -1,28 +1,45 @@
 # Releases Windows BuildPlanner
 
-## Publication automatique
+## Contrôle continu
 
-- Chaque push d'une branche construit l'installateur NSIS Windows, puis crée
-  une préversion GitHub contenant le `.exe` de ce build. Cela inclut les
-  branches de travail comme `codex/...`; un tag unique
-  `buildplanner-<run>-<commit>` est créé pour chaque exécution.
-- Les pull requests et les exécutions manuelles gardent leur artefact Actions
-  de contrôle, conservé 30 jours, sans créer de Release.
-- Les préversions sont distinctes et non marquées comme la dernière version
-  stable. Les Releases restent publiques tant que le dépôt est public.
+`.github/workflows/windows-ci.yml` construit l'application sur chaque push,
+chaque pull request et lancement manuel. Il conserve son installateur comme
+artefact Actions pendant 30 jours pour les contrôles du dépôt. Cet artefact
+n'est pas une Release GitHub et n'est pas proposé comme mise à jour aux
+utilisateurs.
 
-Le job de publication utilise le `GITHUB_TOKEN` éphémère fourni par GitHub
-Actions, avec `contents: write` limité à ce job. Il n'a pas besoin d'un PAT ni
-d'un secret personnel supplémentaire. `DOFUSCOMPANION_UI_READ_TOKEN` reste
-nécessaire uniquement pour télécharger la dépendance privée DofusCompanionUI
-pendant le build.
+## Publication utilisable par le launcher
 
-## Limites du paquet actuel
+`.github/workflows/release.yml` publie une Release GitHub stable quand un tag
+`v*` est poussé. Avant chaque publication, les versions de `package.json`,
+`package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` et
+`src-tauri/tauri.conf.json` doivent correspondre au tag, par exemple `v0.1.1`
+pour la version `0.1.1`. Le workflow vérifie ces cinq fichiers.
 
-L'installateur est non signé et reste une préversion de test. La configuration
-Tauri CI ne produit pas les fichiers nécessaires à l'auto-update signé; la
-Release sert à télécharger et installer manuellement le `.exe`. Elle ne prouve
-pas le fonctionnement du renderer sur un client Windows avec Dofus installé.
+Le workflow construit les installateurs Windows NSIS et MSI, signe l'installateur
+NSIS, génère `latest.json`, puis publie les fichiers dans une Release stable.
+Le launcher lit ce manifeste à l'adresse configurée dans son registre
+d'applications et vérifie la signature avec la clé publique BuildPlanner.
 
-Les détails opérationnels sont dans
-[`.github/workflows/windows-ci.yml`](../.github/workflows/windows-ci.yml).
+Le dépôt BuildPlanner doit contenir le secret Actions
+`TAURI_SIGNING_PRIVATE_KEY`, avec la clé privée BuildPlanner correspondante à la
+clé publique de `src-tauri/tauri.conf.json` et du registre du launcher.
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` est facultatif pour une clé chiffrée.
+Ne jamais commiter ni afficher la clé privée, et ne pas réutiliser celle d'une
+autre application. Le workflow s'arrête avant le build si le secret principal
+est absent.
+
+Pour publier un changement prêt à être essayé, mettre à jour les trois versions,
+créer un tag correspondant, puis le pousser. Le workflow produit alors la
+Release stable complète; les pushes sans tag ne créent aucune Release.
+
+## Limites
+
+La génération de la Release et du manifeste est automatisée, mais l'acceptation
+fonctionnelle finale exige encore un essai sur Windows avec Dofus installé.
+L'extracteur local, les ressources du renderer et l'auto-update doivent être
+vérifiés sur ce poste; une CI réussie ne certifie pas ces parcours.
+
+Le job de release utilise le `GITHUB_TOKEN` fourni par GitHub Actions avec
+`contents: write`. `DOFUSCOMPANION_UI_READ_TOKEN` ne sert qu'à télécharger le
+package UI privé pendant le build.
