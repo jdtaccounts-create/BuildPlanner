@@ -23,9 +23,12 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          $tauriVersion = (Get-Content 'src-tauri/tauri.conf.json' | ConvertFrom-Json).version
-          $packageVersion = (Get-Content 'package.json' | ConvertFrom-Json).version
-          $packageLockVersion = (Get-Content 'package-lock.json' | ConvertFrom-Json).version
+          $tauriConfig = Get-Content 'src-tauri/tauri.conf.json' -Raw | ConvertFrom-Json -AsHashtable
+          $package = Get-Content 'package.json' -Raw | ConvertFrom-Json -AsHashtable
+          $packageLock = Get-Content 'package-lock.json' -Raw | ConvertFrom-Json -AsHashtable
+          $tauriVersion = $tauriConfig.version
+          $packageVersion = $package.version
+          $packageLockVersion = $packageLock.version
           $cargoVersion = $null
           $insidePackage = $false
           foreach ($line in Get-Content 'src-tauri/Cargo.toml') {
