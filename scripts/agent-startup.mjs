@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
+import { getBuildPlannerRootMode, getExpectedBuildPlannerRootDescription } from './buildplanner-root.mjs'
 
-const expectedRoot = 'D:\\GitHub\\BuildPlanner'
 const packageName = '@dofus-companion/ui'
 const requiredDocuments = [
   'AGENTS.md',
@@ -23,10 +23,6 @@ function command(commandName, args, cwd) {
   } catch {
     return null
   }
-}
-
-function sameWindowsPath(left, right) {
-  return resolve(left).replaceAll('\\', '/').toLowerCase() === resolve(right).replaceAll('\\', '/').toLowerCase()
 }
 
 function isLocalReference(value) {
@@ -55,6 +51,7 @@ function shaFrom(value) {
 const cwd = process.cwd()
 const gitRoot = command('git', ['rev-parse', '--show-toplevel'], cwd)
 const root = gitRoot ? resolve(gitRoot) : cwd
+const rootMode = gitRoot ? getBuildPlannerRootMode(root) : null
 const manifestPath = resolve(root, 'package.json')
 const lockPath = resolve(root, 'package-lock.json')
 const manifest = existsSync(manifestPath) ? readJson(manifestPath) : null
@@ -88,7 +85,7 @@ try {
 }
 
 const checks = [
-  ['git root is expected BuildPlanner root', Boolean(gitRoot) && sameWindowsPath(gitRoot, expectedRoot)],
+  ['git root is canonical or a verified Cloud BuildPlanner checkout', Boolean(rootMode)],
   ['AGENTS.md exists', existsSync(resolve(root, 'AGENTS.md'))],
   ['mandatory pre-commit compliance gate is documented', /^## PRE-COMMIT COMPLIANCE GATE — OBLIGATOIRE\r?$/m.test(agents)],
   ['model and quota policy is documented', Boolean(modelPolicy) && requiredModelPolicyMarkers.every((marker) => modelPolicy.includes(marker))],
@@ -102,8 +99,9 @@ const checks = [
 ]
 
 console.log('BuildPlanner agent startup check (read-only)')
-console.log(`EXPECTED_ROOT: ${expectedRoot}`)
+console.log(`EXPECTED_ROOT: ${getExpectedBuildPlannerRootDescription()}`)
 console.log(`ACTUAL_GIT_ROOT: ${gitRoot ?? '(not a Git repository)'}`)
+console.log(`ROOT_MODE: ${rootMode ?? '(unverified)'}`)
 console.log(`CWD: ${cwd}`)
 console.log(`BRANCH: ${gitRoot ? command('git', ['branch', '--show-current'], root) ?? '(detached)' : '(unavailable)'}`)
 console.log(`HEAD: ${gitRoot ? command('git', ['rev-parse', 'HEAD'], root) ?? '(unavailable)' : '(unavailable)'}`)

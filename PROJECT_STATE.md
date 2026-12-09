@@ -27,6 +27,12 @@
   l’installation Dofus de l’utilisateur. L’installeur de test CI l’inclut via
   `tauri.ci.conf.json`; `tauri.conf.json` l’inclut également pour les builds
   normaux. Les deux configurations embarquent aussi les licences tierces.
+- Le workflow `.github/workflows/windows-ci.yml` ajoute une publication
+  automatique d'une préversion GitHub à chaque push de branche, y compris les
+  branches `codex/...`. Le job de release utilise le `GITHUB_TOKEN` intégré
+  avec `contents: write`; aucune clé PAT nouvelle n'est requise. Les PR et les
+  exécutions manuelles gardent seulement leur artefact CI.
+  Détails et limites dans [docs/RELEASES.md](docs/RELEASES.md).
 - **État de validation :** `npm run build` passe. Le sidecar et le rendu n’ont
   pas encore été exécutés sur un client Dofus Windows réel depuis Cloud; aucun
   résultat visuel humain n’est revendiqué. La fenêtre cloud ne contient pas les
@@ -62,27 +68,29 @@
   `npm test` complet dépend d'Edge Windows et n'a pas pu être validé ici :
   plusieurs tests navigateur ne trouvent pas le binaire Edge requis.
   `cargo check` Windows MSVC reste bloqué avant le code de l'app, faute de
-  `lib.exe`. `governance:check` et
-  `agent:startup` signalent la racine Cloud (`/workspace/...`) au lieu de
-  `D:\GitHub\BuildPlanner`. L'audit UI compte649 dettes legacy et33 styles
+  `lib.exe`. `governance:check` et `agent:startup` reconnaissent désormais soit
+  la racine Windows canonique, soit un checkout Cloud vérifié par son marqueur,
+  son manifeste et son origine GitHub. L'audit UI compte649 dettes legacy et33 styles
   dynamiques après retrait de l'ancien indicateur inline ; aucune revue visuelle
   humaine n'est revendiquée. Le workflow
   `.github/workflows/windows-ci.yml` utilise le secret Actions
   DOFUSCOMPANION_UI_READ_TOKEN pour la dépendance privée, puis construit un
-  installateur Windows NSIS et le conserve 30 jours comme artefact CI.
+  installateur Windows NSIS. Il le conserve 30 jours comme artefact CI et
+  publie une préversion durable pour les événements prévus dans
+  [docs/RELEASES.md](docs/RELEASES.md).
   `src-tauri/tauri.ci.conf.json` désactive uniquement la génération des
   artefacts d'auto-update signés pour ce paquet d'essai : il ne valide donc pas
   l'auto-update. Le succès Windows CI antérieur construisait sans paquet et ne
   fournissait pas d'installateur. La dépendance UI stable reste épinglée à
   91c56a8 et SpellZone à son commit audité. Aucune release BuildPlanner n'a été
-  créée. Sur ce delta : YAML du workflow, JSON Tauri et `git diff --check`
-  valides ; `ui:boundaries` passe et `ui:validate:strict` rapporte 0 erreur.
-  `governance:check` reste bloqué par sa racine Windows codée en dur
-  (`D:\GitHub\BuildPlanner`) alors que le checkout Cloud autorisé est sous
-  `/workspace`. Le nouvel installateur n'a pas encore été construit sur runner
-  Windows. NEXT : après l'audit du delta et une autorisation Git fraîche,
-  publier le workflow, puis confirmer et récupérer l'artefact NSIS du prochain
-  Windows CI.
+  créée à ce checkpoint. La nouvelle publication reste une préversion
+  non signée; elle ne rend pas les mises à jour automatiques disponibles.
+  Sur ce delta : YAML du workflow, JSON Tauri et `git diff --check` valides ;
+  `ui:boundaries` passe et `ui:validate:strict` rapporte 0 erreur.
+  Le workflow de release modifié n'a pas encore été poussé ni
+  exécuté. NEXT : après l'audit du delta et une autorisation Git fraîche,
+  pousser la configuration, déclencher le premier build de release sur la
+  branche de travail et vérifier la préversion créée.
 
 - **Replace — certification bornée du chooser,17 octobre 2026.** État frontend
   conservé du checkpoint précédent ; il n'a pas été réaudité dans la migration

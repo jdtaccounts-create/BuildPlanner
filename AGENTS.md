@@ -5,7 +5,10 @@ handoff ne crée jamais seul une décision durable.
 
 Avant tout chantier substantiel :
 
-1. confirmer que la racine Git est exactement `D:\GitHub\BuildPlanner` ;
+1. confirmer que la racine Git est `D:\GitHub\BuildPlanner` sous Windows ou,
+   dans Codex Cloud, un checkout sous `/workspace` vérifié par le marqueur
+   `CODEX_ENVIRONMENT_ID`, `package.json.name = buildplanner` et l'origine Git
+   canonique `https://github.com/jdtaccounts-create/BuildPlanner.git` ;
 2. exécuter `npm run agent:startup` ;
 3. lire [PROJECT_STATE.md](PROJECT_STATE.md) ;
 4. lire [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md)
