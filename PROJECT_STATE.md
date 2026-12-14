@@ -32,7 +32,8 @@
   traite que des textures. Il charge maintenant le convertisseur de textures
   sans initialiser les exports audio; les workflows CI et release démarrent
   l'exécutable PyInstaller avec `--help` avant de poursuivre. Ce smoke vérifie
-  les imports et DLL au démarrage, mais pas l'extraction avec le client Dofus.
+  les imports, DLL et fichiers de données nécessaires au démarrage, mais pas
+  l'extraction avec le client Dofus.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une

@@ -78,6 +78,7 @@ jobs:
             --specpath "$env:RUNNER_TEMP/character-renderer-pyinstaller" `
             --collect-all UnityPy `
             --collect-all texture2ddecoder `
+            --collect-data archspec `
             --hidden-import UnityPy.export.Texture2DConverter `
             --exclude-module UnityPy.export.AudioClipConverter `
             --exclude-module fmod_toolkit `
