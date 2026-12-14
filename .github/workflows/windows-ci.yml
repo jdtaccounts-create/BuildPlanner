@@ -88,8 +88,12 @@ jobs:
       - name: Smoke test the local character asset extractor
         shell: pwsh
         run: |
-          & src-tauri/resources/character-renderer-extractor.exe --help
-          if ($LASTEXITCODE -ne 0) { throw 'Character renderer extractor smoke test failed.' }
+          $extractorPath = (Resolve-Path 'src-tauri/resources/character-renderer-extractor.exe').Path
+          $process = Start-Process `
+            -FilePath $extractorPath `
+            -ArgumentList '--help' `
+            -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Character renderer extractor smoke test failed with exit code $($process.ExitCode)." }
 
       - name: Remove temporary private dependency credentials
         if: always()
