@@ -9,14 +9,46 @@ layout consumed by d3-ts-renderer.
 from __future__ import annotations
 
 import argparse
+import importlib
+import importlib.machinery
 import json
 import re
 import shutil
+import sys
+import types
 from pathlib import Path
 from typing import Any
 
 import UnityPy
-from UnityPy.export.Texture2DConverter import get_image_from_texture2d
+
+
+def load_texture_image_decoder() -> Any:
+    """Load UnityPy's texture converter without initializing its audio exports.
+
+    UnityPy.export.__init__ eagerly imports AudioClipConverter, which loads
+    FMOD even though this extractor only decodes textures. FMOD is not needed
+    here and its native DLL is not part of this application. Register the
+    export directory as a lightweight package so the texture converter can be
+    imported directly.
+    """
+    package_name = "UnityPy.export"
+    package_paths = [str(Path(path) / "export") for path in UnityPy.__path__]
+    if not package_paths:
+        raise ImportError("UnityPy export package path is unavailable.")
+
+    export_package = types.ModuleType(package_name)
+    export_package.__package__ = package_name
+    export_package.__path__ = package_paths
+    export_spec = importlib.machinery.ModuleSpec(package_name, loader=None, is_package=True)
+    export_spec.submodule_search_locations = package_paths
+    export_package.__spec__ = export_spec
+    sys.modules[package_name] = export_package
+
+    converter = importlib.import_module(f"{package_name}.Texture2DConverter")
+    return converter.get_image_from_texture2d
+
+
+get_image_from_texture2d = load_texture_image_decoder()
 
 
 EXTRACTOR_SCHEMA = 1

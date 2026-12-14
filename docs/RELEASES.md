@@ -9,6 +9,14 @@ n'est pas une Release GitHub et n'est pas proposé comme mise à jour aux
 utilisateurs. Il vérifie aussi la cohérence des versions via
 `scripts/validate-release-version.mjs` avant le build.
 
+Chaque workflow construit aussi l'extracteur UnityPy en exécutable autonome et
+lance `character-renderer-extractor.exe --help` avant de continuer. Ce contrôle
+force le chargement de ses imports et DLL depuis le paquet PyInstaller sans
+exiger une installation locale de Dofus. L'extracteur charge uniquement le
+convertisseur de textures UnityPy; l'initialisation audio et FMOD sont exclues.
+Le contrôle valide le démarrage du sidecar, pas l'extraction de ressources d'un
+client Dofus réel.
+
 ## Publication utilisable par le launcher
 
 `.github/workflows/release.yml` publie une Release GitHub stable quand un tag

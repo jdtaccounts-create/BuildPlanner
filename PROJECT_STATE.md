@@ -1,6 +1,6 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 9 décembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 14 décembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Focus courant — Reprise du renderer de personnage
@@ -26,7 +26,13 @@
   cache local de BuildPlanner les datacenters, bones et skins tirés de
   l’installation Dofus de l’utilisateur. L’installeur de test CI l’inclut via
   `tauri.ci.conf.json`; `tauri.conf.json` l’inclut également pour les builds
-  normaux. Les deux configurations embarquent aussi les licences tierces.
+  normaux. Les deux configurations embarquent aussi les licences tierces. Le
+  démarrage Windows signalé par l'utilisateur était causé par l'initialisation
+  audio de UnityPy, qui exigeait la DLL FMOD absente alors que l'extracteur ne
+  traite que des textures. Il charge maintenant le convertisseur de textures
+  sans initialiser les exports audio; les workflows CI et release démarrent
+  l'exécutable PyInstaller avec `--help` avant de poursuivre. Ce smoke vérifie
+  les imports et DLL au démarrage, mais pas l'extraction avec le client Dofus.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une
@@ -40,7 +46,7 @@
   `48394441235` a réussi après ajout du secret Actions
   `TAURI_SIGNING_PRIVATE_KEY`. Elle contient l'installateur NSIS et sa
   signature, le MSI et `latest.json`; le manifeste stable servi par GitHub
-  indique `0.1.2` et contient la signature updater. Les préversions historiques
+  indiquait `0.1.2` et contenait la signature updater. Les préversions historiques
   `buildplanner-17` et `buildplanner-19` restent non signées en version `0.1.0`.
   Les tentatives de tags `v0.1.0` (`48387086757`) et `v0.1.1`
   (`48389837057`) ont échoué pendant leur validation de versions, sans créer de
@@ -50,10 +56,10 @@
   pas encore été exécutés sur un client Dofus Windows réel depuis Cloud; aucun
   résultat visuel humain n’est revendiqué. La fenêtre cloud ne contient pas les
   assets du client à tester.
-- **Prochaines étapes :** installer `v0.1.2` sur Windows et vérifier le
-  lancement ainsi que l'auto-update par le launcher. Le build signé et le
-  manifeste sont publiés, mais ces parcours n'ont pas encore été testés sur le
-  poste Windows de l'utilisateur. Continuer ensuite les essais du renderer :
+- **Prochaines étapes :** installer la dernière release stable sur Windows et
+  vérifier le lancement ainsi que l'auto-update par le launcher. Ces parcours
+  n'ont pas encore été testés sur le poste Windows de l'utilisateur. Continuer
+  ensuite les essais du renderer :
   vérifier qu’un bundle CI Windows contient bien le
   sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec
   Dofus, résoudre les mappings manquants, faire revoir l’éditeur d’apparence,
