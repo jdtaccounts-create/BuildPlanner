@@ -33,7 +33,10 @@
   sans initialiser les exports audio; les workflows CI et release démarrent
   l'exécutable PyInstaller avec `--help` avant de poursuivre. Ce smoke vérifie
   les imports, DLL et fichiers de données nécessaires au démarrage, mais pas
-  l'extraction avec le client Dofus.
+  l'extraction avec le client Dofus. Après installation de la v0.1.3, le test
+  réel a franchi ce démarrage puis révélé que certains bundles Dofus omettent
+  la version Unity; le sidecar configure désormais le fallback `6000.3.16f1`,
+  déjà enregistré par le catalogue d'apparences généré.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une

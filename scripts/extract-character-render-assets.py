@@ -21,6 +21,11 @@ from typing import Any
 
 import UnityPy
 
+# Dofus 3 bundles omit their Unity engine version. Keep UnityPy's required
+# fallback aligned with the version recorded by the generated appearance data.
+DOFUS_UNITY_VERSION = "6000.3.16f1"
+UnityPy.config.FALLBACK_UNITY_VERSION = DOFUS_UNITY_VERSION
+
 
 def load_texture_image_decoder() -> Any:
     """Load UnityPy's texture converter without initializing its audio exports.

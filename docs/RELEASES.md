@@ -13,8 +13,11 @@ Chaque workflow construit aussi l'extracteur UnityPy en exécutable autonome et
 lance `character-renderer-extractor.exe --help` avant de continuer. Ce contrôle
 force le chargement de ses imports, DLL et données nécessaires depuis le paquet
 PyInstaller sans exiger une installation locale de Dofus. L'extracteur charge
-uniquement le convertisseur de textures UnityPy; les données `archspec` sont
-embarquées, tandis que l'initialisation audio et FMOD sont exclues.
+uniquement le convertisseur de textures UnityPy; le fallback Unity Dofus
+`6000.3.16f1` et les données `archspec` sont embarqués, tandis que
+l'initialisation audio et FMOD sont exclues. Dofus omet la version Unity dans
+certains bundles; ce fallback est aligné sur la version du catalogue
+d'apparences généré.
 Le contrôle valide le démarrage du sidecar, pas l'extraction de ressources d'un
 client Dofus réel.
 
