@@ -121,7 +121,7 @@ for (const document of requiredDocuments) console.log(`  ${existsSync(resolve(ro
 console.log('READING_ORDER: AGENTS.md -> agent:startup -> PROJECT_STATE.md -> roadmap -> specialized source')
 console.log('GOVERNANCE_GUARDS: agent:startup and governance:check are expected npm scripts')
 console.log('PRE_COMMIT_GATE: mandatory; read AGENTS.md > PRE-COMMIT COMPLIANCE GATE — OBLIGATOIRE')
-console.log('GIT_AUTHORIZATION: fresh human authorization AFTER the gate verdict; startup does not certify READY or authorize staging/commit/push')
+console.log('GIT_AUTHORIZATION: follow the active user mandate after the gate verdict; do not re-ask for already-authorized in-scope releases')
 console.log('MODEL_POLICY: GPT-6 Luna / Medium default; Sol only for justified complexity; Astra requires fresh human approval; Fast only by explicit human request')
 console.log('MODEL_SELECTION: human-controlled in Codex UI; startup does not inspect or change the active model/effort')
 console.log('CHECKS:')

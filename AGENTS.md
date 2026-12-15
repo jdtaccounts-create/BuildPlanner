@@ -107,9 +107,15 @@ comme terminée sans son audit de clôture exhaustif.
 
 ## Portée et sécurité
 
-- L'ordre produit est frontend, puis finition fonctionnelle, puis renderer.
-- QuestPlanner et ses données curatées sont hors périmètre. Sync, renderer,
-  Launcher, releases et versions ne sont touchés que par chantier explicite.
+- Le chantier actif et son ordre de priorité sont ceux de
+  [PROJECT_STATE.md](PROJECT_STATE.md) et de la roadmap ; ne pas figer ici un
+  séquencement qui contredirait le focus courant.
+- Le renderer de personnage est un chantier actif tant qu'il figure dans
+  `PROJECT_STATE.md`. Poursuivre le diagnostic et les correctifs nécessaires
+  jusqu'à obtenir une version que l'utilisateur peut essayer, en distinguant
+  clairement les validations locales de celles qui restent à faire sur Windows.
+- QuestPlanner et ses données curatées sont hors périmètre. Sync et Launcher
+  ne sont touchés que par chantier explicite.
 - Préserver tout changement utilisateur non lié. Ne jamais utiliser `git add .`,
   `git add -A`, `git reset --hard`, `git clean -fd` ou un force push.
 
@@ -191,21 +197,34 @@ périmètre avec l'humain, revalider le delta réduit et les preuves applicables
 puis publier le verdict correspondant à ce seul périmètre. Ne jamais inclure
 les exclusions dans l'opération ni les supprimer du worktree.
 
-### Autorisation Git fraîche
+### Autorisation Git et publication
 
-Même après READY, aucun staging, commit ou push sans autorisation humaine
-explicite et FRAÎCHE, donnée APRÈS le résultat du gate pour le périmètre exact
-et les opérations nommées. Une autorisation précédente ne vaut jamais pour une
-nouvelle opération ou un nouveau delta. Une même autorisation fraîche peut
-couvrir la séquence explicitement demandée (staging, commit, puis push), sans
-élargissement de périmètre.
+Le gate vérifie le delta et la qualité ; il ne crée pas à lui seul un nouveau
+palier de permission. Utiliser les autorisations explicites déjà données par
+l'utilisateur et ses préférences persistantes dans le fil. Si l'utilisateur a
+autorisé à terminer et publier un chantier, cette autorisation couvre les
+opérations Git nécessaires à ce périmètre (staging explicite, commit, push de
+la branche et du tag, puis publication de la release signée). Ne pas redemander
+la même autorisation pour chaque version ou chaque delta nécessaire au même
+chantier.
 
-Après cette autorisation seulement, stager explicitement les chemins/hunks
-validés, inspecter `git diff --cached` et `git diff --cached --check`, puis vérifier
-qu'ils correspondent exactement au delta audité. Tout changement non prévu du
-delta, de HEAD ou de la cible Git invalide le verdict précédent : reprendre le
-gate et obtenir une nouvelle autorisation après son résultat. Le commit vérifié
-issu de la séquence autorisée n'invalide pas à lui seul son push déjà autorisé.
+Le mandat actif BuildPlanner comprend la reprise autonome du renderer de
+personnage et la publication de releases stables prêtes à essayer. Tant que ce
+mandat reste actif, les correctifs du renderer, leurs incréments de version et
+la publication via la branche de travail et les tags `v*` peuvent être
+committés, poussés et publiés après un verdict READY, sans nouvelle demande de
+permission. Les limites du mandat restent celles du chantier : cela n'autorise
+pas une fusion vers `master`, l'écrasement/suppression d'un tag ou d'une
+release, un force push, une réécriture d'historique, la suppression d'une
+branche ni le changement de secrets ou de permissions.
+
+Demander une autorisation seulement si aucune autorisation active ne couvre
+l'opération, si le périmètre ou la cible sort du mandat, ou si une opération
+destructive/non réversible est nécessaire. Après READY et autorisation applicable :
+stager explicitement les chemins/hunks validés, inspecter
+`git diff --cached` et `git diff --cached --check`, puis vérifier qu'ils
+correspondent exactement au delta audité. Tout changement inattendu du delta,
+de HEAD ou de la cible Git invalide le verdict précédent : reprendre le gate.
 Aucun ajout opportuniste.
 
 `agent:startup` rappelle ce gate ; `governance:check` vérifie seulement la présence

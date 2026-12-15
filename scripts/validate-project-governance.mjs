@@ -109,9 +109,13 @@ const requiredGateClauses = [
   'BLOCKED : aucun git add, staging, commit ou push.',
   'Ne pas corriger silencieusement',
   "READY_WITH_EXCLUSIONS : identifier les fichiers/hunks à exclure.",
-  '### Autorisation Git fraîche',
-  'aucun staging, commit ou push sans autorisation humaine',
-  'APRÈS le résultat du gate',
+  '### Autorisation Git et publication',
+  'Le gate vérifie le delta et la qualité ; il ne crée pas à lui seul un nouveau',
+  'Ne pas redemander',
+  'Le mandat actif BuildPlanner comprend la reprise autonome du renderer',
+  'publication de releases stables prêtes à essayer',
+  'pas une fusion vers `master`',
+  'Après READY et autorisation applicable',
 ]
 if (!preCommitGate) fail('AGENTS.md must contain exactly one mandatory PRE-COMMIT COMPLIANCE GATE section')
 else for (const clause of requiredGateClauses) {
