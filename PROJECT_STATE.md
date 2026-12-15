@@ -7,8 +7,8 @@
 
 - **Phase 3 rouverte le 9 décembre 2026.** Le composant `DofusCharacterRenderer`
   charge désormais `d3-ts-renderer` à la demande, conserve le portrait 2D en
-  repli et peut transmettre Looks équipés/montés, orientations et postures
-  `Repos / Marche`. Les skins combinent maintenant 1 603 associations mesurées
+  repli et transmet Looks équipés/montés, orientations et la pose `AnimStatique`.
+  Les skins combinent maintenant 1 603 associations mesurées
   d’objets cosmétiques (`1 606` skins, dont trois multi-skins) et 803 objets de
   la carte de fallback Wembie; la carte inclut les deux références POC
   `25379` et `15242`. Le rendu connaît aussi 242 familiers et 272 apparences de
@@ -18,10 +18,9 @@
   six couleurs; ces choix suivent le build sauvegardé et ses liens de partage.
   Les surfaces sont encore `EXPERIMENTAL / NOT COVERED`; le champ de couleur
   passe par `DcField type=color`, usage non couvert explicitement par son contrat.
-- Le sélecteur de posture est également `EXPERIMENTAL / NOT COVERED`; il utilise
-  le segment commun mais cette occurrence n’a pas été revue visuellement. Le
-  choix `Marche` revient automatiquement à la posture statique si le client ne
-  fournit pas cette animation.
+- À la demande de l’utilisateur après l’essai Windows v0.1.10, le choix
+  `Marche` est retiré : le personnage reste en pose `AnimStatique`; les huit
+  directions restent disponibles.
 - Un extracteur Windows UnityPy, empaqueté par le workflow CI, prépare dans le
   cache local de BuildPlanner les datacenters, bones et skins tirés de
   l’installation Dofus de l’utilisateur. L’installeur de test CI l’inclut via
@@ -142,12 +141,22 @@
   affiche l’erreur après 190 secondes avec un bouton de nouvel essai. Ces
   corrections ont passé la CI Windows et sont publiées; elles ne certifient pas
   le rendu sur un poste réel.
-- **Prochaines étapes :** installer via le launcher BuildPlanner `v0.1.10` et
-  DofusCompanion `v0.1.3`, puis vérifier la disparition de l'erreur du verrou,
-  le libellé d'attente,
-  la fermeture forcée si activée, l'animation et le rendu 3D sur le client Dofus
-  réel. Le renderer actuel extrait ses ressources depuis une installation locale
-  de Dofus; aucune source d'assets hébergée comme Barbofus n'est intégrée.
+- **Retour Windows après v0.1.10 :** le modèle 3D apparaît, mais l’utilisateur
+  le trouve fortement pixellisé et constate un délai visible au changement de
+  classe. L’extracteur conserve les dimensions des textures Unity; la cause
+  observée est donc à rechercher dans la résolution de sortie du canvas et le
+  lancement répété du sidecar, pas dans un redimensionnement à l’export.
+- **Correctifs candidats v0.1.11 :** le rendu WebGL demande au moteur une sortie
+  supersamplée à 2× la taille d’affichage (plafond 1 440 px); l’extracteur n’est
+  plus lancé quand les fichiers requis sont déjà en cache pour la même version
+  de Dofus; le message de chargement n’apparaît qu’après 700 ms. Aucun rendu
+  réel avec le client Windows n’a encore validé l’amélioration visuelle.
+- **Prochaines étapes :** publier puis essayer BuildPlanner `v0.1.11` via le
+  launcher, en pose `AnimStatique` uniquement. Vérifier la netteté, le délai
+  après le changement de classe et l’extraction lors du premier passage d’une
+  classe absente du cache. Le renderer extrait ses ressources depuis une
+  installation locale de Dofus; aucune source d’assets hébergée comme Barbofus
+  n’est intégrée.
   Continuer ensuite les essais du renderer :
   vérifier qu’un bundle CI Windows contient bien le
   sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec

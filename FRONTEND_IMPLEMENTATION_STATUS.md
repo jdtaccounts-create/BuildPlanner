@@ -9,9 +9,10 @@
 `DofusCharacterRenderer` charge le renderer WebGL local à la demande et conserve
 le portrait 2D en fallback. `CharacterAppearanceEditor` propose le corps, le
 visage et les six couleurs Dofus; ces valeurs sont enregistrées avec le build et
-transportées dans le lien de partage. Le choix de posture `Repos / Marche` et
-les huit orientations pilotent le renderer; une animation de marche absente est
-remplacée par la pose statique par le moteur. Les objets d’apparence résolus à
+transportées dans le lien de partage. Le renderer reste sur la pose
+`AnimStatique`; les huit orientations sont disponibles. Le contrôle `Marche`
+a été retiré à la demande de l’utilisateur après son essai Windows. Les objets
+d’apparence résolus à
 partir de cartes MIT locales sont ajoutés au Look. Le mapping combine 1 603 IDs
 cosmétiques JondoEmu (1 606 skins, dont trois multi-skins), 803 fallbacks
 Wembie, 242 familiers JondoEmu, 53 familiers Wembie et 272 Looks de monture
@@ -24,20 +25,22 @@ vivants nécessitent un choix de variante que le build ne conserve pas encore.
 
 `CHARACTER_RENDERER_STATUS = EXPERIMENTAL / NOT COVERED` et
 `CHARACTER_APPEARANCE_EDITOR_STATUS = EXPERIMENTAL / NOT COVERED`.
-`CHARACTER_ANIMATION_SELECTOR_STATUS = EXPERIMENTAL / NOT COVERED`. Le renderer,
-le cache de ressources et ces occurrences n’ont pas été exécutés sur Windows
-avec un client Dofus réel depuis Cloud. L’éditeur compose `DcFrostPanel`,
+L’utilisateur a exécuté le renderer sur Windows avec Dofus : le modèle apparaît,
+mais il reste fortement pixellisé; le délai au changement de classe doit aussi
+être réduit. L’éditeur compose `DcFrostPanel`,
 `DcAction` et `DcField`; cependant, son usage de `DcField type="color"` n’est
 pas décrit par le contrat commun, qui couvre Search, texte et nombre dense.
 Cette adaptation reste **D — DÉCISION HUMAINE REQUISE**, sans déclaration de
-conformité. Le sélecteur d’animation utilise `DcSegmentedChoice`; cette
-occurrence applicative n’a pas reçu de revue visuelle humaine.
+conformité.
 
 La reprise v0.1.10 borne l’attente du renderer à 190 secondes, affiche
-l’erreur et permet de relancer. Le portrait 2D reste à sa taille normale pendant
-le chargement; le canvas conserve le ratio intrinsèque du modèle au lieu d’être
-étiré sur toute la scène. Ces garde-fous ne valident pas encore l’extraction ni
-le rendu sur Windows et ne changent pas le statut expérimental.
+l’erreur et permet de relancer. L’essai Windows de l’utilisateur confirme que
+le modèle apparaît, mais il le trouve fortement pixellisé; il constate aussi
+un délai quand la classe change. Le candidat v0.1.11 demande une sortie
+supersamplée à 2×, réutilise le cache d’extraction quand il est valide et
+diffère l’annonce de chargement de 700 ms. Le contrôle `Marche` est supprimé;
+seule la pose `AnimStatique` reste. La netteté et les délais restent à
+confirmer sur son poste, et le statut du renderer reste expérimental.
 
 Après la correction JSON publiée en v0.1.7, l'essai Windows a révélé un HTTP
 404 sur `AnimStatiqueExplo0_1.dat`. L'extracteur lisait les entrées d'animation

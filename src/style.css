@@ -5464,14 +5464,6 @@ input[type='number']::-webkit-outer-spin-button {
   z-index: 1;
 }
 
-.character-animation-choice {
-  position: absolute;
-  top: var(--dc-space-panel);
-  left: var(--dc-space-panel);
-  z-index: 4;
-  width: min(164px, calc(100% - 2 * var(--dc-space-panel)));
-}
-
 .portrait-rotate {
   position: absolute;
   top: 50%;

@@ -1829,11 +1829,6 @@ const activeCharacterClass = computed(() => CHARACTER_CLASSES.find((row) => row.
 const activeCharacterGender = computed<'male' | 'female'>(() => build.value.gender === 'female' ? 'female' : 'male')
 const DEFAULT_CHARACTER_ORIENTATION = 1
 const activeCharacterOrientation = computed(() => CHARACTER_ORIENTATIONS.includes(build.value.orientation as any) ? build.value.orientation as number : DEFAULT_CHARACTER_ORIENTATION)
-const CHARACTER_ANIMATION_OPTIONS = [
-  { value: 'AnimStatique', label: 'Repos', accent: 'var(--dc-legendary-cyan)' },
-  { value: 'AnimMarche', label: 'Marche', accent: 'var(--dc-legendary-cyan)' },
-]
-const characterAnimation = ref<'AnimStatique' | 'AnimMarche'>('AnimStatique')
 const useExperimentalCharacterRenderer = computed(() => false)
 const activeCharacterAppearanceOptions = computed(() => characterAppearanceOptions(activeCharacterClass.value.key, activeCharacterGender.value))
 const characterPortraitPath = computed(() => characterRenderPath(activeCharacterClass.value.id, activeCharacterGender.value, activeCharacterOrientation.value))
@@ -4790,10 +4785,6 @@ function setCharacterAppearance(appearance: CharacterAppearanceSelection): void 
   build.value = { ...build.value, characterAppearance: appearance }
 }
 
-function setCharacterAnimation(value: unknown): void {
-  if (value === 'AnimStatique' || value === 'AnimMarche') characterAnimation.value = value
-}
-
 function rotateCharacter(step: -1 | 1): void {
   const currentIndex = CHARACTER_ORIENTATIONS.indexOf(activeCharacterOrientation.value as any)
   const nextIndex = (currentIndex + step + CHARACTER_ORIENTATIONS.length) % CHARACTER_ORIENTATIONS.length
@@ -6341,13 +6332,6 @@ onBeforeUnmount(() => {
                   <img class="portrait-backdrop-platform" src="/character-assets/inventory-backdrop/character-platform.png" alt="">
                 </div>
                 <div class="portrait-halo"></div>
-                <DcSegmentedChoice
-                  class="character-animation-choice"
-                  :model-value="characterAnimation"
-                  :options="CHARACTER_ANIMATION_OPTIONS"
-                  aria-label="Animation du personnage"
-                  @update:model-value="setCharacterAnimation"
-                />
                 <button
                   class="portrait-rotate previous"
                   type="button"
@@ -6368,7 +6352,6 @@ onBeforeUnmount(() => {
                   :class-key="activeCharacterClass.key"
                   :gender="activeCharacterGender"
                   :orientation="activeCharacterOrientation"
-                  :animation="characterAnimation"
                   :equipment-item-ids="characterEquipmentIds"
                   :appearance-item-ids="characterAppearanceItemIds"
                   :appearance="build.characterAppearance"

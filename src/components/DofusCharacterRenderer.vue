@@ -8,7 +8,6 @@ const props = withDefaults(defineProps<{
   classKey: string
   gender: CharacterGender
   orientation: number
-  animation?: 'AnimStatique' | 'AnimMarche'
   equipmentItemIds?: readonly number[]
   appearanceItemIds?: readonly number[]
   appearance?: CharacterAppearanceSelection
@@ -17,7 +16,6 @@ const props = withDefaults(defineProps<{
   alt: string
 }>(), {
   equipmentItemIds: () => [],
-  animation: 'AnimStatique',
   mountItemId: null,
 })
 
@@ -29,12 +27,15 @@ const renderNotice = ref('')
 const renderRequest = ref(createRequest())
 const RENDER_OPERATION_TIMEOUT_SECONDS = 190
 const RENDER_OPERATION_TIMEOUT_MS = RENDER_OPERATION_TIMEOUT_SECONDS * 1_000
+// The library draws at canvas-buffer resolution; the UI presents the model at
+// up to 430 CSS pixels, so render at 2x physical resolution before downscaling.
+const RENDER_SUPERSAMPLE_FACTOR = 2
+const RENDER_MAX_OUTPUT_SIZE = 1_440
 let playback: SpritePlayback | null = null
 let sprite: DofusSprite | null = null
 let activeLook = ''
 let activeSourceKey = ''
 let activeOrientation = -1
-let activeAnimation: 'AnimStatique' | 'AnimMarche' | '' = ''
 let renderGeneration = 0
 let configuredSourceKey = ''
 let renderQueue: Promise<void> = Promise.resolve()
@@ -55,6 +56,15 @@ function withRenderTimeout<T>(operation: Promise<T>, deadline: number): Promise<
     )
   })
   return Promise.race([operation, timeout]).finally(() => window.clearTimeout(timeoutId))
+}
+
+function renderOutputSize(): number {
+  const displayHeight = canvas.value?.getBoundingClientRect().height || 430
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
+  return Math.min(
+    RENDER_MAX_OUTPUT_SIZE,
+    Math.max(1, Math.ceil(displayHeight * pixelRatio * RENDER_SUPERSAMPLE_FACTOR)),
+  )
 }
 
 function createRequest() {
@@ -122,7 +132,6 @@ async function discardCurrentRenderer(recreateCanvas: boolean): Promise<void> {
   activeLook = ''
   activeSourceKey = ''
   activeOrientation = -1
-  activeAnimation = ''
   if (recreateCanvas && !disposed) {
     canvasEpoch.value += 1
     await nextTick()
@@ -161,23 +170,22 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
   }
 
   const direction = Math.max(0, Math.min(7, request.orientation)) as Directions
-  const animation = props.animation || 'AnimStatique'
   if (playback && sprite && activeLook === lookString && activeSourceKey
-    && activeOrientation === direction && activeAnimation === animation) return
+    && activeOrientation === direction) return
   if (playback && sprite && activeLook === lookString && activeSourceKey) {
     try {
       await withRenderTimeout(playback.play(sprite, {
-        animName: animation,
+        animName: 'AnimStatique',
         direction,
-        scale: 2.25,
+        scale: 1,
+        forcedSize: renderOutputSize(),
         audio: false,
       }), deadline)
       if (generation !== renderGeneration) return
       activeOrientation = direction
-      activeAnimation = animation
       renderState.value = '3d'
     } catch (error) {
-      renderError.value = renderErrorDetails('Changement d’orientation ou d’animation', error)
+      renderError.value = renderErrorDetails('Changement d’orientation', error)
       console.error('[BuildPlanner] Dofus 3D orientation update failed', error)
       renderNotice.value = 'Le changement d’orientation du modèle 3D a échoué.'
       await discardCurrentRenderer(true)
@@ -188,8 +196,13 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
 
   renderState.value = 'loading'
   renderError.value = ''
-  renderNotice.value = 'Préparation du rendu 3D…'
+  renderNotice.value = ''
   const loadingNoticeTimer = window.setTimeout(() => {
+    if (generation === renderGeneration && renderState.value === 'loading') {
+      renderNotice.value = 'Chargement du personnage…'
+    }
+  }, 700)
+  const loadingResourceNoticeTimer = window.setTimeout(() => {
     if (generation === renderGeneration && renderState.value === 'loading') {
       renderNotice.value = 'Chargement des ressources du client Dofus…'
     }
@@ -225,9 +238,10 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
     if (playback && sprite && activeSourceKey === sourceKey) {
       stage = 'remplacement du Look'
       await withRenderTimeout(playback.replaceLook(parsedLook, {
-        animName: animation,
+        animName: 'AnimStatique',
         direction,
-        scale: 2.25,
+        scale: 1,
+        forcedSize: renderOutputSize(),
         audio: false,
       }), deadline)
       if (generation !== renderGeneration) {
@@ -248,11 +262,12 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       const nextPlayback = new renderer.SpritePlayback()
       sprite = nextSprite
       playback = nextPlayback
-      stage = 'préparation de l’animation du modèle 3D'
+      stage = 'préparation de la pose de repos du modèle 3D'
       await withRenderTimeout(nextPlayback.play(nextSprite, {
-        animName: animation,
+        animName: 'AnimStatique',
         direction,
-        scale: 2.25,
+        scale: 1,
+        forcedSize: renderOutputSize(),
         audio: false,
       }), deadline)
       if (generation !== renderGeneration) {
@@ -265,7 +280,6 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
     activeLook = lookString
     activeSourceKey = sourceKey
     activeOrientation = direction
-    activeAnimation = animation
     renderState.value = '3d'
     renderNotice.value = ''
   } catch (error) {
@@ -283,6 +297,7 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
     renderState.value = 'error'
   } finally {
     window.clearTimeout(loadingNoticeTimer)
+    window.clearTimeout(loadingResourceNoticeTimer)
   }
 }
 
@@ -290,7 +305,6 @@ watch(() => JSON.stringify([
   props.classKey,
   props.gender,
   props.orientation,
-  props.animation,
   props.mountItemId,
   props.equipmentItemIds || [],
   props.appearanceItemIds || [],

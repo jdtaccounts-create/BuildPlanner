@@ -34,6 +34,8 @@ const SHARED_LOCK_STALE_MS: u64 = 2 * 60 * 1000;
 #[cfg(target_os = "windows")]
 const CHARACTER_RENDERER_EXTRACTOR_TIMEOUT_SECS: u64 = 180;
 #[cfg(target_os = "windows")]
+const CHARACTER_RENDERER_EXTRACTOR_SCHEMA: u64 = 3;
+#[cfg(target_os = "windows")]
 static CHARACTER_RENDERER_PREPARE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn now_millis() -> Result<u64, String> {
@@ -209,6 +211,104 @@ fn validate_renderer_ids(ids: &[u32], label: &str) -> Result<Vec<u32>, String> {
     Ok(unique)
 }
 
+#[cfg(target_os = "windows")]
+fn renderer_game_release(game_root: &std::path::Path) -> String {
+    let raw_release = std::fs::read_to_string(game_root.join(".release.infos.json"))
+        .ok()
+        .and_then(|contents| serde_json::from_str::<serde_json::Value>(&contents).ok())
+        .and_then(|value| {
+            value
+                .get("release")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| "unknown".to_string());
+    let release: String = raw_release
+        .chars()
+        .take(80)
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-') {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if release.is_empty() {
+        "unknown".to_string()
+    } else {
+        release
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn character_renderer_assets_are_cached(
+    game_root: &std::path::Path,
+    output_root: &std::path::Path,
+    bone_ids: &[u32],
+    skin_ids: &[u32],
+) -> bool {
+    let marker = output_root.join("renderer-extractor-version.json");
+    let Ok(contents) = std::fs::read_to_string(marker) else {
+        return false;
+    };
+    let Ok(marker) = serde_json::from_str::<serde_json::Value>(&contents) else {
+        return false;
+    };
+    let game_release = renderer_game_release(game_root);
+    if marker.get("schema").and_then(serde_json::Value::as_u64)
+        != Some(CHARACTER_RENDERER_EXTRACTOR_SCHEMA)
+        || marker
+            .get("gameRelease")
+            .and_then(serde_json::Value::as_str)
+            != Some(game_release.as_str())
+    {
+        return false;
+    }
+
+    let content_root = output_root
+        .join("Dofus_Data")
+        .join("StreamingAssets")
+        .join("Content");
+    let data_root = content_root.join("Data");
+    if [
+        "bodiesdataroot.json",
+        "breedsdataroot.json",
+        "skinslotsrulesdataroot.json",
+    ]
+    .iter()
+    .any(|name| !data_root.join(name).is_file())
+    {
+        return false;
+    }
+
+    let bones_root = content_root.join("Characters").join("Bones");
+    if bone_ids.iter().any(|bone_id| {
+        let name = if *bone_id == 1 {
+            "1-static".to_string()
+        } else {
+            bone_id.to_string()
+        };
+        let directory = bones_root.join(name);
+        !directory.join("bone.json").is_file() || !directory.join("skin.json").is_file()
+    }) {
+        return false;
+    }
+
+    let skins_root = content_root.join("Characters").join("Skins");
+    let client_skins_root = game_root
+        .join("Dofus_Data")
+        .join("StreamingAssets")
+        .join("Content")
+        .join("Characters")
+        .join("Skins");
+    !skin_ids.iter().any(|skin_id| {
+        let cached = skins_root.join(skin_id.to_string()).join("skin.json");
+        let available = client_skins_root.join(format!("skins_assets_skin_{skin_id}.bundle"));
+        !cached.is_file() && available.is_file()
+    })
+}
+
 fn prepare_character_renderer_assets_sync(
     app: tauri::AppHandle,
     bone_ids: Vec<u32>,
@@ -233,6 +333,19 @@ fn prepare_character_renderer_assets_sync(
             return Ok(None);
         }
 
+        let output_root = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|error| error.to_string())?
+            .join("character-renderer");
+        std::fs::create_dir_all(&output_root).map_err(|error| error.to_string())?;
+        let asset_root = output_root.join("Dofus_Data").join("StreamingAssets");
+        // Avoid starting the bundled one-file extractor for classes and skins
+        // already extracted from the same Dofus client release.
+        if character_renderer_assets_are_cached(&game_root, &output_root, &bone_ids, &skin_ids) {
+            return Ok(Some(asset_root.to_string_lossy().to_string()));
+        }
+
         let resource = app
             .path()
             .resolve(
@@ -244,12 +357,6 @@ fn prepare_character_renderer_assets_sync(
             return Ok(None);
         }
 
-        let output_root = app
-            .path()
-            .app_local_data_dir()
-            .map_err(|error| error.to_string())?
-            .join("character-renderer");
-        std::fs::create_dir_all(&output_root).map_err(|error| error.to_string())?;
         let bones = bone_ids
             .iter()
             .map(u32::to_string)
@@ -332,7 +439,6 @@ fn prepare_character_renderer_assets_sync(
             });
         }
 
-        let asset_root = output_root.join("Dofus_Data").join("StreamingAssets");
         if !asset_root
             .join("Content/Data/skinslotsrulesdataroot.json")
             .is_file()

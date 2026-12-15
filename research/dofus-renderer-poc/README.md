@@ -42,9 +42,9 @@ dans [`src/data/external`](../../src/data/external/README.md).
 
 - `src/components/DofusCharacterRenderer.vue` charge `d3-ts-renderer` à la
   demande, transmet le Look équipé/monté, l’orientation et garde le portrait
-  2D si le renderer ou les ressources ne sont pas disponibles. Le sélecteur
-  applicatif ajoute les poses `AnimStatique` / `AnimMarche`; le moteur retombe
-  sur la pose statique si le mouvement demandé n’est pas disponible.
+  2D si le renderer ou les ressources ne sont pas disponibles. La pose produit
+  est `AnimStatique`; le sélecteur `Marche` a été retiré à la demande de
+  l’utilisateur.
 - Sur Windows, Tauri demande au sidecar de CI d’extraire localement les
   datacenters `Bodies`, `Breeds` et `SkinSlotsRules`, les bones et les skins
   réellement demandés depuis le client Dofus installé. Le cache va dans le
@@ -63,11 +63,17 @@ dans [`src/data/external`](../../src/data/external/README.md).
   calculées par le moteur. En cas d’échec, le détail est affiché et un bouton
   permet de réessayer. Ce comportement évite une attente infinie mais ne prouve
   pas que l’extraction ou le rendu 3D fonctionne sur le poste Windows.
+- L’essai utilisateur de v0.1.10 affiche le modèle, mais le rendu est fortement
+  pixellisé et le changement de classe prend du temps. Le candidat v0.1.11
+  demande un buffer WebGL supersamplé à 2× (plafond 1 440 px), saute le
+  démarrage de l’extracteur quand le cache correspond au client et aux IDs
+  demandés, et retarde le message de chargement de 700 ms. La qualité et le
+  délai doivent être réévalués sur le même poste Windows.
 - L’éditeur produit permet maintenant de choisir un corps, un visage et les six
   couleurs, et conserve ces choix dans le build et le partage. Il n’a pas encore
   été revu visuellement ni validé avec le renderer Windows.
-- Les occurrences produit du sélecteur de posture et du champ de couleur ne
-  sont pas validées visuellement et restent `EXPERIMENTAL / NOT COVERED`.
+- Le sélecteur de posture a été retiré. Le champ de couleur n’est pas validé
+  visuellement et reste `EXPERIMENTAL / NOT COVERED`.
 - Les armes ne changent pas le Look transmis par le serveur et ne sont donc pas
   dessinées par le renderer. Les variantes des objets vivants ne sont pas
   intégrées, car leur skin et leur slot changent selon la variante choisie.
