@@ -5523,9 +5523,9 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .portrait-model.renderstate-preview {
-  bottom: 12px;
-  height: min(94%, 430px);
-  max-height: calc(100% - 20px);
+  bottom: 28px;
+  height: min(64%, 280px);
+  max-height: calc(100% - 58px);
 }
 
 .portrait-canvas {
@@ -5545,8 +5545,18 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .dofus-character-canvas {
+  top: 14px;
+  right: auto;
+  bottom: 18px;
+  left: 50%;
+  width: auto;
+  height: min(94%, 430px);
+  max-width: 96%;
+  max-height: calc(100% - 32px);
+  object-fit: contain;
   z-index: 2;
   opacity: 0;
+  transform: translateX(-50%);
   transition: opacity .16s ease;
 }
 
@@ -5560,11 +5570,23 @@ input[type='number']::-webkit-outer-spin-button {
   bottom: var(--dc-space-panel);
   left: var(--dc-space-panel);
   z-index: 4;
+  pointer-events: auto;
   box-sizing: border-box;
   padding: var(--dc-space-content);
   color: var(--dc-gray-245-005);
   font: var(--dc-type-body);
   text-align: center;
+}
+
+.character-render-retry {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--panel-soft);
+  font: inherit;
+  cursor: pointer;
 }
 
 .character-render-error {

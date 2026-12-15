@@ -13,10 +13,13 @@ struct CachedAsset {
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
 struct SharedSyncLock {
     app: String,
     pid: u32,
+    #[serde(default, alias = "started_at")]
     started_at: u64,
+    #[serde(alias = "heartbeat_at")]
     heartbeat_at: u64,
     phase: String,
 }
@@ -28,6 +31,8 @@ struct SharedSyncLockStatus {
 }
 
 const SHARED_LOCK_STALE_MS: u64 = 2 * 60 * 1000;
+#[cfg(target_os = "windows")]
+const CHARACTER_RENDERER_EXTRACTOR_TIMEOUT_SECS: u64 = 180;
 #[cfg(target_os = "windows")]
 static CHARACTER_RENDERER_PREPARE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -255,7 +260,11 @@ fn prepare_character_renderer_assets_sync(
             .map(u32::to_string)
             .collect::<Vec<_>>()
             .join(",");
-        let output = std::process::Command::new(resource)
+        use std::io::Read;
+        use std::process::Stdio;
+
+        let mut command = std::process::Command::new(resource);
+        command
             .arg("--client")
             .arg(&game_root)
             .arg("--output")
@@ -264,8 +273,56 @@ fn prepare_character_renderer_assets_sync(
             .arg(bones)
             .arg("--skins")
             .arg(skins)
-            .output()
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        let mut child = command
+            .spawn()
             .map_err(|error| format!("Impossible de lancer l’extracteur de rendu : {error}"))?;
+        let Some(mut stderr) = child.stderr.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("La sortie de l’extracteur de rendu est indisponible.".to_string());
+        };
+        let stderr_reader = std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            stderr.read_to_end(&mut bytes).map(|_| bytes)
+        });
+        let deadline = std::time::Instant::now()
+            + std::time::Duration::from_secs(CHARACTER_RENDERER_EXTRACTOR_TIMEOUT_SECS);
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+                Ok(None) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = stderr_reader.join();
+                    return Err(format!(
+                        "L’extraction du rendu 3D a dépassé {} secondes et a été arrêtée.",
+                        CHARACTER_RENDERER_EXTRACTOR_TIMEOUT_SECS
+                    ));
+                }
+                Err(error) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = stderr_reader.join();
+                    return Err(format!(
+                        "Impossible de surveiller l’extracteur de rendu : {error}"
+                    ));
+                }
+            }
+        };
+        let stderr = stderr_reader
+            .join()
+            .map_err(|_| "La lecture de l’erreur de l’extracteur a échoué.".to_string())?
+            .map_err(|error| format!("Impossible de lire la sortie de l’extracteur : {error}"))?;
+        let output = std::process::Output {
+            status,
+            stdout: Vec::new(),
+            stderr,
+        };
         if !output.status.success() {
             let detail = String::from_utf8_lossy(&output.stderr);
             return Err(if detail.trim().is_empty() {

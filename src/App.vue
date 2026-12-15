@@ -3449,8 +3449,10 @@ function sleep(ms: number): Promise<void> {
 }
 
 function externalSyncMessage(lock: SharedSyncLock): string {
-  const phase = lock.phase ? ` (${lock.phase})` : ''
-  return `${lock.app} met à jour la base Dofus commune${phase}...`
+  if (lock.phase === 'app-update') {
+    return `${lock.app} termine l’installation ou la mise à jour d’une application…`
+  }
+  return `${lock.app} synchronise les données Dofus communes…`
 }
 
 async function waitForExternalSharedSync(lock: SharedSyncLock): Promise<void> {
@@ -3462,12 +3464,12 @@ async function waitForExternalSharedSync(lock: SharedSyncLock): Promise<void> {
     await sleep(2000)
     activeLock = await readSharedSyncLock().catch(() => null)
     if (!activeLock) {
-  syncPhase.value = 'La mise à jour des données communes est presque terminée…'
+      syncPhase.value = 'L’opération du launcher est presque terminée…'
       await sleep(EXTERNAL_SYNC_IDLE_CONFIRM_MS)
       activeLock = await readSharedSyncLock().catch(() => null)
     }
   }
-  syncPhase.value = 'Rechargement des données communes…'
+  syncPhase.value = 'Rechargement du catalogue partagé…'
   await reloadLocalData()
 }
 
@@ -7186,11 +7188,11 @@ onBeforeUnmount(() => {
       <section class="sync-card sync-progress-card frost-subpanel frost-overlay" data-frost-surface role="status" aria-live="polite">
         <header class="sync-progress-head">
           <div>
-            <span>Mise à jour des données communes</span>
+            <span>Opération lancée par le launcher</span>
             <h2>{{ syncPhase }}</h2>
           </div>
         </header>
-        <p>BuildPlanner attend que le launcher termine cette mise à jour avant de lire les données.</p>
+        <p>BuildPlanner attend la fin de cette opération avant de lire les données. Les mises à jour de l’application sont gérées par DofusCompanion.</p>
       </section>
     </div>
 

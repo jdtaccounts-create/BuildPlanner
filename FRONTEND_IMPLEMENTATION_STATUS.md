@@ -4,7 +4,7 @@
 > statut du package commun `STABLE` reste exclusivement dans DofusCompanionUI ;
 > son `IMPLEMENTATION_STATUS.md` ne contient ni notre roadmap ni nos COVERED.
 
-## Visualiseur de personnage — expérimental, 9 décembre 2026
+## Visualiseur de personnage — expérimental, 15 décembre 2026
 
 `DofusCharacterRenderer` charge le renderer WebGL local à la demande et conserve
 le portrait 2D en fallback. `CharacterAppearanceEditor` propose le corps, le
@@ -32,6 +32,12 @@ pas décrit par le contrat commun, qui couvre Search, texte et nombre dense.
 Cette adaptation reste **D — DÉCISION HUMAINE REQUISE**, sans déclaration de
 conformité. Le sélecteur d’animation utilise `DcSegmentedChoice`; cette
 occurrence applicative n’a pas reçu de revue visuelle humaine.
+
+La reprise v0.1.10 borne l’attente du renderer à 190 secondes, affiche
+l’erreur et permet de relancer. Le portrait 2D reste à sa taille normale pendant
+le chargement; le canvas conserve le ratio intrinsèque du modèle au lieu d’être
+étiré sur toute la scène. Ces garde-fous ne valident pas encore l’extraction ni
+le rendu sur Windows et ne changent pas le statut expérimental.
 
 Après la correction JSON publiée en v0.1.7, l'essai Windows a révélé un HTTP
 404 sur `AnimStatiqueExplo0_1.dat`. L'extracteur lisait les entrées d'animation

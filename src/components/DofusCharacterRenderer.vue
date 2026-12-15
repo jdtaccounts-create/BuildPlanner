@@ -27,6 +27,8 @@ const renderState = ref<'fallback' | 'loading' | '3d' | 'error'>('fallback')
 const renderError = ref('')
 const renderNotice = ref('')
 const renderRequest = ref(createRequest())
+const RENDER_OPERATION_TIMEOUT_SECONDS = 190
+const RENDER_OPERATION_TIMEOUT_MS = RENDER_OPERATION_TIMEOUT_SECONDS * 1_000
 let playback: SpritePlayback | null = null
 let sprite: DofusSprite | null = null
 let activeLook = ''
@@ -39,6 +41,21 @@ let renderQueue: Promise<void> = Promise.resolve()
 let rendererCanvas: HTMLCanvasElement | null = null
 let rendererCanvasContextAttempted = false
 let disposed = false
+
+function withRenderTimeout<T>(operation: Promise<T>, deadline: number): Promise<T> {
+  const remainingMs = deadline - Date.now()
+  const timeoutMessage = `Le rendu 3D a dépassé son délai de préparation de ${RENDER_OPERATION_TIMEOUT_SECONDS} secondes.`
+  if (remainingMs <= 0) return Promise.reject(new Error(timeoutMessage))
+
+  let timeoutId = 0
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = window.setTimeout(
+      () => reject(new Error(timeoutMessage)),
+      remainingMs,
+    )
+  })
+  return Promise.race([operation, timeout]).finally(() => window.clearTimeout(timeoutId))
+}
 
 function createRequest() {
   return createCharacterRenderRequest({
@@ -134,6 +151,7 @@ function scheduleRender(): void {
 
 async function renderCharacter(generation: number, request: CharacterRenderRequest): Promise<void> {
   if (generation !== renderGeneration) return
+  const deadline = Date.now() + RENDER_OPERATION_TIMEOUT_MS
   const lookString = request.mountedLook || request.baseLook
   if (!lookString) {
     await discardCurrentRenderer(Boolean(sprite))
@@ -148,12 +166,12 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
     && activeOrientation === direction && activeAnimation === animation) return
   if (playback && sprite && activeLook === lookString && activeSourceKey) {
     try {
-      await playback.play(sprite, {
+      await withRenderTimeout(playback.play(sprite, {
         animName: animation,
         direction,
         scale: 2.25,
         audio: false,
-      })
+      }), deadline)
       if (generation !== renderGeneration) return
       activeOrientation = direction
       activeAnimation = animation
@@ -171,9 +189,14 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
   renderState.value = 'loading'
   renderError.value = ''
   renderNotice.value = 'Préparation du rendu 3D…'
+  const loadingNoticeTimer = window.setTimeout(() => {
+    if (generation === renderGeneration && renderState.value === 'loading') {
+      renderNotice.value = 'Chargement des ressources du client Dofus…'
+    }
+  }, 15_000)
   let stage = 'préparation des ressources du client Dofus'
   try {
-    const source = await resolveRendererSource(lookString)
+    const source = await withRenderTimeout(resolveRendererSource(lookString), deadline)
     if (generation !== renderGeneration) return
     if (!source) {
       await discardCurrentRenderer(Boolean(sprite))
@@ -201,12 +224,12 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
 
     if (playback && sprite && activeSourceKey === sourceKey) {
       stage = 'remplacement du Look'
-      await playback.replaceLook(parsedLook, {
+      await withRenderTimeout(playback.replaceLook(parsedLook, {
         animName: animation,
         direction,
         scale: 2.25,
         audio: false,
-      })
+      }), deadline)
       if (generation !== renderGeneration) {
         await discardCurrentRenderer(true)
         return
@@ -217,7 +240,7 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       rendererCanvas = element
       rendererCanvasContextAttempted = true
       stage = 'création du modèle 3D et chargement de ses assets'
-      const nextSprite = await renderer.DofusSprite.create(parsedLook, element)
+      const nextSprite = await withRenderTimeout(renderer.DofusSprite.create(parsedLook, element), deadline)
       if (generation !== renderGeneration) {
         await discardCurrentRenderer(true)
         return
@@ -226,12 +249,12 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       sprite = nextSprite
       playback = nextPlayback
       stage = 'préparation de l’animation du modèle 3D'
-      await nextPlayback.play(nextSprite, {
+      await withRenderTimeout(nextPlayback.play(nextSprite, {
         animName: animation,
         direction,
         scale: 2.25,
         audio: false,
-      })
+      }), deadline)
       if (generation !== renderGeneration) {
         await discardCurrentRenderer(true)
         return
@@ -252,9 +275,14 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
     }
     renderError.value = renderErrorDetails(stage, error)
     console.error(`[BuildPlanner] Dofus 3D renderer failed during ${stage}`, error)
-    renderNotice.value = 'Le rendu 3D a échoué. Le portrait 2D reste affiché.'
+    renderNotice.value = error instanceof Error
+      && (error.message.includes('dépassé son délai') || error.message.includes('a dépassé'))
+      ? 'Le rendu 3D prend trop de temps. Le portrait 2D reste affiché.'
+      : 'Le rendu 3D a échoué. Le portrait 2D reste affiché.'
     await discardCurrentRenderer(true)
     renderState.value = 'error'
+  } finally {
+    window.clearTimeout(loadingNoticeTimer)
   }
 }
 
@@ -320,6 +348,14 @@ onBeforeUnmount(() => {
       >
         {{ renderError }}
       </div>
+      <button
+        v-if="renderState === 'error'"
+        class="character-render-retry"
+        type="button"
+        @click="scheduleRender"
+      >
+        Réessayer le rendu 3D
+      </button>
     </DcFrostPanel>
   </div>
 </template>

@@ -120,10 +120,24 @@
   pas le client Dofus : l'extraction des assets Unity et le rendu restent à
   confirmer sur Windows avec l'installation réelle de l'utilisateur. Aucune QA
   visuelle humaine n'est revendiquée.
-- **Prochaines étapes :** installer la v0.1.9 depuis le launcher sur Windows;
-  confirmer que BuildPlanner n'affiche plus son propre message de mise à jour
-  et que l'animation charge son `.dat`. Vérifier aussi la fermeture forcée via
-  la préférence dédiée du launcher si elle est activée.
+- **Diagnostic des captures reçues le 15 décembre :** le message du launcher
+  `missing field 'startedAt'` venait du verrou partagé écrit en `snake_case`
+  par BuildPlanner et lu en `camelCase` par DofusCompanion. Le correctif
+  préparé en v0.1.10 standardise `camelCase` et accepte aussi les anciens
+  verrous. Le message affiché dans BuildPlanner est un écran d'attente pendant
+  une opération du launcher; l'application ne télécharge ni n'installe ses
+  propres mises à jour. La copie de secours 2D était affichée trop grande
+  pendant que le renderer attendait; le canvas est maintenant contraint à garder
+  ses proportions. L’extracteur Windows est arrêté après 180 secondes; l’écran
+  affiche l’erreur après 190 secondes avec un bouton de nouvel essai. Ces
+  corrections locales doivent passer la CI Windows avant la
+  publication; elles ne certifient pas le rendu sur un poste réel.
+- **Prochaines étapes :** publier la v0.1.10 BuildPlanner et la v0.1.3
+  DofusCompanion après leurs workflows Windows, puis les installer via le
+  launcher. Vérifier la disparition de l'erreur du verrou, le libellé d'attente,
+  la fermeture forcée si activée, l'animation et le rendu 3D sur le client Dofus
+  réel. Le renderer actuel extrait ses ressources depuis une installation locale
+  de Dofus; aucune source d'assets hébergée comme Barbofus n'est intégrée.
   Continuer ensuite les essais du renderer :
   vérifier qu’un bundle CI Windows contient bien le
   sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec

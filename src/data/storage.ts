@@ -30,8 +30,8 @@ type SharedAssetRow = {
 export interface SharedSyncLock {
   app: string
   pid: number
-  started_at: number
-  heartbeat_at: number
+  startedAt: number
+  heartbeatAt: number
   phase: string
 }
 

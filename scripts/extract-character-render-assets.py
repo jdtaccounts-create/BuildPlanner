@@ -121,7 +121,8 @@ def json_default(value: Any) -> Any:
 
 
 def write_json(destination: Path, value: Any) -> None:
-    destination.write_text(
+    temporary = destination.with_name(f"{destination.name}.tmp")
+    temporary.write_text(
         json.dumps(
             sanitize_json(value),
             separators=(",", ":"),
@@ -130,6 +131,7 @@ def write_json(destination: Path, value: Any) -> None:
         ),
         encoding="utf-8",
     )
+    temporary.replace(destination)
 
 
 def resolve_datacenter_references(value: Any, references: dict[int, Any], active: frozenset[int] = frozenset()) -> Any:

@@ -57,6 +57,12 @@ dans [`src/data/external`](../../src/data/external/README.md).
 - Le build frontend passe. L’extracteur et le rendu n’ont pas encore été
   exécutés sur une installation Dofus Windows réelle depuis l’environnement
   Cloud; il reste à valider leur sortie et le protocole asset Tauri.
+- Depuis v0.1.10, l’extracteur Windows est arrêté après 180 secondes et
+  l’interface affiche une erreur après 190 secondes. Le
+  portrait de secours reste à taille normale et le canvas suit les proportions
+  calculées par le moteur. En cas d’échec, le détail est affiché et un bouton
+  permet de réessayer. Ce comportement évite une attente infinie mais ne prouve
+  pas que l’extraction ou le rendu 3D fonctionne sur le poste Windows.
 - L’éditeur produit permet maintenant de choisir un corps, un visage et les six
   couleurs, et conserve ces choix dans le build et le partage. Il n’a pas encore
   été revu visuellement ni validé avec le renderer Windows.
