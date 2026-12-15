@@ -74,14 +74,17 @@
   `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
-- **Mises à jour de BuildPlanner via le launcher :** la release stable signée
+- **Mises à jour de BuildPlanner via le launcher :** la dernière release stable
+  signée est `v0.1.10`, publiée le 15 décembre 2026 depuis le commit
+  `f9da94df0b8282ca9f9763f5c36de06c684fad52`; le workflow Windows release
+  `49521910010` a réussi. Elle contient l'installeur NSIS signé, sa signature,
+  le MSI et `latest.json`. Elle corrige le format du verrou partagé et la
+  temporisation du renderer, sans remettre de téléchargement ou d'installation
+  de mise à jour dans BuildPlanner. La release stable signée précédente
   `v0.1.9`, publiée le 15 décembre 2026 depuis le commit
-  `c8ef01e0822ce8289187a18fed9353e25aed2604`, est la dernière publiée; le
-  workflow Windows release `49452481858` a réussi. Elle contient
-  `BuildPlanner_0.1.9_x64-setup.exe`, sa signature, le MSI et `latest.json`.
-  Elle rétablit les artefacts signés dont le launcher a besoin, sans remettre
-  de vérification ni d'installation de mise à jour dans le frontend
-  BuildPlanner. Le tag `v0.1.8` n'a pas généré de release car le workflow
+  `c8ef01e0822ce8289187a18fed9353e25aed2604`, a réussi via le workflow
+  `49452481858`; elle rétablit les artefacts signés dont le launcher a besoin.
+  Le tag `v0.1.8` n'a pas généré de release car le workflow
   `49448270735` a échoué pendant le packaging Tauri.
   La release stable signée `v0.1.7` a été publiée le 15 décembre 2026 depuis le commit
   `aecb06c3e501edeeb5d005affa5015067dfc047d`; le workflow Windows release
@@ -120,21 +123,28 @@
   pas le client Dofus : l'extraction des assets Unity et le rendu restent à
   confirmer sur Windows avec l'installation réelle de l'utilisateur. Aucune QA
   visuelle humaine n'est revendiquée.
+- **Validation de la v0.1.10 :** les contrôles locaux consignés au commit
+  passent, notamment le build frontend, les validateurs UI et gouvernance,
+  `agent:startup`, `cargo fmt --all -- --check`, Cargo metadata et
+  `git diff --check`. La CI Windows `49520141162` et la release signée
+  `49521910010` passent; cette dernière publie les quatre assets attendus.
+  Elle vérifie que le sidecar démarre, sans valider l'extraction des assets ni
+  la qualité du rendu sur un client Dofus réel.
 - **Diagnostic des captures reçues le 15 décembre :** le message du launcher
   `missing field 'startedAt'` venait du verrou partagé écrit en `snake_case`
   par BuildPlanner et lu en `camelCase` par DofusCompanion. Le correctif
-  préparé en v0.1.10 standardise `camelCase` et accepte aussi les anciens
+  publié en v0.1.10 standardise `camelCase` et accepte aussi les anciens
   verrous. Le message affiché dans BuildPlanner est un écran d'attente pendant
   une opération du launcher; l'application ne télécharge ni n'installe ses
   propres mises à jour. La copie de secours 2D était affichée trop grande
   pendant que le renderer attendait; le canvas est maintenant contraint à garder
   ses proportions. L’extracteur Windows est arrêté après 180 secondes; l’écran
   affiche l’erreur après 190 secondes avec un bouton de nouvel essai. Ces
-  corrections locales doivent passer la CI Windows avant la
-  publication; elles ne certifient pas le rendu sur un poste réel.
-- **Prochaines étapes :** publier la v0.1.10 BuildPlanner et la v0.1.3
-  DofusCompanion après leurs workflows Windows, puis les installer via le
-  launcher. Vérifier la disparition de l'erreur du verrou, le libellé d'attente,
+  corrections ont passé la CI Windows et sont publiées; elles ne certifient pas
+  le rendu sur un poste réel.
+- **Prochaines étapes :** installer via le launcher BuildPlanner `v0.1.10` et
+  DofusCompanion `v0.1.3`, puis vérifier la disparition de l'erreur du verrou,
+  le libellé d'attente,
   la fermeture forcée si activée, l'animation et le rendu 3D sur le client Dofus
   réel. Le renderer actuel extrait ses ressources depuis une installation locale
   de Dofus; aucune source d'assets hébergée comme Barbofus n'est intégrée.
