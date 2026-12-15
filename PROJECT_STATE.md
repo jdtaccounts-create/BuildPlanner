@@ -51,9 +51,9 @@
   avec `Infinity` pendant la création du modèle et le chargement de ses assets.
   L'extracteur Python utilisait le comportement permissif par défaut de
   `json.dumps`, qui peut écrire `Infinity` ou `NaN` comme pseudo-valeurs JSON.
-  Le correctif candidat `v0.1.7` normalise les flottants non finis à `null`,
-  refuse toute autre sortie non conforme et augmente le schéma du cache afin
-  de régénérer les assets déjà extraits. Ce correctif reste à confirmer sur le
+  La release `v0.1.7` normalise les flottants non finis à `null`, refuse toute
+  autre sortie non conforme et augmente le schéma du cache afin de régénérer
+  les assets déjà extraits. La correction doit encore être confirmée sur le
   client Dofus Windows de l'utilisateur.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
@@ -63,12 +63,17 @@
   `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
-- **Auto-update BuildPlanner :** la release stable signée `v0.1.6` est la
+- **Auto-update BuildPlanner :** la release stable signée `v0.1.7` est la
   dernière publiée, le 15 décembre 2026 depuis le commit
-  `af913e2a556b8ef6d97e04b764a26ac335d69af9`; le workflow Windows release
-  `49438316435` a réussi. Elle comprend l'installeur NSIS signé, sa signature,
-  le MSI et `latest.json`. Elle rend visible l'étape et le détail de l'erreur
-  du renderer 3D. La release `v0.1.5`, publiée le 15 décembre 2026 depuis le
+  `aecb06c3e501edeeb5d005affa5015067dfc047d`; le workflow Windows release
+  `49441506625` a réussi. Elle comprend l'installeur NSIS signé, sa signature,
+  le MSI et `latest.json`. Elle normalise les flottants non finis des assets
+  Unity avant leur sérialisation JSON et invalide le cache d'extraction pour
+  régénérer les fichiers déjà créés. La release `v0.1.6`, publiée le 15
+  décembre 2026 depuis le commit
+  `af913e2a556b8ef6d97e04b764a26ac335d69af9`, a réussi via le workflow
+  `49438316435`; elle rend visible l'étape et le détail de l'erreur du renderer
+  3D. La release `v0.1.5`, publiée le 15 décembre 2026 depuis le
   commit `690f9ba5942d06920f8c59188533fa4ba39bfb53`, a également été construite
   avec succès (`49434187934`) et corrige la recherche des assets dans
   `ContainerHelper`; son exécution sur un vrai bundle Dofus reste à tester sur
@@ -93,11 +98,12 @@
   contrôle ciblé de sérialisation des valeurs non finies, la validation de
   version `v0.1.7` et `git diff --check` passent localement. UnityPy n'est pas
   installé dans le workspace Cloud, donc l'extracteur complet et l'accès à un
-  bundle Dofus ne sont pas testés ici. Le workflow Windows release `49438316435`
-  de la v0.1.6 a réussi, y compris le smoke test de l'extracteur et la
-  génération des installeurs signés. Le rendu n’a pas encore été exécuté sur
-  un client Dofus Windows réel depuis Cloud; aucun résultat visuel humain n’est
-  revendiqué. La fenêtre cloud ne contient pas les assets du client à tester.
+  bundle Dofus ne sont pas testés ici. Le workflow Windows release
+  `49441506625` de la v0.1.7 a réussi, y compris le smoke test de l'extracteur
+  et la génération des installeurs signés. Le rendu n’a pas encore été exécuté
+  sur un client Dofus Windows réel depuis Cloud; aucun résultat visuel humain
+  n’est revendiqué. La fenêtre cloud ne contient pas les assets du client à
+  tester.
 - **Prochaines étapes :** installer la dernière release stable sur Windows et
   vérifier le lancement ainsi que l'auto-update par le launcher. Ces parcours
   n'ont pas encore été testés sur le poste Windows de l'utilisateur. Continuer
