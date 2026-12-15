@@ -36,7 +36,7 @@ occurrence applicative n’a pas reçu de revue visuelle humaine.
 Après la correction JSON publiée en v0.1.7, l'essai Windows a révélé un HTTP
 404 sur `AnimStatiqueExplo0_1.dat`. L'extracteur lisait les entrées d'animation
 mais ignorait leur pointeur Unity `data` vers le `TextAsset` binaire. Le
-correctif candidat v0.1.8 résout ces pointeurs, restitue les octets du `TextAsset` sans
+correctif candidat v0.1.9 résout ces pointeurs, restitue les octets du `TextAsset` sans
 perte dans les fichiers `.dat` et passe le schéma de cache à 3 pour régénérer
 les fichiers déjà extraits. Ce correctif n'a pas encore été exécuté sur une
 installation Dofus Windows réelle; le rendu d'animation doit être confirmé par

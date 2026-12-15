@@ -6,8 +6,9 @@
   vérification DofusDB ni le moteur `DofusCompanionSync`.
 - L'intégration de gestion/téléchargement de Sync et son binaire embarqué sont
   retirés de la prochaine compilation BuildPlanner.
-- Le verrou commun reste utilisé pour attendre une mise à jour du launcher et
-  coordonner l'updater propre à BuildPlanner.
+- Le verrou commun sert à attendre la fin d'une synchronisation lancée par le
+  launcher. Le launcher contrôle aussi les mises à jour de BuildPlanner; cette
+  application ne vérifie ni ne lance sa propre mise à jour.
 - Les préférences du simulateur sont enregistrées dans le stockage local de
   BuildPlanner; les anciens fichiers communs sont migrés en lecture seule et
   conservés.

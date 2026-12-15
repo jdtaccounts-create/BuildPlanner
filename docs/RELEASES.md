@@ -38,13 +38,14 @@ NSIS, génère `latest.json`, puis publie les fichiers dans une Release stable.
 Le launcher lit ce manifeste à l'adresse configurée dans son registre
 d'applications et vérifie la signature avec la clé publique BuildPlanner.
 
-BuildPlanner ne recherche ni n'installe ses mises à jour lui-même. Le plugin
-updater Tauri et ses permissions runtime sont absents de l'application. La
-configuration de bundle garde `createUpdaterArtifacts` activé uniquement pour
-produire la signature de l'installateur; le script de release l'inclut dans
-`latest.json`, que le launcher consomme. Les préférences de téléchargement,
-d'installation et de fermeture du processus appartiennent au launcher
-DofusCompanion.
+BuildPlanner ne recherche ni n'installe ses mises à jour lui-même. Le code
+frontend de l'updater et ses permissions Tauri sont absents. Le plugin Rust
+updater reste enregistré avec sa configuration afin que Tauri puisse produire
+les signatures d'artefacts; l'application ne l'appelle pas et aucune permission
+ne permet au frontend d'accéder à ses commandes. Le script de release inclut
+la signature dans `latest.json`, que le launcher consomme. Les préférences de
+téléchargement, d'installation et de fermeture du processus appartiennent au
+launcher DofusCompanion.
 
 Le dépôt BuildPlanner doit contenir le secret Actions
 `TAURI_SIGNING_PRIVATE_KEY`, avec la clé privée BuildPlanner correspondante à la
