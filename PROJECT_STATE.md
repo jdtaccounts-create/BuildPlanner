@@ -38,7 +38,7 @@
   UnityPy 1.25.4 fournit un `ContainerHelper` sans méthode `.get()`, et
   l'appel était interprété comme une recherche de ressource nommée `get`.
   L'extracteur utilise désormais l'adhésion et l'indexation documentées de ce
-  helper. La version candidate passe à `0.1.5`; l'extraction réelle d'un bundle
+  helper. Le correctif est publié en `v0.1.5`; l'extraction réelle d'un bundle
   reste à confirmer sur Windows. Le fallback `6000.3.16f1` est conservé.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
@@ -48,8 +48,13 @@
   `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
-- **Auto-update BuildPlanner :** la release stable signée `v0.1.4` est la
-  dernière publiée, le 14 décembre 2026 depuis le commit
+- **Auto-update BuildPlanner :** la release stable signée `v0.1.5` est la
+  dernière publiée, le 15 décembre 2026 depuis le commit
+  `690f9ba5942d06920f8c59188533fa4ba39bfb53`; le workflow Windows release
+  `49434187934` a réussi. Elle comprend l'installeur NSIS signé, le MSI et
+  `latest.json`. Elle corrige la recherche des assets dans `ContainerHelper`;
+  son exécution sur un vrai bundle Dofus reste à tester sur Windows. La release
+  précédente `v0.1.4` date du 14 décembre 2026 depuis le commit
   `e359c10d002a32f2163f8383dea7c43a3f18a414`; le workflow Windows release
   `49418895409` a réussi. Le workflow
   `48394441235` avait publié la première release stable `v0.1.2` le 9 décembre
