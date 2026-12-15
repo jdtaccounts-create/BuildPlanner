@@ -57,15 +57,15 @@
   client Dofus Windows de l'utilisateur. L'essai suivant a montré un HTTP 404
   sur `AnimStatiqueExplo0_1.dat` : l'extracteur sérialisait les métadonnées des
   animations mais ne récupérait pas leur PPtr Unity vers le `TextAsset` binaire.
-  Le correctif candidat v0.1.9 résout cette référence, écrit les octets
-  `.dat` sans perte et incrémente le schéma du cache à 3. Il retire aussi
+  La release stable `v0.1.9` résout cette référence, écrit les octets `.dat`
+  sans perte et incrémente le schéma du cache à 3. Elle retire aussi
   le parcours d'auto-mise-à-jour de BuildPlanner; seul le launcher contrôle
   désormais les mises à jour des applications. Le plugin Rust et sa
   configuration Tauri sont conservés sans permission frontend pour permettre
-  à Tauri de produire les artefacts signés du launcher. Le tag `v0.1.8` n'a
-  pas produit de release : le premier essai de packaging a échoué car cette
-  configuration de plugin avait été retirée. Ces correctifs doivent encore
-  être confirmés sur le client Dofus Windows.
+  à Tauri de produire les artefacts signés du launcher. La release reste à
+  confirmer sur le client Dofus Windows. Le tag `v0.1.8` n'a pas produit de
+  release : son premier packaging a échoué car la configuration du plugin
+  avait été retirée.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une
@@ -75,8 +75,15 @@
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
 - **Mises à jour de BuildPlanner via le launcher :** la release stable signée
-  `v0.1.7` est la
-  dernière publiée, le 15 décembre 2026 depuis le commit
+  `v0.1.9`, publiée le 15 décembre 2026 depuis le commit
+  `c8ef01e0822ce8289187a18fed9353e25aed2604`, est la dernière publiée; le
+  workflow Windows release `49452481858` a réussi. Elle contient
+  `BuildPlanner_0.1.9_x64-setup.exe`, sa signature, le MSI et `latest.json`.
+  Elle rétablit les artefacts signés dont le launcher a besoin, sans remettre
+  de vérification ni d'installation de mise à jour dans le frontend
+  BuildPlanner. Le tag `v0.1.8` n'a pas généré de release car le workflow
+  `49448270735` a échoué pendant le packaging Tauri.
+  La release stable signée `v0.1.7` a été publiée le 15 décembre 2026 depuis le commit
   `aecb06c3e501edeeb5d005affa5015067dfc047d`; le workflow Windows release
   `49441506625` a réussi. Elle comprend l'installeur NSIS signé, sa signature,
   le MSI et `latest.json`. Elle normalise les flottants non finis des assets
@@ -103,22 +110,20 @@
   (`48389837057`) ont échoué pendant leur validation de versions, sans créer de
   release. Le validateur Node partagé `scripts/validate-release-version.mjs`
   contrôle maintenant les métadonnées en CI et avant publication.
-- **État de validation v0.1.9 avant publication :** le build frontend,
+- **État de validation v0.1.9 après publication :** la validation des versions,
   `ui:validate:strict` (0 erreur stricte), `ui:boundaries`, `governance:check`,
   `agent:startup`, `cargo fmt --all -- --check`, `cargo metadata --no-deps`,
-  `py_compile` sur l'extracteur, la validation de version `v0.1.9` et
-  `git diff --check` doivent être relancés après le correctif de packaging.
-  Le workflow Windows `49446902364` avait validé le code v0.1.8 avant ce
-  correctif; le workflow de release `49448270735` a échoué dans l'étape de
-  packaging parce que Tauri ne trouvait pas `plugins.updater`. La nouvelle CI
-  doit confirmer la configuration restaurée. La Cloud n'a pas le client Dofus :
-  l'extraction des assets Unity et le rendu sur un vrai client Windows restent
-  à valider par l'utilisateur. Aucune QA visuelle humaine n'est revendiquée.
-- **Prochaines étapes :** valider et publier la v0.1.9, puis l'installer depuis
-  le launcher sur Windows; confirmer que BuildPlanner ne lance plus son propre
-  processus de mise à jour et que le rendu statique charge son `.dat`. Vérifier
-  aussi la fermeture forcée via la préférence dédiée du launcher si elle est
-  activée.
+  le parse JSON Tauri et `git diff --check` passent localement. Les workflows
+  Windows `49450806097` (push) et `49450813722` (pull request) passent; ils
+  compilent le frontend et l'installeur CI et démarrent le sidecar. Le workflow
+  release signé `49452481858` passe et publie les quatre assets. La Cloud n'a
+  pas le client Dofus : l'extraction des assets Unity et le rendu restent à
+  confirmer sur Windows avec l'installation réelle de l'utilisateur. Aucune QA
+  visuelle humaine n'est revendiquée.
+- **Prochaines étapes :** installer la v0.1.9 depuis le launcher sur Windows;
+  confirmer que BuildPlanner n'affiche plus son propre message de mise à jour
+  et que l'animation charge son `.dat`. Vérifier aussi la fermeture forcée via
+  la préférence dédiée du launcher si elle est activée.
   Continuer ensuite les essais du renderer :
   vérifier qu’un bundle CI Windows contient bien le
   sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec
