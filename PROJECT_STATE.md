@@ -47,6 +47,14 @@
   dans le panneau d'état, en plus du journal console. Le rendu dynamique réel
   reste à diagnostiquer sur Windows avec le client Dofus; cette release rend
   l'erreur observable, sans prétendre corriger le rendu 3D.
+  L'exécution Windows de l'utilisateur a ensuite révélé un `SyntaxError` JSON
+  avec `Infinity` pendant la création du modèle et le chargement de ses assets.
+  L'extracteur Python utilisait le comportement permissif par défaut de
+  `json.dumps`, qui peut écrire `Infinity` ou `NaN` comme pseudo-valeurs JSON.
+  Le correctif candidat `v0.1.7` normalise les flottants non finis à `null`,
+  refuse toute autre sortie non conforme et augmente le schéma du cache afin
+  de régénérer les assets déjà extraits. Ce correctif reste à confirmer sur le
+  client Dofus Windows de l'utilisateur.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une
@@ -81,9 +89,12 @@
 - **État de validation :** `npm run build`, `npm run ui:validate:strict` (0
   erreur stricte), `npm run ui:boundaries`, `npm run governance:check`,
   `npm run agent:startup`, `cargo fmt --all -- --check`, `cargo metadata
-  --no-deps --format-version 1`, la validation de version `v0.1.6` et
-  `git diff --check` passent localement. Le workflow Windows release
-  `49438316435` a réussi, y compris le smoke test de l'extracteur et la
+  --no-deps --format-version 1`, `python -m py_compile` sur l'extracteur, le
+  contrôle ciblé de sérialisation des valeurs non finies, la validation de
+  version `v0.1.7` et `git diff --check` passent localement. UnityPy n'est pas
+  installé dans le workspace Cloud, donc l'extracteur complet et l'accès à un
+  bundle Dofus ne sont pas testés ici. Le workflow Windows release `49438316435`
+  de la v0.1.6 a réussi, y compris le smoke test de l'extracteur et la
   génération des installeurs signés. Le rendu n’a pas encore été exécuté sur
   un client Dofus Windows réel depuis Cloud; aucun résultat visuel humain n’est
   revendiqué. La fenêtre cloud ne contient pas les assets du client à tester.

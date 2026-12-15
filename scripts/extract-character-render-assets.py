@@ -12,6 +12,7 @@ import argparse
 import importlib
 import importlib.machinery
 import json
+import math
 import re
 import shutil
 import sys
@@ -56,7 +57,7 @@ def load_texture_image_decoder() -> Any:
 get_image_from_texture2d = load_texture_image_decoder()
 
 
-EXTRACTOR_SCHEMA = 1
+EXTRACTOR_SCHEMA = 2
 DATA_ROOTS = (
     "bodiesdataroot",
     "breedsdataroot",
@@ -90,14 +91,45 @@ def data_bundle_root(client_root: Path) -> Path:
     return client_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Data"
 
 
-def json_default(value: Any) -> Any:
+def sanitize_json(value: Any) -> Any:
+    """Normalize Unity values to strict JSON-compatible data.
+
+    Unity assets sometimes encode unset bounds with NaN or Infinity. Python's
+    json encoder emits those as bare tokens by default, which browsers reject
+    as invalid JSON. Null preserves the unset value while remaining valid JSON.
+    """
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {str(key): sanitize_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [sanitize_json(item) for item in value]
     if isinstance(value, (bytes, bytearray, memoryview)):
         return list(value)
     if hasattr(value, "tolist"):
-        return value.tolist()
+        return sanitize_json(value.tolist())
     if hasattr(value, "item"):
-        return value.item()
+        return sanitize_json(value.item())
+    return value
+
+
+def json_default(value: Any) -> Any:
+    normalized = sanitize_json(value)
+    if normalized is not value:
+        return normalized
     raise TypeError(f"Type Unity non sérialisable : {type(value).__name__}")
+
+
+def write_json(destination: Path, value: Any) -> None:
+    destination.write_text(
+        json.dumps(
+            sanitize_json(value),
+            separators=(",", ":"),
+            default=json_default,
+            allow_nan=False,
+        ),
+        encoding="utf-8",
+    )
 
 
 def resolve_datacenter_references(value: Any, references: dict[int, Any], active: frozenset[int] = frozenset()) -> Any:
@@ -146,7 +178,7 @@ def extract_datacenter(client_root: Path, output_root: Path, stem: str) -> None:
     resolved = resolve_datacenter_references(root, references)
     destination = output_root / "Dofus_Data" / "StreamingAssets" / "Content" / "Data" / f"{stem}.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(resolved, separators=(",", ":"), default=json_default), encoding="utf-8")
+    write_json(destination, resolved)
 
 
 def container_asset(environment: Any, name: str) -> Any:
@@ -187,10 +219,7 @@ def extract_skin_object(skin_object: Any, destination: Path) -> None:
     skin_data.pop("m_Script", None)
     for texture_ref in skin_data.get("textures", []):
         texture_ref.pop("m_PathID", None)
-    (destination / "skin.json").write_text(
-        json.dumps(skin_data, separators=(",", ":"), default=json_default),
-        encoding="utf-8",
-    )
+    write_json(destination / "skin.json", skin_data)
 
 
 def extract_bone(client_root: Path, output_root: Path, requested_name: str) -> None:
@@ -227,10 +256,7 @@ def extract_bone(client_root: Path, output_root: Path, requested_name: str) -> N
     bone_data.pop("m_GameObject", None)
     bone_data.pop("m_Script", None)
     bone_data.pop("boneAsset", None)
-    (destination / "bone.json").write_text(
-        json.dumps(bone_data, separators=(",", ":"), default=json_default),
-        encoding="utf-8",
-    )
+    write_json(destination / "bone.json", bone_data)
 
 
 def extract_skin(client_root: Path, output_root: Path, skin_id: int) -> None:
@@ -284,7 +310,7 @@ def main() -> int:
         extract_skin(client_root, output_root, skin_id)
 
     marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text(json.dumps({"schema": EXTRACTOR_SCHEMA, "gameRelease": version}), encoding="utf-8")
+    write_json(marker, {"schema": EXTRACTOR_SCHEMA, "gameRelease": version})
     return 0
 
 

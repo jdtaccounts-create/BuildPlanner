@@ -19,7 +19,10 @@ l'initialisation audio et FMOD sont exclues. Dofus omet la version Unity dans
 certains bundles; ce fallback est aligné sur la version du catalogue
 d'apparences généré.
 Le contrôle valide le démarrage du sidecar, pas l'extraction de ressources d'un
-client Dofus réel.
+client Dofus réel. L'extracteur écrit du JSON strict : les flottants non finis
+(`NaN`, `Infinity`, `-Infinity`) présents dans les assets Unity sont normalisés
+en `null`, et la version de schéma du cache est augmentée afin qu'une mise à
+jour régénère les assets déjà extraits.
 
 ## Publication utilisable par le launcher
 
