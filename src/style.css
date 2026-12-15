@@ -5572,6 +5572,17 @@ input[type='number']::-webkit-outer-spin-button {
   text-align: center;
 }
 
+.character-render-error {
+  display: block;
+  max-height: 48px;
+  margin-top: var(--dc-space-content);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  text-align: left;
+  user-select: text;
+  pointer-events: auto;
+}
+
 .dofus-slot-row {
 
   grid-row: 6;

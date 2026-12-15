@@ -40,6 +40,12 @@
   L'extracteur utilise désormais l'adhésion et l'indexation documentées de ce
   helper. Le correctif est publié en `v0.1.5`; l'extraction réelle d'un bundle
   reste à confirmer sur Windows. Le fallback `6000.3.16f1` est conservé.
+  L'utilisateur confirme que `v0.1.5` n'affiche plus l'exception UnityPy mais
+  laisse seulement le message générique d'échec 3D avec le portrait 2D. Le
+  composant masque actuellement le détail de l'exception dans un attribut non
+  visible. La candidate `0.1.6` affichera l'étape fautive et son message exact
+  dans le panneau d'état, en plus du journal console, afin d'identifier le
+  blocage réel à la prochaine exécution Windows.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une

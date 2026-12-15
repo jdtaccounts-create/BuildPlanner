@@ -116,6 +116,11 @@ function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 }
 
+function renderErrorDetails(stage: string, error: unknown): string {
+  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+  return `${stage} — ${detail}`.slice(0, 1200)
+}
+
 function scheduleRender(): void {
   if (disposed) return
   const generation = ++renderGeneration
@@ -154,7 +159,8 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       activeAnimation = animation
       renderState.value = '3d'
     } catch (error) {
-      renderError.value = error instanceof Error ? error.message : String(error)
+      renderError.value = renderErrorDetails('Changement d’orientation ou d’animation', error)
+      console.error('[BuildPlanner] Dofus 3D orientation update failed', error)
       renderNotice.value = 'Le changement d’orientation du modèle 3D a échoué.'
       await discardCurrentRenderer(true)
       renderState.value = 'error'
@@ -165,6 +171,7 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
   renderState.value = 'loading'
   renderError.value = ''
   renderNotice.value = 'Préparation du rendu 3D…'
+  let stage = 'préparation des ressources du client Dofus'
   try {
     const source = await resolveRendererSource(lookString)
     if (generation !== renderGeneration) return
@@ -177,19 +184,23 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       return
     }
 
+    stage = 'chargement du moteur 3D'
     const renderer = await import('d3-ts-renderer')
     if (generation !== renderGeneration) return
+    stage = 'lecture du Look du personnage'
     const parsedLook = renderer.Look.fromString(lookString)
 
     const sourceKey = `${source.strategy}:${source.basePath}`
     if (configuredSourceKey !== sourceKey) {
       await discardCurrentRenderer(true)
       if (generation !== renderGeneration) return
+      stage = 'configuration du moteur 3D'
       renderer.configure({ ...source, enableAudio: false })
       configuredSourceKey = sourceKey
     }
 
     if (playback && sprite && activeSourceKey === sourceKey) {
+      stage = 'remplacement du Look'
       await playback.replaceLook(parsedLook, {
         animName: animation,
         direction,
@@ -205,6 +216,7 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       if (!element) return
       rendererCanvas = element
       rendererCanvasContextAttempted = true
+      stage = 'création du modèle 3D et chargement de ses assets'
       const nextSprite = await renderer.DofusSprite.create(parsedLook, element)
       if (generation !== renderGeneration) {
         await discardCurrentRenderer(true)
@@ -213,6 +225,7 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       const nextPlayback = new renderer.SpritePlayback()
       sprite = nextSprite
       playback = nextPlayback
+      stage = 'préparation de l’animation du modèle 3D'
       await nextPlayback.play(nextSprite, {
         animName: animation,
         direction,
@@ -237,7 +250,8 @@ async function renderCharacter(generation: number, request: CharacterRenderReque
       await discardCurrentRenderer(true)
       return
     }
-    renderError.value = error instanceof Error ? error.message : String(error)
+    renderError.value = renderErrorDetails(stage, error)
+    console.error(`[BuildPlanner] Dofus 3D renderer failed during ${stage}`, error)
     renderNotice.value = 'Le rendu 3D a échoué. Le portrait 2D reste affiché.'
     await discardCurrentRenderer(true)
     renderState.value = 'error'
@@ -300,6 +314,12 @@ onBeforeUnmount(() => {
       :title="renderError || undefined"
     >
       {{ renderNotice }}
+      <div
+        v-if="renderState === 'error' && renderError"
+        class="character-render-error"
+      >
+        {{ renderError }}
+      </div>
     </DcFrostPanel>
   </div>
 </template>
