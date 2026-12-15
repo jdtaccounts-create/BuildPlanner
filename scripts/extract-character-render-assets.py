@@ -151,10 +151,13 @@ def extract_datacenter(client_root: Path, output_root: Path, stem: str) -> None:
 
 def container_asset(environment: Any, name: str) -> Any:
     key = f"{name.lower()}.asset"
-    pointer = environment.container.get(key)
-    if pointer is None:
+    container = environment.container
+    # UnityPy 1.25 exposes a ContainerHelper with mapping operators but no
+    # ``get`` method. Calling ``container.get`` is routed through __getattr__
+    # and raises KeyError("get") instead of reporting a missing asset.
+    if key not in container:
         raise FileNotFoundError(f"Asset {key} introuvable dans le bundle.")
-    return pointer.deref()
+    return container[key].deref()
 
 
 def get_file_by_path_id(files: Any, path_id: Any) -> Any:

@@ -1,6 +1,6 @@
 [package]
 name = "buildplanner"
-version = "0.1.4"
+version = "0.1.5"
 description = "BuildPlanner"
 authors = ["Moufle"]
 license-file = "../NOTICE.md"

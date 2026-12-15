@@ -1,6 +1,6 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 14 décembre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 15 décembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
 
 ## Focus courant — Reprise du renderer de personnage
@@ -33,10 +33,13 @@
   sans initialiser les exports audio; les workflows CI et release démarrent
   l'exécutable PyInstaller avec `--help` avant de poursuivre. Ce smoke vérifie
   les imports, DLL et fichiers de données nécessaires au démarrage, mais pas
-  l'extraction avec le client Dofus. Après installation de la v0.1.3, le test
-  réel a franchi ce démarrage puis révélé que certains bundles Dofus omettent
-  la version Unity; le sidecar configure désormais le fallback `6000.3.16f1`,
-  déjà enregistré par le catalogue d'apparences généré.
+  l'extraction avec le client Dofus. Après installation de la v0.1.4, le test
+  réel a franchi le chargement Unity puis échoué dans `container_asset` :
+  UnityPy 1.25.4 fournit un `ContainerHelper` sans méthode `.get()`, et
+  l'appel était interprété comme une recherche de ressource nommée `get`.
+  L'extracteur utilise désormais l'adhésion et l'indexation documentées de ce
+  helper. La version candidate passe à `0.1.5`; l'extraction réelle d'un bundle
+  reste à confirmer sur Windows. Le fallback `6000.3.16f1` est conservé.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une
@@ -45,12 +48,15 @@
   `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
-- **Auto-update BuildPlanner :** la première release stable signée `v0.1.2`
-  a été publiée le 9 décembre 2026 depuis le commit `bc264cd`; le workflow
-  `48394441235` a réussi après ajout du secret Actions
-  `TAURI_SIGNING_PRIVATE_KEY`. Elle contient l'installateur NSIS et sa
-  signature, le MSI et `latest.json`; le manifeste stable servi par GitHub
-  indiquait `0.1.2` et contenait la signature updater. Les préversions historiques
+- **Auto-update BuildPlanner :** la release stable signée `v0.1.4` est la
+  dernière publiée, le 14 décembre 2026 depuis le commit
+  `e359c10d002a32f2163f8383dea7c43a3f18a414`; le workflow Windows release
+  `49418895409` a réussi. Le workflow
+  `48394441235` avait publié la première release stable `v0.1.2` le 9 décembre
+  après ajout du secret Actions
+  `TAURI_SIGNING_PRIVATE_KEY`. La v0.1.4 comprend l'installateur NSIS, sa
+  signature, le MSI et `latest.json`. La v0.1.2 initiale comprenait également
+  ces éléments; les préversions historiques
   `buildplanner-17` et `buildplanner-19` restent non signées en version `0.1.0`.
   Les tentatives de tags `v0.1.0` (`48387086757`) et `v0.1.1`
   (`48389837057`) ont échoué pendant leur validation de versions, sans créer de
