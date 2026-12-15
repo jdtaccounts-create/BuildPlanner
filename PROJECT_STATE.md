@@ -74,12 +74,21 @@
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
 - **Mises à jour de BuildPlanner via le launcher :** la dernière release stable
-  signée est `v0.1.10`, publiée le 15 décembre 2026 depuis le commit
-  `f9da94df0b8282ca9f9763f5c36de06c684fad52`; le workflow Windows release
-  `49521910010` a réussi. Elle contient l'installeur NSIS signé, sa signature,
-  le MSI et `latest.json`. Elle corrige le format du verrou partagé et la
-  temporisation du renderer, sans remettre de téléchargement ou d'installation
-  de mise à jour dans BuildPlanner. La release stable signée précédente
+  signée est `v0.1.11`, publiée le 15 décembre 2026 depuis le commit
+  `ffe63c0d3b07f8483a409f3e42e54c5103d9fb88`. La CI Windows `49531676652` et
+  le workflow de release signée `49533381828` ont réussi. La release contient
+  l'installeur NSIS signé, sa signature, le MSI et `latest.json` :
+  [BuildPlanner v0.1.11](https://github.com/jdtaccounts-create/BuildPlanner/releases/tag/v0.1.11).
+  Elle demande au renderer une sortie WebGL supersamplée à 2× (plafond
+  1 440 px), évite de relancer l’extracteur pour les ressources déjà en cache
+  correspondant à la version du client, retarde le message de chargement de
+  700 ms et ne propose plus la posture `Marche`. La netteté réelle et le délai
+  lors d’un changement de classe restent à vérifier sur Windows. BuildPlanner
+  n’a toujours pas de mécanisme de mise à jour propre; il dépend du launcher.
+  La release précédente `v0.1.10`, publiée depuis le commit
+  `f9da94df0b8282ca9f9763f5c36de06c684fad52`, avait réussi via le workflow
+  `49521910010`; elle corrigeait le format du verrou partagé et la temporisation
+  du renderer. La release stable signée précédente
   `v0.1.9`, publiée le 15 décembre 2026 depuis le commit
   `c8ef01e0822ce8289187a18fed9353e25aed2604`, a réussi via le workflow
   `49452481858`; elle rétablit les artefacts signés dont le launcher a besoin.
@@ -146,13 +155,13 @@
   classe. L’extracteur conserve les dimensions des textures Unity; la cause
   observée est donc à rechercher dans la résolution de sortie du canvas et le
   lancement répété du sidecar, pas dans un redimensionnement à l’export.
-- **Correctifs candidats v0.1.11 :** le rendu WebGL demande au moteur une sortie
-  supersamplée à 2× la taille d’affichage (plafond 1 440 px); l’extracteur n’est
-  plus lancé quand les fichiers requis sont déjà en cache pour la même version
-  de Dofus; le message de chargement n’apparaît qu’après 700 ms. Aucun rendu
-  réel avec le client Windows n’a encore validé l’amélioration visuelle.
-- **Prochaines étapes :** publier puis essayer BuildPlanner `v0.1.11` via le
-  launcher, en pose `AnimStatique` uniquement. Vérifier la netteté, le délai
+- **Correctifs publiés en v0.1.11 :** le rendu WebGL demande au moteur une
+  sortie supersamplée à 2× la taille d’affichage (plafond 1 440 px); l’extracteur
+  n’est plus lancé quand les fichiers requis sont déjà en cache pour la même
+  version de Dofus; le message de chargement n’apparaît qu’après 700 ms. Aucun
+  rendu réel avec le client Windows n’a encore validé l’amélioration visuelle.
+- **Prochaines étapes :** essayer BuildPlanner `v0.1.11` via le launcher, en
+  pose `AnimStatique` uniquement. Vérifier la netteté, le délai
   après le changement de classe et l’extraction lors du premier passage d’une
   classe absente du cache. Le renderer extrait ses ressources depuis une
   installation locale de Dofus; aucune source d’assets hébergée comme Barbofus

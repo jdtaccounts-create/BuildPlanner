@@ -64,11 +64,13 @@ dans [`src/data/external`](../../src/data/external/README.md).
   permet de réessayer. Ce comportement évite une attente infinie mais ne prouve
   pas que l’extraction ou le rendu 3D fonctionne sur le poste Windows.
 - L’essai utilisateur de v0.1.10 affiche le modèle, mais le rendu est fortement
-  pixellisé et le changement de classe prend du temps. Le candidat v0.1.11
-  demande un buffer WebGL supersamplé à 2× (plafond 1 440 px), saute le
+  pixellisé et le changement de classe prend du temps. La release stable
+  v0.1.11 demande un buffer WebGL supersamplé à 2× (plafond 1 440 px), saute le
   démarrage de l’extracteur quand le cache correspond au client et aux IDs
   demandés, et retarde le message de chargement de 700 ms. La qualité et le
-  délai doivent être réévalués sur le même poste Windows.
+  délai doivent être réévalués sur le même poste Windows. La CI `49531676652` et
+  le workflow de release signée `49533381828` passent; cette validation du
+  paquet ne vérifie pas la qualité du rendu sur un client Dofus réel.
 - L’éditeur produit permet maintenant de choisir un corps, un visage et les six
   couleurs, et conserve ces choix dans le build et le partage. Il n’a pas encore
   été revu visuellement ni validé avec le renderer Windows.

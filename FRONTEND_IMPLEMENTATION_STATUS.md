@@ -36,11 +36,12 @@ conformité.
 La reprise v0.1.10 borne l’attente du renderer à 190 secondes, affiche
 l’erreur et permet de relancer. L’essai Windows de l’utilisateur confirme que
 le modèle apparaît, mais il le trouve fortement pixellisé; il constate aussi
-un délai quand la classe change. Le candidat v0.1.11 demande une sortie
+un délai quand la classe change. La release stable v0.1.11 demande une sortie
 supersamplée à 2×, réutilise le cache d’extraction quand il est valide et
 diffère l’annonce de chargement de 700 ms. Le contrôle `Marche` est supprimé;
-seule la pose `AnimStatique` reste. La netteté et les délais restent à
-confirmer sur son poste, et le statut du renderer reste expérimental.
+seule la pose `AnimStatique` reste. La CI Windows `49531676652` et la release
+signée `49533381828` passent. La netteté et les délais restent à confirmer sur
+son poste, et le statut du renderer reste expérimental.
 
 Après la correction JSON publiée en v0.1.7, l'essai Windows a révélé un HTTP
 404 sur `AnimStatiqueExplo0_1.dat`. L'extracteur lisait les entrées d'animation
