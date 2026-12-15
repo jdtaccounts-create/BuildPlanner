@@ -1,12 +1,4 @@
-mod dofus_companion_sync;
-
-use tauri::Emitter;
-
-#[derive(serde::Serialize)]
-struct HttpTextResponse {
-    body: String,
-    content_length: Option<u64>,
-}
+use tauri::Manager;
 
 #[derive(serde::Serialize)]
 struct CachedImage {
@@ -21,10 +13,13 @@ struct CachedAsset {
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
 struct SharedSyncLock {
     app: String,
     pid: u32,
+    #[serde(default, alias = "started_at")]
     started_at: u64,
+    #[serde(alias = "heartbeat_at")]
     heartbeat_at: u64,
     phase: String,
 }
@@ -36,6 +31,12 @@ struct SharedSyncLockStatus {
 }
 
 const SHARED_LOCK_STALE_MS: u64 = 2 * 60 * 1000;
+#[cfg(target_os = "windows")]
+const CHARACTER_RENDERER_EXTRACTOR_TIMEOUT_SECS: u64 = 180;
+#[cfg(target_os = "windows")]
+const CHARACTER_RENDERER_EXTRACTOR_SCHEMA: u64 = 3;
+#[cfg(target_os = "windows")]
+static CHARACTER_RENDERER_PREPARE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn now_millis() -> Result<u64, String> {
     std::time::SystemTime::now()
@@ -73,7 +74,15 @@ fn is_process_running(pid: u32) -> bool {
 }
 
 fn shared_data_dir() -> Result<std::path::PathBuf, String> {
-    dofus_companion_sync::shared_data_dir()
+    let local_app_data = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("USERPROFILE")
+                .map(std::path::PathBuf::from)
+                .map(|path| path.join("AppData").join("Local"))
+        })
+        .ok_or_else(|| "Dossier AppData local introuvable".to_string())?;
+    Ok(local_app_data.join("DofusCompanionData"))
 }
 
 fn shared_json_path(key: &str) -> Result<std::path::PathBuf, String> {
@@ -99,13 +108,20 @@ fn shared_json_path(key: &str) -> Result<std::path::PathBuf, String> {
         "sync-manifest" => ["catalog", "sync-manifest.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
+        _ => return Err("Clé de données commune non autorisée".to_string()),
+    };
+    Ok(shared_data_dir()?.join(relative))
+}
+
+fn legacy_buildplanner_json_path(key: &str) -> Result<std::path::PathBuf, String> {
+    let relative = match key {
         "spell-applied-buffs" => ["buildplanner", "spell-applied-buffs.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
         "spell-applied-build-modifiers" => ["buildplanner", "spell-applied-build-modifiers.json"]
             .iter()
             .collect::<std::path::PathBuf>(),
-        _ => return Err("Clé de données commune non autorisée".to_string()),
+        _ => return Err("Clé de préférence BuildPlanner non autorisée".to_string()),
     };
     Ok(shared_data_dir()?.join(relative))
 }
@@ -147,23 +163,9 @@ fn shared_lock_path() -> Result<std::path::PathBuf, String> {
     Ok(shared_data_dir()?.join("sync.lock"))
 }
 
-fn cleanup_tmp_files(dir: &std::path::Path) -> Result<(), String> {
-    if !dir.exists() {
-        return Ok(());
-    }
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        if path.extension().and_then(|value| value.to_str()) == Some("tmp") {
-            let _ = std::fs::remove_file(path);
-        }
-    }
-    Ok(())
-}
-
 fn write_file_safely(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-        cleanup_tmp_files(parent)?;
     }
     let tmp_path = path.with_extension(format!("{}.tmp", std::process::id()));
     std::fs::write(&tmp_path, bytes).map_err(|error| error.to_string())?;
@@ -198,6 +200,274 @@ fn shared_data_path() -> Result<String, String> {
     Ok(shared_data_dir()?.to_string_lossy().to_string())
 }
 
+#[cfg(target_os = "windows")]
+fn validate_renderer_ids(ids: &[u32], label: &str) -> Result<Vec<u32>, String> {
+    if ids.len() > 256 {
+        return Err(format!("Trop d’IDs {label} pour préparer le rendu."));
+    }
+    let mut unique = ids.to_vec();
+    unique.sort_unstable();
+    unique.dedup();
+    Ok(unique)
+}
+
+#[cfg(target_os = "windows")]
+fn renderer_game_release(game_root: &std::path::Path) -> String {
+    let raw_release = std::fs::read_to_string(game_root.join(".release.infos.json"))
+        .ok()
+        .and_then(|contents| serde_json::from_str::<serde_json::Value>(&contents).ok())
+        .and_then(|value| {
+            value
+                .get("release")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| "unknown".to_string());
+    let release: String = raw_release
+        .chars()
+        .take(80)
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-') {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if release.is_empty() {
+        "unknown".to_string()
+    } else {
+        release
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn character_renderer_assets_are_cached(
+    game_root: &std::path::Path,
+    output_root: &std::path::Path,
+    bone_ids: &[u32],
+    skin_ids: &[u32],
+) -> bool {
+    let marker = output_root.join("renderer-extractor-version.json");
+    let Ok(contents) = std::fs::read_to_string(marker) else {
+        return false;
+    };
+    let Ok(marker) = serde_json::from_str::<serde_json::Value>(&contents) else {
+        return false;
+    };
+    let game_release = renderer_game_release(game_root);
+    if marker.get("schema").and_then(serde_json::Value::as_u64)
+        != Some(CHARACTER_RENDERER_EXTRACTOR_SCHEMA)
+        || marker
+            .get("gameRelease")
+            .and_then(serde_json::Value::as_str)
+            != Some(game_release.as_str())
+    {
+        return false;
+    }
+
+    let content_root = output_root
+        .join("Dofus_Data")
+        .join("StreamingAssets")
+        .join("Content");
+    let data_root = content_root.join("Data");
+    if [
+        "bodiesdataroot.json",
+        "breedsdataroot.json",
+        "skinslotsrulesdataroot.json",
+    ]
+    .iter()
+    .any(|name| !data_root.join(name).is_file())
+    {
+        return false;
+    }
+
+    let bones_root = content_root.join("Characters").join("Bones");
+    if bone_ids.iter().any(|bone_id| {
+        let name = if *bone_id == 1 {
+            "1-static".to_string()
+        } else {
+            bone_id.to_string()
+        };
+        let directory = bones_root.join(name);
+        !directory.join("bone.json").is_file() || !directory.join("skin.json").is_file()
+    }) {
+        return false;
+    }
+
+    let skins_root = content_root.join("Characters").join("Skins");
+    let client_skins_root = game_root
+        .join("Dofus_Data")
+        .join("StreamingAssets")
+        .join("Content")
+        .join("Characters")
+        .join("Skins");
+    !skin_ids.iter().any(|skin_id| {
+        let cached = skins_root.join(skin_id.to_string()).join("skin.json");
+        let available = client_skins_root.join(format!("skins_assets_skin_{skin_id}.bundle"));
+        !cached.is_file() && available.is_file()
+    })
+}
+
+fn prepare_character_renderer_assets_sync(
+    app: tauri::AppHandle,
+    bone_ids: Vec<u32>,
+    skin_ids: Vec<u32>,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let _guard = CHARACTER_RENDERER_PREPARE_LOCK
+            .lock()
+            .map_err(|error| error.to_string())?;
+        let bone_ids = validate_renderer_ids(&bone_ids, "d’os")?;
+        let skin_ids = validate_renderer_ids(&skin_ids, "de skins")?;
+        let local_app_data = std::env::var_os("LOCALAPPDATA")
+            .map(std::path::PathBuf::from)
+            .ok_or_else(|| "Dossier AppData local introuvable".to_string())?;
+        let game_root = local_app_data.join("Ankama").join("Dofus-dofus3");
+        let game_content = game_root
+            .join("Dofus_Data")
+            .join("StreamingAssets")
+            .join("Content");
+        if !game_content.join("Data").is_dir() {
+            return Ok(None);
+        }
+
+        let output_root = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|error| error.to_string())?
+            .join("character-renderer");
+        std::fs::create_dir_all(&output_root).map_err(|error| error.to_string())?;
+        let asset_root = output_root.join("Dofus_Data").join("StreamingAssets");
+        // Avoid starting the bundled one-file extractor for classes and skins
+        // already extracted from the same Dofus client release.
+        if character_renderer_assets_are_cached(&game_root, &output_root, &bone_ids, &skin_ids) {
+            return Ok(Some(asset_root.to_string_lossy().to_string()));
+        }
+
+        let resource = app
+            .path()
+            .resolve(
+                "character-renderer-extractor.exe",
+                tauri::path::BaseDirectory::Resource,
+            )
+            .map_err(|error| error.to_string())?;
+        if !resource.is_file() {
+            return Ok(None);
+        }
+
+        let bones = bone_ids
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        let skins = skin_ids
+            .iter()
+            .map(u32::to_string)
+            .collect::<Vec<_>>()
+            .join(",");
+        use std::io::Read;
+        use std::process::Stdio;
+
+        let mut command = std::process::Command::new(resource);
+        command
+            .arg("--client")
+            .arg(&game_root)
+            .arg("--output")
+            .arg(&output_root)
+            .arg("--bones")
+            .arg(bones)
+            .arg("--skins")
+            .arg(skins)
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        let mut child = command
+            .spawn()
+            .map_err(|error| format!("Impossible de lancer l’extracteur de rendu : {error}"))?;
+        let Some(mut stderr) = child.stderr.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("La sortie de l’extracteur de rendu est indisponible.".to_string());
+        };
+        let stderr_reader = std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            stderr.read_to_end(&mut bytes).map(|_| bytes)
+        });
+        let deadline = std::time::Instant::now()
+            + std::time::Duration::from_secs(CHARACTER_RENDERER_EXTRACTOR_TIMEOUT_SECS);
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+                Ok(None) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = stderr_reader.join();
+                    return Err(format!(
+                        "L’extraction du rendu 3D a dépassé {} secondes et a été arrêtée.",
+                        CHARACTER_RENDERER_EXTRACTOR_TIMEOUT_SECS
+                    ));
+                }
+                Err(error) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = stderr_reader.join();
+                    return Err(format!(
+                        "Impossible de surveiller l’extracteur de rendu : {error}"
+                    ));
+                }
+            }
+        };
+        let stderr = stderr_reader
+            .join()
+            .map_err(|_| "La lecture de l’erreur de l’extracteur a échoué.".to_string())?
+            .map_err(|error| format!("Impossible de lire la sortie de l’extracteur : {error}"))?;
+        let output = std::process::Output {
+            status,
+            stdout: Vec::new(),
+            stderr,
+        };
+        if !output.status.success() {
+            let detail = String::from_utf8_lossy(&output.stderr);
+            return Err(if detail.trim().is_empty() {
+                "L’extraction des ressources du rendu a échoué.".to_string()
+            } else {
+                detail.trim().to_string()
+            });
+        }
+
+        if !asset_root
+            .join("Content/Data/skinslotsrulesdataroot.json")
+            .is_file()
+        {
+            return Err("L’extracteur n’a pas préparé les données de skins du rendu.".to_string());
+        }
+        Ok(Some(asset_root.to_string_lossy().to_string()))
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, bone_ids, skin_ids);
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+async fn prepare_character_renderer_assets(
+    app: tauri::AppHandle,
+    bone_ids: Vec<u32>,
+    skin_ids: Vec<u32>,
+) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        prepare_character_renderer_assets_sync(app, bone_ids, skin_ids)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 fn read_shared_json(key: String) -> Result<Option<String>, String> {
     let path = shared_json_path(&key)?;
@@ -210,31 +480,14 @@ fn read_shared_json(key: String) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-fn write_shared_json(key: String, value: String) -> Result<(), String> {
-    let path = shared_json_path(&key)?;
-    write_file_safely(&path, value.as_bytes())
-}
-
-#[tauri::command]
-fn list_shared_image_ids() -> Result<Vec<u32>, String> {
-    let dir = shared_data_dir()?.join("images").join("items");
-    if !dir.exists() {
-        return Ok(Vec::new());
+fn read_legacy_buildplanner_json(key: String) -> Result<Option<String>, String> {
+    let path = legacy_buildplanner_json_path(&key)?;
+    if !path.is_file() {
+        return Ok(None);
     }
-    let mut ids = Vec::new();
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let entry = entry.map_err(|error| error.to_string())?;
-        let path = entry.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("png") {
-            continue;
-        }
-        if let Some(stem) = path.file_stem().and_then(|value| value.to_str()) {
-            if let Ok(id) = stem.parse::<u32>() {
-                ids.push(id);
-            }
-        }
-    }
-    Ok(ids)
+    std::fs::read_to_string(path)
+        .map(Some)
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -253,31 +506,6 @@ fn read_shared_images(item_ids: Vec<u32>) -> Result<Vec<CachedImage>, String> {
 }
 
 #[tauri::command]
-fn write_shared_image(item_id: u32, bytes: Vec<u8>) -> Result<(), String> {
-    let path = shared_image_path(item_id)?;
-    write_file_safely(&path, &bytes)
-}
-
-#[tauri::command]
-fn list_shared_characteristic_icons() -> Result<Vec<String>, String> {
-    let dir = shared_data_dir()?.join("icons").join("characteristics");
-    if !dir.exists() {
-        return Ok(Vec::new());
-    }
-    let mut files = Vec::new();
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("png") {
-            continue;
-        }
-        if let Some(name) = path.file_name().and_then(|value| value.to_str()) {
-            files.push(name.to_string());
-        }
-    }
-    Ok(files)
-}
-
-#[tauri::command]
 fn read_shared_characteristic_icons(files: Vec<String>) -> Result<Vec<CachedAsset>, String> {
     let mut rows = Vec::new();
     for file in files {
@@ -291,12 +519,6 @@ fn read_shared_characteristic_icons(files: Vec<String>) -> Result<Vec<CachedAsse
         }
     }
     Ok(rows)
-}
-
-#[tauri::command]
-fn write_shared_characteristic_icon(file: String, bytes: Vec<u8>) -> Result<(), String> {
-    let path = shared_characteristic_icon_path(&file)?;
-    write_file_safely(&path, &bytes)
 }
 
 #[tauri::command]
@@ -332,43 +554,6 @@ fn read_shared_effect_icons(files: Vec<String>) -> Result<Vec<CachedAsset>, Stri
         }
     }
     Ok(rows)
-}
-
-#[tauri::command]
-fn clear_shared_images() -> Result<(), String> {
-    let dir = shared_data_dir()?.join("images").join("items");
-    if dir.exists() {
-        std::fs::remove_dir_all(&dir).map_err(|error| error.to_string())?;
-    }
-    std::fs::create_dir_all(dir).map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-fn prune_shared_images(valid_item_ids: Vec<u32>) -> Result<usize, String> {
-    let dir = shared_data_dir()?.join("images").join("items");
-    if !dir.exists() {
-        return Ok(0);
-    }
-    let valid: std::collections::HashSet<u32> = valid_item_ids.into_iter().collect();
-    let mut removed = 0;
-    for entry in std::fs::read_dir(dir).map_err(|error| error.to_string())? {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        if path.extension().and_then(|value| value.to_str()) != Some("png") {
-            continue;
-        }
-        let Some(id) = path
-            .file_stem()
-            .and_then(|value| value.to_str())
-            .and_then(|value| value.parse::<u32>().ok())
-        else {
-            continue;
-        };
-        if !valid.contains(&id) {
-            std::fs::remove_file(path).map_err(|error| error.to_string())?;
-            removed += 1;
-        }
-    }
-    Ok(removed)
 }
 
 #[tauri::command]
@@ -437,49 +622,6 @@ fn release_shared_sync_lock() -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn run_shared_sync_engine(
-    app: tauri::AppHandle,
-    app_name: String,
-    force: Option<bool>,
-) -> Result<(), String> {
-    let engine = dofus_companion_sync::ensure_engine(&app).await?;
-    tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-        dofus_companion_sync::run_engine(engine, app_name, force.unwrap_or(false), move |line| {
-            let _ = app.emit("shared-sync-event", line);
-        })
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-async fn http_get(url: String) -> Result<String, String> {
-    let response = reqwest::get(url)
-        .await
-        .map_err(|error| error.to_string())?
-        .error_for_status()
-        .map_err(|error| error.to_string())?;
-
-    response.text().await.map_err(|error| error.to_string())
-}
-
-#[tauri::command]
-async fn http_get_with_metadata(url: String) -> Result<HttpTextResponse, String> {
-    let response = reqwest::get(url)
-        .await
-        .map_err(|error| error.to_string())?
-        .error_for_status()
-        .map_err(|error| error.to_string())?;
-    let content_length = response.content_length();
-    let body = response.text().await.map_err(|error| error.to_string())?;
-
-    Ok(HttpTextResponse {
-        body,
-        content_length,
-    })
-}
-
-#[tauri::command]
 fn open_external_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://dofusdb.fr/database/") {
         return Err("URL externe non autorisée".to_string());
@@ -521,7 +663,6 @@ fn read_clipboard() -> Result<String, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -534,28 +675,20 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            http_get,
-            http_get_with_metadata,
             open_external_url,
             read_clipboard,
             shared_data_path,
+            prepare_character_renderer_assets,
             read_shared_json,
-            write_shared_json,
-            list_shared_image_ids,
+            read_legacy_buildplanner_json,
             read_shared_images,
-            write_shared_image,
-            list_shared_characteristic_icons,
             read_shared_characteristic_icons,
-            write_shared_characteristic_icon,
             list_shared_effect_icons,
             read_shared_effect_icons,
-            clear_shared_images,
-            prune_shared_images,
             read_shared_sync_lock,
             acquire_shared_sync_lock,
             heartbeat_shared_sync_lock,
             release_shared_sync_lock,
-            run_shared_sync_engine
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

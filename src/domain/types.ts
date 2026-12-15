@@ -111,10 +111,17 @@ export interface BuildState {
   classKey?: string
   gender?: 'male' | 'female'
   orientation?: number
+  characterAppearance?: CharacterAppearanceSelection
   characteristicAllocation?: Partial<Record<AllocatableCharacteristic, number>>
   characteristicScroll?: Partial<Record<AllocatableCharacteristic, number>>
   exoticBonuses?: Partial<Record<ExoticBonus, boolean>>
   itemForgemagie?: Record<string, Record<string, number>>
+}
+
+export interface CharacterAppearanceSelection {
+  bodyId?: number
+  headId?: number
+  colors?: number[]
 }
 
 export interface SavedBuild {

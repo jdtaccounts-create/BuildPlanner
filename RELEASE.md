@@ -2,39 +2,34 @@
 
 ## Identité
 
-- Dépôt local : `D:\GitHub\BuildPlanner`
-- Dépôt GitHub prévu : `jdtaccounts-create/BuildPlanner`
+- Dépôt GitHub : `jdtaccounts-create/BuildPlanner`
 - Identifiant Tauri : `fr.moufle.buildplanner`
 - Clé privée updater locale : `C:\Users\Moufle\.tauri\updater-keys\buildplanner.key`
 - Clé publique updater locale : `C:\Users\Moufle\.tauri\updater-keys\buildplanner.key.pub`
 
-Ne jamais afficher ni commiter la clé privée.
+Ne jamais afficher ni commiter la clé privée. La clé publique du dépôt et celle
+du registre DofusCompanion doivent continuer à correspondre.
 
-## Build
+## Publication prête à tester
 
-```powershell
-$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
-npm run tauri -- build
-```
+Le workflow `.github/workflows/release.yml` crée une Release GitHub stable et
+signée quand un tag de version est poussé. Avant le tag, garder identiques les
+versions de `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`,
+`src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Pour la version `0.1.2`,
+le tag attendu est `v0.1.2`.
 
-Si Tauri produit les installateurs puis échoue sur la clé privée, signer manuellement le setup:
+Dans les secrets Actions du dépôt BuildPlanner, `TAURI_SIGNING_PRIVATE_KEY`
+doit contenir la clé privée BuildPlanner correspondante. Le secret facultatif
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` contient son mot de passe si la clé est
+chiffrée. Le workflow s'arrête s'il ne trouve pas la clé principale.
 
-```powershell
-npx tauri signer sign --private-key-path "C:\Users\Moufle\.tauri\updater-keys\buildplanner.key" --password "" "src-tauri\target\release\bundle\nsis\BuildPlanner_<version>_x64-setup.exe"
-```
-
-## Release GitHub
-
-La release doit contenir:
+Une Release stable publiée contient :
 
 - `BuildPlanner_<version>_x64-setup.exe`
 - `BuildPlanner_<version>_x64-setup.exe.sig`
 - `BuildPlanner_<version>_x64_en-US.msi`
 - `latest.json`
 
-Vérifier ensuite:
-
-- installation par-dessus une version précédente;
-- update automatique;
-- absence de sync en boucle;
-- absence de fallback distant pendant l'utilisation normale.
+`latest.json` pointe vers le setup signé et permet au launcher de détecter la
+version. Une CI verte ne remplace pas l'essai sur Windows : vérifier
+l'installation, puis l'auto-update depuis le launcher.

@@ -4,6 +4,70 @@
 > statut du package commun `STABLE` reste exclusivement dans DofusCompanionUI ;
 > son `IMPLEMENTATION_STATUS.md` ne contient ni notre roadmap ni nos COVERED.
 
+## Visualiseur de personnage — expérimental, 15 décembre 2026
+
+`DofusCharacterRenderer` charge le renderer WebGL local à la demande et conserve
+le portrait 2D en fallback. `CharacterAppearanceEditor` propose le corps, le
+visage et les six couleurs Dofus; ces valeurs sont enregistrées avec le build et
+transportées dans le lien de partage. Le renderer reste sur la pose
+`AnimStatique`; les huit orientations sont disponibles. Le contrôle `Marche`
+a été retiré à la demande de l’utilisateur après son essai Windows. Les objets
+d’apparence résolus à
+partir de cartes MIT locales sont ajoutés au Look. Le mapping combine 1 603 IDs
+cosmétiques JondoEmu (1 606 skins, dont trois multi-skins), 803 fallbacks
+Wembie, 242 familiers JondoEmu, 53 familiers Wembie et 272 Looks de monture
+JondoEmu. Les mesures JondoEmu viennent de captures client 3.6.10.10; elles
+n’ont pas encore été validées visuellement contre le client actuel.
+
+Les objets inconnus restent signalés dans l’éditeur. Le serveur ne change pas
+le Look pour une arme; elle n’est donc pas dessinée par ce renderer. Les objets
+vivants nécessitent un choix de variante que le build ne conserve pas encore.
+
+`CHARACTER_RENDERER_STATUS = EXPERIMENTAL / NOT COVERED` et
+`CHARACTER_APPEARANCE_EDITOR_STATUS = EXPERIMENTAL / NOT COVERED`.
+L’utilisateur a exécuté le renderer sur Windows avec Dofus : le modèle apparaît,
+mais il reste fortement pixellisé; le délai au changement de classe doit aussi
+être réduit. L’éditeur compose `DcFrostPanel`,
+`DcAction` et `DcField`; cependant, son usage de `DcField type="color"` n’est
+pas décrit par le contrat commun, qui couvre Search, texte et nombre dense.
+Cette adaptation reste **D — DÉCISION HUMAINE REQUISE**, sans déclaration de
+conformité.
+
+La reprise v0.1.10 borne l’attente du renderer à 190 secondes, affiche
+l’erreur et permet de relancer. L’essai Windows de l’utilisateur confirme que
+le modèle apparaît, mais il le trouve fortement pixellisé; il constate aussi
+un délai quand la classe change. La release stable v0.1.11 demande une sortie
+supersamplée à 2×, réutilise le cache d’extraction quand il est valide et
+diffère l’annonce de chargement de 700 ms. Le contrôle `Marche` est supprimé;
+seule la pose `AnimStatique` reste. La CI Windows `49531676652` et la release
+signée `49533381828` passent. La netteté et les délais restent à confirmer sur
+son poste, et le statut du renderer reste expérimental.
+
+Après la correction JSON publiée en v0.1.7, l'essai Windows a révélé un HTTP
+404 sur `AnimStatiqueExplo0_1.dat`. L'extracteur lisait les entrées d'animation
+mais ignorait leur pointeur Unity `data` vers le `TextAsset` binaire. Le
+La release v0.1.9 résout ces pointeurs, restitue les octets du `TextAsset` sans
+perte dans les fichiers `.dat` et passe le schéma de cache à 3 pour régénérer
+les fichiers déjà extraits. Le workflow Windows construit l'application et le
+sidecar, mais le correctif n'a pas encore été exécuté sur une installation
+Dofus Windows réelle; le rendu d'animation reste à confirmer par l'utilisateur.
+
+Le layout applicatif ne crée aucun token ni recette de matériau. Aucun
+composant ou token commun n’a été ajouté à DofusCompanionUI pour ce chantier.
+Une revue visuelle humaine et une validation native restent nécessaires avant
+toute promotion.
+
+## Données communes — migration vers le launcher, 4 décembre 2026
+
+BuildPlanner ne lance plus son propre Sync. Au démarrage, il attend seulement
+qu'un verrou `sync.lock` actif soit libéré avant de lire les données ; le
+message d'attente réutilise la surface locale déjà présente. Cette suppression
+du progrès de Sync ne constitue pas un audit visuel, une certification
+`COVERED` ou une modification du design system. Aucune QA visuelle humaine
+n'est revendiquée pour cette petite surface d'attente. La mention historique
+« sync/update restent hors migration » dans R3A décrivait la passe visuelle de
+Replace, pas le propriétaire fonctionnel des données communes.
+
 ## Search — promotion formelle de la composition bornée, 26 septembre 2026
 
 **SEARCH_GLOBAL_COMPOSITION = COMPOSITION COVERED.**

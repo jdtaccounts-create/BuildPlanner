@@ -1,12 +1,233 @@
 # État actif — BuildPlanner
 
-> **Mis à jour :** 17 octobre 2026. Ce fichier est le bâton de relais : il décrit
+> **Mis à jour :** 15 décembre 2026. Ce fichier est le bâton de relais : il décrit
 > l'état actif, pas l'historique détaillé ni le contrat de design.
+
+## Focus courant — Reprise du renderer de personnage
+
+- **Phase 3 rouverte le 9 décembre 2026.** Le composant `DofusCharacterRenderer`
+  charge désormais `d3-ts-renderer` à la demande, conserve le portrait 2D en
+  repli et transmet Looks équipés/montés, orientations et la pose `AnimStatique`.
+  Les skins combinent maintenant 1 603 associations mesurées
+  d’objets cosmétiques (`1 606` skins, dont trois multi-skins) et 803 objets de
+  la carte de fallback Wembie; la carte inclut les deux références POC
+  `25379` et `15242`. Le rendu connaît aussi 242 familiers et 272 apparences de
+  monture JondoEmu, plus 53 familiers Wembie. Les variantes d’objets vivants et
+  les armes restent à intégrer; les autres IDs non recensés sont signalés.
+- L’éditeur d’apparence permet désormais de choisir le corps, le visage et les
+  six couleurs; ces choix suivent le build sauvegardé et ses liens de partage.
+  Les surfaces sont encore `EXPERIMENTAL / NOT COVERED`; le champ de couleur
+  passe par `DcField type=color`, usage non couvert explicitement par son contrat.
+- À la demande de l’utilisateur après l’essai Windows v0.1.10, le choix
+  `Marche` est retiré : le personnage reste en pose `AnimStatique`; les huit
+  directions restent disponibles.
+- Un extracteur Windows UnityPy, empaqueté par le workflow CI, prépare dans le
+  cache local de BuildPlanner les datacenters, bones et skins tirés de
+  l’installation Dofus de l’utilisateur. L’installeur de test CI l’inclut via
+  `tauri.ci.conf.json`; `tauri.conf.json` l’inclut également pour les builds
+  normaux. Les deux configurations embarquent aussi les licences tierces. Le
+  démarrage Windows signalé par l'utilisateur était causé par l'initialisation
+  audio de UnityPy, qui exigeait la DLL FMOD absente alors que l'extracteur ne
+  traite que des textures. Il charge maintenant le convertisseur de textures
+  sans initialiser les exports audio; les workflows CI et release démarrent
+  l'exécutable PyInstaller avec `--help` avant de poursuivre. Ce smoke vérifie
+  les imports, DLL et fichiers de données nécessaires au démarrage, mais pas
+  l'extraction avec le client Dofus. Après installation de la v0.1.4, le test
+  réel a franchi le chargement Unity puis échoué dans `container_asset` :
+  UnityPy 1.25.4 fournit un `ContainerHelper` sans méthode `.get()`, et
+  l'appel était interprété comme une recherche de ressource nommée `get`.
+  L'extracteur utilise désormais l'adhésion et l'indexation documentées de ce
+  helper. Le correctif est publié en `v0.1.5`; l'extraction réelle d'un bundle
+  reste à confirmer sur Windows. Le fallback `6000.3.16f1` est conservé.
+  L'utilisateur confirme que `v0.1.5` n'affiche plus l'exception UnityPy mais
+  laisse seulement le message générique d'échec 3D avec le portrait 2D. Le
+  composant masquait le détail de l'exception dans un attribut non visible.
+  La release `v0.1.6` affiche maintenant l'étape fautive et le message exact
+  dans le panneau d'état, en plus du journal console. Le rendu dynamique réel
+  reste à diagnostiquer sur Windows avec le client Dofus; cette release rend
+  l'erreur observable, sans prétendre corriger le rendu 3D.
+  L'exécution Windows de l'utilisateur a ensuite révélé un `SyntaxError` JSON
+  avec `Infinity` pendant la création du modèle et le chargement de ses assets.
+  L'extracteur Python utilisait le comportement permissif par défaut de
+  `json.dumps`, qui peut écrire `Infinity` ou `NaN` comme pseudo-valeurs JSON.
+  La release `v0.1.7` normalise les flottants non finis à `null`, refuse toute
+  autre sortie non conforme et augmente le schéma du cache afin de régénérer
+  les assets déjà extraits. La correction doit encore être confirmée sur le
+  client Dofus Windows de l'utilisateur. L'essai suivant a montré un HTTP 404
+  sur `AnimStatiqueExplo0_1.dat` : l'extracteur sérialisait les métadonnées des
+  animations mais ne récupérait pas leur PPtr Unity vers le `TextAsset` binaire.
+  La release stable `v0.1.9` résout cette référence, écrit les octets `.dat`
+  sans perte et incrémente le schéma du cache à 3. Elle retire aussi
+  le parcours d'auto-mise-à-jour de BuildPlanner; seul le launcher contrôle
+  désormais les mises à jour des applications. Le plugin Rust et sa
+  configuration Tauri sont conservés sans permission frontend pour permettre
+  à Tauri de produire les artefacts signés du launcher. La release reste à
+  confirmer sur le client Dofus Windows. Le tag `v0.1.8` n'a pas produit de
+  release : son premier packaging a échoué car la configuration du plugin
+  avait été retirée.
+- Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
+  temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
+  Release GitHub. Le workflow `.github/workflows/release.yml` publie une
+  Release stable signée sur un tag `v*` correspondant aux versions de
+  `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`,
+  `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
+  sa signature et `latest.json` pour le launcher.
+  Détails dans [docs/RELEASES.md](docs/RELEASES.md).
+- **Mises à jour de BuildPlanner via le launcher :** la dernière release stable
+  signée est `v0.1.11`, publiée le 15 décembre 2026 depuis le commit
+  `ffe63c0d3b07f8483a409f3e42e54c5103d9fb88`. La CI Windows `49531676652` et
+  le workflow de release signée `49533381828` ont réussi. La release contient
+  l'installeur NSIS signé, sa signature, le MSI et `latest.json` :
+  [BuildPlanner v0.1.11](https://github.com/jdtaccounts-create/BuildPlanner/releases/tag/v0.1.11).
+  Elle demande au renderer une sortie WebGL supersamplée à 2× (plafond
+  1 440 px), évite de relancer l’extracteur pour les ressources déjà en cache
+  correspondant à la version du client, retarde le message de chargement de
+  700 ms et ne propose plus la posture `Marche`. La netteté réelle et le délai
+  lors d’un changement de classe restent à vérifier sur Windows. BuildPlanner
+  n’a toujours pas de mécanisme de mise à jour propre; il dépend du launcher.
+  La release précédente `v0.1.10`, publiée depuis le commit
+  `f9da94df0b8282ca9f9763f5c36de06c684fad52`, avait réussi via le workflow
+  `49521910010`; elle corrigeait le format du verrou partagé et la temporisation
+  du renderer. La release stable signée précédente
+  `v0.1.9`, publiée le 15 décembre 2026 depuis le commit
+  `c8ef01e0822ce8289187a18fed9353e25aed2604`, a réussi via le workflow
+  `49452481858`; elle rétablit les artefacts signés dont le launcher a besoin.
+  Le tag `v0.1.8` n'a pas généré de release car le workflow
+  `49448270735` a échoué pendant le packaging Tauri.
+  La release stable signée `v0.1.7` a été publiée le 15 décembre 2026 depuis le commit
+  `aecb06c3e501edeeb5d005affa5015067dfc047d`; le workflow Windows release
+  `49441506625` a réussi. Elle comprend l'installeur NSIS signé, sa signature,
+  le MSI et `latest.json`. Elle normalise les flottants non finis des assets
+  Unity avant leur sérialisation JSON et invalide le cache d'extraction pour
+  régénérer les fichiers déjà créés. La release `v0.1.6`, publiée le 15
+  décembre 2026 depuis le commit
+  `af913e2a556b8ef6d97e04b764a26ac335d69af9`, a réussi via le workflow
+  `49438316435`; elle rend visible l'étape et le détail de l'erreur du renderer
+  3D. La release `v0.1.5`, publiée le 15 décembre 2026 depuis le
+  commit `690f9ba5942d06920f8c59188533fa4ba39bfb53`, a également été construite
+  avec succès (`49434187934`) et corrige la recherche des assets dans
+  `ContainerHelper`; son exécution sur un vrai bundle Dofus reste à tester sur
+  Windows. La release
+  précédente `v0.1.4` date du 14 décembre 2026 depuis le commit
+  `e359c10d002a32f2163f8383dea7c43a3f18a414`; le workflow Windows release
+  `49418895409` a réussi. Le workflow
+  `48394441235` avait publié la première release stable `v0.1.2` le 9 décembre
+  après ajout du secret Actions
+  `TAURI_SIGNING_PRIVATE_KEY`. La v0.1.4 comprend l'installateur NSIS, sa
+  signature, le MSI et `latest.json`. La v0.1.2 initiale comprenait également
+  ces éléments; les préversions historiques
+  `buildplanner-17` et `buildplanner-19` restent non signées en version `0.1.0`.
+  Les tentatives de tags `v0.1.0` (`48387086757`) et `v0.1.1`
+  (`48389837057`) ont échoué pendant leur validation de versions, sans créer de
+  release. Le validateur Node partagé `scripts/validate-release-version.mjs`
+  contrôle maintenant les métadonnées en CI et avant publication.
+- **État de validation v0.1.9 après publication :** la validation des versions,
+  `ui:validate:strict` (0 erreur stricte), `ui:boundaries`, `governance:check`,
+  `agent:startup`, `cargo fmt --all -- --check`, `cargo metadata --no-deps`,
+  le parse JSON Tauri et `git diff --check` passent localement. Les workflows
+  Windows `49450806097` (push) et `49450813722` (pull request) passent; ils
+  compilent le frontend et l'installeur CI et démarrent le sidecar. Le workflow
+  release signé `49452481858` passe et publie les quatre assets. La Cloud n'a
+  pas le client Dofus : l'extraction des assets Unity et le rendu restent à
+  confirmer sur Windows avec l'installation réelle de l'utilisateur. Aucune QA
+  visuelle humaine n'est revendiquée.
+- **Validation de la v0.1.10 :** les contrôles locaux consignés au commit
+  passent, notamment le build frontend, les validateurs UI et gouvernance,
+  `agent:startup`, `cargo fmt --all -- --check`, Cargo metadata et
+  `git diff --check`. La CI Windows `49520141162` et la release signée
+  `49521910010` passent; cette dernière publie les quatre assets attendus.
+  Elle vérifie que le sidecar démarre, sans valider l'extraction des assets ni
+  la qualité du rendu sur un client Dofus réel.
+- **Diagnostic des captures reçues le 15 décembre :** le message du launcher
+  `missing field 'startedAt'` venait du verrou partagé écrit en `snake_case`
+  par BuildPlanner et lu en `camelCase` par DofusCompanion. Le correctif
+  publié en v0.1.10 standardise `camelCase` et accepte aussi les anciens
+  verrous. Le message affiché dans BuildPlanner est un écran d'attente pendant
+  une opération du launcher; l'application ne télécharge ni n'installe ses
+  propres mises à jour. La copie de secours 2D était affichée trop grande
+  pendant que le renderer attendait; le canvas est maintenant contraint à garder
+  ses proportions. L’extracteur Windows est arrêté après 180 secondes; l’écran
+  affiche l’erreur après 190 secondes avec un bouton de nouvel essai. Ces
+  corrections ont passé la CI Windows et sont publiées; elles ne certifient pas
+  le rendu sur un poste réel.
+- **Retour Windows après v0.1.10 :** le modèle 3D apparaît, mais l’utilisateur
+  le trouve fortement pixellisé et constate un délai visible au changement de
+  classe. L’extracteur conserve les dimensions des textures Unity; la cause
+  observée est donc à rechercher dans la résolution de sortie du canvas et le
+  lancement répété du sidecar, pas dans un redimensionnement à l’export.
+- **Correctifs publiés en v0.1.11 :** le rendu WebGL demande au moteur une
+  sortie supersamplée à 2× la taille d’affichage (plafond 1 440 px); l’extracteur
+  n’est plus lancé quand les fichiers requis sont déjà en cache pour la même
+  version de Dofus; le message de chargement n’apparaît qu’après 700 ms. Aucun
+  rendu réel avec le client Windows n’a encore validé l’amélioration visuelle.
+- **Prochaines étapes :** essayer BuildPlanner `v0.1.11` via le launcher, en
+  pose `AnimStatique` uniquement. Vérifier la netteté, le délai
+  après le changement de classe et l’extraction lors du premier passage d’une
+  classe absente du cache. Le renderer extrait ses ressources depuis une
+  installation locale de Dofus; aucune source d’assets hébergée comme Barbofus
+  n’est intégrée.
+  Continuer ensuite les essais du renderer :
+  vérifier qu’un bundle CI Windows contient bien le
+  sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec
+  Dofus, résoudre les mappings manquants, faire revoir l’éditeur d’apparence,
+  puis mesurer le coût mémoire et le temps de rendu. Détails :
+  [BUILDPLANNER_PRODUCT_ROADMAP.md](BUILDPLANNER_PRODUCT_ROADMAP.md) et
+  [research/dofus-renderer-poc/README.md](research/dofus-renderer-poc/README.md).
 
 ## Reprise immédiate
 
-- **Replace — certification bornée du chooser,17 octobre 2026.** Seul le
-  chooser depuis Search globale (deux anneaux ou six Dofus/Trophées) est
+- **Migration des données communes vers DofusCompanion — terminée localement,
+  4 décembre
+  2026.** Le travail part exclusivement du commit GitHub
+  `5449c50934118d4b06e76877c01faccb8c35b0ad`, dans un worktree isolé sur la
+  branche `codex/dofuscompanion-data-owner`, désormais poussée sur le dépôt GitHub existant. Le checkout Windows contenant d'éventuels
+  changements non publiés n'a pas été modifié. La synchronisation DofusDB
+  déclenchée par BuildPlanner, son vérificateur de fraîcheur et son updater
+  embarqué pour Sync ont été retirés. BuildPlanner continue à lire les fichiers
+  existants sous `%LOCALAPPDATA%\DofusCompanionData`, à attendre un verrou actif
+  avant la lecture et à garder ses données propres localement. La réparation de
+  chemins d'images se fait uniquement en mémoire ; les commandes Rust
+  n'autorisent plus BuildPlanner à écrire dans le dossier commun. Les
+  préférences du simulateur sont enregistrées dans l'IndexedDB locale. Les
+  anciens fichiers de préférences dans `buildplanner/` sont copiés une fois
+  par lecture seule, sans être supprimés. Les quêtes, builds et releases ne
+  sont pas modifiés.
+  Validations locales : build frontend PASS ; suite ciblée historique 11/11 et
+  contrat de stockage 4/4 ; `rustfmt --check`, `cargo metadata --no-deps`,
+  UI strict (0 erreur), UI boundaries et `git diff --check` PASS.
+  `npm test` complet dépend d'Edge Windows et n'a pas pu être validé ici :
+  plusieurs tests navigateur ne trouvent pas le binaire Edge requis.
+  `cargo check` Windows MSVC reste bloqué avant le code de l'app, faute de
+  `lib.exe`. `governance:check` et `agent:startup` reconnaissent désormais soit
+  la racine Windows canonique, soit un checkout Cloud vérifié par son marqueur,
+  son manifeste et son origine GitHub. L'audit UI compte649 dettes legacy et33 styles
+  dynamiques après retrait de l'ancien indicateur inline ; aucune revue visuelle
+  humaine n'est revendiquée. Le workflow
+  `.github/workflows/windows-ci.yml` utilise le secret Actions
+  DOFUSCOMPANION_UI_READ_TOKEN pour la dépendance privée, puis construit un
+  installateur Windows NSIS. Il le conserve 30 jours comme artefact CI et
+  publie une préversion durable pour les événements prévus dans
+  [docs/RELEASES.md](docs/RELEASES.md).
+  `src-tauri/tauri.ci.conf.json` désactive uniquement la génération des
+  artefacts d'auto-update signés pour ce paquet d'essai : il ne valide donc pas
+  l'auto-update. Le succès Windows CI antérieur construisait sans paquet et ne
+  fournissait pas d'installateur avant la reprise renderer. La dépendance UI
+  stable reste épinglée à 91c56a8 et SpellZone à son commit audité. Aucun
+  release BuildPlanner n'avait été créée au checkpoint du 4 décembre.
+  Depuis, le commit `860ead78` a activé la publication automatique et
+  l'exécution Windows CI `48373397093` a réussi : la
+  [préversion `buildplanner-17`](https://github.com/jdtaccounts-create/BuildPlanner/releases/tag/buildplanner-17-860ead78a7845c8fd826f5b9572d4e62a3339838)
+  contient l'installateur NSIS non signé. L'auto-update n'est pas activé.
+  Sur ce delta : YAML du workflow, JSON Tauri et `git diff --check` valides ;
+  `ui:boundaries` passe et `ui:validate:strict` rapporte 0 erreur.
+  Le workflow de release a été poussé et son premier build validé. NEXT :
+  installer cette préversion sur un poste Windows avec Dofus, vérifier
+  l'extraction des assets et le rendu, puis poursuivre les mappings manquants.
+
+- **Replace — certification bornée du chooser,17 octobre 2026.** État frontend
+  conservé du checkpoint précédent ; il n'a pas été réaudité dans la migration
+  des données communes ci-dessus. Seul le chooser depuis Search globale
+  (deux anneaux ou six Dofus/Trophées) est
   `REPLACE_CHOOSER_COMPOSITION = COMPOSITION COVERED`, C=0/D=0 ; les B de
   projection, grille, positionnement et inset sont documentés.
   Le registre relie sa coque au `liquid-overlay` stable et sa fermeture au
