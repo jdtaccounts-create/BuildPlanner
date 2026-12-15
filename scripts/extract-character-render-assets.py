@@ -57,7 +57,7 @@ def load_texture_image_decoder() -> Any:
 get_image_from_texture2d = load_texture_image_decoder()
 
 
-EXTRACTOR_SCHEMA = 2
+EXTRACTOR_SCHEMA = 3
 DATA_ROOTS = (
     "bodiesdataroot",
     "breedsdataroot",
@@ -201,6 +201,70 @@ def get_file_by_path_id(files: Any, path_id: Any) -> Any:
         return None
 
 
+def get_file_by_pointer(source_object: Any, pointer: Any) -> Any:
+    """Resolve a Unity PPtr from a parsed typetree dictionary."""
+    if hasattr(pointer, "deref"):
+        try:
+            return pointer.deref(source_object.assets_file)
+        except (FileNotFoundError, KeyError, TypeError, ValueError):
+            return None
+    if not isinstance(pointer, dict):
+        return None
+
+    try:
+        path_id = int(pointer.get("m_PathID", 0))
+        file_id = int(pointer.get("m_FileID", 0))
+    except (TypeError, ValueError):
+        return None
+    if path_id == 0:
+        return None
+
+    assets_file = source_object.assets_file
+    if file_id == 0:
+        return get_file_by_path_id(assets_file.files, path_id)
+
+    external_index = file_id - 1
+    if external_index < 0 or external_index >= len(assets_file.externals):
+        return None
+
+    external_path = assets_file.externals[external_index].path
+    if external_path.startswith("archive:/"):
+        external_path = external_path[9:]
+    if external_path.startswith("assets/"):
+        external_path = external_path[7:]
+    external_name = external_path.rsplit("/", 1)[-1].lower()
+
+    container = assets_file.parent
+    if container is not None:
+        for key, file in container.files.items():
+            if key.lower() == external_name:
+                return get_file_by_path_id(file.objects, path_id)
+
+    external_file = assets_file.environment.find_file(external_name)
+    if external_file is not None:
+        return get_file_by_path_id(external_file.objects, path_id)
+    return None
+
+
+def extract_animation_data(bone_object: Any, animation: dict[str, Any], name: str) -> bytes:
+    """Read an animation's referenced Unity TextAsset without lossy decoding."""
+    reader = get_file_by_pointer(bone_object, animation.get("data"))
+    reference = animation.get("data")
+    path_id = reference.get("m_PathID") if isinstance(reference, dict) else None
+    if reader is None:
+        raise ValueError(f"Les données de l’animation {name} sont introuvables (PPtr {path_id}).")
+
+    text_asset = reader.read()
+    script = getattr(text_asset, "m_Script", None)
+    if isinstance(script, str):
+        # UnityPy decodes TextAsset bytes with surrogateescape; encoding them
+        # with the same handler preserves every original byte in the .dat.
+        return script.encode("utf-8", "surrogateescape")
+    if isinstance(script, (bytes, bytearray, memoryview)):
+        return bytes(script)
+    raise ValueError(f"Les données de l’animation {name} ne sont pas un TextAsset lisible.")
+
+
 def extract_skin_object(skin_object: Any, destination: Path) -> None:
     skin_data = skin_object.parse_as_dict()
     destination.mkdir(parents=True, exist_ok=True)
@@ -248,7 +312,9 @@ def extract_bone(client_root: Path, output_root: Path, requested_name: str) -> N
     for animation in bone_data.get("animations", []):
         animation_name = str(animation.get("name", ""))
         data_bytes = animation.pop("dataBytes", None)
-        if animation_name and data_bytes is not None:
+        if animation_name:
+            if data_bytes is None:
+                data_bytes = extract_animation_data(bone_object, animation, animation_name)
             (destination / f"{animation_name}.dat").write_bytes(bytes(data_bytes))
         animation.pop("data", None)
     for graphic in bone_data.get("graphics", []):

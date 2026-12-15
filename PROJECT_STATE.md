@@ -54,7 +54,15 @@
   La release `v0.1.7` normalise les flottants non finis à `null`, refuse toute
   autre sortie non conforme et augmente le schéma du cache afin de régénérer
   les assets déjà extraits. La correction doit encore être confirmée sur le
-  client Dofus Windows de l'utilisateur.
+  client Dofus Windows de l'utilisateur. L'essai suivant a montré un HTTP 404
+  sur `AnimStatiqueExplo0_1.dat` : l'extracteur sérialisait les métadonnées des
+  animations mais ne récupérait pas leur PPtr Unity vers le `TextAsset` binaire.
+  Le correctif en préparation v0.1.8 résout cette référence, écrit les octets
+  `.dat` sans perte et incrémente le schéma du cache à 3. Il retire aussi
+  l'auto-updater runtime de BuildPlanner; seul le launcher contrôle désormais
+  les mises à jour des applications. Les artefacts Tauri restent signés pour
+  le manifeste utilisé par le launcher. Ces correctifs doivent encore être
+  confirmés sur le client Dofus Windows.
 - Le workflow `.github/workflows/windows-ci.yml` construit un installateur CI
   temporaire pour les pushes, PR et exécutions manuelles; il ne crée pas de
   Release GitHub. Le workflow `.github/workflows/release.yml` publie une
@@ -63,7 +71,8 @@
   `src-tauri/Cargo.lock` et `src-tauri/tauri.conf.json`. Il inclut le setup,
   sa signature et `latest.json` pour le launcher.
   Détails dans [docs/RELEASES.md](docs/RELEASES.md).
-- **Auto-update BuildPlanner :** la release stable signée `v0.1.7` est la
+- **Mises à jour de BuildPlanner via le launcher :** la release stable signée
+  `v0.1.7` est la
   dernière publiée, le 15 décembre 2026 depuis le commit
   `aecb06c3e501edeeb5d005affa5015067dfc047d`; le workflow Windows release
   `49441506625` a réussi. Elle comprend l'installeur NSIS signé, sa signature,
@@ -91,23 +100,20 @@
   (`48389837057`) ont échoué pendant leur validation de versions, sans créer de
   release. Le validateur Node partagé `scripts/validate-release-version.mjs`
   contrôle maintenant les métadonnées en CI et avant publication.
-- **État de validation :** `npm run build`, `npm run ui:validate:strict` (0
-  erreur stricte), `npm run ui:boundaries`, `npm run governance:check`,
-  `npm run agent:startup`, `cargo fmt --all -- --check`, `cargo metadata
-  --no-deps --format-version 1`, `python -m py_compile` sur l'extracteur, le
-  contrôle ciblé de sérialisation des valeurs non finies, la validation de
-  version `v0.1.7` et `git diff --check` passent localement. UnityPy n'est pas
-  installé dans le workspace Cloud, donc l'extracteur complet et l'accès à un
-  bundle Dofus ne sont pas testés ici. Le workflow Windows release
-  `49441506625` de la v0.1.7 a réussi, y compris le smoke test de l'extracteur
-  et la génération des installeurs signés. Le rendu n’a pas encore été exécuté
-  sur un client Dofus Windows réel depuis Cloud; aucun résultat visuel humain
-  n’est revendiqué. La fenêtre cloud ne contient pas les assets du client à
-  tester.
-- **Prochaines étapes :** installer la dernière release stable sur Windows et
-  vérifier le lancement ainsi que l'auto-update par le launcher. Ces parcours
-  n'ont pas encore été testés sur le poste Windows de l'utilisateur. Continuer
-  ensuite les essais du renderer :
+- **État de validation v0.1.8 avant publication :** le build frontend,
+  `ui:validate:strict` (0 erreur stricte), `ui:boundaries`, `governance:check`,
+  `agent:startup`, `cargo fmt --all -- --check`, `cargo metadata --no-deps`,
+  `py_compile` sur l'extracteur, la validation de version `v0.1.8` et
+  `git diff --check` passent localement. La CI Windows de release doit encore
+  confirmer la compilation et le smoke test du sidecar. La Cloud n'a pas le
+  client Dofus : l'extraction des assets Unity et le rendu sur un vrai client
+  Windows restent à valider par l'utilisateur. Aucune QA visuelle humaine
+  n'est revendiquée.
+- **Prochaines étapes :** publier la v0.1.8, puis l'installer depuis le launcher
+  sur Windows; confirmer que BuildPlanner ne lance plus son propre processus
+  de mise à jour et que le rendu statique charge son `.dat`. Vérifier aussi la
+  fermeture forcée via la préférence dédiée du launcher si elle est activée.
+  Continuer ensuite les essais du renderer :
   vérifier qu’un bundle CI Windows contient bien le
   sidecar, valider l’extraction et le protocole asset Tauri sur un poste avec
   Dofus, résoudre les mappings manquants, faire revoir l’éditeur d’apparence,

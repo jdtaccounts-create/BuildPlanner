@@ -2048,11 +2048,6 @@ input[type='number']::-webkit-outer-spin-button {
   line-height: 1.45;
 }
 
-.sync-card .update-progress {
-  color: var(--text);
-  font-weight: 520;
-}
-
 .catalog-sync-dialog {
   z-index: 70;
 }

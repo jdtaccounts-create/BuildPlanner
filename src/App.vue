@@ -68,8 +68,6 @@ import { packMeasuredSetBonusCards } from './compositions/setBonusLayout'
 // Temporary D1 comparison; disabled unless explicitly requested by the DEV process.
 import { bonusSurfaceComparisonEnabled } from './dev/bonusPanoSurfaceComparison'
 import {
-  acquireSharedSyncLock,
-  heartbeatSharedSyncLock,
   loadCachedImagesForIds,
   loadCharacteristicIcons,
   loadEffectIcons,
@@ -78,7 +76,6 @@ import {
   loadSharedJson,
   loadBuildPlannerSetting,
   readSharedSyncLock,
-  releaseSharedSyncLock,
   saveBuildLibraryWorkspace,
   savePlannerState,
   type SharedSyncLock,
@@ -218,11 +215,6 @@ const status = ref('Chargement des données locales...')
 const cachedImageUrls = ref<Map<number, string>>(new Map())
 const cachedStatIconUrls = ref<Map<string, string>>(new Map())
 const cachedEffectIconUrls = ref<Map<string, string>>(new Map())
-const appUpdate = shallowRef<any>(null)
-const showAppUpdatePrompt = ref(false)
-const checkingAppUpdate = ref(false)
-const installingAppUpdate = ref(false)
-const appUpdateProgress = ref('')
 const appTooltip = ref<{ text: string; iconUrl: string; x: number; y: number; canonical?: boolean } | null>(null)
 const appTooltipTarget = ref<HTMLElement | null>(null)
 const programmaticTooltipFocusTargets = new WeakSet<HTMLElement>()
@@ -2016,82 +2008,6 @@ function isSmokeMode(): boolean {
     return sessionStorage.getItem('buildplanner-smoke-mode') === '1'
   } catch {
     return false
-  }
-}
-
-async function checkAppUpdate(): Promise<void> {
-  if (!isTauriRuntime() || checkingAppUpdate.value || installingAppUpdate.value) return
-  checkingAppUpdate.value = true
-  appUpdateProgress.value = ''
-  try {
-    const { check } = await import('@tauri-apps/plugin-updater')
-    const update = await check()
-    if (!update) return
-    appUpdate.value = update
-    showAppUpdatePrompt.value = true
-    await installAppUpdate()
-  } catch {
-    // An unavailable updater must never prevent offline use.
-  } finally {
-    checkingAppUpdate.value = false
-  }
-}
-
-async function acquireAppUpdateLock(): Promise<() => void> {
-  let heartbeatTimer: number | undefined
-  while (true) {
-    try {
-      const result = await acquireSharedSyncLock('BuildPlanner', 'app-update')
-      if (result.acquired) {
-        heartbeatTimer = window.setInterval(() => {
-          void heartbeatSharedSyncLock('BuildPlanner', 'app-update').catch(() => {})
-        }, 1000)
-        return () => {
-          if (heartbeatTimer) window.clearInterval(heartbeatTimer)
-          void releaseSharedSyncLock().catch(() => {})
-        }
-      }
-      const owner = result.lock?.app || 'Une autre app'
-      appUpdateProgress.value = `${owner} termine une opération commune. BuildPlanner attend son tour...`
-      await sleep(1500)
-    } catch {
-      return () => {}
-    }
-  }
-}
-
-async function installAppUpdate(): Promise<void> {
-  if (!appUpdate.value || installingAppUpdate.value) return
-  installingAppUpdate.value = true
-  appUpdateProgress.value = 'Préparation de la mise à jour...'
-  let downloaded = 0
-  let total: number | undefined
-  let releaseAppUpdateLock: (() => void) | null = null
-  try {
-    releaseAppUpdateLock = await acquireAppUpdateLock()
-    appUpdateProgress.value = 'Téléchargement de la mise à jour...'
-    await appUpdate.value.downloadAndInstall((event: any) => {
-      if (event.event === 'Started') {
-        downloaded = 0
-        total = event.data?.contentLength
-      } else if (event.event === 'Progress') {
-        downloaded += event.data?.chunkLength || 0
-        appUpdateProgress.value = total
-          ? `Téléchargement : ${Math.min(100, Math.round((downloaded / total) * 100))}%`
-          : `Téléchargement : ${Math.round(downloaded / 1024 / 1024)} Mo`
-      } else {
-        appUpdateProgress.value = 'Installation terminée, redémarrage...'
-      }
-    })
-    releaseAppUpdateLock()
-    releaseAppUpdateLock = null
-    const { relaunch } = await import('@tauri-apps/plugin-process')
-    await relaunch()
-  } catch (error) {
-    appUpdateProgress.value = `Mise à jour impossible : ${String(error)}`
-  } finally {
-    if (releaseAppUpdateLock) releaseAppUpdateLock()
-    installingAppUpdate.value = false
   }
 }
 
@@ -5753,9 +5669,6 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  if (!bonusSurfaceComparisonEnabled) {
-    await checkAppUpdate()
-  }
   await nextTick()
   snapCharacterLayoutToPixel()
   scheduleScrollablePanelOverflowUpdate()
@@ -7278,17 +7191,6 @@ onBeforeUnmount(() => {
           </div>
         </header>
         <p>BuildPlanner attend que le launcher termine cette mise à jour avant de lire les données.</p>
-      </section>
-    </div>
-
-    <div v-if="showAppUpdatePrompt && appUpdate && !syncVisible" class="sync-dialog">
-      <section class="sync-card frost-subpanel frost-overlay" data-frost-surface>
-        <h2>Mise à jour nécessaire</h2>
-        <p>
-          La version {{ appUpdate.version }} est disponible. BuildPlanner l'installe maintenant,
-          puis redémarre automatiquement.
-        </p>
-        <p v-if="appUpdateProgress" class="update-progress">{{ appUpdateProgress }}</p>
       </section>
     </div>
 

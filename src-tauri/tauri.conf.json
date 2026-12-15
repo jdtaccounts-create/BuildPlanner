@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "BuildPlanner",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "identifier": "fr.moufle.buildplanner",
   "build": {
     "frontendDist": "../dist",
@@ -54,20 +54,6 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
-    }
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFBRTk0Q0Q5MzEwNTJFOUQKUldTZExnVXgyVXpwR2k2RVM5aXBETkh6TncvaXpoZGxRQ09BSFdHRENOSnNzb3FEdXF5L0hxdDIK",
-      "endpoints": [
-        "https://github.com/jdtaccounts-create/BuildPlanner/releases/latest/download/latest.json"
-      ],
-      "windows": {
-        "installMode": "quiet",
-        "installerArgs": [
-          "/currentuser"
-        ]
-      }
     }
   }
 }

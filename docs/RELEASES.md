@@ -38,9 +38,19 @@ NSIS, génère `latest.json`, puis publie les fichiers dans une Release stable.
 Le launcher lit ce manifeste à l'adresse configurée dans son registre
 d'applications et vérifie la signature avec la clé publique BuildPlanner.
 
+BuildPlanner ne recherche ni n'installe ses mises à jour lui-même. Le plugin
+updater Tauri et ses permissions runtime sont absents de l'application. La
+configuration de bundle garde `createUpdaterArtifacts` activé uniquement pour
+produire la signature de l'installateur; le script de release l'inclut dans
+`latest.json`, que le launcher consomme. Les préférences de téléchargement,
+d'installation et de fermeture du processus appartiennent au launcher
+DofusCompanion.
+
 Le dépôt BuildPlanner doit contenir le secret Actions
 `TAURI_SIGNING_PRIVATE_KEY`, avec la clé privée BuildPlanner correspondante à la
-clé publique de `src-tauri/tauri.conf.json` et du registre du launcher.
+clé publique BuildPlanner configurée dans le registre d'applications du
+launcher. BuildPlanner ne conserve plus de clé publique de vérification runtime
+dans sa configuration.
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` est facultatif pour une clé chiffrée.
 Ne jamais commiter ni afficher la clé privée, et ne pas réutiliser celle d'une
 autre application. Le workflow s'arrête avant le build si le secret principal
@@ -55,8 +65,9 @@ créent aucune Release.
 
 La génération de la Release et du manifeste est automatisée, mais l'acceptation
 fonctionnelle finale exige encore un essai sur Windows avec Dofus installé.
-L'extracteur local, les ressources du renderer et l'auto-update doivent être
-vérifiés sur ce poste; une CI réussie ne certifie pas ces parcours.
+L'extracteur local, les ressources du renderer et le parcours de mise à jour
+piloté par le launcher doivent être vérifiés sur ce poste; une CI réussie ne
+certifie pas ces parcours.
 
 Le job de release utilise le `GITHUB_TOKEN` fourni par GitHub Actions avec
 `contents: write`. `DOFUSCOMPANION_UI_READ_TOKEN` ne sert qu'à télécharger le
